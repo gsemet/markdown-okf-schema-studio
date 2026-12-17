@@ -9,6 +9,8 @@
 import { shiftDiagnosticLines } from "../../core/comments/threadChangeDiagnostics";
 import type { MovedStatusDiagnostic } from "../../core/comments/threadChangeUpdate";
 import { diagnosticsFitPatch } from "../../core/preview/contentPatch";
+import { withPageStatus } from "../../core/preview/pageParts";
+import { recordAfterThreadChange } from "../../core/preview/recordAfterThreadChange";
 import { formatStatusDiagnostic } from "../../core/preview/previewStatus";
 import type { PostedCommentThread } from "../../core/protocol/hostToPage";
 import type { PageMessageOf } from "../../core/protocol/pageToHost";
@@ -19,6 +21,7 @@ import type { PageMessageRouter } from "../pageMessages";
 import type { PreviewManager } from "../previewManager";
 import type { PreviewSession } from "../previewSession";
 import { revisionOfStage } from "../sessionDocuments";
+import type { PreviewWebviewResult } from "../webview";
 import type { ThreadChangeClaim } from "./documentComments";
 import { CONTENT_PATCH_ACK_TIMEOUT_MS } from "./pageLoadState";
 
@@ -232,24 +235,49 @@ export class ThreadChangeController {
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
   /**
-   * The page applied the update. The host's record of the page is kept true for it: the content of
-   * the record is marked outdated (a load of it renders first), and what a ready report after a
-   * render re-posts follows the new text: the raw-copy source, the selection marker, the incoming
-   * changes (and with them the baseline) and the threads.
+   * The page applied the update. The host's record of the page follows it (the same update applied to
+   * the parts of the record, so the next edit is planned from it); a record that cannot follow exactly
+   * is marked outdated (a load of it renders first). What a ready report after a render re-posts
+   * follows the new text: the raw-copy source, the selection marker, the incoming changes (and with
+   * them the baseline) and the threads.
    */
   private applied(preview: PreviewSession, answer: PageMessageOf<"previewThreadChangeApplied">): void {
     const update = this.awaited(preview, answer);
     if (!update) return;
     this.drop(preview);
     const { manager } = this;
-    preview.webview = { ...preview.webview, outdated: preview.webview.outdated ?? { asked: false } };
+    preview.webview = this.recordAfter(preview, update) ?? { ...preview.webview, outdated: preview.webview.outdated ?? { asked: false } };
     preview.probe.threadChanges += 1;
+    preview.page.renderPredatesThreadChange = true;
     manager.view.postSourceText(preview, update.stage.requestId);
     manager.scroll.markEditorSelectionInPreview(preview);
     manager.incoming.schedule(preview, 0);
     // @implements_req SwRS-MDOKFSTUDIO-MYST-018
     // The warnings of the document stand on the lines they now have in the Problems panel too.
     if (update.moved) manager.diagnostics.republish(preview, update.stage);
+  }
+
+  /**
+   * The record of the page as the page is after the update (CR-632): the same update applied to the
+   * parts of the record, the status region and the diagnostics of the record following the moved
+   * lines. `undefined` when the record cannot follow exactly: it is then marked outdated.
+   */
+  private recordAfter(preview: PreviewSession, update: PendingUpdate): PreviewWebviewResult | undefined {
+    const { webview } = preview;
+    const { previous, stage } = update;
+    if (!previous) return undefined;
+    let next = recordAfterThreadChange(webview, update.claim.update, update.newRevision);
+    if (!next) return undefined;
+    if (update.moved) {
+      // The stage holds the shifted diagnostics; the record kept the ones of the render it was made from.
+      const kept = webview.diagnostics.length - previous.diagnostics.length;
+      if (kept < 0 || previous.diagnostics.some((diagnostic, index) => webview.diagnostics[kept + index] !== diagnostic)) return undefined;
+      next = {
+        ...withPageStatus(next, preview.status, undefined, [...stage.diagnostics, ...preview.settingsDiagnostics]),
+        diagnostics: [...webview.diagnostics.slice(0, kept), ...stage.diagnostics],
+      };
+    }
+    return next;
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076

@@ -17,6 +17,7 @@ import {
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { moduleKind, OWN_KIND, SKETCH_KIND } from "../core/render/diagramKindFakes";
+import { pageText } from "../../src/core/preview/pageParts";
 
 const assets: AssetResolver = {
   cspSource: "vscode-webview://csp",
@@ -36,9 +37,9 @@ const LEGACY_ONLY_X = '<figure class="myst-x-figure"><p>legacy</p></figure>';
 async function build(kinds: readonly DiagramKindDescriptor[], content: string, renderer: "builtin" | "host" = "builtin"): Promise<string> {
   const restore = useDiagramKindsForTest(kinds);
   try {
-    return (await buildPreviewWebviewHtml(createNodeFileSystem(),
+    return pageText(await buildPreviewWebviewHtml(createNodeFileSystem(),
       page(content), os.tmpdir(), assets, undefined, undefined, undefined, undefined, [], renderer,
-    )).html;
+    ));
   } finally {
     restore();
   }

@@ -11,7 +11,7 @@
 import { applyTextEdits, sourceLines, type TextEdit } from "../edits/textEdit";
 import { shownBlankLines } from "../mapping/blankRuns";
 import type { PlacedRender } from "./inFilePlacement";
-import { IDENTIFIER_ATTRIBUTES, LINE_ATTRIBUTES, NOT_SOURCE_LINE_ATTRIBUTES, renumberIdentifierList, renumberLine } from "./threadChangeLines";
+import { renumberHtml } from "./threadChangeLines";
 import { MAX_UPDATE_ENTRIES, type LineShift, type MarkerAddition, type ThreadChangeUpdate } from "./threadChangeUpdate";
 import { lineAt } from "./threadOnlyChange";
 import { placePoints, type ScanPoint } from "./threadHtmlScan";
@@ -60,35 +60,6 @@ function insertionLineMap(before: string, edits: readonly TextEdit[]): LineShift
     }
   }
   return steps.filter((step) => step.delta !== 0);
-}
-
-const OPEN_TAG = /<[A-Za-z][^\s/>]*(?:"[^"]*"|'[^']*'|[^>"'])*>/gu;
-const ATTRIBUTE = /(\s)([^\s"'<>/=]+)(\s*=\s*)(?:"([^"]*)"|'([^']*)')/gu;
-/** An attribute name that speaks of a line and that the table of the page's renumbering does not know. */
-const LINE_NAME = /(?:^|-)lines?(?:-|$)/u;
-
-/** `html` with the line numbers and the identifiers made from a line as the new text builds them. */
-function renumberHtml(html: string, lineMap: readonly LineShift[]): string | undefined {
-  let unknown = false;
-  const done = html.replace(OPEN_TAG, (tag) => tag.replace(
-    ATTRIBUTE,
-    (whole: string, space: string, name: string, equals: string, double: string | undefined, single: string | undefined) => {
-      const value = double ?? single ?? "";
-      const quote = double !== undefined ? '"' : "'";
-      const lower = name.toLowerCase();
-      let moved: string | undefined;
-      if (LINE_ATTRIBUTES.includes(lower)) {
-        moved = renumberLine(value, lineMap, lower);
-        if (moved === undefined) unknown = true;
-      } else if (IDENTIFIER_ATTRIBUTES.includes(lower)) {
-        moved = renumberIdentifierList(value, lineMap);
-      } else if (LINE_NAME.test(lower) && lower.startsWith("data-") && !NOT_SOURCE_LINE_ATTRIBUTES.includes(lower)) {
-        unknown = true;
-      }
-      return moved === undefined ? whole : `${space}${name}${equals}${quote}${moved}${quote}`;
-    },
-  ));
-  return unknown ? undefined : done;
 }
 
 interface FoundMarker {

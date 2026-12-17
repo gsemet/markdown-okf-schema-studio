@@ -26,6 +26,8 @@ scenarios:
   title: A frontmatter setting change re-analyses the open previews
 - id: S5
   title: Which setting changes re-analyse
+- id: S6
+  title: The refresh replaces the table in the record
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -36,6 +38,7 @@ implemented_in_files:
 - src/session/hostEvents.ts
 tested_in_files:
 - test/core/frontmatter/propertiesTable.test.ts
+- test/host/editCostCounters.test.ts
 - test/session/diagReq.settings.requirements.test.ts
 - test/session/linkEnrichment.test.ts
 - test/visual/scenarioDefinitions2.ts
@@ -81,9 +84,17 @@ When the properties table setting is off, Markdown OKF Studio SHALL show neither
 | A change to a setting outside the preview, plantuml and frontmatter sections | The open previews are not re-analysed |
 | A change in the preview or plantuml section | The same refresh runs; other previews are re-rendered from their last good render with the new settings, not re-analysed |
 
+### Scenario S6 (nominal): The refresh replaces the table in the record
+
+| Input | Outcome |
+| --- | --- |
+| The properties table of a document rendered by chunks is refreshed (a frontmatter edit, or a change of a frontmatter setting), the record of the page having a description | The table part of the record is replaced from the description, the page is parsed no time, and the table shown is that of the new analysis |
+| The same refresh when the record has no description (a PlantUML JAR diagram) | The page is parsed to find the table, as before |
+
 ### Verification notes
 
 - Method: `test/core/frontmatter/propertiesTable.test.ts` (setting off and on: the renderer returns no markup when the setting is off and does not touch the body; document without frontmatter).
+- Method: `test/host/editCostCounters.test.ts` (S6): "a frontmatter edit of a long document is shown with no page parse".
 - Method: `test/visual/scenarioDefinitions2.ts` (setting off: no table and no frontmatter text, heading at the top).
 - Method: `test/session/diagReq.settings.requirements.test.ts`, unit test `a frontmatter setting change reads the settings again and analyses the table of the active document only` (setting change re-analyses; section filter).
 - Criteria: Default true; the value is a boolean taken as stored; the change event is filtered by section.

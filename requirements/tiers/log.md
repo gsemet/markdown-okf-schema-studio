@@ -19,6 +19,20 @@ Reason: the `gfm` scope said the parser was presumed conformant; no test compare
 - Deviations (`deviations.json`, the only source): 10 examples differ. Specified by an existing scenario: a single-tilde pair stays literal (SwRS-MDOKFSTUDIO-GFM-014 S2); a `www.` link opens as `https://` (SwRS-MDOKFSTUDIO-GFM-013 S1); a bare e-mail address is not linked (SwRS-MDOKFSTUDIO-GFM-013 S3); `mailto:` and `xmpp:` are not linked (SwRS-MDOKFSTUDIO-GFM-013 S4). No requirement: a triple-tilde run strikes; the content of a task list item is wrapped in a paragraph; the sanitizer removes the disallowed tags of the tagfilter example instead of escaping them.
 - Markers: `@tests_req` on SwRS-MDOKFSTUDIO-GFM-013 (S1 to S4), GFM-014 (S1, S2), GFM-016 (S1) and GFM-020 (S1, S2); the Verification notes of these four name the test. No SwRS and no scenario added; examples that exercise no existing scenario carry no marker.
 - Guidelines: the GFM conformance note and the `gfm` row of the Scopes table of `requirements/guidelines/project.guidelines.md`, and the `gfm` sentence of the site scope map, changed from "presumed conformant"; the `gfm` area page links to the list.
+### An edit costs the host only what it changes: delta first, record by parts, record after a comment
+
+Reason: a one-word edit in a document rendered by chunks made the host parse and build whole pages, and a comment action left its record of the page outdated, so the next edit after a comment loaded the page or posted the whole content. The requirements now say what the code does: the delta is planned first from the chunks and the keys of the shells, the record keeps the parts of the page, the record follows a comment action with no render, and the page brings its own records of the blocks to the new state after a comment.
+
+- SwRS-MDOKFSTUDIO-WORK-015: scenarios S15 (the delta is planned first, the counters of page parses, full plans and whole page texts, the characters posted) and S16 (an edit right after a comment, the page equal to a loaded page, the kept chunk a comment changed); verification note (a) rewritten for the record by parts; a Known issue (the cuts of the chunks in a long stretch without headings).
+- SwRS-MDOKFSTUDIO-WORK-016: S2 holds the nonce and script checks of every part of the content and the size bound at exactly 20 MiB and one character more, both now tested (the note that the size bound was untested is gone); S7 says a page created again after a comment loads the record that holds the comment.
+- SwRS-MDOKFSTUDIO-REVIEW-076: S10 (the record follows the action), S11 (a page created again or a setting changed after an action shows the comment) and S12 (the record that cannot follow stays outdated); S7 says the next edit is planned against the record.
+- SwRS-MDOKFSTUDIO-REVIEW-005: S1 holds the baseline of a document rendered by chunks, taken from the parts of the render.
+- SwRS-MDOKFSTUDIO-FM-002: S6 (the refresh replaces the table in the record with no page parse).
+- SwRS-MDOKFSTUDIO-TRUST-022: a criterion for the page kept as parts.
+- Read against the new code, no change needed: SwRS-MDOKFSTUDIO-WORK-020, REVIEW-043, REVIEW-044, TABLE-027.
+- Markers: `@implements_req` on `pageParts.ts`, `recordAfterThreadChange.ts` and `contentMorphThreadChange.ts` (WORK-015) and on `threadHtmlLocate.ts` (REVIEW-076); the new tests carry `@tests_req` with the new scenarios.
+- Known issues: one added (WORK-015), none removed.
+- Tests: `test/host/editCostCounters.test.ts`, `test/host/commentEditCost.test.ts`, `test/host/contentPatchDelta.test.ts`, `test/core/preview/pageParts.test.ts`, `test/core/security/incrementalSanitize.test.ts`, `test/session/threadChangeRecord.test.ts`, `test/session/baselineDiff.test.ts`, `test/host-web/commentThenEditInChromium.test.ts`.
 
 ### Rewrite of the requirement texts, part 4: workspace, embed, delivery; the wording rules block
 

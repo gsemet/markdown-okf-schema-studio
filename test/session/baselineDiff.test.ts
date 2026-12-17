@@ -5,9 +5,14 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
 
+import { extractMainContent, parsedPageCount, wholePageBuiltCount } from "../../src/core/preview/contentPatch";
+import { pageText } from "../../src/core/preview/pageParts";
+import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { renderBaselineContent } from "../../src/session/features/baselineDiff";
+import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { fakeAssetResolver } from "../shared/fakeAssets";
+import { documentOf, sections } from "../core/render/incrementalCorpus";
 
 const stage: any = {
   activeDocumentPath: "/ws/doc.md",
@@ -78,4 +83,50 @@ test("CR251: in Restricted Mode the HEAD text shows an image of the workspace fo
   } finally {
     fs.rmSync(sandbox, { recursive: true, force: true });
   }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S1
+test("CR632: the baseline of a long document, taken from the parts of its page, equals the one taken from the whole page", async () => {
+  const { manager, preview } = stubs();
+  const baseText = documentOf(sections(120));
+  const html = await renderBaselineContent(manager, preview, stage, baseText);
+  assert.ok(html !== undefined);
+
+  // The same render, built as one whole page (no chunks) and read the way it was before.
+  const rendered = await renderPreviewDocument({
+    document: { uri: { scheme: "file", fsPath: stage.activeDocumentPath }, languageId: "markdown", getText: () => baseText },
+    revision: stage.activeDocumentRevision,
+    workspaceRoot: preview.workspaceRoot,
+    restrictedReads: preview.restrictedReads,
+    requestId: stage.requestId,
+    documentIdentity: stage.activeDocumentIdentity,
+    isWorkspaceTrusted: () => true,
+    allowUntrusted: true,
+    plantUmlEngine: "builtin",
+    files: manager.host.files,
+  });
+  try {
+    assert.ok(rendered.htmlChunks && rendered.htmlChunks.length > 1, "the document is rendered by chunks");
+    const whole = await buildPreviewWebviewHtml(
+      manager.host.files, rendered.html, rendered.stage.outputDirectory, preview.panel.assets,
+      manager.rendering.runtimeContext(rendered.stage), "/ws", undefined, preview.configuration.maxContentWidth, [], "host", false,
+    );
+    assert.equal(whole.parts?.body && typeof whole.parts.body === "string", true, "built without chunks, the page keeps one body");
+    assert.equal(html, extractMainContent(pageText(whole))?.inner);
+  } finally {
+    rendered.stage.dispose();
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S1
+test("CR632: the baseline of a chunked document parses no whole page and puts none together", async () => {
+  const { manager, preview } = stubs();
+  const parsed = parsedPageCount();
+  const built = wholePageBuiltCount();
+  const html = await renderBaselineContent(manager, preview, stage, documentOf(sections(120)));
+  assert.ok(html !== undefined);
+  // Each chunk the sanitizer meets for the first time is parsed once, in its own small tree: the
+  // pages counted here are whole pages, of which a baseline of a chunked document has none.
+  assert.equal(wholePageBuiltCount() - built, 0, "whole pages put together for the baseline: 0");
+  assert.equal(parsedPageCount() - parsed, 0, "whole pages parsed for the baseline: 0");
 });

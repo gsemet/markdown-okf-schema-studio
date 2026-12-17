@@ -27,6 +27,7 @@ import { TIMEOUT_MS } from "./chromiumPage";
 import { TWO_BOXES } from "./drawioScenes";
 import { sampleScene } from "./excalidrawScenes";
 import { countPixels, luminance, readPng, type Colour } from "./pngPixels";
+import { pageText } from "../../src/core/preview/pageParts";
 
 const repositoryRoot = path.resolve(__dirname, "../../..");
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "studio-standalone-frame-"));
@@ -108,7 +109,8 @@ export async function builtPage(markdown: string, options: PageOptions = {}): Pr
     ...(options.themeKind === undefined ? {} : { themeKind: options.themeKind }),
     ...(options.previewThemeMode === undefined ? {} : { previewThemeMode: options.previewThemeMode }),
   };
-  return buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, inlineAssets, context, workspace, undefined, undefined, [], "builtin");
+  const page = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, inlineAssets, context, workspace, undefined, undefined, [], "builtin");
+  return { html: pageText(page), nonce: page.nonce };
 }
 
 /** The policy of a host page that embeds the frame: what the embedding host allows its frames. */

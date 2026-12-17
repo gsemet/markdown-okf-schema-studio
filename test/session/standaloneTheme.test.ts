@@ -14,6 +14,7 @@ import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
 import type { AssetResolver } from "../../src/host-api/assetResolver";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { buildPreviewWebviewHtml } from "../../src/session/webview";
+import { pageText } from "../../src/core/preview/pageParts";
 
 const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "studio-standalone-theme-"));
 after(() => fs.rmSync(workspace, { recursive: true, force: true }));
@@ -39,7 +40,7 @@ async function built(assets: AssetResolver, themeKind: number | undefined): Prom
     documentId: "file:///doc.md", revision: 1, requestId: 1, activeSourceFile: documentPath,
     ...(themeKind === undefined ? {} : { themeKind }),
   };
-  return (await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, assets, context, workspace, undefined, undefined, [], "builtin")).html;
+  return pageText(await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, assets, context, workspace, undefined, undefined, [], "builtin"));
 }
 
 const bodyClass = (html: string): string | undefined => /<body[^>]*\sclass="([^"]*)"/u.exec(html)?.[1];

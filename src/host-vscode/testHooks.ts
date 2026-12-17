@@ -20,6 +20,7 @@ import type { PreviewThemeMode } from "../core/state/previewTheme";
 import type { StudioActivation } from "./activation";
 import type { SelectionRecord } from "./editorJumps";
 import type { VscodePreviewPanel } from "./previewPanel";
+import { pageText } from "../core/preview/pageParts";
 
 /**
  * The activation the hooks read: set by `activate`, cleared by `deactivate`. It is the only
@@ -169,7 +170,7 @@ export function getActivePreviewForTests():
   const panel = webviewPanelOf(preview);
   const { probe } = preview;
   return {
-    html: preview.webview.html,
+    html: pageText(preview.webview),
     documentUri: preview.documentUri,
     diagnostics: preview.webview.diagnostics,
     phase: state.phase,

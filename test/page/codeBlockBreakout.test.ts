@@ -27,6 +27,7 @@ import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { PINNED_MONO_FAMILY, pinTestFonts } from "./pinnedFont";
 import { pageRuntimeScript } from "./runtimeHarness";
+import { pageText } from "../../src/core/preview/pageParts";
 
 const COLUMN = 688;
 const GUTTER = 78;
@@ -120,7 +121,7 @@ async function buildPage(rendered: Rendered, cell: Cell): Promise<string> {
     html, workspace, bundle, context, workspace, undefined, COLUMN + GUTTER * 2, [], "builtin",
   );
   const pagePath = path.join(root, "page.html");
-  fs.writeFileSync(pagePath, built.html);
+  fs.writeFileSync(pagePath, pageText(built));
   return pagePath;
 }
 

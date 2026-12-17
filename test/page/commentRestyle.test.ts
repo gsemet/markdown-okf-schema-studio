@@ -39,6 +39,7 @@ import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { PERF547_FILE, PERF547_SHAPE, perf547Document } from "../probe/perf547Document";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { pageRuntimeScript } from "./runtimeHarness";
+import { pageText } from "../../src/core/preview/pageParts";
 
 /** The most elements one comment creation may restyle. */
 const RESTYLE_LIMIT = 100;
@@ -92,7 +93,7 @@ async function openPage(edit?: (markdown: string) => string): Promise<HostPage |
       isWorkspaceTrusted: () => true,
       plantUmlEngine: "builtin",
     });
-    return (await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, bundle, {
+    return pageText(await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, bundle, {
       activeSourceFile: documentPath,
       documentId: identity.documentId,
       revision,
@@ -100,7 +101,7 @@ async function openPage(edit?: (markdown: string) => string): Promise<HostPage |
       previewThemeMode: "current" as const,
       commentsEnabled: true,
       initialViewPreferences: { zoom: 100, widthMode: "auto" as const, toc: false, incomingChanges: true, comments: true, toolbarCollapsed: true },
-    }, workspace, undefined, VIEWPORT.width, [], "builtin")).html;
+    }, workspace, undefined, VIEWPORT.width, [], "builtin"));
   };
   const html = await build(markdown, 1);
   const pagePath = path.join(root, "page.html");

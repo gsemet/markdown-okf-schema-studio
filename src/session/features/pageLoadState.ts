@@ -34,6 +34,12 @@ export interface PageLoadState {
   insidePatchRequestId?: number;
   /** requestId of the newest earlier patch of a chain the page reported ready (the newest is not it). */
   chainReadyRequestId?: number;
+  /**
+   * The page took a thread-only change in place after the last render was shown: the queue's last
+   * good render (html and all) is of the text before it, though its stage was updated to the new text.
+   * Cleared when a render is shown.
+   */
+  renderPredatesThreadChange?: boolean;
   /** The record carries the nonce of the loaded document, not one of its own (see freshNonceRecord). */
   recordKeepsLoadedNonce: boolean;
   /** Settings the loaded runtime read at startup; a content patch needs the same ones (T34). */

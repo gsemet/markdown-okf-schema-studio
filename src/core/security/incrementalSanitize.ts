@@ -36,6 +36,12 @@ export interface SanitizedChunkSummary {
   readonly blockOffset: number;
   /** Sanitized HTML of this chunk (already shifted to document lines and block numbers). */
   readonly html: string;
+  /**
+   * Whether `html` holds `nonce=` or `<script`, which a content patch refuses (WORK-016, S2). The
+   * sanitizer reads each chunk once and the cache keeps the answer, so a keystroke reads only the
+   * chunk it sanitizes. A summary made elsewhere may leave it out: the planner then reads the chunk.
+   */
+  readonly carriesNonceOrScript?: boolean;
 }
 
 export interface ChunkedRewriteResult extends HtmlRewriteResult {
@@ -43,6 +49,20 @@ export interface ChunkedRewriteResult extends HtmlRewriteResult {
   readonly mathStyles?: ReadonlyMap<string, string>;
   /** Per-chunk summaries for surgical delta patching. */
   readonly sanitizedChunks: readonly SanitizedChunkSummary[];
+  /**
+   * The content in pieces: the sanitized chunks (joined by a newline in the page) and the sanitized
+   * blank runs that follow them. `parts.content` is the same text, built only when the context does
+   * not skip the combined html (a record that keeps parts never builds it).
+   */
+  readonly contentPieces: { readonly chunks: readonly string[]; readonly tail: string };
+}
+
+/** What a content patch refuses in the content (the same test as `contentPatch.ts`). */
+const NONCE_OR_SCRIPT = /nonce\s*=|<script/iu;
+
+/** The content of a chunked page: its chunks joined by a newline, then the blank runs. */
+export function joinChunkedContent(chunks: readonly string[], tail: string): string {
+  return chunks.join("\n") + tail;
 }
 
 interface ResourceCheck {
@@ -64,6 +84,7 @@ interface CachedSanitizedChunk {
   readonly blockCount: number;
   readonly topElementCount: number;
   readonly hasAlignedFloat: boolean;
+  readonly carriesNonceOrScript: boolean;
   readonly hasMath: boolean;
   readonly resources: readonly ResourceCheck[];
   readonly navigations: readonly NavigationCheck[];
@@ -131,7 +152,7 @@ export function rewriteSphinxHtmlChunks(
   }
   if (blankRunsHtml && DOCUMENT_LEVEL_TAG.test(blankRunsHtml)) return undefined;
 
-  countPageParse();
+  let parsedEveryChunk = true;
 
   const sourceFile = context.sourceMapping?.sourceFile ?? "";
   const documentId = context.sourceMapping?.documentId ?? "";
@@ -165,6 +186,7 @@ export function rewriteSphinxHtmlChunks(
       }
     }
 
+    const parsedThisChunk = entry === undefined;
     if (entry === undefined) {
       const resolvedResources: ResourceCheck[] = [];
       const resolvedNavigations: NavigationCheck[] = [];
@@ -221,6 +243,7 @@ export function rewriteSphinxHtmlChunks(
         blockCount: sanitized.blockCount,
         topElementCount: sanitized.topElementCount,
         hasAlignedFloat: sanitized.hasAlignedFloat,
+        carriesNonceOrScript: NONCE_OR_SCRIPT.test(sanitized.html),
         hasMath: chunkHasMath,
         resources: resolvedResources,
         navigations: resolvedNavigations,
@@ -239,6 +262,7 @@ export function rewriteSphinxHtmlChunks(
       entry.blockOffset = blockOffset;
     }
 
+    if (!parsedThisChunk) parsedEveryChunk = false;
     let html = entry.sanitizedHtml;
     if (entry.hasMath) {
       anyMath = true;
@@ -254,6 +278,7 @@ export function rewriteSphinxHtmlChunks(
       startLine: chunk.startLine,
       blockOffset,
       html,
+      carriesNonceOrScript: entry.carriesNonceOrScript,
     });
     blockOffset += entry.blockCount;
     if (entry.hasAlignedFloat) anyAlignedFloat = true;
@@ -267,7 +292,9 @@ export function rewriteSphinxHtmlChunks(
     blankRunsSanitized = blankFragment.html;
   }
 
-  const content = sanitizedParts.join("\n") + blankRunsSanitized;
+  // One parse of the page's content when every chunk was parsed: a chunk taken from the cache was not.
+  if (parsedEveryChunk) countPageParse();
+  const content = context.skipCombinedHtml ? "" : joinChunkedContent(sanitizedParts, blankRunsSanitized);
   const token = createNonce().replace(/[^A-Za-z0-9]/gu, "");
   const marker = `<!--${token}-->`;
   const openingTag = anyAlignedFloat
@@ -282,5 +309,6 @@ export function rewriteSphinxHtmlChunks(
     parts: { shell, content, token: marker, openingTag },
     ...(anyMath ? { mathStyles: docMathStyles } : {}),
     sanitizedChunks,
+    contentPieces: { chunks: sanitizedParts, tail: blankRunsSanitized },
   };
 }

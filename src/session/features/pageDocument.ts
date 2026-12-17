@@ -7,6 +7,7 @@
 
 import { reusePageNonce } from "../../core/preview/contentPatch";
 import type { PageDescription } from "../../core/preview/pageDescription";
+import { describedPageOf, pageText, withPageText, withReusedNonce } from "../../core/preview/pageParts";
 import { setPageStatus } from "../../core/preview/previewStatus";
 import { updatedRangesForPatch } from "../../core/preview/updatedRanges";
 import {
@@ -106,20 +107,29 @@ export class PageDocumentController {
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
   /**
-   * A ready report from a page that loaded the outdated record again (the webview was created anew):
-   * it shows the render's text without the thread-only change, under the old revision. The page is
-   * no longer the one the host knew, so the current text is rendered and loaded as a new document.
+   * A ready report from a page that loaded an older document than the stage shows (the webview was
+   * created anew and VS Code kept the html of the last assignment, which predates a thread-only change
+   * the page took in place): it reports an older revision under the stage's request. When the record
+   * is outdated the current text is rendered and loaded as a new document; when the record follows the
+   * change (see `recordAfterThreadChange`) it is loaded as it is, under a fresh nonce, with no render.
    */
   public noteOutdatedReload(
     preview: PreviewSession,
     report: { documentId: string; revision: number; requestId: number },
   ): boolean {
     const stage = preview.stage;
-    if (!stage || !preview.webview.outdated || report.documentId !== stage.activeDocumentIdentity
+    if (!stage || report.documentId !== stage.activeDocumentIdentity
       || report.requestId !== stage.requestId || report.revision === revisionOfStage(stage)) return false;
     preview.page.readyRequestId = undefined;
     preview.page.patchedRequestId = undefined;
-    this.renderOutdatedRecord(preview);
+    if (preview.webview.outdated) {
+      this.renderOutdatedRecord(preview);
+      return true;
+    }
+    // The nonce of the record is the one the old document had: the new document gets its own.
+    preview.page.recordKeepsLoadedNonce = true;
+    this.freshNonceRecord(preview);
+    this.assignWebviewHtml(preview, pageText(preview.webview));
     return true;
   }
 
@@ -167,13 +177,8 @@ export class PageDocumentController {
     const recorded = freshNonce === undefined
       ? { html, description }
       : reusePageNonce({ html, description }, previousNonce, freshNonce);
-    preview.webview = {
-      ...preview.webview,
-      html: recorded.html,
-      description: recorded.description,
-      diagnostics,
-    };
-    this.assignWebviewHtml(preview, preview.webview.html);
+    preview.webview = { ...withPageText(preview.webview, recorded), diagnostics };
+    this.assignWebviewHtml(preview, recorded.html);
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-TRUST-007
@@ -188,13 +193,7 @@ export class PageDocumentController {
       return undefined;
     }
     const nonce = createNonce();
-    const recorded = reusePageNonce(preview.webview, preview.webview.nonce, nonce);
-    preview.webview = {
-      ...preview.webview,
-      html: recorded.html,
-      description: recorded.description,
-      nonce,
-    };
+    preview.webview = { ...withReusedNonce(preview.webview, preview.webview.nonce, nonce), nonce };
     preview.page.recordKeepsLoadedNonce = false;
     return nonce;
   }
@@ -214,7 +213,7 @@ export class PageDocumentController {
     const securityDiagnostics = preview.webview.diagnostics.filter(
       (diagnostic) => !("file" in diagnostic),
     );
-    const page = setPageStatus(preview.webview, status, message, diagnostics);
+    const page = setPageStatus(describedPageOf(preview.webview), status, message, diagnostics);
     this.setPanelHtml(preview, page.html, [...securityDiagnostics, ...diagnostics], page.description);
   }
 
@@ -235,7 +234,7 @@ export class PageDocumentController {
       };
       this.setResourceRoots(preview, []);
       preview.shownStatus = undefined;
-      this.assignWebviewHtml(preview, preview.webview.html);
+      this.assignWebviewHtml(preview, pageText(preview.webview));
       preview.status = "pending";
       return;
     }
@@ -412,7 +411,7 @@ export class PageDocumentController {
   private reloadFullDocument(preview: PreviewSession): void {
     this.endContentPatchWaits(preview);
     this.freshNonceRecord(preview);
-    this.assignWebviewHtml(preview, preview.webview.html);
+    this.assignWebviewHtml(preview, pageText(preview.webview));
   }
 
   /** The apply guard: 30 s from a receipt; the page is inside an acknowledged patch. */

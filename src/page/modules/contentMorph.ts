@@ -20,8 +20,10 @@
  */
 
 import { IDENTIFIER_ATTRIBUTES } from "../../core/comments/threadChangeLines";
+import type { LineShift } from "../../core/comments/threadChangeUpdate";
 import type { ContentPatchDelta } from "../../core/protocol/hostToPage";
 import { shiftAttributes, shiftIdentifierList } from "../../core/render/attributeShift";
+import { renumberedPosition, renumberedSource } from "./contentMorphThreadChange";
 
 // @implements_req SwRS-MDOKFSTUDIO-WORK-015
 /**
@@ -135,6 +137,17 @@ export interface ContentMorph {
    * so its HTML is no longer the host's and the next `replace` rebuilds it, whatever HTML it carries.
    */
   invalidate(node: Node): void;
+  /**
+   * The page changed its blocks in place for a thread-only change (CR-632): the line attributes and the
+   * identifiers made from a line were renumbered by `lineMap`, the elements of `added` (top-level marker
+   * elements) came, the ones that left are gone, and the blocks of `touched` got or lost a marker inside.
+   * The records follow: the positions and the keys of every block as they are now, the host's top-level
+   * elements as the host counts them. A touched block has no key until the host sends it again.
+   */
+  followThreadChange(
+    container: Element,
+    change: { lineMap: readonly LineShift[]; added: readonly Element[]; touched: readonly Element[] },
+  ): void;
   /** Replaces the container's content with `html`, keeping unchanged blocks. */
   replace(container: Element, html: string): { kept: number; inserted: number };
   /**
@@ -348,6 +361,40 @@ export function installContentMorph(
   };
   return {
     record,
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-015
+    followThreadChange(container, { lineMap, added, touched }) {
+      if (hostContainer !== container) return;
+      const known = new Set<Node>(hostElements);
+      const marked = new Set<Node>(added);
+      // The host's elements are the ones it sent and the markers it would send: not the page's own bars.
+      const next = Array.from(container.children ?? []).filter((child) => known.has(child) || marked.has(child));
+      for (const element of next) {
+        if (marked.has(element)) {
+          if (typeof element.outerHTML === "string") sources.set(element, describe(element.outerHTML));
+          continue;
+        }
+        const recorded = sources.get(element);
+        if (!recorded) continue;
+        recorded.position = renumberedPosition(recorded.position, lineMap);
+        if (recorded.source !== undefined) {
+          const source = renumberedSource(recorded.source, lineMap);
+          if (source === undefined) {
+            sources.delete(element);
+            continue;
+          }
+          if (source !== recorded.source) {
+            recorded.source = source;
+            recorded.key = hashKey(source);
+          }
+        }
+        if (element.getAttribute("data-okf-blank-runs") !== null && typeof element.outerHTML === "string") {
+          sources.set(element, describe(element.outerHTML));
+        }
+      }
+      // A block the page wrote a marker into (or took one out of) is no longer the host's html of it.
+      for (const block of touched) if (!marked.has(block)) sources.delete(block);
+      hostElements = next;
+    },
     // @implements_req SwRS-MDOKFSTUDIO-WORK-015
     invalidate(node) {
       // Only the top-level blocks are recorded: the first ancestor with a record is the block.

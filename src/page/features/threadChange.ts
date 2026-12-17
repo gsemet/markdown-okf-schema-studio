@@ -267,7 +267,7 @@ function renumber(main: Element, update: ThreadChangeUpdate): void {
 }
 
 /** Adds a marker element where the plan found its place, with the line break the renderer writes after a block marker. */
-function addMarker(rt: PageRuntime, placement: Placement, added: Set<Node>): void {
+function addMarker(rt: PageRuntime, placement: Placement, added: Set<Node>): Element {
   const { document } = rt;
   const { addition, holder } = placement;
   const spot = spotOf(document, holder, addition, added)!;
@@ -295,6 +295,14 @@ function addMarker(rt: PageRuntime, placement: Placement, added: Set<Node>): voi
     spot.parent.insertBefore(gap, ref);
     added.add(gap);
   }
+  return marker;
+}
+
+/** The child of `main` that holds `node` (the node itself when it is one). */
+function blockOf(main: Element, node: Node): Element | undefined {
+  let current: Node | null = node;
+  while (current && current.parentNode !== main) current = current.parentNode;
+  return current && current.nodeType === 1 ? current as Element : undefined;
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
@@ -312,6 +320,12 @@ export function applyThreadChange(rt: PageRuntime, message: PreviewThreadChangeM
     return;
   }
   const { main, removals, placements, runs, status } = planned;
+  // The blocks that get or lose a marker, found before the markers go.
+  const touched = new Set<Element>();
+  for (const { marker } of removals) {
+    const block = blockOf(main, marker);
+    if (block) touched.add(block);
+  }
   renumber(main, update);
   for (const { marker, lineBreak } of removals) {
     marker.remove();
@@ -325,8 +339,19 @@ export function applyThreadChange(rt: PageRuntime, message: PreviewThreadChangeM
     }
   }
   const added = new Set<Node>();
-  placements.forEach((placement) => addMarker(rt, placement, added));
+  const markers = placements.map((placement) => addMarker(rt, placement, added));
+  for (const marker of markers) {
+    const block = blockOf(main, marker);
+    if (block) touched.add(block);
+  }
   runs.setAttribute(RUNS_ATTRIBUTE, update.blankRuns);
+  // The page's record of the host's blocks follows what was just written, so that the next content
+  // patch is planned from the page as it is, not as it was loaded (CR-632).
+  rt.parts.contentMorph.followThreadChange(main, {
+    lineMap: update.lineMap,
+    added: markers.filter((marker) => marker.parentNode === main),
+    touched: Array.from(touched),
+  });
   if (status) rt.parts.statusRegion.applyStatusRegion(status);
   context.revision = newRevision;
   document.documentElement.setAttribute("data-sphinx-preview-document-version", String(newRevision));

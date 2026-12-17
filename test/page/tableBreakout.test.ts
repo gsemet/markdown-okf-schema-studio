@@ -34,6 +34,7 @@ import { THEMES } from "../visual/themes";
 import { PINNED_MONO_FAMILY, PINNED_SANS_FAMILY, pinTestFonts } from "./pinnedFont";
 import { pageRuntimeScript } from "./runtimeHarness";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
+import { pageText } from "../../src/core/preview/pageParts";
 
 /** Both themes; STUDIO_TABLE_THEME picks one (the review pictures of a failing run). */
 const RUN_THEMES = process.env.STUDIO_TABLE_THEME ? [process.env.STUDIO_TABLE_THEME] : ["light", "dark"];
@@ -234,7 +235,7 @@ async function openPage(markdown: string, themeId: string, options: OpenOptions 
   );
   assert.ok(serializeRuntimeContext(context).length > 0);
   const pagePath = path.join(root, "page.html");
-  fs.writeFileSync(pagePath, built.html);
+  fs.writeFileSync(pagePath, pageText(built));
 
   let browser: Browser;
   try {

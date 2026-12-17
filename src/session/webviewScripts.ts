@@ -27,7 +27,7 @@ export function injectRuntimeTags(html: string, tag: string): string {
  */
 export function injectDiagramRenderers(
   html: string,
-  content: string,
+  content: string | readonly string[],
   settings: DiagramScriptSettings,
   assets: AssetResolver,
   nonce: string,

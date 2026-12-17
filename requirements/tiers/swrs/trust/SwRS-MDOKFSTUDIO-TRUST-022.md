@@ -71,7 +71,7 @@ independent.
 ### Verification notes
 
 - Method: test/core/security/incrementalSanitizeCorpus.test.ts (a corpus of documents at three positions, cold, edited and undone), test/core/security/incrementalSanitizeAttacks.test.ts (script-injection families in a chunk), test/core/security/incrementalSanitizeKey.test.ts (the cache key, policy re-check, depth and unbalanced chunks).
-- Criteria: byte equality of the chunked page and the whole page.
+- Criteria: byte equality of the chunked page and the whole page, also when the host keeps the page as its parts (shell, chunks, blank runs) and puts the text together only when it is read: the text put together equals the page text of the same render (test/core/preview/pageParts.test.ts).
 - Criteria: The cache does not answer for a chunk when the resource or navigation policy answers differ from the ones it recorded. A chunk is not independent when it is unbalanced, nested past the depth bound, holds document-level tags or table styles.
 
 <!-- okf:links:start -->

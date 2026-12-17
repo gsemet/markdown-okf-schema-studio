@@ -30,18 +30,18 @@ export interface ScanPoint {
   last?: boolean;
 }
 
-const VOID = new Set([
+export const VOID = new Set([
   "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr",
 ]);
-const RAW_TEXT = new Set(["script", "style", "textarea", "title"]);
+export const RAW_TEXT = new Set(["script", "style", "textarea", "title"]);
 const FOREIGN = new Set(["svg", "math"]);
 const TAG = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>|<\?[\s\S]*?\?>|<(\/?)([A-Za-z][^\s/>]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/uy;
 const LINE_ATTRIBUTE = /\sdata-line\s*=\s*(?:"([^"]*)"|'([^']*)')/u;
-const LINE_VALUE = /^[1-9]\d{0,8}$/u;
+export const LINE_VALUE = /^[1-9]\d{0,8}$/u;
 const ENTITY = /&(?:#x([0-9a-fA-F]{1,6})|#(\d{1,7})|([A-Za-z][A-Za-z0-9]{1,31}));/gu;
 const NAMED: Readonly<Record<string, string>> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
-interface Token {
+export interface Token {
   type: "text" | "open" | "close" | "void" | "other";
   start: number;
   end: number;
@@ -62,7 +62,7 @@ interface Frame {
 }
 
 /** The text a run of HTML text shows: the entities decoded (an unknown name counts as one character). */
-function decode(text: string): string {
+export function decode(text: string): string {
   return text.replace(ENTITY, (_, hex: string | undefined, decimal: string | undefined, name: string | undefined) => {
     if (name !== undefined) return NAMED[name.toLowerCase()] ?? "�";
     const code = hex !== undefined ? parseInt(hex, 16) : Number(decimal);
@@ -71,7 +71,7 @@ function decode(text: string): string {
 }
 
 /** The tokens of `html`, or `undefined` for markup this reader does not take. */
-function tokenize(html: string): Token[] | undefined {
+export function tokenize(html: string): Token[] | undefined {
   const tokens: Token[] = [];
   const foreign: string[] = [];
   let lower: string | undefined;

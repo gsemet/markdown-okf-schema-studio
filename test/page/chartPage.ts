@@ -19,6 +19,7 @@ import { THEMES } from "../visual/themes";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { pageRuntimeScript } from "./runtimeHarness";
+import { pageText } from "../../src/core/preview/pageParts";
 
 const EXTENSION_ROOT = path.resolve(__dirname, "../../..");
 
@@ -242,7 +243,7 @@ export async function openPreviewPage(
     rendered.html, workspace, assets, context, workspace, undefined, undefined, [], "builtin",
   );
   const pagePath = path.join(root, "page.html");
-  fs.writeFileSync(pagePath, built.html);
+  fs.writeFileSync(pagePath, pageText(built));
 
   let browser: Browser;
   try {
@@ -284,8 +285,8 @@ export async function openPreviewPage(
     return {
       browser,
       page,
-      html: built.html,
-      csp: /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/u.exec(built.html)?.[1] ?? "",
+      html: pageText(built),
+      csp: /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/u.exec(pageText(built))?.[1] ?? "",
       problems,
       close: async () => { await browser.close(); },
     };

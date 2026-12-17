@@ -156,3 +156,85 @@ test("planContentPatchDelta computes compact middle-chunk delta and respects saf
     undefined,
   );
 });
+
+// A summary of a page by its parts (the form of a record of a render): the shell is the key.
+function partedSummary(key: string, chunks: ReadonlyArray<{ key: string; html: string }>): Parameters<typeof planContentPatchDelta>[0] {
+  return {
+    parts: { before: `<body ${key}><main>`, table: "", body: chunks.map((chunk) => chunk.html), tail: "", after: "</main></body>", key },
+    propertiesTableHtml: "",
+    blankRunsHtml: "",
+    sanitizedChunks: chunks.map((chunk, index) => ({
+      key: chunk.key, topElementCount: 1, blockCount: 1, startLine: 1 + index * 10, blockOffset: index, html: chunk.html,
+    })),
+  };
+}
+
+const THREE = [
+  { key: "a", html: "<p>a</p>" },
+  { key: "b", html: "<p>b</p>" },
+  { key: "c", html: "<p>c</p>" },
+];
+const THREE_EDITED = [THREE[0]!, { key: "b2", html: "<p>b2</p>" }, THREE[2]!];
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-016#S1
+test("CR632: pages whose shells differ get no delta, and pages of the same shell get one", () => {
+  assert.ok(planContentPatchDelta(partedSummary("shell-1", THREE), partedSummary("shell-1", THREE_EDITED)));
+  assert.equal(planContentPatchDelta(partedSummary("shell-1", THREE), partedSummary("shell-2", THREE_EDITED)), undefined);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S15
+test("CR632: a page without a description, with equal shells, gets a delta; with different shells it does not", () => {
+  const withText = (shell: string, summary: Parameters<typeof planContentPatchDelta>[0]): Parameters<typeof planContentPatchDelta>[0] => ({
+    sanitizedChunks: summary.sanitizedChunks,
+    propertiesTableHtml: "",
+    blankRunsHtml: "",
+    html: `<html><body><main id="sphinx-myst-preview-content">${THREE.map((chunk) => chunk.html).join("\n")}</main>${shell}</body></html>`,
+  });
+  const previous = withText("<footer>x</footer>", partedSummary("k", THREE));
+  assert.equal(previous.parts, undefined, "no parts and no description: the shells are parsed");
+  assert.ok(planContentPatchDelta(previous, withText("<footer>x</footer>", partedSummary("k", THREE_EDITED))));
+  assert.equal(planContentPatchDelta(previous, withText("<footer>y</footer>", partedSummary("k", THREE_EDITED))), undefined);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-016#S2
+test("CR632: a nonce or a script in a chunk the edit keeps refuses the delta, and the chunk's answer is read once", () => {
+  for (const hostile of ['<p nonce="abc">a</p>', "<script>1</script>", "<p>\n<SCRIPT >1</SCRIPT></p>"]) {
+    const kept = [{ key: "a", html: hostile }, ...THREE.slice(1)];
+    const keptEdited = [kept[0]!, THREE_EDITED[1]!, THREE[2]!];
+    assert.equal(planContentPatchDelta(partedSummary("s", kept), partedSummary("s", keptEdited)), undefined, hostile);
+  }
+  // The sanitizer's own answer of a chunk is used as it is.
+  const flagged = partedSummary("s", THREE_EDITED);
+  const marked = { ...flagged, sanitizedChunks: flagged.sanitizedChunks!.map((chunk, index) => index === 0 ? { ...chunk, carriesNonceOrScript: true } : chunk) };
+  assert.equal(planContentPatchDelta(partedSummary("s", THREE), marked), undefined);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-016#S2
+test("CR632: a content longer than a page text may be gets no delta; one of exactly that length gets one", () => {
+  const limit = 20 * 1024 * 1024;
+  const fill = (length: number): string => `<p>${"x".repeat(length - 7)}</p>`;
+  // Three chunks and their two joining newlines make the content.
+  const sized = (total: number): Parameters<typeof planContentPatchDelta>[0] =>
+    partedSummary("s", [THREE[0]!, { key: `big-${total}`, html: fill(total - 2 - THREE[0]!.html.length - THREE[2]!.html.length) }, THREE[2]!]);
+  assert.ok(planContentPatchDelta(partedSummary("s", THREE), sized(limit)), "exactly the limit");
+  assert.equal(planContentPatchDelta(partedSummary("s", THREE), sized(limit + 1)), undefined, "one more");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S16
+test("CR632: a chunk a comment changed in the page, whose key is not a render's, is kept when its text is the one of the render", () => {
+  const commented = (chunks: typeof THREE): ReturnType<typeof partedSummary> => partedSummary("s", chunks);
+  // The page holds the chunk with its comment under a key of its own; a render of the same text has another key.
+  const record = commented([{ key: "page-a", html: "<p>a</p>" }, { key: "b", html: "<p>b</p>" }, { key: "c", html: "<p>c</p>" }]);
+  const render = commented([{ key: "a", html: "<p>a</p>" }, { key: "b2", html: "<p>b2</p>" }, { key: "c", html: "<p>c</p>" }]);
+  const delta = planContentPatchDelta(record, render);
+  assert.ok(delta, "a delta");
+  assert.equal(delta.replaceHtml, "<p>b2</p>", "the chunk of the comment is not posted again");
+  const last = planContentPatchDelta(
+    commented([{ key: "a", html: "<p>a</p>" }, { key: "b", html: "<p>b</p>" }, { key: "page-c", html: "<p>c</p>" }]),
+    commented([{ key: "a2", html: "<p>a2</p>" }, { key: "b", html: "<p>b</p>" }, { key: "c", html: "<p>c</p>" }]),
+  );
+  assert.equal(last?.replaceHtml, "<p>a2</p>", "the same at the end of the page");
+  // A chunk of another key and another text is a changed chunk.
+  const changed = planContentPatchDelta(record, commented([{ key: "a", html: "<p>a!</p>" }, { key: "b2", html: "<p>b2</p>" }, { key: "c", html: "<p>c</p>" }]));
+  assert.equal(changed?.replaceHtml, "<p>a!</p>\n<p>b2</p>");
+});

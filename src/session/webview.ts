@@ -18,6 +18,7 @@ import {
   ResolvedResource,
 } from "../core/security/html-sanitizer";
 import {
+  joinChunkedContent,
   rewriteSphinxHtmlChunks,
   type SanitizedChunkSummary,
 } from "../core/security/incrementalSanitize";
@@ -39,7 +40,8 @@ import {
   serializeRuntimeContext,
 } from "../core/protocol/bootContext";
 import { mathHeadAssets, type MathTypesetting, typesetMathInTree } from "../core/render/mathRenderer";
-import { type PageDescription, shellKeyOf } from "../core/preview/pageDescription";
+import { shellKeyOf } from "../core/preview/pageDescription";
+import { type PartedPage } from "../core/preview/pageParts";
 import { classifyPreviewReference } from "../core/navigation/previewNavigation";
 import { escapeHtml } from "../core/syntax/markdownSyntax";
 import { injectDiagramRenderers, injectRuntimeTags } from "./webviewScripts";
@@ -49,17 +51,18 @@ import {
   statusMarkup,
 } from "../core/preview/previewStatus";
 
-export interface PreviewWebviewResult {
-  html: string;
+export interface PreviewWebviewResult extends PartedPage {
   diagnostics: SecurityDiagnostic[];
   nonce: string;
   frontmatter?: FrontmatterResult;
   /**
-   * Where the content container's inner HTML is in `html`, and the key of its shell. Present when the
-   * builder wrote the page (the planner then plans a patch without parsing it); a record that edits
-   * `html` keeps it true or drops it (see `src/core/preview/pageDescription.ts`).
+   * The page, in parts (CR-632): the builder keeps the shell, the properties table, the chunks and
+   * the blank runs apart, so an edit costs the host only what it changes. `html` and `description`
+   * (where the content container's inner HTML is in `html`, and the key of its shell) are then the
+   * memo of `pageText`: read the text through it. A record of a page the builder wrote whole (a
+   * status page, a page with diagrams the JAR engine injected) holds `html` and no `parts`; a record
+   * that edits `html` keeps its description true or drops it (see `src/core/preview/pageDescription.ts`).
    */
-  description?: PageDescription;
   /**
    * The local images the page shows: the URL of the `img` (as the page has it) to the file system
    * path it was made from. The HTML export embeds only these files.
@@ -254,6 +257,7 @@ export async function buildPreviewWebviewHtml(
     stylesheetDiagnostics: SecurityDiagnostic[];
     resources: Map<string, string>;
     sanitizedChunks: readonly SanitizedChunkSummary[] | undefined;
+    contentPieces: { readonly chunks: readonly string[]; readonly tail: string } | undefined;
   } => {
     const resolvedStylesheets = new Set<string>();
     const stylesheetDiagnostics: SecurityDiagnostic[] = [];
@@ -299,6 +303,7 @@ export async function buildPreviewWebviewHtml(
     // formulas typeset, in its tree.
     let typesetting: MathTypesetting | undefined;
     let sanitizedChunks: readonly SanitizedChunkSummary[] | undefined;
+    let contentPieces: { readonly chunks: readonly string[]; readonly tail: string } | undefined;
     const baseContext = {
       outputRoot: outputDirectory,
       policy,
@@ -326,6 +331,7 @@ export async function buildPreviewWebviewHtml(
     if (chunked) {
       rewritten = chunked;
       sanitizedChunks = chunked.sanitizedChunks;
+      contentPieces = chunked.contentPieces;
       if (chunked.mathStyles !== undefined) {
         typesetting = { styles: chunked.mathStyles };
       }
@@ -339,7 +345,7 @@ export async function buildPreviewWebviewHtml(
         } : {}),
       });
     }
-    return { rewritten, typesetting, stylesheetDiagnostics, resources, sanitizedChunks };
+    return { rewritten, typesetting, stylesheetDiagnostics, resources, sanitizedChunks, contentPieces };
   };
   await policy.prime(likelyResourceRequests(sphinxHtml, outputDirectory));
   const diagnosticsBefore = policy.diagnostics.length;
@@ -353,7 +359,7 @@ export async function buildPreviewWebviewHtml(
     pass = sanitizePass();
   }
   policy.takeUnprimed();
-  const { rewritten, typesetting, stylesheetDiagnostics, resources, sanitizedChunks } = pass;
+  const { rewritten, typesetting, stylesheetDiagnostics, resources, sanitizedChunks, contentPieces } = pass;
   // The page is built on its shell, with a token where the content goes, so that the splices below
   // never read the content. A page with diagrams injected by the host (the JAR engine) is built whole
   // and has no description: the injection parses it.
@@ -380,8 +386,10 @@ export async function buildPreviewWebviewHtml(
   const runtime = scrollContext ? runtimeElement(assets, nonce) : "";
   const withRuntime = (page: string): string =>
     scrollContext ? injectRuntimeFile(page, scrollContext, runtime) : page;
+  // The content as the pieces it is kept in: a page rendered by chunks never joins them to be read.
+  const scanned: string | readonly string[] = contentPieces ? [...contentPieces.chunks, contentPieces.tail] : parts ? parts.content : rewritten.html;
   const withEngines = (page: string): string =>
-    injectDiagramRenderers(page, parts ? parts.content : rewritten.html, { plantUmlRenderer }, assets, nonce);
+    injectDiagramRenderers(page, scanned, { plantUmlRenderer }, assets, nonce);
   // Inline scripts run in document order and nothing defers them: in a standalone page the runtime
   // comes first, so that it listens before an engine speaks to it. With URLs the engines are
   // deferred or modules, which run after the runtime wherever they are written.
@@ -404,29 +412,34 @@ export async function buildPreviewWebviewHtml(
   if (!parts) return { html: shell, ...common };
   const at = shell.indexOf(parts.token);
   if (at < 0) throw new Error("The preview page lost the place of its content.");
-  const content = `${propertiesTable}${parts.content}`;
   const after = shell.slice(at + parts.token.length);
-  const page = `${shell.slice(0, at)}${content}${after}`;
   const tagStart = at - parts.openingTag.length;
   // The shell is written around the container's opening tag by splices that leave it as it was; a
   // shell rewritten there (not expected) gives a page without a description, analyzed when planned.
   const described = tagStart >= 0 && shell.slice(tagStart, at) === parts.openingTag;
+  const chunkSummary = sanitizedChunks ? {
+    sanitizedChunks,
+    propertiesTableHtml: propertiesTable,
+    blankRunsHtml: renderedChunks?.blankRunsHtml ?? "",
+    hasAlignedFloat: parts.openingTag.includes("data-okf-aligned-float"),
+  } : {};
+  const body = contentPieces ? contentPieces.chunks : parts.content;
+  const tail = contentPieces ? contentPieces.tail : "";
+  if (!described) {
+    const content = `${propertiesTable}${contentPieces ? joinChunkedContent(contentPieces.chunks, tail) : parts.content}`;
+    return { html: `${shell.slice(0, at)}${content}${after}`, ...chunkSummary, ...common };
+  }
+  // The page text is put together by `pageText` when something loads or exports the page.
   return {
-    html: page,
-    ...(described ? {
-      description: {
-        html: page,
-        contentStart: at,
-        contentEnd: at + content.length,
-        key: shellKeyOf(shell.slice(0, tagStart), parts.openingTag, after),
-      },
-    } : {}),
-    ...(sanitizedChunks ? {
-      sanitizedChunks,
-      propertiesTableHtml: propertiesTable,
-      blankRunsHtml: renderedChunks?.blankRunsHtml ?? "",
-      hasAlignedFloat: parts.openingTag.includes("data-okf-aligned-float"),
-    } : {}),
+    parts: {
+      before: shell.slice(0, at),
+      table: propertiesTable,
+      body,
+      tail,
+      after,
+      key: shellKeyOf(shell.slice(0, tagStart), parts.openingTag, after),
+    },
+    ...chunkSummary,
     ...common,
   };
 }

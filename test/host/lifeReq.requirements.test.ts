@@ -28,6 +28,7 @@ import {
   type Studio,
 } from "./lifeReqHarness";
 import { needsSymlinks } from "../shared/symlinks";
+import { pageText } from "../../src/core/preview/pageParts";
 
 const DEFAULT_PANEL_TYPE = "markdown-okf-schema-studio.preview";
 const EDITOR_TYPE = "markdown-okf-schema-studio.editor";
@@ -1214,7 +1215,7 @@ test("E3: a patched render parses its page once, the plan none, with and without
   await studio.advance(100);
   await studio.ready(panel);
   const session = studio.manager.active!;
-  const described = (): boolean => trueDescription(session.webview.html, session.webview.description) !== undefined;
+  const described = (): boolean => trueDescription(pageText(session.webview), session.webview.description) !== undefined;
   assert.ok(described(), "the record of the first render is described");
 
   let parsed = parsedPageCount();
@@ -1249,7 +1250,7 @@ test("E3: a patched render parses its page once, the plan none, with and without
   await studio.advance(300);
   assert.equal(parsedPageCount() - parsed, 1, "after the frontmatter edit the render still parses once");
   assert.ok(described(), "the frontmatter refresh keeps the record described");
-  assert.match(session.webview.html, /Two/u);
+  assert.match(pageText(session.webview), /Two/u);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-015#S6
@@ -1270,7 +1271,7 @@ for (const [label, block] of [
     await studio.advance(100);
     await studio.ready(panel);
     const session = studio.manager.active!;
-    const described = (): boolean => trueDescription(session.webview.html, session.webview.description) !== undefined;
+    const described = (): boolean => trueDescription(pageText(session.webview), session.webview.description) !== undefined;
     assert.ok(described());
     for (const word of ["One.", "Two.", "Three."]) {
       const parsed = parsedPageCount();
@@ -1305,7 +1306,7 @@ test("a patched page that is loaded as a new document gets a nonce that no earli
   fake.controls.changeDocument(document, "# Nonce\n\nMiddle.\n");
   await studio.advance(300);
   assert.equal(patches(), 1);
-  assert.equal(nonceOf(session.webview.html), first, "the record keeps the nonce of the loaded page");
+  assert.equal(nonceOf(pageText(session.webview)), first, "the record keeps the nonce of the loaded page");
   let assignments = panel.htmlAssignments.length;
   await studio.advance(2_500);
   assert.equal(panel.htmlAssignments.length, assignments + 1, "the record is loaded");

@@ -21,6 +21,7 @@ import { LABEL_GONE, MALFORMED_TOGGLE, STALE_REQUEST } from "../core/edits/sourc
 import { revisionOfStage } from "./sessionDocuments";
 import { fireAndForget } from "../host-api/logger";
 import { modeAllows, modeRefusalReason } from "./modeGate";
+import { pageText } from "../core/preview/pageParts";
 
 /** What a page message handler returns: the work it started, when a caller may wait for it. */
 export type PageMessageResult = PromiseLike<void> | void;
@@ -362,7 +363,7 @@ export class PageMessageDispatcher {
       // The webview was created again and loaded the html of the last assignment, which predates the
       // content patches it received before: load the current document.
       rendering.freshNonceRecord(preview);
-      rendering.assignWebviewHtml(preview, preview.webview.html);
+      rendering.assignWebviewHtml(preview, pageText(preview.webview));
       return undefined;
     }
     // @implements_req SwRS-MDOKFSTUDIO-WORK-016

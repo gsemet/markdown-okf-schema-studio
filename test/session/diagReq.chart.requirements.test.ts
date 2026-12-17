@@ -10,6 +10,7 @@ import { test } from "node:test";
 import type { AssetResolver } from "../../src/host-api/assetResolver";
 import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
+import { pageText } from "../../src/core/preview/pageParts";
 
 const assets: AssetResolver = {
   cspSource: "vscode-webview://csp",
@@ -24,7 +25,7 @@ const CHART = '<figure class="myst-diagram-figure myst-vega-figure"><div class="
 const MERMAID = '<figure class="myst-diagram-figure myst-mermaid-figure"><div class="myst-diagram myst-mermaid-diagram" data-diagram-kind="mermaid">graph TD</div></figure>';
 
 const build = async (content: string) =>
-  (await buildPreviewWebviewHtml(createNodeFileSystem(), page(content), os.tmpdir(), assets, undefined, undefined, undefined, undefined, [], "builtin")).html;
+  pageText(await buildPreviewWebviewHtml(createNodeFileSystem(), page(content), os.tmpdir(), assets, undefined, undefined, undefined, undefined, [], "builtin"));
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-028#S1
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-028#S2

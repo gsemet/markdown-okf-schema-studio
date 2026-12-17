@@ -15,6 +15,7 @@ import { renderPreviewDocument } from "../../../src/core/render/renderPipeline";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
 import { buildPreviewWebviewHtml, setPreviewStatus } from "../../../src/session/webview";
 import { fakeAssetResolver } from "../../shared/fakeAssets";
+import { pageText } from "../../../src/core/preview/pageParts";
 
 const workspaceRoot = path.resolve(__dirname, "../../../..");
 const fixtureDirectory = path.join(workspaceRoot, "tests", "fixtures", "sphinx-features");
@@ -43,7 +44,7 @@ async function page(markdown: string): Promise<string> {
     requestId: 1,
     activeSourceFile: result.stage.activeDocumentPath,
   }, workspaceRoot, undefined, 960);
-  return setPreviewStatus(built.html, "success", undefined, []);
+  return setPreviewStatus(pageText(built), "success", undefined, []);
 }
 
 /** The start tag of the content root of a page or file. */
