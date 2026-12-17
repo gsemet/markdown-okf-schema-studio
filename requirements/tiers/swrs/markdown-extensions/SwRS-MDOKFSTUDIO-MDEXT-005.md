@@ -21,16 +21,22 @@ scenarios:
   title: Which items form a group
 - id: S3
   title: The sanitized webview HTML keeps the group
+- id: S4
+  title: A patched page keeps the group's identifiers right
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 supersedes: []
 implemented_in_files:
+- src/core/render/attributeShift.ts
 - src/core/render/checkboxMarkers.ts
 - src/core/render/radioGroups.ts
 - src/core/security/html-sanitizer.ts
+- src/page/modules/contentMorph.ts
 tested_in_files:
 - test/core/render/radioGroups.test.ts
+- test/page/contentPatchDeltaInChromium.test.ts
+- test/page/modules/contentMorph.test.ts
 - test/page/runtimeRadioGroups.test.ts
 - test/security/html-policy.test.ts
 - test/visual/radioPlanScenarios.ts
@@ -71,12 +77,19 @@ When a list holds at least two consecutive items that start with a radio marker,
 - WHEN the HTML is sanitized for the webview
 - THEN it keeps the roles, the states, the ids, the source attributes and the tabindex -1 of the list, items and option paragraphs (a mapped block that already has a tabindex keeps it)
 
+### Scenario S4 (boundary): A patched page keeps the group's identifiers right
+
+- GIVEN a rendered list that mixes checkbox items and a radio group
+- WHEN edits add or remove lines above the list and the preview is patched after each one, whether a patch keeps the list in place or carries it
+- THEN after each patch the aria-owns of the group lists exactly the ids of the radios of that group, in order, as in a page loaded after the edit
+
 ### Verification notes
 
 - Method: test/core/render/radioGroups.test.ts (rendering, grouping rules, labels, roving tab stop, sanitizer, the list, items and option paragraphs out of the Tab order, also in a mixed list and a nested group); test/security/html-policy.test.ts (a mapped block keeps its tabindex).
 - Method: test/page/runtimeRadioGroups.test.ts (palette modes render the same group).
 - Method: the screenshot scenarios gfm/v10-radio-plan-cream-900 and gfm/v11-radio-plan-dark-900 (test/visual/radioPlanScenarios.ts: a plan with a bulleted and an ordered group and a task list; the named groups, the selected options with their drawn dot, one tab stop per group, round controls in place of the bullets while the ordered group keeps its numbers, in both themes).
-- Criteria: every run of at least two radio items is one group with one tab stop; the controls carry the source line and column of their marker; a single item stays text.
+- Method: test/page/modules/contentMorph.test.ts (a kept block renumbers its ids and aria-owns after a line is added then removed above it; a patch that carries the block again at its first lines gives the page a load gives, for a mixed list, a list of radio options and a tab set; a patch that carries it at its new lines keeps its node) and test/page/contentPatchDeltaInChromium.test.ts (two edits one after the other on a long document, with the group in the kept part or in the delta; after each patch aria-owns and the ids are those of a page loaded after the edit).
+- Criteria: every run of at least two radio items is one group with one tab stop; the controls carry the source line and column of their marker; a single item stays text; after any sequence of content patches the ids of the options and the aria-owns of their group are those of a page loaded with the same text.
 
 ### Related requirements
 

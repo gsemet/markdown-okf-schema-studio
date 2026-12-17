@@ -4,9 +4,9 @@
  * page cannot apply is refused, so that the host sends the whole new content.
  */
 import * as assert from "node:assert/strict";
-import { test } from "node:test";
+import { type TestContext, test } from "node:test";
 
-import type { Page } from "playwright-core";
+import type { Browser, Page } from "playwright-core";
 
 import { planContentPatchDelta } from "../../src/core/preview/contentPatchDelta";
 import { planContentPatch } from "../../src/core/preview/contentPatch";
@@ -39,13 +39,14 @@ const contentOf = (page: Page): Promise<string> => page.evaluate(() =>
     `${element.tagName.toLowerCase()} ${[...element.attributes].map((attribute) => `${attribute.name}=${attribute.value}`).sort().join(" ")}`
     + `|${[...element.childNodes].filter((node) => node.nodeType === 3).map((node) => node.textContent).join("")}`).join("\n"));
 
+/** Sends a patch to the page, from the render it reported ready last (the first one, or the one a patch before made). */
 async function applyPatch(page: Page, patch: Record<string, unknown>): Promise<void> {
   await page.evaluate((fields) => {
-    const ready = (window as unknown as { __posted: Array<Record<string, unknown>> }).__posted
-      .find((message) => message.type === "previewReady")!;
+    const ready = (window as unknown as { __posted: Array<{ type: string; documentId: string; revision: number; requestId: number }> }).__posted
+      .filter((message) => message.type === "previewReady").at(-1)!;
     window.dispatchEvent(new MessageEvent("message", { data: {
       type: "previewContentPatch", documentId: ready.documentId, revision: ready.revision, requestId: ready.requestId,
-      next: { revision: 2, requestId: 2 }, status: "success", label: "ok", diagnostics: [], ...fields,
+      next: { revision: ready.revision + 1, requestId: ready.requestId + 1 }, status: "success", label: "ok", diagnostics: [], ...fields,
     } }));
   }, patch);
 }
@@ -137,4 +138,76 @@ test("a delta the page cannot apply is refused: the page reports a failure and k
   } finally {
     await browser.close();
   }
+});
+
+/** A long document with a list that mixes a checkbox item and radio options, in its last third. */
+function listParts(): string[] {
+  const parts = sections(120);
+  parts[100] = `${parts[100]}\nPick one of the options.\n\n- [ ] a task\n- ( ) first option\n- (x) second option\n`;
+  return parts;
+}
+
+/** A line is added above the list, and the other way round. */
+const ADDED_LINE = (parts: string[]): string[] => parts.map((part, at) => at === 40 ? `${part}\nA new paragraph.\n` : part);
+/** A block of the list's own chunk changes. */
+const CHANGED_NEAR_LIST = (parts: string[]): string[] => parts.map((part, at) =>
+  at === 100 ? part.replace("Pick one of the options.", "Pick exactly one of the options.") : part);
+
+/** The ids of the radio options of the page, and the `aria-owns` of its radio groups. */
+const radiosOf = (page: Page): Promise<{ groups: Array<string | null>; ids: string[] }> => page.evaluate(() => ({
+  groups: [...document.querySelectorAll("#sphinx-myst-preview-content [role=radiogroup]")].map((group) => group.getAttribute("aria-owns")),
+  ids: [...document.querySelectorAll("#sphinx-myst-preview-content [role=radio]")].map((radio) => radio.id),
+}));
+
+/** The built page of `markdown` (beside the first one), what the host records of it, and a fresh load of it. */
+async function loadedStep(browser: Browser, markdown: string, beside?: string) {
+  const pagePath = await buildPage(markdown, undefined, beside);
+  return { pagePath, record: recordOfPage(pagePath), loaded: await openPage(browser, pagePath) };
+}
+
+/**
+ * Patches one page with the delta of each text after the first, one after the other. After each patch the group names
+ * the ids of its options and the page is the one a load of that text gives. `carried` says, for each patch,
+ * where the group is: in the part of the document the delta keeps (false), or in its `replaceHtml` (true).
+ */
+async function patchesOneAfterTheOther(t: TestContext, texts: readonly string[], carried: readonly boolean[]): Promise<void> {
+  const browser = await launch(t);
+  if (!browser) return;
+  try {
+    const first = await loadedStep(browser, texts[0]!);
+    const page = await openPage(browser, first.pagePath);
+    const start = await radiosOf(page);
+    assert.deepEqual(start.groups, [start.ids.join(" ")], "the group owns its options before any patch");
+    assert.equal(start.ids.length, 2, "the list holds two radio options");
+    let held = first.record;
+    for (let at = 1; at < texts.length; at += 1) {
+      const step = await loadedStep(browser, texts[at]!, first.pagePath);
+      const delta = planContentPatchDelta(held, step.record);
+      assert.ok(delta, `edit ${at} gives a delta`);
+      assert.equal(delta.replaceHtml.includes('role="radiogroup"'), carried[at - 1],
+        `the group is ${carried[at - 1] ? "in the delta" : "in the part the delta keeps"} at edit ${at}`);
+      if (!carried[at - 1]) assert.ok(delta.suffixElements > 0 && delta.suffixLineDelta !== 0, `the group moves in place at edit ${at}`);
+      await applyPatch(page, { contentHtml: "", delta });
+      await drawn(page);
+      const shown = await radiosOf(page);
+      assert.deepEqual(shown.groups, [shown.ids.join(" ")], `after patch ${at}, aria-owns names the ids of the options`);
+      assert.deepEqual(shown, await radiosOf(step.loaded), `after patch ${at}, the radios are those of a load`);
+      assert.equal(await contentOf(page), await contentOf(step.loaded), `after patch ${at}, the page is the one a load gives`);
+      held = step.record;
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-005#S4
+test("a radio group keeps naming its options when a line is added above it and then removed", { timeout: 240_000 }, async (t) => {
+  const base = listParts();
+  await patchesOneAfterTheOther(t, [documentOf(base), documentOf(ADDED_LINE(base)), documentOf(base)], [false, false]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-005#S4
+test("a radio group a patch carries again after a line was added above it names the ids of its new lines", { timeout: 240_000 }, async (t) => {
+  const base = listParts();
+  await patchesOneAfterTheOther(t, [documentOf(base), documentOf(ADDED_LINE(base)), documentOf(CHANGED_NEAR_LIST(base))], [false, true]);
 });

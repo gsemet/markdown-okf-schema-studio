@@ -478,3 +478,190 @@ test("applyDelta keeps the unchanged elements of the changed chunk and rebuilds 
   assert.equal(container.touched.includes(keptMiddle), false, "the kept block is not touched");
   assert.deepEqual(container.childNodes.map((node) => node.inner), ["prefix", "one changed", "two edited", "", "three", "suffix"]);
 });
+
+/** An element tree parsed from HTML, as the page holds it: attributes, children and a text. */
+class TreeNode extends FakeNode {
+  parentNode: TreeContainer | null = null;
+  text = "";
+  get nextSibling(): TreeNode | null {
+    const siblings = this.parentNode?.childNodes ?? [];
+    return siblings[siblings.indexOf(this) + 1] ?? null;
+  }
+  override get outerHTML(): string {
+    const attributes = Array.from(this.attributes, ([name, value]) => ` ${name}="${value}"`).join("");
+    return `<${this.tag}${attributes}>${this.text}${this.children.map((child) => child.outerHTML).join("")}</${this.tag}>`;
+  }
+}
+
+class TreeContainer {
+  childNodes: TreeNode[] = [];
+  get children(): TreeNode[] { return this.childNodes; }
+  removeChild(node: TreeNode): void {
+    this.childNodes.splice(this.childNodes.indexOf(node), 1);
+    node.parentNode = null;
+  }
+  insertBefore(inserted: TreeNode | { childNodes: TreeNode[] }, reference: TreeNode | null): void {
+    const nodes = "childNodes" in inserted ? [...inserted.childNodes] : [inserted];
+    for (const node of nodes) {
+      const from = this.childNodes.indexOf(node);
+      if (from >= 0) this.childNodes.splice(from, 1);
+    }
+    const at = reference ? this.childNodes.indexOf(reference) : this.childNodes.length;
+    nodes.forEach((node) => { node.parentNode = this; });
+    this.childNodes.splice(at < 0 ? this.childNodes.length : at, 0, ...nodes);
+  }
+  replaceChildren(): void {}
+}
+
+function parseTree(html: string): TreeNode[] {
+  const roots: TreeNode[] = [];
+  const open: TreeNode[] = [];
+  for (const token of html.matchAll(/<(\/)?(\w+)((?: [\w-]+="[^"]*")*)>|([^<]+)/gu)) {
+    if (token[4] !== undefined) {
+      open.at(-1)!.text += token[4];
+    } else if (token[1]) {
+      open.pop();
+    } else {
+      const attributes = new Map<string, string>();
+      for (const attribute of (token[3] ?? "").matchAll(/ ([\w-]+)="([^"]*)"/gu)) attributes.set(attribute[1]!, attribute[2]!);
+      const node = new TreeNode(token[2]!, attributes, "");
+      node.className = attributes.get("class") ?? "";
+      const parent = open.at(-1);
+      if (parent) parent.children.push(node);
+      else roots.push(node);
+      open.push(node);
+    }
+  }
+  return roots;
+}
+
+/** A page whose container holds `initial`, and the deltas of a chunked document applied to it. */
+function deltaPage(initial: string) {
+  const document = {
+    createElement: () => {
+      const template = {
+        content: { childNodes: [] as TreeNode[], get children() { return this.childNodes; } },
+        set innerHTML(html: string) { template.content.childNodes = parseTree(html); },
+        get innerHTML() { return ""; },
+      };
+      return template;
+    },
+  } as unknown as Document;
+  const container = new TreeContainer();
+  container.insertBefore({ childNodes: parseTree(initial) }, null);
+  const morph = installContentMorph(document, planKeyedMorph, morphKey);
+  morph.record(container as unknown as Element);
+  /** A delta that keeps `prefix` blocks and `suffix` blocks of the `previous` ones, and moves the suffix by `lines`. */
+  const patch = (previous: number, prefix: number, suffix: number, replaceHtml: string, lines: number) => {
+    const outcome = morph.applyDelta(container as unknown as Element, {
+      previousElements: previous, prefixElements: prefix, suffixElements: suffix, replaceHtml,
+      suffixLineDelta: lines, suffixBlockDelta: 0,
+    });
+    assert.equal(outcome.ok, true, "the page applies the delta");
+    return outcome.ok ? outcome : undefined;
+  };
+  return { container, patch };
+}
+
+const radioItem = (line: number, group: number, owned: string | undefined): string =>
+  `<li data-line="${line}"><p id="myst-radio-${line}-label" data-sphinx-source-line="${line}">`
+  + (owned === undefined ? "" : `<span class="myst-radio-group" role="radiogroup" data-myst-radio-group="myst-radio-group-${group}" aria-owns="${owned}"></span>`)
+  + `<span class="myst-radio" role="radio" id="myst-radio-${line}" aria-labelledby="myst-radio-${line}-label" `
+  + `data-myst-radio-group="myst-radio-group-${group}" data-myst-radio-line="${line}"></span><span>option</span></p></li>`;
+
+/** A list that mixes a checkbox item and two radio options, from `line`: the group owns its radios. */
+const mixedList = (line: number): string =>
+  `<ul data-line="${line}" data-sphinx-source-line="${line}" data-sphinx-source-end-line="${line + 2}" data-sphinx-preview-block="source-block-3">`
+  + `<li data-line="${line}"><p data-sphinx-source-line="${line}"><span class="task" data-myst-checkbox-line="${line}"></span>`
+  + "<span>a task; the text says myst-radio-5 and myst-tab-5-0</span></p></li>"
+  + radioItem(line + 1, line + 1, `myst-radio-${line + 1} myst-radio-${line + 2}`) + radioItem(line + 2, line + 1, undefined) + "</ul>";
+
+/** A list of radio options only: the list is the group, there is no `aria-owns`. */
+const radioList = (line: number): string =>
+  `<ul role="radiogroup" data-myst-radio-group="myst-radio-group-${line}" data-line="${line}" data-sphinx-source-line="${line}" `
+  + `data-sphinx-source-end-line="${line + 1}" data-sphinx-preview-block="source-block-3">`
+  + radioItem(line, line, undefined) + radioItem(line + 1, line, undefined) + "</ul>";
+
+/** A tab set: the ids of its tabs and panels are made from its line. */
+const tabSet = (line: number): string =>
+  `<div class="myst-tabs" data-line="${line}" data-sphinx-source-line="${line}" data-sphinx-source-end-line="${line + 3}" data-sphinx-preview-block="source-block-3">`
+  + `<div role="tablist"><button role="tab" id="myst-tab-${line}-0" aria-controls="myst-tabpanel-${line}-0" data-line="${line + 1}"></button></div>`
+  + `<div role="tabpanel" id="myst-tabpanel-${line}-0" aria-labelledby="myst-tab-${line}-0" data-line="${line + 2}"></div></div>`;
+
+const KINDS: ReadonlyArray<readonly [string, (line: number) => string]> = [
+  ["a list that mixes checkboxes and radio options", mixedList], ["a list of radio options", radioList], ["a tab set", tabSet],
+];
+
+/** The page's block at `index`, as a page loaded with `html` holds it. */
+const asLoaded = (html: string): string => (parseTree(html)[0] as TreeNode).outerHTML;
+
+const idsOfRadios = (node: FakeNode): string[] => [
+  ...(node.getAttribute("role") === "radio" ? [node.getAttribute("id") as string] : []),
+  ...node.children.flatMap(idsOfRadios),
+];
+const ownsOf = (node: FakeNode): string[] => [
+  ...(node.getAttribute("role") === "radiogroup" && node.getAttribute("aria-owns") !== null ? [node.getAttribute("aria-owns") as string] : []),
+  ...node.children.flatMap(ownsOf),
+];
+
+const MIDDLE = block(3, 3, 2, "middle");
+const ADDED = block(5, 5, 3, "added");
+
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-005#S4
+test("a kept radio group names the ids of its options after a line is added above it, then removed", () => {
+  const { container, patch } = deltaPage(block(1, 1, 1, "prefix") + MIDDLE + mixedList(5));
+  const list = container.childNodes[2] as TreeNode;
+  assert.deepEqual(ownsOf(list), ["myst-radio-6 myst-radio-7"]);
+  // A line is added above the list: the group is in the kept part, its lines move down by one.
+  patch(3, 1, 1, MIDDLE + ADDED, 1);
+  assert.ok(container.childNodes[3] === list, "the list is kept in place");
+  assert.deepEqual(idsOfRadios(list), ["myst-radio-7", "myst-radio-8"]);
+  assert.deepEqual(ownsOf(list), ["myst-radio-7 myst-radio-8"], "aria-owns names the options it owns now");
+  assert.equal(list.outerHTML, asLoaded(mixedList(6)), "the list is the one a load makes");
+  // The line is removed again.
+  patch(4, 1, 1, MIDDLE, -1);
+  assert.ok(container.childNodes[2] === list, "the list is kept in place");
+  assert.deepEqual(ownsOf(list), ["myst-radio-6 myst-radio-7"]);
+  assert.equal(list.outerHTML, asLoaded(mixedList(5)));
+});
+
+for (const [name, make] of KINDS) {
+  // @tests_req SwRS-MDOKFSTUDIO-MDEXT-005#S4
+  test(`${name}: a patch that carries it at its first lines after a line was added gives the page a load gives`, () => {
+    const { container, patch } = deltaPage(block(1, 1, 1, "prefix") + MIDDLE + make(5));
+    const moved = container.childNodes[2] as TreeNode;
+    patch(3, 1, 1, MIDDLE + ADDED, 1);
+    assert.equal(moved.outerHTML, asLoaded(make(6)), "after the added line");
+    // The line is removed by a patch that carries the list itself.
+    const outcome = patch(4, 1, 0, MIDDLE + make(5), 0);
+    const carried = container.childNodes[2] as TreeNode;
+    assert.equal(carried.outerHTML, asLoaded(make(5)), "ids and aria-owns are those of the lines the patch carries");
+    assert.ok(carried !== moved, "the list is rebuilt: its identifiers are not those of the lines it moved to");
+    assert.equal(outcome?.freshElements.includes(carried as unknown as Element), true);
+  });
+
+  // @tests_req SwRS-MDOKFSTUDIO-MDEXT-005#S4
+  test(`${name}: a patch that carries it at its new lines after a line was added keeps its node`, () => {
+    const { container, patch } = deltaPage(block(1, 1, 1, "prefix") + MIDDLE + make(5));
+    const moved = container.childNodes[2] as TreeNode;
+    patch(3, 1, 1, MIDDLE + ADDED, 1);
+    const outcome = patch(4, 1, 0, MIDDLE + ADDED + make(6), 0);
+    assert.ok(container.childNodes[3] === moved, "the key of the list follows its identifiers: the node is kept");
+    assert.deepEqual(outcome?.freshElements.length, 0, "nothing is rebuilt");
+    assert.equal(moved.outerHTML, asLoaded(make(6)));
+    // And once more after it moved again: the key followed the second move too.
+    patch(4, 1, 1, MIDDLE + ADDED + ADDED.replace("source-block-3", "source-block-4"), 1);
+    assert.equal(moved.outerHTML, asLoaded(make(7)));
+    assert.equal(patch(5, 1, 0, MIDDLE + ADDED + ADDED.replace("source-block-3", "source-block-4") + make(7), 0)?.freshElements.length, 0);
+  });
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-005#S4
+test("a block with no identifier made from a line keeps its key when it moves", () => {
+  const { container, patch } = deltaPage(block(1, 1, 1, "prefix") + MIDDLE + block(5, 5, 3, "paragraph that says myst-radio-5"));
+  const paragraph = container.childNodes[2] as TreeNode;
+  patch(3, 1, 1, MIDDLE + ADDED, 1);
+  assert.equal(patch(4, 1, 0, MIDDLE + ADDED + block(6, 6, 3, "paragraph that says myst-radio-5"), 0)?.freshElements.length, 0);
+  assert.ok(container.childNodes[3] === paragraph);
+  assert.equal(paragraph.text, "paragraph that says myst-radio-5", "a text that reads like an identifier is not renumbered");
+});

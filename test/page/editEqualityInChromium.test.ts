@@ -155,7 +155,7 @@ async function runDocument(t: TestContext, document: EqualityDocument): Promise<
   if (!browser) return;
   try {
     for (const edit of document.edits) {
-      await t.test(edit.name, { timeout: 4 * TIMEOUT_MS, ...(edit.knownDivergence ? { todo: edit.knownDivergence } : {}) }, () => runCase(browser, document, edit));
+      await t.test(edit.name, { timeout: 4 * TIMEOUT_MS }, () => runCase(browser, document, edit));
     }
   } finally {
     await browser.close();
