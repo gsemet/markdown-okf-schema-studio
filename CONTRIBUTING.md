@@ -1195,6 +1195,32 @@ release guideline).
 	suite again. A later manual Pages dispatch of the tag finds that run as well
 	(`scripts/select_e2e_run.py` accepts a manual heavy run or the release push of the commit).
 
+7. **Publish the Copilot plugin build** (owner only, after the release, and only when the release
+	changes the plugin). The built plugin of the Copilot canvas (about 32 MB) is never committed to
+	`main`: it is published to the append-only branch `copilot-plugin`, one commit per release (the
+	first an orphan commit, each later one a child of the previous tip) tagged
+	`copilot-plugin-vX.Y.Z`, so that the Copilot marketplace installs it without a build.
+	First check what would be published, with no push (it builds the plugin of the checkout and
+	prints the file list, the tree and the commit it would create):
+
+	```bash
+	just copilot-plugin-publish vX.Y.Z
+	```
+
+	Then publish, from the default branch, with the release tag:
+
+	```bash
+	gh workflow run release.yml --ref main -f tag=vX.Y.Z -f publish=copilot-plugin
+	gh run list --workflow release.yml --limit 3
+	```
+
+	The run builds from the tag, checks the versions, and pushes the branch and the tag in one
+	atomic push with `GITHUB_TOKEN` (`contents: write`). It runs on the owner's dispatch only, never
+	on a push. A publication cannot be undone: the history of the branch is never rewritten, a tag
+	already published with another tree is refused, and the same tree twice changes nothing. An
+	installed older build is updated by `copilot plugin update markdown-okf-schema-studio` or by
+	reinstalling the plugin.
+
 ### Recovering from a red heavy job
 
 A flake that fails `integration`, an `acceptance` shard, `stress` or `perf` on the push of a version

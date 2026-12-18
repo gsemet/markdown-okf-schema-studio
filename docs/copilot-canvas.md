@@ -12,13 +12,46 @@ supported.
 The canvas RPC, native rendering and Studio browser paths have been verified on macOS; Windows and
 Linux need platform runs before claiming equivalent app-level validation.
 
-## Build and enable
+## Install and enable
 
-For now the canvas is a source-built component of the plugin. Installing the skills alone does
-not download prebuilt Studio assets, and the canvas never installs dependencies or builds itself
-when opened.
+Until the marketplace catalog serves the published build, a marketplace install gives the skills
+only and the canvas answers `studio_not_built`: to get the canvas before then, build it from source
+(see "Build from source" below). Once the catalog serves the published build, the plugin carries a
+prebuilt canvas, so installing it from the marketplace needs no build, no Node.js toolchain and no
+clone. In Copilot CLI:
 
-Clone this repository into a folder of your choice. In that checkout, with the project tools from
+```sh
+copilot plugin marketplace add gsemet/markdown-okf-schema-studio
+copilot plugin install markdown-okf-schema-studio@markdown-okf-schema-studio
+```
+
+Enable the plugin in Copilot App, then reload extensions or start a new local project session.
+The installed folder holds the shared skills, the plugin manifest and the canvas bundle with all
+its browser assets (about 32 MB); it does not depend on a source checkout or `node_modules`. The
+bundle carries the MIT licence and notices for its bundled dependencies. The canvas never
+installs dependencies or builds itself when opened.
+
+The built plugin lives on the append-only `copilot-plugin` branch of this repository, never on
+`main`: each release's build is one commit on it, tagged `copilot-plugin-vX.Y.Z`. The owner
+publishes a release's build after the release, by hand:
+`gh workflow run release.yml --ref main -f tag=vX.Y.Z -f publish=copilot-plugin`
+(`just copilot-plugin-publish vX.Y.Z` builds the same tree locally and changes nothing).
+
+The marketplace catalog `.github/plugin/marketplace.json` switches to that branch (a `github`
+source with `ref: "copilot-plugin"`) in a change that follows the first publication. Until then
+it still names the repository root, which has no build: an install from it gives the skills, and
+the canvas answers `studio_not_built`. The direct install `copilot plugin install
+gsemet/markdown-okf-schema-studio` takes the repository's default branch the same way, and
+`copilot plugin install` has no option to choose a ref. To get the canvas before the catalog
+switch, build it from source as below.
+
+If you installed an older build of the canvas (from source or from a previous release), reinstall
+the plugin or run `copilot plugin update markdown-okf-schema-studio` to get the published build.
+
+### Build from source
+
+For a branch you are working on, or a release that is not published yet, build the plugin
+folder in a checkout of this repository, with the project tools from
 [CONTRIBUTING.md](../CONTRIBUTING.md):
 
 ```sh
@@ -27,15 +60,9 @@ fnm exec -- npm run package:copilot
 copilot plugin install ./out/reports/package/copilot-plugin
 ```
 
-Enable the plugin in Copilot App, then reload extensions or start a new local project session.
-The output is a ready-to-install folder containing only the shared skills, plugin manifest and
-canvas bundle, including all browser assets; it does not depend on the source checkout or its
-`node_modules`. The bundle carries the MIT licence and notices for its bundled dependencies.
-Rebuild and reinstall after updating the source. Direct/local installs are
-deprecated by the CLI in favour of marketplace installs; `copilot --plugin-dir
-./out/reports/package/copilot-plugin` is its development alternative. Installing the remote
-source repository from the marketplace still requires a source build; a prebuilt marketplace
-release is not provided yet. There are no private prototype files or machine-specific paths.
+Rebuild and reinstall after updating the source. Direct/local installs are deprecated by the CLI
+in favour of marketplace installs; `copilot --plugin-dir ./out/reports/package/copilot-plugin` is
+its development alternative. There are no private prototype files or machine-specific paths.
 
 For development in this repository, use `fnm exec -- npm run dev:canvas` instead of installing
 the plugin. It builds the same component and writes an ignored project-extension wrapper under
@@ -142,8 +169,8 @@ saved comments do not generate notifications. The agent can still read their sav
 
 This is the embeddable Studio surface: no Git changes/diff bar, VS Code pairing, native file picker,
 image paste, Java PlantUML, HTML export or legacy sidecar comments. Built-in diagrams and Markdown
-comments are available. Remote/cloud sessions, unsaved editor buffers and automatic plugin binary
-distribution are not supported.
+comments are available. Remote/cloud sessions and unsaved editor buffers are not supported, and the
+build is published by the owner, not by CI on every push.
 
 Run the focused checks after setup:
 

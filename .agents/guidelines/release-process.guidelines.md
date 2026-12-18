@@ -133,6 +133,10 @@ named by the date of the pull request (the date may differ from the tag's; nothi
       with `poster.png` as the cover when X asks for one.
 
    The agent does not do this step.
+   The same goes for the Copilot plugin build: it is published to the `copilot-plugin` branch only by the
+   owner's dispatch `gh workflow run release.yml --ref main -f tag=vX.Y.Z -f publish=copilot-plugin`
+   (see step 7 of "How to Release" in CONTRIBUTING.md), which cannot be undone; the agent runs
+   `just copilot-plugin-publish vX.Y.Z` (a dry run) to show what it would publish, never the dispatch.
 8. The release is archived with a `04-report.md` in the release CR's folder, next to `01-intent.md`,
    `02-answers.md` and `03-change-spec.md` (a subagent cannot write some Markdown names, such as
    `report.md`, but a numbered name works): tag, release URL, CI runs (heavy run on `main`,

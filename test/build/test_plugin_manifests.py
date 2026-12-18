@@ -33,6 +33,9 @@ SCHEMA = ROOT / "test/fixtures/agent-plugins/plugin.schema.1.0.0.json"
 COPILOT_CATALOG = Path(".github/plugin/marketplace.json")
 CODEX_MANIFEST = Path(".codex-plugin/plugin.json")
 KEBAB = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+REPOSITORY = "gsemet/markdown-okf-schema-studio"
+PLUGIN_BRANCH = "copilot-plugin"
+CANVAS_BUILD = "com.github.copilot/extensions/markdown-studio/build"
 VSIX_EXCLUDED = ("plugin.json", ".claude-plugin/**", ".codex-plugin/**", ".agents/**", "com.github.copilot/**")
 # The fields of the Codex `interface` object, by what each one holds.
 INTERFACE_TEXTS = ("displayName", "shortDescription", "longDescription", "developerName", "category")
@@ -75,6 +78,26 @@ def asset_problem(value: object, tracked: set[str]) -> str | None:
         return f"does not start with ./: {value}"
     if value.removeprefix("./") not in tracked:
         return f"names no tracked file: {value}"
+    return None
+
+
+def copilot_source_problem(source: object) -> str | None:
+    """Why a Copilot catalog `source` is not one the CLI reference documents for this plugin, or None.
+
+    The source tree (`./`, the Copilot CLI reads the repository's own files) or the object
+    `{"source": "github", "repo": ..., "ref": ...}` that names the branch `copilot-plugin`, where
+    the built plugin (with its canvas build) is published.
+    """
+    if source == "./":
+        return None
+    if not isinstance(source, dict) or source.get("source") != "github":
+        return f"is neither ./ nor a github source object: {source!r}"
+    if source.get("repo") != REPOSITORY:
+        return f"names another repository: {source.get('repo')!r}"
+    if source.get("ref") != PLUGIN_BRANCH:
+        return f"names another ref than {PLUGIN_BRANCH}: {source.get('ref')!r}"
+    if not set(source) <= {"source", "repo", "ref", "path", "sha"}:
+        return f"has an undocumented key: {sorted(source)}"
     return None
 
 
@@ -151,8 +174,31 @@ def test_copilot_catalog_follows_the_copilot_cli_reference() -> None:
     assert catalog["plugins"], "the catalog lists no plugin"
     for entry in catalog["plugins"]:
         assert KEBAB.fullmatch(entry["name"]) and len(entry["name"]) <= 64
-        assert isinstance(entry["source"], str) and entry["source"]
+        assert copilot_source_problem(entry["source"]) is None, entry["source"]
         assert len(entry.get("description", "")) <= 1024
+
+
+@pytest.mark.parametrize(
+    ("source", "reason"),
+    [
+        ("./plugin", "neither ./ nor a github source object"),
+        ({"source": "url", "url": "https://example.com/plugin.git"}, "neither ./ nor a github source object"),
+        ({"source": "github", "repo": "someone/else", "ref": PLUGIN_BRANCH}, "another repository"),
+        ({"source": "github", "repo": REPOSITORY, "ref": "main"}, "another ref"),
+        ({"source": "github", "repo": REPOSITORY}, "another ref"),
+        ({"source": "github", "repo": REPOSITORY, "ref": PLUGIN_BRANCH, "branch": "x"}, "undocumented key"),
+    ],
+)
+def test_a_copilot_catalog_source_that_is_not_ours_is_refused(source: object, reason: str) -> None:
+    """A source outside the documented forms, or one that names another repository or branch, is refused."""
+    assert reason in str(copilot_source_problem(source))
+
+
+def test_a_github_source_on_the_plugin_branch_is_accepted() -> None:
+    """The form of the Copilot catalog once it points at the published plugin, optionally pinned."""
+    source = {"source": "github", "repo": REPOSITORY, "ref": PLUGIN_BRANCH}
+    assert copilot_source_problem(source) is None
+    assert copilot_source_problem({**source, "sha": "0" * 40}) is None
 
 
 def test_agent_plugins_manifest_matches_published_schema() -> None:
@@ -267,6 +313,26 @@ def test_copilot_canvas_extension_manifest_is_valid() -> None:
     assert action_names == ["status", "comments", "reply"]
     assert (ROOT / ext_dir / "extension.mjs").is_file()
     assert "package:copilot" in load(Path("package.json")).get("scripts", {})
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-042#S3
+def test_the_copilot_plugin_manifests_name_the_canvas() -> None:
+    """The Copilot-facing descriptions say the plugin carries the canvas; the other hosts have none."""
+    assert "canvas" in load(Path("plugin.json"))["description"]
+    assert "canvas" in load(COPILOT_CATALOG)["plugins"][0]["description"]
+    for manifest in (Path(".claude-plugin/plugin.json"), CODEX_MANIFEST):
+        assert "canvas" not in load(manifest)["description"]
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-042#S3
+def test_the_canvas_build_is_never_tracked_by_git() -> None:
+    """The ~32 MB canvas build stays out of the history: ignored, and published to its own branch."""
+    assert [path for path in tracked_files() if path.startswith(f"{CANVAS_BUILD}/")] == []
+    ignored = subprocess.run(
+        ["git", "check-ignore", "--quiet", f"{CANVAS_BUILD}/host.cjs"], cwd=ROOT, check=False
+    )
+    assert ignored.returncode == 0, ".gitignore no longer excludes the canvas build"
+    assert f"/{CANVAS_BUILD}/" in (ROOT / ".gitignore").read_text().splitlines()
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-042#S2
