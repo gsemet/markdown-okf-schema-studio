@@ -130,5 +130,15 @@ thread. Replies are written by `comment.py`, never by hand. The Markdown OKF-Sch
 extension is not needed to run the loop: the writer adds comments in its preview, or writes them
 by hand.
 
+## Copilot App canvas
+
+In GitHub Copilot App, when `markdown-studio` is available in the session, open the workspace
+Markdown file beside the conversation with `open_canvas` (`canvasId: "markdown-studio"`,
+`input: { path }`) instead of running `watch.py`. Briefly guide the user inside the panel: it opens
+ready to edit and annotate, and checking **Notify Copilot on annotations** in the header wakes this
+conversation on saved comments. Inspect the annotated Markdown context, read threads with
+`comments`, and reply in-thread with `reply` (never resolving the thread). Full launch, user
+guidance, actions and troubleshooting guide: [references/copilot-canvas.md](references/copilot-canvas.md).
+
 <!-- @implements_req SwRS-MDOKFSTUDIO-REVIEW-054 -->
 <!-- @implements_req SwRS-MDOKFSTUDIO-REVIEW-081 -->

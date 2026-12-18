@@ -54,7 +54,7 @@ One example, from the `trust-security` area:
 | Security | `just security`, `just audit`, `just ci-security` | `static`, `static-windows`, `security`; every pull request | SwRS scenario; may accept a TRUST-006 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-006 |
 | Release and tooling | `just release-tests` | `static`, `static-windows`; every pull request | SwRS scenario; may accept a DELIV-002 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for DELIV-002 |
 | Simulated VS Code host | `just ci-visual`, `just ci-viewer-graph` | `visual-scope`, `visual`, `visual-2`, `visual-3`, `visual-4`, `viewer-graph`; pull request in the visual scope (`viewer-graph`: every pull request), push to `main`, dispatch | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
-| Embedded in a web page | `just ci-embed` | `embed`; every pull request, push to `main`, dispatch | the packed Studio in a sample web application in Chromium (StRS-MDOKFSTUDIO-EMBED-001 paths, the SwRS of the package) | `@accepts_req <StRS-ID>#S<n>` (EMBED-001 only); `@tests_req <SwRS-ID>#S<n>` |
+| Embedded in a web page | `just ci-embed` | `embed`; every pull request, push to `main`, dispatch | the packed Studio sample and the Copilot canvas workspace host in Chromium (EMBED-001 and DELIV-005..007 paths, their SwRS) | `@accepts_req <StRS-ID>#S<n>` (EMBED-001 and DELIV-005..007); `@tests_req <SwRS-ID>#S<n>` |
 | Real VS Code integration | `just ci-integration [PART]` | `integration` (three parts, `integration (1)`, `integration (2)` and `integration (3)`); push to `main`, heavy dispatch | SwRS scenario; StRS path **accepted** (suites that walk one) | `@tests_req <SwRS-ID>#S<n>`, `@accepts_req <StRS-ID>#S<n>` |
 | Acceptance | `just ci-acceptance [GROUP]` | `acceptance` (one shard per group with a file); push to `main`, heavy dispatch | StRS path **accepted** | `@accepts_req <StRS-ID>#S<n>` |
 | Stress | `just ci-stress [REPEAT] [SHARD]` | `stress` (two shards, `stress (1)` and `stress (2)`); push to `main`, heavy dispatch; the reverse-migration launch is repeated on demand only (`stress (1)`) | that a passing test passes every time | none |
@@ -77,6 +77,9 @@ The rules of the markers, which `just check-markers` holds:
   `test/core`. StRS-MDOKFSTUDIO-EMBED-001 (the Studio embedded in a web application) is accepted in
   Chromium, over `http://127.0.0.1`, under `test/host-web`, and again on the packed package in the
   sample application, under `test/embed`: its product is the browser host, not the editor.
+  StRS-MDOKFSTUDIO-DELIV-005, StRS-MDOKFSTUDIO-DELIV-006 and StRS-MDOKFSTUDIO-DELIV-007 (the Copilot canvas)
+  use the real Studio and Copilot canvas file host in `test/embed/copilotCanvas.test.ts`, with an additional
+  SDK/app walkthrough for plugin integration.
 - `@accepts_req` never targets a SwRS. No new `@tests_req <StRS-ID>` goes under
   `test/integration/`.
 - A test or acceptance marker on a requirement that declares `scenarios:` has a `#S<n>` fragment
@@ -173,6 +176,14 @@ content security policy and no CORS header, and drives it in Chromium. The scena
 cover loading and the chunks requested, rendering, editing, the modes, links, preferences, dispose and
 the Vite development server. The reports (sizes, one screenshot per step, console and network logs)
 go under `out/reports/embed/`.
+
+The same job builds the [Copilot canvas](copilot-canvas.md) and runs
+`test/embed/copilotCanvas.test.ts` against its real loopback workspace host. It checks read-only
+enablement, a block edit saved on disk, a selection comment and same-thread attributed reply,
+external Markdown/diagram refresh, and draft retention after a competing save. Its markers accept the paths of StRS-MDOKFSTUDIO-DELIV-005, StRS-MDOKFSTUDIO-DELIV-006 and
+StRS-MDOKFSTUDIO-DELIV-007; a capture is written to `out/reports/canvas/studio.png`. This browser bench does not prove Copilot App UI rendering or
+native platform parity: runtime plugin discovery, open, action routing and cleanup need an SDK/app
+walkthrough too.
 
 - Command: `just ci-embed` (builds the package and the sample first).
 - CI job: `embed`, on every pull request, every push to `main` and every dispatch; it is one of the

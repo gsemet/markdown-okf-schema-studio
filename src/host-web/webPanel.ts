@@ -30,9 +30,12 @@ export interface PageFrame {
   remove(): void;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-EMBED-024
-/** Makes the sandboxed frame in `container`; only a message of its own window is heard. */
-export function createIframeFrame(container: HTMLElement): PageFrame {
+function mountSandboxedFrame(container: HTMLElement): {
+  frame: HTMLIFrameElement;
+  post: PageFrame["post"];
+  onMessage: PageFrame["onMessage"];
+  remove: PageFrame["remove"];
+} {
   const document = container.ownerDocument;
   const frame = document.createElement("iframe");
   frame.setAttribute("sandbox", "allow-scripts");
@@ -47,7 +50,7 @@ export function createIframeFrame(container: HTMLElement): PageFrame {
   };
   view?.addEventListener("message", listener);
   return {
-    load: (html) => { frame.srcdoc = html; },
+    frame,
     // The page's origin is opaque (no `allow-same-origin`): `*` is the only target, and what is sent
     // is the document the page shows.
     post(message) {
@@ -64,6 +67,51 @@ export function createIframeFrame(container: HTMLElement): PageFrame {
       view?.removeEventListener("message", listener);
       listeners.clear();
       frame.remove();
+    },
+  };
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-024
+/** Makes the sandboxed frame in `container`; only a message of its own window is heard. */
+export function createIframeFrame(container: HTMLElement): PageFrame {
+  const mounted = mountSandboxedFrame(container);
+  return {
+    load: (html) => { mounted.frame.srcdoc = html; },
+    post: mounted.post,
+    onMessage: mounted.onMessage,
+    remove: mounted.remove,
+  };
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-024
+/**
+ * Makes the sandboxed frame in `container`, loading each standalone page from the URL returned by
+ * `publish` instead of `srcdoc` (for webviews whose navigation policy blocks `about:srcdoc`).
+ */
+export function createUrlIframeFrame(
+  container: HTMLElement,
+  publish: (html: string) => Promise<string>,
+  onError?: (error: unknown) => void,
+): PageFrame {
+  const mounted = mountSandboxedFrame(container);
+  let generation = 0;
+  let removed = false;
+  return {
+    load(html) {
+      const mine = ++generation;
+      void publish(html).then((url) => {
+        if (removed || mine !== generation) return;
+        mounted.frame.src = url;
+      }, (error: unknown) => {
+        if (removed || mine !== generation) return;
+        onError?.(error);
+      });
+    },
+    post: mounted.post,
+    onMessage: mounted.onMessage,
+    remove() {
+      removed = true;
+      mounted.remove();
     },
   };
 }

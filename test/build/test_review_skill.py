@@ -168,12 +168,15 @@ def test_skill_chooses_a_wait_by_the_agents_tools() -> None:
 # @tests_req SwRS-MDOKFSTUDIO-REVIEW-054#S1
 def test_skill_is_self_contained() -> None:
     """No link leaves the folder and no repository path appears."""
-    text = SKILL.read_text(encoding="utf-8")
-    for target in re.findall(r"\]\(([^)]+)\)", text):
-        assert not target.startswith(("/", "..", "http")), f"link leaves the folder: {target}"
-        assert (SKILL_DIR / target.split("#")[0]).exists(), f"broken link: {target}"
-    for path in ("src/", "test/", "requirements/", ".agents/"):
-        assert path not in text, f"repository path in SKILL.md: {path}"
+    files = [SKILL, *sorted((SKILL_DIR / "references").glob("*.md"))]
+    assert (SKILL_DIR / "references" / "copilot-canvas.md") in files
+    for file in files:
+        text = file.read_text(encoding="utf-8")
+        for target in re.findall(r"\]\(([^)]+)\)", text):
+            assert not target.startswith(("/", "..", "http")), f"link leaves the folder in {file.name}: {target}"
+            assert (file.parent / target.split("#")[0]).exists(), f"broken link in {file.name}: {target}"
+        for path in ("src/", "test/", "requirements/", ".agents/"):
+            assert path not in text, f"repository path in {file.name}: {path}"
 
 
 @pytest.mark.parametrize("script", [WATCH, COMMENT], ids=lambda p: p.name)

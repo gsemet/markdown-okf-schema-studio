@@ -251,6 +251,19 @@ import the layers below it, never one above it.
 Tests mirror this tree under `test/` (`test/core/render/` tests `src/core/render/`).
 `test/security/`, `test/integration/` and `test/visual/` are suites that span the layers.
 
+### Copilot App canvas
+
+The Copilot-specific plugin entrypoint is under `com.github.copilot/extensions/markdown-studio/`.
+Its file host lives in `src/node-services/copilotCanvas/`; `src/host-web/canvasClient.ts` mounts the
+existing embeddable Studio. It does not import the VS Code host or duplicate the editor.
+`fnm exec -- npm run dev:canvas` builds it and activates an ignored project wrapper for development;
+`fnm exec -- npm run package:copilot` creates a standalone, prebuilt plugin folder under
+`out/reports/package/copilot-plugin/`. See [the canvas guide](docs/copilot-canvas.md) for installation,
+permission choices, annotation actions, recovery guarantees and limits. `just ci-embed` runs its
+real-browser paths, and its filesystem/protocol unit tests run in `just check`.
+
+### Architecture checks
+
 `just check` enforces the layout:
 
 - `just check-min-vscode` type-checks `src/` against `@types/vscode` 1.95, the `engines.vscode`

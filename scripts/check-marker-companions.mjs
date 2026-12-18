@@ -64,8 +64,8 @@ import { parse as parseYaml } from "yaml";
 export const BLOCK_LIMIT = 3;
 const IN_FORCE = new Set(["draft", "proposed", "approved"]);
 const MARKER = /^\s*(?:(?:#|\/\/|\/\*|\*|<!--)\s*)?(@implements_req|@tests_req|@accepts_req)\s+([A-Za-z][A-Za-z0-9_-]*)(?:#([^\s,;:)*]*))?/u;
-/** The StRS that a real VS Code walk cannot reach: the release, the site, the built VSIX and the Studio embedded in a web application (walked in Chromium). */
-export const ACCEPTANCE_OUTSIDE_VSCODE = /^StRS-[A-Za-z0-9]+-(?:DELIV-002|DELIV-003|DELIV-004|TRUST-006|EMBED-001)$/u;
+/** The StRS that a real VS Code walk cannot reach: the release, the site, the CFM specification, the Copilot canvas, the built VSIX and the Studio embedded in a web application (walked in Chromium). */
+export const ACCEPTANCE_OUTSIDE_VSCODE = /^StRS-[A-Za-z0-9]+-(?:DELIV-00[2-7]|TRUST-006|EMBED-001)$/u;
 const ACCEPTANCE_DIRS = ["test/integration"];
 const ACCEPTANCE_OUTSIDE_DIRS = ["test/build", "test/security", "test/site", "test/core", "test/host-web", "test/embed"];
 const FRAGMENT = /^S[1-9][0-9]*$/u;

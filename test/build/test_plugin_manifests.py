@@ -33,7 +33,7 @@ SCHEMA = ROOT / "test/fixtures/agent-plugins/plugin.schema.1.0.0.json"
 COPILOT_CATALOG = Path(".github/plugin/marketplace.json")
 CODEX_MANIFEST = Path(".codex-plugin/plugin.json")
 KEBAB = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
-VSIX_EXCLUDED = ("plugin.json", ".claude-plugin/**", ".codex-plugin/**", ".agents/**")
+VSIX_EXCLUDED = ("plugin.json", ".claude-plugin/**", ".codex-plugin/**", ".agents/**", "com.github.copilot/**")
 # The fields of the Codex `interface` object, by what each one holds.
 INTERFACE_TEXTS = ("displayName", "shortDescription", "longDescription", "developerName", "category")
 INTERFACE_URLS = ("websiteURL", "privacyPolicyURL", "termsOfServiceURL")
@@ -252,13 +252,33 @@ def test_codex_manifest_with_an_unknown_capability_is_refused() -> None:
     ]
 
 
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-042#S1
+def test_copilot_canvas_extension_manifest_is_valid() -> None:
+    """The Copilot plugin ships the Studio canvas extension manifest and runtime entrypoint."""
+    ext_dir = Path("com.github.copilot/extensions/markdown-studio")
+    manifest = load(ext_dir / "extension.json")
+    assert manifest.get("version") == 1
+    assert manifest.get("initialization") == "module"
+    canvases = manifest.get("canvases")
+    assert isinstance(canvases, list) and len(canvases) == 1
+    canvas = canvases[0]
+    assert canvas.get("id") == "markdown-studio"
+    action_names = [action.get("name") for action in canvas.get("actions", [])]
+    assert action_names == ["status", "comments", "reply"]
+    assert (ROOT / ext_dir / "extension.mjs").is_file()
+    assert "package:copilot" in load(Path("package.json")).get("scripts", {})
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-042#S2
 def test_vsix_does_not_ship_the_plugin_manifests() -> None:
-    """.vscodeignore keeps the manifests out of the extension package."""
+    """.vscodeignore keeps the manifests and Copilot canvas extension out of the extension package."""
     assert unexcluded_manifests((ROOT / ".vscodeignore").read_text()) == []
 
 
 def test_vscodeignore_without_the_codex_pattern_is_refused() -> None:
-    """A copy of `.vscodeignore` that would ship the Codex manifest is refused."""
+    """A copy of `.vscodeignore` that would ship the Codex manifest or Copilot canvas is refused."""
     shipped = (ROOT / ".vscodeignore").read_text().splitlines()
     without = "\n".join(line for line in shipped if line != ".codex-plugin/**")
     assert unexcluded_manifests(without) == [".codex-plugin/**"]
+    without_copilot = "\n".join(line for line in shipped if line != "com.github.copilot/**")
+    assert unexcluded_manifests(without_copilot) == ["com.github.copilot/**"]

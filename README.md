@@ -214,6 +214,10 @@ an AI agent which Markdown Studio renders well (cards, tabs, admonitions, charts
 repository root is a plugin, so every host below reads the same `skills/` folder. Install the plugin
 with your host; copying the skill folder is only a last resort.
 
+The Copilot App plugin also includes an experimental [Studio canvas](docs/copilot-canvas.md),
+source-built for macOS, Windows and Linux: ask the agent to open a workspace Markdown file to edit
+and annotate it directly beside the conversation.
+
 The plugin carries a second skill, `review`, for a review loop with the agent on Markdown files:
 `/markdown-okf-schema-studio:review [file ...]` watches the files, wakes when one changes and
 reacts to your comments in the agent chat, and `/markdown-okf-schema-studio:review inline [file ...]`

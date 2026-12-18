@@ -31,9 +31,11 @@ extension/images/readme/*.png
 
 # Agent skills
 extension/skills/review/SKILL.md
+extension/skills/review/references/copilot-canvas.md
 extension/skills/review/scripts/comment.py
 extension/skills/review/scripts/watch.py
 extension/skills/writing-for-markdown-okf-schema-studio/SKILL.md
+extension/skills/writing-for-markdown-okf-schema-studio/references/copilot-canvas.md
 extension/skills/writing-for-markdown-okf-schema-studio/references/examples.md
 extension/skills/writing-for-markdown-okf-schema-studio/references/svg.md
 

@@ -41,6 +41,26 @@ Reason: CR-629 lets the reviewer drag the start or the end of a thread written o
 - Changed: SwRS-MDOKFSTUDIO-REVIEW-063 (the retarget message also takes a text target), -064 (its rule and its refusal row hold for a retarget that names a code target), -076 (the move of the edges is applied without a render), -048 (a retarget of a text thread moves its two markers). Read again and corrected: -018 (a dragged edge waits for the host), -038 (a grip of a text thread is no press outside), -046 (placement), -050 (no text grip with the comments off), -061 (grips of code targets), SwRS-MDOKFSTUDIO-EMBED-021 (a read-only page shows no text grip); -062 and -038 already said what the change needs.
 - REVIEW-082 declares scenarios S1 to S8 and REVIEW-083 S1 to S4, each tested; their page, session, core, real-input and visual tests carry `@tests_req`.
 - Known issues: none.
+### Copilot App Studio canvas requirements added under delivery
+
+- Added `StRS-MDOKFSTUDIO-DELIV-005` (opening a workspace Markdown document directly in the
+  Copilot App canvas), `StRS-MDOKFSTUDIO-DELIV-006` (guarded on-disk saves, external workspace
+  refresh and conflict draft retention) and `StRS-MDOKFSTUDIO-DELIV-007` (opt-in annotation
+  notifications and attributed same-thread Copilot replies), with derived
+  `SwRS-MDOKFSTUDIO-DELIV-042` to `SwRS-MDOKFSTUDIO-DELIV-045`, allocated with `okfreq new` in
+  lifecycle `proposed`. No approved requirement changed.
+- `SwRS-MDOKFSTUDIO-DELIV-042` covers Copilot plugin packaging and VSIX exclusion.
+  `SwRS-MDOKFSTUDIO-DELIV-043` covers direct editable open with bounded workspace access, loopback
+  `frame?id=<uuid>` preview isolation (required for WKWebView / sandboxed webviews), light/dark
+  theme sync, binary media asset resolution, workspace confinement and startup failure diagnostics.
+  `SwRS-MDOKFSTUDIO-DELIV-044` covers revision-checked saves, `.studio-recovery/` backups, external
+  Markdown/diagram refresh and conflict draft retention. `SwRS-MDOKFSTUDIO-DELIV-045` covers
+  default-off identifier-only notifications for any saved comment, persisted anti-replay admission
+  and idempotent attributed `reply` actions.
+- Updated `ACCEPTANCE_OUTSIDE_VSCODE` in `scripts/check-marker-companions.mjs`,
+  `requirements/guidelines/project.guidelines.md` and `docs/how-we-test.md` so
+  `StRS-MDOKFSTUDIO-DELIV-005..007` take `@accepts_req` on `test/embed/copilotCanvas.test.ts`
+  (Chromium and WebKit). Verified in live macOS Copilot App alongside unit and browser tests.
 
 ## 2026-12-17
 

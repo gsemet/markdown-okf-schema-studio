@@ -393,6 +393,9 @@ this project: okfreq counts markers by their verb and knows no bench.
   takes `@accepts_req` on the Chromium tests of `test/host-web` and of `test/embed` (the packed package in the sample application): its product is the browser host, and
   a web application is not a VS Code window. Every other StRS, StRS-MDOKFSTUDIO-DELIV-001 (the writing
   skill) and StRS-MDOKFSTUDIO-TRUST-005 included, is accepted in real VS Code.
+- StRS-MDOKFSTUDIO-DELIV-005, StRS-MDOKFSTUDIO-DELIV-006 and StRS-MDOKFSTUDIO-DELIV-007 (the Copilot canvas) take `@accepts_req` on `test/embed/copilotCanvas.test.ts`:
+  the real Studio page and its workspace file host run in Chromium and WebKit. A live Copilot App discovery,
+  open and action walkthrough additionally checks the SDK integration; browser tests alone do not prove it.
 - `@accepts_req` never targets a SwRS, and no `@tests_req StRS-...` sits under `test/integration/`:
   a walk in real VS Code is an acceptance.
 - `just check-markers` holds these placement rules. Its list of exceptions is
