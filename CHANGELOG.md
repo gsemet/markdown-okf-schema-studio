@@ -14,7 +14,7 @@
 - fix: after an edit, the preview page runs its features and plans its comment threads on the blocks the edit changed and no longer on the whole document, and shows what a full render shows; a tab set, a comment chip or a radio group above the edit keeps its state (CR-633 page-touches-only-changed-blocks, PR #739)
 - fix: an edit, also right after a comment, makes the host work on the changed block of a large document and no longer on the whole document: the page sent to the preview is not put together or parsed again for it, and the preview shows what a full render shows; a stale line number on a block after a comment, which a later edit could write at, is fixed (CR-632, PR #735)
 - fix: in a list that mixes checkboxes and radio options, the radio group still names its own options to assistive technology after lines are added or removed above it, and a radio group, a list of radio options or a tab set that a later patch carries again gets the identifiers of its lines (CR-631 radio-aria-owns-stale, PR #725)
-- perf: the handles of edit mode that take no room (table row and column handles, list item handles, insertion bars) are built for the blocks near the viewport, and the first Tab in edit mode builds the rest, so the Tab order is unchanged; turning edit mode on and opening a block no longer read the whole page (CR-619)
+- perf: the handles of edit mode that take no room (table row and column handles, list item handles, insertion bars) are built for the blocks near the viewport, and the first Tab in edit mode builds the rest, so the Tab order is unchanged; turning edit mode on and opening a block no longer read the whole page (CR-619, PR #722)
 - perf: a comment action (create, reply, resolve, reopen, delete, move, retarget) under a `conf.py` that enables MyST
   extensions, and a diagnostic on or below the changed line, no longer render the whole document: the page is
   updated in place (#716)
@@ -27,6 +27,7 @@
 - embed: the front matter is validated against its OKF schema by the project's own interpreter of JSON Schema draft 2020-12, which compiles nothing with `new Function`, so the validation runs under a content policy without `unsafe-eval`; Ajv leaves the shipped bundles, and the package build fails on an unlisted `eval` or `new Function` in the host bundle or the render worker (CR-612 validate-frontmatter-schemas-under-a-str, PR #711)
 - fix: Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z undo and redo the text of the raw YAML box and of the other fields of the properties table, and of the comment boxes, label rename, picker search and find bar, instead of undoing the document (on macOS, the key did nothing in the box and undid the document) (CR-618)
 - feat: the Copilot plugin can be published with its Studio canvas already built, on a `copilot-plugin` branch that is never merged into `main`, by the owner's release dispatch with `publish=copilot-plugin`, so that a marketplace install needs no build; reinstall the plugin or run `copilot plugin update markdown-okf-schema-studio` to replace a canvas built from source (CR-644 copilot-canvas-from-marketplace, PR #746)
+- perf: editing a paragraph of a long document that holds labels, references or link definitions renders only the changed section again, and no longer the whole document, and the page stays the same as a full render (CR-614, PR #710)
 
 ## 1.17.0 - 2026-12-13
 
