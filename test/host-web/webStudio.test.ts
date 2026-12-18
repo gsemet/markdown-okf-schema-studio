@@ -487,3 +487,35 @@ test("CR-602: a reply in read-write mode adds no render and no load: the page is
   assert.equal(started.frame.of("previewContentPatch").length, 0);
   await started.studio.dispose();
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-026#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-026#S2
+test("CR-645: a comment on frames of an image the application gives an https address for is saved, and its frames can be changed", async () => {
+  const frames = [{ x: 64, y: 702, width: 260.25, height: 88 }];
+  const app = fakeApp({ "doc.md": "Look at ![A](a.png) here.\n", "a.png": "PNG" });
+  app.urls.set("a.png", () => "https://cdn.test/a.png?sig=1");
+  const started = await startStudio({ text: "Look at ![A](a.png) here.\n", app, mode: "readwrite" });
+  const src = "https://cdn.test/a.png?sig=1";
+  started.frame.send("previewCommentCreate", {
+    selection: { kind: "block", line: 1, endLine: 1 }, body: "Align these.",
+    target: { kind: "image", image: 1, line: 1, endLine: 1, src, width: 1600, height: 900, frames },
+  });
+  await settleRender();
+  const results = (): unknown[] => started.frame.of("previewCommentResult").map((message) => [message.ok, message.reason]);
+  assert.deepEqual(results(), [[true, undefined]], "the create is accepted, not answered 'The document changed meanwhile'");
+  const created = textOf(started);
+  assert.match(created, /<target kind="image" image="1" src="a\.png">/u, created);
+  assert.deepEqual(started.changes, [created], "the application is given the text with the comment");
+  const threadId = /COMMENT:(t_\w+):start/u.exec(created)![1]!;
+  const retargeted = [...frames, { x: 0, y: 0, width: 8, height: 8.5 }];
+  started.frame.send("previewCommentRetarget", {
+    threadId, revision: started.internals.document.revision,
+    target: { kind: "image", image: 1, src, width: 1600, height: 900, frames: retargeted },
+  });
+  await settleRender();
+  assert.deepEqual(results(), [[true, undefined], [true, undefined]], "the retarget is accepted too");
+  const changed = textOf(started);
+  assert.match(changed, /<frame x="0" y="0" width="8" height="8\.5"\/>/u, changed);
+  assert.equal(started.changes.length, 2, "the new frames are given to the application");
+  await started.studio.dispose();
+});

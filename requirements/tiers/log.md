@@ -2,6 +2,14 @@
 
 ## 2026-12-18
 
+### Image-frame comments save in the web host: SwRS-MDOKFSTUDIO-EMBED-026 added
+
+Reason: CR-645. In the embedded Studio and the Copilot canvas, the page shows the application's image address, but the session knows only the placeholder of each file, so every create and every retarget of a comment on frames answered "The document changed meanwhile".
+
+- SwRS-MDOKFSTUDIO-EMBED-026 (proposed): the web host gives the session the placeholder address of the picture's file, with the suffix kept, for a create or a retarget of an image target; S1 (create), S2 (retarget, fresh address included), S3 (an address the panel did not give is forwarded as written, the frame's object is never modified). `implemented_in_files`: `src/host-web/webPanel.ts`; `tested_in_files`: `test/host-web/webPanel.test.ts`, `test/host-web/webStudio.test.ts`.
+- SwRS-MDOKFSTUDIO-EMBED-001 (text untouched), SwRS-MDOKFSTUDIO-REVIEW-069 and -075 (unchanged): the behaviour they state is restored in the web host.
+- Known issues: none added, none removed. Tests: added for each scenario; they fail on the code of `origin/main`.
+
 ### The Copilot plugin build is published on an append-only branch: SwRS-MDOKFSTUDIO-DELIV-042 S3 added; no SwRS added
 
 Reason: CR-644. The Copilot canvas needed a source build before it could be used; the marketplace now has a way to serve a prebuilt plugin without the 32 MB build entering `main`.

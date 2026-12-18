@@ -166,6 +166,7 @@ export interface WebPanelOptions {
 
 // @implements_req SwRS-MDOKFSTUDIO-EMBED-001
 // @implements_req SwRS-MDOKFSTUDIO-EMBED-024
+// @implements_req SwRS-MDOKFSTUDIO-EMBED-026
 /** Creates the panel over `options.frame`. */
 export function createWebPanel(options: WebPanelOptions): WebPanel {
   const { frame, files } = options;
@@ -258,13 +259,37 @@ export function createWebPanel(options: WebPanelOptions): WebPanel {
     loaded = true;
   };
 
-  /** A failed image: asks the application for a new address, once per file. */
-  const retry = async (message: Extract<PageToHostMessage, { type: "previewAssetFailed" }>): Promise<void> => {
+  /** The longest address the panel gave that `src` starts with, and the file it stands for. */
+  const givenAddressOf = (src: string): { base: string; path: string } | undefined => {
     let base: string | undefined;
     for (const known of addresses.keys()) {
-      if (message.src.startsWith(known) && (base === undefined || known.length > base.length)) base = known;
+      if (src.startsWith(known) && (base === undefined || known.length > base.length)) base = known;
     }
     const path = base === undefined ? undefined : addresses.get(base);
+    return base === undefined || path === undefined ? undefined : { base, path };
+  };
+
+  /**
+   * A picture comment names its picture by the address the page shows, which is the application's:
+   * the session knows only the placeholder of the file, so the address is mapped back (suffix kept).
+   * A copy; anything that is no picture target, or has no address the panel gave, is returned as is.
+   */
+  const withPlaceholderAddress = (payload: object, type: unknown): object => {
+    if (type !== "previewCommentCreate" && type !== "previewCommentRetarget") return payload;
+    const target = (payload as { target?: unknown }).target;
+    if (typeof target !== "object" || target === null) return payload;
+    const { kind, src } = target as { kind?: unknown; src?: unknown };
+    if (kind !== "image" || typeof src !== "string") return payload;
+    const given = givenAddressOf(src);
+    if (given === undefined) return payload;
+    return { ...payload, target: { ...target, src: `${assetUrlOf(given.path)}${src.slice(given.base.length)}` } };
+  };
+
+  /** A failed image: asks the application for a new address, once per file. */
+  const retry = async (message: Extract<PageToHostMessage, { type: "previewAssetFailed" }>): Promise<void> => {
+    const given = givenAddressOf(message.src);
+    const base = given?.base;
+    const path = given?.path;
     // Once per file and per refresh generation: an address that fails again stays broken.
     const attempt = `${files.generation()}:${path}`;
     if (base === undefined || path === undefined || retried.has(attempt)) return;
@@ -336,7 +361,7 @@ export function createWebPanel(options: WebPanelOptions): WebPanel {
       else web.fire(payload);
       return;
     }
-    received.fire(payload);
+    received.fire(withPlaceholderAddress(payload, type));
     if (type === "previewReady" && held.length > 0) {
       const waiting = held;
       held = [];
