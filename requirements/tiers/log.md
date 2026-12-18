@@ -2,6 +2,15 @@
 
 ## 2026-12-18
 
+### The Copilot plugin build is published on an append-only branch: SwRS-MDOKFSTUDIO-DELIV-042 S3 added; no SwRS added
+
+Reason: CR-644. The Copilot canvas needed a source build before it could be used; the marketplace now has a way to serve a prebuilt plugin without the 32 MB build entering `main`.
+
+- SwRS-MDOKFSTUDIO-DELIV-042: the statement and the description add the publication of a release's plugin on an append-only branch outside the history of the default branch; new scenario S3 (orphan first commit, child commits after it, tree equal to the plugin folder, the tag `copilot-plugin-vX.Y.Z`, a dry run that changes nothing, the same tree twice changes nothing, a tag already published with another tree, a version mismatch, a missing runtime file or a Git LFS pointer refused). `implemented_in_files` adds `scripts/copilot-plugin-publish.mjs`; `tested_in_files` adds `test/build/test_copilot_plugin_publish.py` and `test/build/test_release_copilot_plugin_job.py`.
+- StRS-MDOKFSTUDIO-DELIV-005 (proposed, not approved): the rationale says the canvas is installed from the marketplace ready to open, without a build; the wording "discovers it directly from the repository" is corrected.
+- The marketplace catalog still names the repository root in this change: switching it to the `copilot-plugin` branch follows the first publication, so a marketplace install does not carry the canvas build until then.
+- Known issues: none added, none removed. Tests: added for each rule above; they fail on the code of `origin/main`, which has no publication script.
+
 ### StRS-MDOKFSTUDIO-GFM-003: the tilde option line follows SwRS-MDOKFSTUDIO-GFM-014; no SwRS changed
 
 Reason: the option line of Path S1 step 2 disagreed with SwRS-MDOKFSTUDIO-GFM-014: `~x~` strikes and a single tilde between two letters or digits (`5~10`) stays text. The earlier entry of this date left the line waiting for the owner.
