@@ -5,6 +5,8 @@
  * HTML: every text goes through `textContent`.
  */
 
+import { isGluedSingleTilde } from "../../core/syntax/gluedTilde";
+
 const SAFE_HREF = /^(?:https?:|mailto:|xmpp:|#|\/(?!\/)|\.\.?\/)/iu;
 
 type Inline = { open: string; tag: string };
@@ -45,10 +47,12 @@ function tildeRun(text: string, index: number): number {
   return end - index;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-GFM-014
 /**
  * The index of the run of `run` tildes (one or two) that closes the one opened at `index`, or -1:
  * the closer has the same length as the opener, and the text after the opener and before the closer
- * is not a space. A run of another length never closes it.
+ * is not a space. A run of another length never closes it, and a single tilde glued between two
+ * letters or digits (`5~10`) never closes it.
  */
 function closingTilde(text: string, index: number, run: number): number {
   const after = text[index + run];
@@ -56,7 +60,7 @@ function closingTilde(text: string, index: number, run: number): number {
   let close = text.indexOf("~", index + run);
   while (close > index + run) {
     const length = tildeRun(text, close);
-    if (length === run && !SPACE.test(text[close - 1]!)) return close;
+    if (length === run && !SPACE.test(text[close - 1]!) && !isGluedSingleTilde(text, close)) return close;
     close = text.indexOf("~", close + length);
   }
   return -1;
@@ -121,9 +125,10 @@ function appendCellInline(document: Document, parent: HTMLElement, text: string)
       }
     }
     if (char === "~") {
-      // One or two tildes strike when the closing run has the same length; three or more never do.
+      // One or two tildes strike when the closing run has the same length; three or more never do, and
+      // a single tilde glued between two letters or digits (`5~10 and 20~30`) is text.
       const run = tildeRun(text, index);
-      const close = run <= 2 ? closingTilde(text, index, run) : -1;
+      const close = run <= 2 && !isGluedSingleTilde(text, index) ? closingTilde(text, index, run) : -1;
       if (close > 0) {
         wrap("del", text.slice(index + run, close));
         index = close + run;

@@ -5,7 +5,8 @@ uuid: fae00a2f-255b-46fc-b3da-95c9708eb762
 title: One or two matching tildes render as struck-through text
 description: When prose, a list item or a table cell holds text between one or
   two matching tildes, Markdown OKF Studio SHALL render it struck through, and
-  leave a run of three or more tildes and tildes in code as literal text.
+  leave a run of three or more tildes, a single tilde between two letters or
+  digits, and tildes in code as literal text.
 project: markdown-okf-schema-studio
 scope: gfm
 req_lifecycle: proposed
@@ -30,8 +31,12 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - scripts/myst-patches.mjs
+- src/core/mapping/rawCopyInline.ts
 - src/core/render/mystEngine.ts
 - src/core/render/mystTables.ts
+- src/core/syntax/gluedTilde.ts
+- src/page/modules/cellInlineMarkdown.ts
+- src/page/modules/inlineEditActions.ts
 tested_in_files:
 - test/build/mystStrikethroughPatch.test.ts
 - test/core/mapping/rawCopyTildes.test.ts
@@ -49,7 +54,7 @@ supersedes: []
 
 ### Normative behavior
 
-When prose, a list item or a table cell holds text between one or two matching tildes, Markdown OKF Studio SHALL render it struck through, and leave a run of three or more tildes and tildes in code as literal text.
+When prose, a list item or a table cell holds text between one or two matching tildes, Markdown OKF Studio SHALL render it struck through, and leave a run of three or more tildes, a single tilde between two letters or digits, and tildes in code as literal text.
 
 ### Scenario S1 (nominal): Struck text in prose and tables
 
@@ -71,13 +76,16 @@ When prose, a list item or a table cell holds text between one or two matching t
 | `~~x~~` | struck through |
 | `~x~~` and `~~x~` | not a pair: the runs differ in length, the text stays literal |
 | `~~~` on a line of its own, followed by text and `~~~` | a code fence, unchanged |
+| `5~10 and 20~30`, `a~b~c` and `é~ß` (a single tilde with a letter or a digit right before and right after it) | not a pair: every tilde stays literal; this differs from GFM, which strikes "10 and 20" |
+| `(~x~)`, `5~10 and ~x~` and `a~~b~~c` | struck through: the single tildes of `~x~` have no letter or digit on both sides, and a double tilde is not a single one |
 
 ### Verification notes
 
 - Method: test/core/render/mystFeatures.test.ts (both scenarios: unit tests on the render pipeline output).
 - Method: test/core/render/gfmSpecExamples.test.ts (examples of the GFM spec 0.29-gfm strikethrough section rendered and compared by structure: scenarios S1 and S2; the known deviations are listed in test/core/render/gfm-spec-examples/deviations.json).
-- Method: test/core/render/strikethrough.test.ts (scenarios S1 to S3 on both parser paths, the one with and the one without a brace) and test/build/mystStrikethroughPatch.test.ts (the patch of the markdown-it rule).
-- Criteria: Strikethrough elements exist only for prose pairs of one or two tildes of the same length.
+- Method: test/core/render/strikethrough.test.ts (scenarios S1 to S3 on both parser paths, the one with and the one without a brace) and test/build/mystStrikethroughPatch.test.ts (the patch of the markdown-it rule, which holds the glued-tilde test of scenario S3).
+- Method: test/page/cellInlineMarkdown.test.ts (the rendering of a cell being edited), test/core/mapping/rawCopyTildes.test.ts (the copy as Markdown) and test/page/modules/toggleStrikethrough.test.ts (the Strikethrough button), each with a glued single tilde (scenario S3): the three agree with the renderer.
+- Criteria: Strikethrough elements exist only for prose pairs of one or two tildes of the same length; a single tilde with a letter or a digit on both sides opens and closes nothing, on the page, in a cell being edited, in the copy and for the button.
 
 ### Related requirements
 

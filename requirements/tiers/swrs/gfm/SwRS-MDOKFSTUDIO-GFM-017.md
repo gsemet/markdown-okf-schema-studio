@@ -84,6 +84,8 @@ When a document holds a raw HTML table, Markdown OKF Studio SHALL rebuild it fro
 | a raw table cell containing a script element and an iframe element with text inside | both tags are shown as text in the cell, no such element exists and the rest of the table stays |
 | a table cell with a textarea, title, style, xmp, noembed, noframes or plaintext element | its tags are shown as text in the cell |
 | svg, form, embed or object elements in a cell | removed with their content |
+| one of the nine tags inside an object, form or svg element of a cell | goes with that element |
+| one of the nine tags directly in a raw table, outside any cell | its text is shown above the table, as text, and no such element exists |
 
 ### Scenario S6 (boundary): Unknown tag and comment
 
@@ -94,7 +96,7 @@ When a document holds a raw HTML table, Markdown OKF Studio SHALL rebuild it fro
 ### Verification notes
 
 - Method: test/core/render/mystFeatures.test.ts (spans, span limits, safe colours, unsafe style, active content, unknown tag and comment: unit tests on the render pipeline output, including the unit test "raw HTML tables preserve complex cell spans without active content").
-- Method: test/core/render/disallowedHtml.test.ts (the nine tags in a raw table cell).
+- Method: test/core/render/disallowedHtml.test.ts (the nine tags in a raw table cell, inside a removed element of a cell and directly in the table).
 - Criteria: Spans 1 to 999 kept and others refused; only allow-listed tags, attributes and whitelisted style declarations remain; no active element or comment in the output.
 
 <!-- okf:links:start -->

@@ -27,7 +27,7 @@ Result: the words "in week 3" are highlighted, and the highlight opens an open t
 
 CFM is made of a base and five modules.
 
-- **The base** is [GitHub Flavored Markdown](https://github.github.com/gfm/) (GFM) plus raw HTML, with the two differences listed in "Where CFM 0.1 differs from GFM".
+- **The base** is [GitHub Flavored Markdown](https://github.github.com/gfm/) (GFM) plus raw HTML, with the three differences listed in "Where CFM 0.1 differs from GFM".
 - **Annotations** defines comments and threads. It is the heart of CFM.
 - **Extensions** defines radio lists, checkboxes outside lists, colour spans and context tags, and lists GitHub alerts, table of contents markers, wikilinks and SVG.
 - **MyST** lists the directives, roles and other [MyST Markdown](https://mystmd.org/guide) syntax that CFM supports.
@@ -48,7 +48,7 @@ CFM contains everything that [GFM](https://github.github.com/gfm/) defines, exce
 
 ### Raw HTML
 
-A CFM document may hold raw HTML. A tool keeps the elements and attributes below, and removes everything else, in particular scripts and event handlers.
+A CFM document may hold raw HTML. A tool keeps the elements and attributes below, and removes the other elements and attributes, in particular event handlers. The nine tags that GFM disallows are shown as text, not removed.
 
 #### Example 2
 
@@ -125,18 +125,19 @@ Result: a picture of the settings page, 80 pixels wide, without the event handle
 
 | Written | GFM | CFM 0.1 |
 | --- | --- | --- |
-| `lodash@4.17.21` | A link to an e-mail address, by the wording of the GFM specification | Text: an address is a link only if its last character is a letter |
+| `react@19.0.0-rc`, `pkg@1.x` or `lodash@4.17.21` | GitHub links the first two, and the wording of the GFM specification links all three | Text: an address is a link only if its last character is a letter and the part after the `@` does not start with a digit |
+| `5~10 and 20~30` | "10 and 20" is struck through | As written: a single tilde between two letters or digits neither opens nor closes a strikethrough |
 | An unclosed `<strong>` or `<em>` | The formatting runs on into the next block | The formatting ends with its paragraph |
 
-Everything else that GFM defines for links, strikethrough and disallowed HTML is the same in CFM. The examples below state it. A bare e-mail address, `mailto:` and `xmpp:` addresses and `www.` addresses are links; one or two tildes strike, three or more do not; the tags that GFM disallows are `title`, `textarea`, `style`, `xmp`, `iframe`, `noembed`, `noframes`, `script` and `plaintext`, and CFM shows them as text, as GFM does.
+Everything else that GFM defines for links, strikethrough and disallowed HTML is the same in CFM. The examples below state it. A bare e-mail address is a link, except when its last character is not a letter or the part after the `@` starts with a digit; `mailto:` and `xmpp:` addresses and `www.` addresses are links; one or two tildes strike, three or more do not, and a single tilde between two letters or digits does not strike; the tags that GFM disallows are `title`, `textarea`, `style`, `xmp`, `iframe`, `noembed`, `noframes`, `script` and `plaintext`, and CFM shows them as text, as GFM does.
 
 #### Example 9
 
 ````markdown
-Write to ada@example.com today, but not to lodash@4.17.21.
+Write to ada@example.com today, but not to lodash@4.17.21, react@19.0.0-rc or pkg@1.x.
 ````
 
-Result: the address "ada@example.com" is a link, and "lodash@4.17.21" is plain text.
+Result: the address "ada@example.com" is a link, and "lodash@4.17.21", "react@19.0.0-rc" and "pkg@1.x" are plain text.
 
 #### Example 10
 
@@ -149,10 +150,10 @@ Result: both addresses are links.
 #### Example 11
 
 ````markdown
-This is ~x~ here.
+This is ~x~ here, from 5~10 and 20~30.
 ````
 
-Result: the letter "x" is struck through, and its tildes are not shown.
+Result: the letter "x" is struck through, and its tildes are not shown; "5~10 and 20~30" is shown as written, with its tildes.
 
 #### Example 12
 
@@ -238,7 +239,7 @@ Which week, 3 &amp; 4 or 5 &lt; 6?
 
 Result: the words "last week" are highlighted and their thread is resolved; its one message, from Ada, reads "Which week, 3 & 4 or 5 < 6?".
 
-**Where the markers go.** Around words of a paragraph, a heading, a list item, a quote, a note, a table cell or the text of a link, the markers go right around the words. Just outside a code span, a role, inline math, an image or a web address, the markers go before and after the whole construct. Around a code block, a diagram, a figure or math, each marker is on a line of its own, before and after the whole block. A start marker never begins a line of text: when the passage opens a line, the start marker goes at the end of the line before. In code, in a code span and in the front matter, the same text is only text.
+**Where the markers go.** Around words of a paragraph, a heading, a list item, a quote, a note, a table cell or the text of a link, the markers go right around the words. Just outside a code span, a role, inline math, an image or a web, e-mail, `mailto:` or `xmpp:` address, the markers go before and after the whole construct. Around a code block, a diagram, a figure or math, each marker is on a line of its own, before and after the whole block. A start marker never begins a line of text: when the passage opens a line, the start marker goes at the end of the line before. In code, in a code span and in the front matter, the same text is only text.
 
 **What a thread can be attached to.**
 

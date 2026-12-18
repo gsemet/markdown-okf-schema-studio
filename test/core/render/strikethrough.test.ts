@@ -57,3 +57,33 @@ test("strikethrough works in list items and table cells, and subscript braces ar
   assert.deepEqual(findElements(document, (e) => e.tagName === "del" || e.tagName === "s").map((e) => textContent(e)), ["x", "y"]);
   assert.equal(findElements(document, (e) => e.tagName === "sub").length, 1);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-GFM-014#S3
+test("a single tilde glued between two letters or digits stays text, on both parser paths", async () => {
+  const rows: Array<[string, { del: string[]; text: string }]> = [
+    ["5~10 and 20~30", { del: [], text: "5~10 and 20~30" }],
+    ["a~b~c", { del: [], text: "a~b~c" }],
+    ["H~2~O", { del: [], text: "H~2~O" }],
+    ["5~10 and ~x~", { del: ["x"], text: "5~10 and x" }],
+    ["~x~", { del: ["x"], text: "x" }],
+    ["This ~x~ text", { del: ["x"], text: "This x text" }],
+    ["(~x~)", { del: ["x"], text: "(x)" }],
+    ["**~x~**", { del: ["x"], text: "x" }],
+    ["~*y*~", { del: ["y"], text: "y" }],
+    ["a~~b~~c", { del: ["b"], text: "abc" }],
+    ["This ~~~x~~~ here", { del: [], text: "This ~~~x~~~ here" }],
+    ["~x~~", { del: [], text: "~x~~" }],
+    ["é~ß and 日~本", { del: [], text: "é~ß and 日~本" }],
+    ["𝒜~𝒟 and 𝒜~𝒟~𝒞", { del: [], text: "𝒜~𝒟 and 𝒜~𝒟~𝒞" }],
+  ];
+  for (const [sentence, expected] of rows) assert.deepEqual(await bothPaths(sentence), expected, sentence);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-GFM-014#S3
+test("a glued single tilde in a list item and a table cell stays text, a pair beside it strikes", async () => {
+  const { html } = await renderMyst("- 5~10 and ~x~\n\n| A |\n| - |\n| 20~30 and ~y~ |\n");
+  const document = parseHtml(html);
+  assert.deepEqual(findElements(document, (e) => e.tagName === "del" || e.tagName === "s").map((e) => textContent(e)), ["x", "y"]);
+  const text = textContent(document);
+  assert.ok(text.includes("5~10 and x") && text.includes("20~30 and y"), text);
+});

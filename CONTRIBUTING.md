@@ -151,7 +151,7 @@ Nothing writes into `node_modules`: there is no `postinstall` script. `myst-pars
 `myst-to-html` are pinned to exact versions, and four source patches (the import-path correction
 for `myst-to-html` and `markdown-it-dollarmath` with Markdown-It 14, the single line split of
 `markdown-it-myst`, and the strikethrough rule of `markdown-it`, which strikes one or two matching
-tildes as GFM does) are applied in memory by `scripts/myst-patches.mjs`. The esbuild bundle uses it
+tildes as GFM does, except a single tilde glued between two letters or digits, which stays text) are applied in memory by `scripts/myst-patches.mjs`. The esbuild bundle uses it
 as a plugin; Node-run code (unit, contract and security tests, `visual:render`, `site`) loads it
 with `node --import ./scripts/register-myst-patches.mjs`. A package version or file content that
 differs from the reviewed one fails the build or the run with a message asking for a review.

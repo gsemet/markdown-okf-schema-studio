@@ -21,7 +21,7 @@ scenarios:
 - id: S2
   title: A button applies to the cell text
 - id: S3
-  title: Cmd or Ctrl with B, I or K
+  title: Cmd or Ctrl with B, I, K or E
 - id: S4
   title: Block-only shortcut
 - id: S5
@@ -64,12 +64,13 @@ When a cell editor is open in a pipe table or a plain list-table, Markdown OKF S
 - THEN it starts with ** and the editor is still open and focused, and Cmd+Z restores the text; the format was applied as one native edit
 - AND WHEN the writer then presses Enter, the cell is saved
 
-### Scenario S3 (nominal): Cmd or Ctrl with B, I or K
+### Scenario S3 (nominal): Cmd or Ctrl with B, I, K or E
 | Input | Outcome |
 | --- | --- |
 | Text selected in a cell and Cmd+B (Ctrl on other platforms) | The text is bold, the default is prevented and the key is stopped |
 | Text selected in a cell and Cmd+K | The link panel opens in the cell |
 | Cmd+I in the cell text box | Italic runs on the cell text and the key stays away from the browser |
+| Text selected in a cell and Cmd+E (Ctrl+E on other platforms) | The text becomes an inline code span, the default is prevented and the key is stopped, and the cell stays open |
 
 ### Scenario S4 (refusal): Block-only shortcut
 | Input | Outcome |
@@ -96,9 +97,9 @@ When a cell editor is open in a pipe table or a plain list-table, Markdown OKF S
 | The editor moved to another cell | The group is still there |
 
 ### Verification notes
-- Method: test/page/runtimePaletteActions.test.ts, unit tests T35: the cell bar keeps the table operations and adds the inline group after a separator ("Cell group"), T35: Bold in a cell is one native edit, keeps the cell open and Enter still saves it ("A button applies to the cell text"), T35: the bold shortcut works in a cell and stays out of the browser ("Cmd or Ctrl with B, I or K", Bold row; the italic and link shortcuts share the same function and have no cell-specific test), T35: block-only shortcuts do nothing in a cell ("Block-only shortcut"), T35: table operations keep the inline group in the rebuilt bar (row and column buttons of "Rebuilt bar keeps the group"; the cell-switch case is read from renderTableCellEditor and has no test) and T35: the cell group leaves with the editor ("The group leaves with the editor"; the still-open case has no separate assertion).
+- Method: test/page/runtimePaletteActions.test.ts, unit tests T35: the cell bar keeps the table operations and adds the inline group after a separator ("Cell group"), T35: Bold in a cell is one native edit, keeps the cell open and Enter still saves it ("A button applies to the cell text"), T35: the bold shortcut works in a cell and stays out of the browser ("Cmd or Ctrl with B, I, K or E", Bold row; the italic and link shortcuts share the same function and have no cell-specific test), T35: the inline code shortcut (Ctrl+E and Cmd+E) works in an open cell editor and stays out of the browser (the Inline code row), T35: block-only shortcuts do nothing in a cell ("Block-only shortcut"), T35: table operations keep the inline group in the rebuilt bar (row and column buttons of "Rebuilt bar keeps the group"; the cell-switch case is read from renderTableCellEditor and has no test) and T35: the cell group leaves with the editor ("The group leaves with the editor"; the still-open case has no separate assertion).
 - Method: test/page/modules/slashMenu.test.ts, unit test P11: the table cell palette lists only the actions allowed in a cell ("Slash menu of a cell"); the entries are the cell palette's own, so they follow the palette mode.
-- Method: test/integration/realInput/blockKeys.ts, real-window scenario scenarioTableCellBold (id table-editing/r08-cell-bold-shortcut; markers in test/integration/realInput/markers.ts) ("A button applies to the cell text", "Cmd or Ctrl with B, I or K").
+- Method: test/integration/realInput/blockKeys.ts, real-window scenario scenarioTableCellBold (id table-editing/r08-cell-bold-shortcut; markers in test/integration/realInput/markers.ts) ("A button applies to the cell text", "Cmd or Ctrl with B, I, K or E").
 - Method: test/visual/capture_edit_checks.py, visual check check_cell_bar_formatting ("Cell group", "A button applies to the cell text").
 - Criteria: The ids of the buttons in the group and the absence of block-only ones; value, focus and open state of the editor after the press; text after the key and the prevented and stopped flags; unchanged value and no message for a block-only shortcut; the entries of the cell palette; group identity across the render; no cell group element after the close.
 

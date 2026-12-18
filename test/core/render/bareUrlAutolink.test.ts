@@ -80,6 +80,26 @@ test("code, links, autolinks, math, package versions and non-URLs stay as they a
   assert.match(html, /lodash@4\.17\.21/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-GFM-013#S4
+test("version numbers after the @ are text, every other address stays a link", async () => {
+  const { html } = await renderMyst([
+    "Write ada@example.com, not lodash@4.17.21, react@19.0.0-rc, pkg@1.x or ana@163.com.",
+    "",
+    "Also pkg@v2.x, mailto:pkg@1.x and xmpp:pkg@1.x, but xmpp:ana@example.com/laptop2.",
+    "",
+    "Written links [x](mailto:pkg@1.x) and <mailto:pkg@1.x>.",
+    "",
+  ].join("\n"));
+  assert.deepEqual(summary(html), [
+    "ada@example.com -> mailto:ada@example.com",
+    "pkg@v2.x -> mailto:pkg@v2.x",
+    "xmpp:ana@example.com/laptop2 -> xmpp:ana@example.com/laptop2",
+    "x -> mailto:pkg@1.x",
+    "mailto:pkg@1.x -> mailto:pkg@1.x",
+  ]);
+  assert.match(html, /react@19\.0\.0-rc/u);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-GFM-013#S3
 // @tests_req SwRS-MDOKFSTUDIO-GFM-013#S4
 test("javascript-looking and other non-http text is never linkified", async () => {

@@ -88,3 +88,20 @@ test("a comment beside an address in a list item and a table cell keeps the link
     assert.deepEqual(await links(after), before, after);
   }
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-GFM-013#S9
+test("a comment on the words around a version number is placed as around plain text", async () => {
+  for (const version of ["react@19.0.0-rc", "pkg@1.x", "mailto:pkg@1.x", "xmpp:pkg@1.x"]) {
+    const source = `Install ${version} today.\n`;
+    assert.deepEqual(await links(source), [], source);
+    const after = await place(source, range(source, "Install", "today"));
+    assert.equal(after.indexOf(version) > 0, true, after);
+    assert.deepEqual(await links(after), [], after);
+    // A selection that ends inside the version number is not moved out of it: it is plain text.
+    const inside = await place(source, range(source, "Install", version, 3));
+    const open = inside.indexOf("<!-- COMMENT:t_1:start -->");
+    const close = inside.indexOf("<!-- COMMENT:t_1:end -->");
+    assert.ok(open >= 0 && close > open, inside);
+    assert.ok(inside.includes(`${version.slice(0, -3)}<!-- COMMENT:t_1:end -->${version.slice(-3)}`), `the end marker stays inside ${version} in ${inside}`);
+  }
+});

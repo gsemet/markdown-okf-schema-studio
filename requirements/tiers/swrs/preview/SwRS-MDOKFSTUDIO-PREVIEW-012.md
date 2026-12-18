@@ -111,12 +111,14 @@ block rendered, and show the title, textarea, style, xmp, iframe, noembed, nofra
 | a div block with text and an inline marquee element | the elements are absent from the HTML |
 | a raw iframe block | its tags are shown as text and no iframe element exists |
 | the nine disallowed tags alone in a block, in a sentence, in a details element, in an included file, unclosed, in mixed case, with attributes, or nested | the tags are shown as text and the page holds no such element; an unclosed tag does not drop the text after it |
+| one of the nine tags inside a raw block of `object`, `embed`, `noscript`, `template`, `math`, `frameset` or `applet`, which is removed with its content | the tag and its content go with the block, and the text after the block stays |
+| one of the nine tags inside an `svg` block, which is an SVG picture | the picture holds no such element; the text of a `title` stays as the title that names the picture |
 
 ### Verification notes
 
 - Method: test/core/render/mystRawHtml.test.ts (structure, Markdown inside an HTML block, source lines, picture themes, refusals), test/core/preview/previewStyles.test.ts (align, theme and edit-mode frame rules).
 - Method: test/core/render/mystPaletteRendering.test.ts (details with summary, empty summary, kbd; the unit test "a collapsible section inserted by the edition palette renders as details with a summary"), test/core/render/renderReq.gfm.requirements.test.ts (a div block and an inline marquee element are absent while kbd stays), test/core/render/renderReq.renderingCore.requirements.test.ts (a raw iframe block is dropped and a raw kbd kept). Untested: a kbd with attributes, a lone img and context tags.
-- Method: test/core/render/disallowedHtml.test.ts (the nine tags in each place, the export, the incremental update and the time limit of 100 000 unclosed tags).
+- Method: test/core/render/disallowedHtml.test.ts (the nine tags in each place, the export, the incremental update and the time limit of 100 000 unclosed tags; the nine tags inside a removed raw block and inside an SVG picture). Limit: one of the nine tags inside an inline removed element of a sentence is not tested, and the content of such an element stays.
 - Method: real-window scenario test/integration/readmeHtmlWindow.ts (the painted layout in read mode, the titles in edit mode, a click that edits the block source).
 - Criteria: the rendered tree and CSS match the table above, no unsafe attribute or element survives, and the painted page shows a centred image and heading.
 - README-style HTML: div and p with align, br, img with width, height and alt, a around img, picture with colour-scheme sources, sub, sup and kbd; a details element with an optional open attribute and a plain summary element is a collapsible section, and a kbd element without attributes is a key cap.

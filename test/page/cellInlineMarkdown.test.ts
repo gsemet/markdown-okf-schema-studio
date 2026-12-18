@@ -79,3 +79,13 @@ test("one or two matching tildes strike, three or more and unequal runs stay tex
   assert.equal(render("a ~~b~ c"), "a ~~b~ c");
   assert.equal(render("a ~ b"), "a ~ b");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-GFM-014#S3
+test("a single tilde glued between two letters or digits stays text, ~x~ still strikes", () => {
+  assert.equal(render("5~10 and 20~30"), "5~10 and 20~30");
+  assert.equal(render("a~b~c"), "a~b~c");
+  assert.equal(render("H~2~O"), "H~2~O");
+  assert.equal(render("5~10 and ~x~"), "5~10 and <del>x</del>");
+  assert.equal(render("(~x~) **~y~**"), "(<del>x</del>) <strong><del>y</del></strong>");
+  assert.equal(render("a~~b~~c"), "a<del>b</del>c");
+});

@@ -34,7 +34,7 @@ VSCodium and Cursor install the same ID from [Open VSX](https://open-vsx.org/ext
 
 | Family | Syntax rendered |
 | --- | --- |
-| GFM | headings, tables with `:--` `--:` alignment, task lists `- [ ]`, footnotes `[^1]`, alerts `> [!NOTE]` (also TIP, IMPORTANT, WARNING, CAUTION), autolinks (a web address, `www.example.com`, an e-mail address, `mailto:` and `xmpp:` addresses become links; `lodash@4.17.21` does not), `~~strike~~` or `~strike~` (three or more tildes never strike) |
+| GFM | headings, tables with `:--` `--:` alignment, task lists `- [ ]`, footnotes `[^1]`, alerts `> [!NOTE]` (also TIP, IMPORTANT, WARNING, CAUTION), autolinks (a web address, `www.example.com`, an e-mail address, `mailto:` and `xmpp:` addresses become links; `lodash@4.17.21`, `react@19.0.0-rc` and `pkg@1.x` do not: a link needs a last letter and no digit right after the `@`), `~~strike~~` or `~strike~` (three or more tildes never strike, and a single tilde between letters or digits, as in `5~10`, does not strike) |
 | Code | fenced code with a language (highlighted), `{code-block}` with `:caption:`, `:linenos:`, `:emphasize-lines:`, `:name:` |
 | Math | `$x^2$`, `$$ ... $$`, `{math}` |
 | Admonitions | `:::{note}` `tip` `warning` `important` `danger` ... with an optional title; fold with `:class: dropdown` or a dropdown directive; `{versionadded}` `{versionchanged}` `{deprecated}` |

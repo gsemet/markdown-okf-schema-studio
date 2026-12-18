@@ -4,8 +4,10 @@
  * itself, exactly as written, as text; what is between the tags follows the ordinary rules. Both raw
  * HTML readers (`mystRawHtml.ts` and the raw table code of `mystTables.ts`) use this one list.
  *
- * A tag shown as text enters the page as an escaped text node: no step builds it as an HTML string,
- * and no element of these names is ever created. The sanitizer stays the second barrier.
+ * The rule that can be observed: a tag shown as text reaches the page as escaped text, and no element
+ * of these names is left in the rendered page, in the page after the sanitizer, in the HTML export or
+ * after an incremental update (a raw table turns the tag into text before parse5 reads it, so it never
+ * reads the tag as an element). The sanitizer stays the second barrier.
  */
 
 import { TagScanner } from "./htmlTagScan";

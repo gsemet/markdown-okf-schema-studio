@@ -4,6 +4,7 @@
  */
 
 import { markerText, serializeThreadBlock, threadTag } from "../../core/comments/inFileFormat";
+import { isGluedSingleTilde } from "../../core/syntax/gluedTilde";
 import { isSpace, isWordChar, touchedLines, validSelection } from "./editActionHelpers";
 import type { EditActionContext } from "./editActions";
 import type { TextEdit } from "./textEditing";
@@ -322,6 +323,11 @@ export function insertThread(
   };
 }
 
+/** Whether the tilde at `index` of `value` strikes: not a single one glued between two letters or digits. */
+function strikes(value: string, index: number): boolean {
+  return !isGluedSingleTilde(value, index);
+}
+
 /** The number of tildes ending at `end` (going left) and starting at `start` (going right). */
 function tildesBefore(value: string, end: number): number {
   let count = 0;
@@ -336,9 +342,12 @@ function tildesAfter(value: string, start: number): number {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-129
+// @implements_req SwRS-MDOKFSTUDIO-GFM-014
 /**
  * Toggles a `~~` pair around the selection or the word at the caret. A text already struck with a
  * single `~` pair (GFM strikes one or two tildes) loses its single tildes instead of getting two more.
+ * Single tildes glued between two letters or digits (`5~10~20`) do not strike, so the range between
+ * them gets its `~~` like any other text.
  */
 export function toggleStrikethrough(ctx: EditActionContext): TextEdit | undefined {
   const { value, selectionStart, selectionEnd } = ctx;
@@ -359,7 +368,8 @@ export function toggleStrikethrough(ctx: EditActionContext): TextEdit | undefine
   }
   const selected = value.slice(start, end);
   const inside = tildesAfter(selected, 0);
-  if (inside >= 1 && inside <= 2 && selected.length >= 2 * inside && tildesBefore(selected, selected.length) === inside) {
+  if (inside >= 1 && inside <= 2 && selected.length >= 2 * inside && tildesBefore(selected, selected.length) === inside
+    && (inside === 2 || (strikes(value, start) && strikes(value, end - 1)))) {
     // Markers inside the selection.
     const content = value.slice(start + inside, end - inside);
     return {
@@ -371,7 +381,8 @@ export function toggleStrikethrough(ctx: EditActionContext): TextEdit | undefine
     };
   }
   const around = tildesBefore(value, start);
-  if (around >= 1 && around <= 2 && tildesAfter(value, end) === around) {
+  if (around >= 1 && around <= 2 && tildesAfter(value, end) === around
+    && (around === 2 || (strikes(value, start - 1) && strikes(value, end)))) {
     const content = value.slice(start, end);
     if (collapsed) {
       const caret = Math.max(start - around, selectionStart - around);

@@ -123,6 +123,111 @@ test("the nine tags are shown as text in a raw table cell and the rest of the ta
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S7
+test("one of the nine tags inside a raw block removed with its content goes with it, the text after stays", async () => {
+  // A raw block that starts with <svg> is the SVG picture feature (svgPictures.ts): see the next test.
+  for (const container of ["object", "embed", "noscript", "template", "math", "frameset", "applet"]) {
+    for (const name of NAMES) {
+      const page = await shown(`Before\n\n<${container}>\n<${name}>SECRET</${name}>\nINNER\n</${container}>\n\nAfter\n`, `${name} in ${container}`);
+      const text = textContent(parseHtml(page));
+      assert.doesNotMatch(text, /SECRET|INNER/u, `${name} in ${container}: ${page}`);
+      assert.ok(!text.includes(`<${name}>`) && !text.includes(`</${name}>`), `${name} in ${container}: ${page}`);
+      assert.match(text, /Before[\s\S]*After/u, `${name} in ${container}: ${page}`);
+    }
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S7
+test("one of the nine tags inside an SVG picture is removed from it, except the SVG title that names the picture", async () => {
+  for (const name of NAMES) {
+    const page = finalPage((await renderMyst(`Before\n\n<svg>\n<${name}>SECRET</${name}>\nINNER\n</svg>\n\nAfter\n`)).html);
+    const left = disallowedElements(page).filter((element) => !(element.tagName === "title" && element.parentNode?.nodeName === "svg"));
+    assert.deepEqual(left.map((element) => element.tagName), [], `${name} in svg: ${page}`);
+    const text = textContent(parseHtml(page));
+    assert.ok(!text.includes(`<${name}>`) && !text.includes(`</${name}>`), `${name} in svg: ${page}`);
+    assert.match(text, /Before[\s\S]*After/u, `${name} in svg: ${page}`);
+    // The title of an SVG picture is an SVG element, not the HTML title tag; the others leave no text.
+    assert.equal(/SECRET/u.test(text), name === "title", `${name} in svg: ${page}`);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-GFM-017#S5
+test("one of the nine tags inside a raw table element that is removed with its content goes with it", async () => {
+  for (const container of ["object", "form", "svg"]) {
+    for (const name of NAMES) {
+      const page = await shown(
+        `<table><tr><td>a <${container}><${name}>SECRET</${name}> INNER</${container}> z</td></tr></table>\n`,
+        `${name} in ${container} in a cell`,
+      );
+      const text = textContent(parseHtml(page));
+      assert.doesNotMatch(text, /SECRET|INNER/u, `${name} in ${container}: ${page}`);
+      assert.ok(!text.includes(`<${name}>`) && !text.includes(`</${name}>`), `${name} in ${container}: ${page}`);
+      assert.match(text, /a\s+z/u, `${name} in ${container}: the text around the container stays: ${page}`);
+      assert.equal(findElements(parseHtml(page), (e) => e.tagName === "td").length, 1, `${name} in ${container}`);
+    }
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-GFM-017#S5
+test("a raw embed element in a table cell is removed, and as a void element it holds nothing: the nine tags after it show as text", async () => {
+  for (const name of NAMES) {
+    const page = await shown(`<table><tr><td>a <embed src="x"><${name}>SHOWN</${name}> z</td></tr></table>\n`, `${name} after embed in a cell`);
+    const root = parseHtml(page);
+    assert.equal(findElements(root, (e) => e.tagName === "embed").length, 0, `${name} after embed: ${page}`);
+    assert.equal(findElements(root, (e) => e.tagName === "td").length, 1, `${name} after embed`);
+    const text = textContent(root);
+    assert.ok(text.includes(`<${name}>`) && text.includes("SHOWN"), `${name} after embed shows as text: ${page}`);
+    assert.match(text, /a\s+<[\s\S]*z/u, `${name} after embed: the text around stays: ${page}`);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-GFM-017#S5
+test("one of the nine tags directly in a raw table, outside any cell, shows its text above the table", async () => {
+  for (const name of NAMES) {
+    const page = await shown(`<table><${name}>T</${name}><tr><td>a</td></tr></table>\n`);
+    const document = parseHtml(page);
+    assert.ok(textContent(document).includes(`<${name}>T</${name}>`), `${name}: ${page}`);
+    const cells = findElements(document, (e) => e.tagName === "td");
+    assert.deepEqual(cells.map((cell) => textContent(cell)), ["a"], `${name}: the table keeps its cell: ${page}`);
+    assert.ok(page.indexOf(`&lt;${name}&gt;`) >= 0 && page.indexOf(`&lt;${name}&gt;`) < page.indexOf("<table"), `${name}: the text comes before the table: ${page}`);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-GFM-020#S3
+test("a table written inside one of the nine tags does not shift the alignment of the tables after it", async () => {
+  for (const name of ["textarea", "xmp", "plaintext", "script"]) {
+    const inside = `<${name}><table><tr><td>in</td></tr></table></${name}>`;
+    const source = [
+      inside,
+      "",
+      "| A | B |",
+      "| :-: | - |",
+      "| 1 | 2 |",
+      "",
+      "<table><tr><td>raw</td></tr></table>",
+      "",
+      inside.replace("in<", "again<"),
+      "",
+      "| C | D |",
+      "| -: | :-: |",
+      "| 3 | 4 |",
+      "",
+    ].join("\n");
+    const page = await shown(source, name);
+    const document = parseHtml(page);
+    const aligned = (element: HtmlElement): string[] => findElements(element, (e) => e.tagName === "th" || e.tagName === "td")
+      .map((cell) => `${textContent(cell).trim()}:${cell.attrs.find((attribute) => attribute.name === "align")?.value ?? ""}`);
+    const tables = findElements(document, (e) => e.tagName === "table");
+    const byHeader = (header: string): HtmlElement => tables.find((table) => findElements(table, (e) => e.tagName === "th").some((th) => textContent(th).trim() === header))!;
+    assert.deepEqual(aligned(byHeader("A")), ["A:center", "B:", "1:center", "2:"], `${name}: the first pipe table: ${page}`);
+    assert.deepEqual(aligned(byHeader("C")), ["C:right", "D:center", "3:right", "4:center"], `${name}: the second pipe table: ${page}`);
+    for (const table of tables) {
+      if (table === byHeader("A") || table === byHeader("C")) continue;
+      assert.deepEqual(aligned(table).filter((cell) => !cell.endsWith(":")), [], `${name}: a table shown as text carries an alignment: ${page}`);
+    }
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S7
 test("the other refused elements are still removed with their content", async () => {
   for (const name of ["object", "embed", "noscript", "template", "math", "frameset", "applet"]) {
     const html = (await renderMyst(`a\n\n<${name}>\nSECRET\n</${name}>\n\nb\n`)).html;
