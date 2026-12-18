@@ -23,6 +23,7 @@
 - fix: the review skill no longer misses a save made while its watcher starts: the watcher now records the size and time of each file before it reads it, so a save landing in between is reported like any later one (CR-616). The Windows test of the watcher also waits for the state entry of every file it watches, which ended its rare failures (exit code 3 instead of 0) under load
 - embed: the front matter is validated against its OKF schema by the project's own interpreter of JSON Schema draft 2020-12, which compiles nothing with `new Function`, so the validation runs under a content policy without `unsafe-eval`; Ajv leaves the shipped bundles, and the package build fails on an unlisted `eval` or `new Function` in the host bundle or the render worker (CR-612 validate-frontmatter-schemas-under-a-str, PR #711)
 - fix: Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z undo and redo the text of the raw YAML box and of the other fields of the properties table, and of the comment boxes, label rename, picker search and find bar, instead of undoing the document (on macOS, the key did nothing in the box and undid the document) (CR-618)
+- feat: the Copilot plugin can be published with its Studio canvas already built, on a `copilot-plugin` branch that is never merged into `main`, by the owner's release dispatch with `publish=copilot-plugin`, so that a marketplace install needs no build; reinstall the plugin or run `copilot plugin update markdown-okf-schema-studio` to replace a canvas built from source (CR-644)
 
 ## 1.17.0 - 2026-12-13
 

@@ -214,9 +214,10 @@ an AI agent which Markdown Studio renders well (cards, tabs, admonitions, charts
 repository root is a plugin, so every host below reads the same `skills/` folder. Install the plugin
 with your host; copying the skill folder is only a last resort.
 
-The Copilot App plugin also includes an experimental [Studio canvas](docs/copilot-canvas.md),
-source-built for macOS, Windows and Linux: ask the agent to open a workspace Markdown file to edit
-and annotate it directly beside the conversation.
+The Copilot App plugin also includes an experimental [Studio canvas](docs/copilot-canvas.md) for
+macOS, Windows and Linux: ask the agent to open a workspace Markdown file to edit and annotate it
+directly beside the conversation. A published build of the plugin installs from the marketplace
+without a build; until the catalog serves it, the canvas is built from source (see the guide).
 
 The plugin carries a second skill, `review`, for a review loop with the agent on Markdown files:
 `/markdown-okf-schema-studio:review [file ...]` watches the files, wakes when one changes and
@@ -247,7 +248,9 @@ other dependency.
 
      The marketplace reads the Copilot catalog `.github/plugin/marketplace.json`, which lists the
      plugin with its version and description. A direct install also works:
-     `copilot plugin install gsemet/markdown-okf-schema-studio`. The
+     `copilot plugin install gsemet/markdown-okf-schema-studio`, but it carries the skills only,
+     not the prebuilt canvas (the build is on the `copilot-plugin` branch, see the
+     [canvas guide](docs/copilot-canvas.md)). The
      accepted sources are `plugin@marketplace`, `owner/repo`, `owner/repo:path` and a git URL (see
      `copilot plugin install --help` and
      [Finding and installing plugins](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/plugins-finding-installing)).

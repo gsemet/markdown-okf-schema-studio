@@ -77,9 +77,16 @@ When an annotation notification arrives (or when the user asks you to check thei
 ## 4. Troubleshooting and limits to share with the user
 
 - **Canvas not listed**: `markdown-studio` requires a local GitHub Copilot App project session with
-  a workspace and the built plugin extension enabled. Standalone chats without a workspace and
+  a workspace and the plugin's canvas extension enabled. Standalone chats without a workspace and
   remote/cloud sessions cannot open it; fall back to VS Code or the normal file workflow on other
   hosts.
+- **`studio_not_built` when opening**: the installed plugin has no canvas build. Reinstalling from
+  the marketplace does not fix it yet: the marketplace entry serves the skills only until the
+  plugin's `copilot-plugin` branch (the published build) is published and the catalog points at it.
+  Until then, the canvas build comes from a source checkout: the user runs `npm run build:canvas`
+  there (or `npm run package:copilot` to write an installable plugin folder). Once the catalog
+  serves the published build, reinstalling the plugin from the marketplace (or `copilot plugin
+  update markdown-okf-schema-studio`) gives a ready canvas, then reload extensions.
 - **Preview startup error**: if the preview does not confirm readiness within 15 seconds, ask the
   user to click **Reload** and call `status` to inspect the `renderer` diagnostics.
 - **Links and remote assets**: external navigation and remote images, media, fonts, or network
