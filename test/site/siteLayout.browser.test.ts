@@ -391,7 +391,7 @@ test("History shows the retired requirements and the search lists a retired ID o
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-017#S5
   await withSite(t, async (open, { manifest }) => {
     assert.equal(manifest?.requirements["SwRS-MDOKFSTUDIO-GFM-012"]?.path, null, "a retired requirement has no page");
-    const page = await open("requirements/gfm/StRS-MDOKFSTUDIO-GFM-001/", 1280);
+    const page = await open(["requirements", "gfm", "StRS-MDOKFSTUDIO-GFM-001", ""].join("/"), 1280);
     const row = page.locator(".brow.retired", { hasText: "SwRS-MDOKFSTUDIO-GFM-012" });
     assert.equal(await row.count(), 1, "the row of the retired behaviour is in the page");
     assert.ok(!(await row.isVisible()), "History off hides it");
@@ -417,7 +417,7 @@ test("the search finds a requirement by its full ID, its short ID and its number
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-017#S3
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-011#S1
   await withSite(t, async (open) => {
-    const page = await open("requirements/delivery/SwRS-MDOKFSTUDIO-DELIV-001/", 1280);
+    const page = await open(["requirements", "delivery", "SwRS-MDOKFSTUDIO-DELIV-001", ""].join("/"), 1280);
     const hits = async (text: string): Promise<string[]> => {
       await page.keyboard.press("/");
       await page.locator("#q").fill(text);
@@ -439,7 +439,7 @@ test("the search lists the requirements numbered like the typed short ID or bare
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-017#S2
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-017#S4
   await withSite(t, async (open) => {
-    const page = await open("requirements/delivery/SwRS-MDOKFSTUDIO-DELIV-001/", 1280);
+    const page = await open(["requirements", "delivery", "SwRS-MDOKFSTUDIO-DELIV-001", ""].join("/"), 1280);
     const hits = async (text: string): Promise<string[]> => {
       await page.keyboard.press("/");
       await page.locator("#q").fill(text);
