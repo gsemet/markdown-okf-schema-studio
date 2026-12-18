@@ -238,7 +238,9 @@ function plan(
   neighbours(removals);
   const placements: Placement[] = [];
   for (const addition of update.add) {
-    if (main.querySelector(markerSelector(addition.side, addition.id))) return undefined;
+    // A marker of the same thread is there only to go: the move of an edge removes it and adds it elsewhere.
+    const present = main.querySelector(markerSelector(addition.side, addition.id));
+    if (present && !taken.has(present)) return undefined;
     const holder = elementAt(main, update, addition.line, addition.ordinal);
     if (!holder || !spotOf(document, holder, addition, new Set())) return undefined;
     placements.push({ addition, holder });
@@ -305,6 +307,7 @@ function blockOf(main: Element, node: Node): Element | undefined {
   return current && current.nodeType === 1 ? current as Element : undefined;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-083
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
 /**
  * Moves the page from the render it shows to `message.newRevision`, or refuses and changes nothing.
@@ -314,8 +317,12 @@ export function applyThreadChange(rt: PageRuntime, message: PreviewThreadChangeM
   const { document, context, host, state } = rt;
   const { update, newRevision } = message;
   const answer = { documentId: context.documentId, requestId: context.requestId, newRevision };
+  // A move of the edges of a thread: the highlight of the thread wraps the text a marker goes into, so it is taken off first.
+  const moving = !busy(rt) && update.remove.length > 0 && update.add.length > 0 ? [...new Set(update.add.map((one) => one.id))] : [];
+  if (moving.length > 0) rt.parts.commentThreads.withdraw(moving);
   const planned = plan(rt, update, message.movedDiagnostics);
   if (!planned) {
+    if (moving.length > 0) rt.parts.commentThreads.restore();
     host.postMessage({ type: "previewThreadChangeRefused", revision: context.revision, ...answer });
     return;
   }
@@ -327,6 +334,7 @@ export function applyThreadChange(rt: PageRuntime, message: PreviewThreadChangeM
     if (block) touched.add(block);
   }
   renumber(main, update);
+  const parents = new Set(removals.map(({ marker }) => marker.parentElement).filter((parent): parent is HTMLElement => parent !== null));
   for (const { marker, lineBreak } of removals) {
     marker.remove();
     lineBreak?.parentNode?.removeChild(lineBreak);
@@ -338,6 +346,9 @@ export function applyThreadChange(rt: PageRuntime, message: PreviewThreadChangeM
       right.parentNode?.removeChild(right);
     }
   }
+  // Two markers with one text node between them (the move of both edges of a thread): the join above sees
+  // the first pair only, and a render holds the three texts as one.
+  for (const parent of parents) if (parent.isConnected) parent.normalize();
   const added = new Set<Node>();
   const markers = placements.map((placement) => addMarker(rt, placement, added));
   for (const marker of markers) {

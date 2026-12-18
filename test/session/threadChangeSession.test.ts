@@ -516,3 +516,49 @@ test("CR 617: a conf.py changed after the render does not change what the placem
     conf.text = original;
   }
 });
+
+/** The text of a document with one thread on text, in each place a thread on text can stand. */
+const TEXT_PLACES: Array<{ name: string; text: string; line: string; from: string; to: string; lines?: [number, number] }> = (() => {
+  const [start, end] = [markerText("t_1", "start"), markerText("t_1", "end")];
+  const tail = `\n\n${BLOCK}\n\nAfter the thread.\n`;
+  return [
+    { name: "a paragraph", text: `# Title\n\nAlpha ${start}beta gamma${end} delta epsilon.${tail}`,
+      line: "Alpha beta gamma delta epsilon.", from: "gamma", to: "epsilon" },
+    { name: "a heading", text: `# Alpha ${start}beta gamma${end} delta epsilon${tail}`,
+      line: "Alpha beta gamma delta epsilon", from: "gamma", to: "epsilon" },
+    { name: "a table cell", text: `# Title\n\n| one | two |\n| --- | --- |\n| Alpha ${start}beta gamma${end} delta | other |${tail}`,
+      line: "\n\n\none\ntwo\n\n\n\n\nAlpha beta gamma delta\nother\n\n\n", from: "gamma", to: "delta", lines: [3, 5] },
+    { name: "own-line markers", text: `# Title\n\n${start}\nAlpha beta gamma delta epsilon.\n${end}${tail}`,
+      line: "Alpha beta gamma delta epsilon.", from: "gamma", to: "epsilon" },
+  ];
+})();
+
+for (const extensions of [false, true]) {
+  for (const place of TEXT_PLACES) {
+    // The two markers of a thread on text move in the shown render as one removal and one addition: no render.
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S2
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-083#S3
+    test(`CR 629: moving the start and the end of a thread in ${place.name} ${extensions ? "under a conf.py with extensions" : "without a conf.py"} renders the document 0 times`, async (t) => {
+      const spy = t.mock.method(renderer, "renderMyst");
+      const f = fixture({ conf: extensions, text: place.text });
+      spy.mock.resetCalls();
+      const lines = place.text.split("\n");
+      const line = lines.findIndex((candidate) => candidate.includes(place.line.slice(0, 5)) && candidate.includes("beta")) + 1;
+      // A table is one mapped element: its lines, and the text of all its cells.
+      const [first, last] = place.lines ?? [line, line];
+      const edge = (offset: number) => ({ line: first, endLine: last, text: place.line, offset });
+      const target = { kind: "text", selection: { kind: "range",
+        start: edge(place.line.indexOf(place.from)), end: edge(place.line.indexOf(place.to) + place.to.length) } };
+      await f.request("previewCommentRetarget", { threadId: "t_1", target });
+      await settle();
+      assert.deepEqual(f.results().map((result) => result.ok), [true], JSON.stringify(f.results()));
+      assert.equal(f.renders.length, 0, "in place: no render of the document");
+      assert.equal(f.preview.probe.threadChangeFallbacks, 0);
+      assert.equal(f.changes().length, 1, "the page is told of the change");
+      // The placement check renders the page without the thread, the page with the new markers, and the shown page.
+      assert.ok(spy.mock.callCount() <= 3, `${spy.mock.callCount()} renders inside the placement check, at most 3`);
+      assert.notEqual(f.document.getText(), place.text, "the markers moved");
+      assert.equal(f.preview.stage!.sourceText, f.document.getText(), "the stage holds the new text");
+    });
+  }
+}

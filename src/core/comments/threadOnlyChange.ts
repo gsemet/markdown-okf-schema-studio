@@ -49,7 +49,7 @@ const breaks = (text: string): number => (text.match(/\r\n|\n|\r/gu) ?? []).leng
  * from the one its end stands on. Such an edit must start and end on a line start (or the end of the
  * text), else the lines it touches would be partly moved: `undefined`.
  */
-function lineMapOf(before: string, edits: readonly TextEdit[]): LineShift[] | undefined {
+export function lineMapOf(before: string, edits: readonly TextEdit[]): LineShift[] | undefined {
   const lines = sourceLines(before);
   const atLineStart = (offset: number): boolean => offset === before.length || offset === 0
     || lines.start(lineAt(lines, offset) - 1) === offset;

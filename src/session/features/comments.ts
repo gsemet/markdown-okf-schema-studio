@@ -55,6 +55,7 @@ import {
   type PlannedComment,
 } from "./documentComments";
 import { placementContextOf } from "./placementContext";
+import { planTextRetarget } from "./textComments";
 import { planImageRetarget, planImageThread, type ShownAddresses } from "./imageComments";
 
 /** A thread of the comments file as the page gets it. */
@@ -624,7 +625,7 @@ export class CommentsController {
     if (!stage || preview.disposed) return;
     const result = {
       ok: outcome.ok,
-      ...(outcome.ok ? {} : { reason: outcome.reason }),
+      ...(outcome.ok ? (outcome.unchanged ? { unchanged: true as const } : {}) : { reason: outcome.reason }),
       kind,
       ...(threadId !== undefined ? { threadId } : {}),
     };
@@ -757,9 +758,13 @@ export class CommentsController {
   /** Only a thread of the document takes a target; one of the comments file is not found there. */
   private handleRetarget(preview: PreviewSession, message: PageMessageOf<"previewCommentRetarget">): Promise<void> {
     const { threadId, target } = message;
-    return this.answer(preview, "retarget", threadId, () => this.changeDocument(preview, (source) => target.kind === "image"
-      ? planImageRetarget(this.shownAddresses(preview), source, threadId, target)
-      : planCodeRetarget(source, threadId, target)));
+    return this.answer(preview, "retarget", threadId, () => this.changeDocument(preview, async (source, revision) => {
+      if (target.kind === "image") return planImageRetarget(this.shownAddresses(preview), source, threadId, target);
+      if (target.kind === "text") {
+        return planTextRetarget(source, threadId, target, message.revision !== revision, await this.placementContext(preview));
+      }
+      return planCodeRetarget(source, threadId, target);
+    }));
   }
 
   /** Stops the timer and the sidecar watch of a preview. */

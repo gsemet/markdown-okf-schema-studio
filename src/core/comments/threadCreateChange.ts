@@ -34,7 +34,7 @@ const breaks = (text: string): number => (text.match(/\r\n|\n|\r/gu) ?? []).leng
  * start of a line, when it ends with a line break, an insertion moves that line too; inside a line it
  * cannot be mapped: `undefined`.
  */
-function insertionLineMap(before: string, edits: readonly TextEdit[]): LineShift[] | undefined {
+export function insertionLineMap(before: string, edits: readonly TextEdit[]): LineShift[] | undefined {
   const lines = sourceLines(before);
   const steps: LineShift[] = [];
   const ordered = edits.map((edit, index) => ({ edit, index })).sort((left, right) =>
@@ -74,7 +74,7 @@ interface FoundMarker {
 }
 
 /** The page without the marker elements of the thread `id`, and where each of them was. */
-function withoutMarkers(html: string, id: string): { page: string; found: FoundMarker[] } | undefined {
+export function withoutMarkers(html: string, id: string): { page: string; found: FoundMarker[] } | undefined {
   if (!/^[A-Za-z0-9_-]{1,64}$/u.test(id)) return undefined;
   const marker = new RegExp(`<(span|div) hidden data-okf-comment-(start|end)="${id}"></\\1>`, "gu");
   const found: FoundMarker[] = [];

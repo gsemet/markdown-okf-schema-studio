@@ -28,10 +28,10 @@ const settle = async (): Promise<void> => {
 
 function fixture(
   mode: StudioMode,
-  options: { pagePosts?: boolean; onPost?: (message: Record<string, any>) => void } = {},
+  options: { pagePosts?: boolean; onPost?: (message: Record<string, any>) => void; markdown?: string } = {},
 ) {
   const store = createMemoryDocumentStore();
-  const document = store.add("file:///w/a.md", MARKDOWN, "/w/a.md");
+  const document = store.add("file:///w/a.md", options.markdown ?? MARKDOWN, "/w/a.md");
   const edits: string[] = [];
   const originalApply = store.applyEdits.bind(store);
   store.applyEdits = (target, changes, applyOptions) => {
@@ -58,12 +58,13 @@ function fixture(
   const preview = new PreviewSession({
     panel, followsActiveEditor: false, document, documentUri: document.id, workspaceRoot: "/w",
     sessionRoots: [], navigationRoots: [], workspaceFolder: undefined, restrictedReads: false, webview: {},
-    states: {}, state: undefined, status: "success", configuration: {}, plantUmlConfiguration: {},
+    states: {}, state: undefined, status: "success", configuration: { showComments: true }, plantUmlConfiguration: {},
     plantUmlEngineSettings: {}, frontmatterConfiguration: {},
     rootSources: { bundleRoot: "user", projectRoot: "user" }, settingsDiagnostics: [], mode,
   } as never);
   const revision = document.revision;
-  preview.stage = { activeDocumentIdentity: document.id, activeDocumentRevision: revision, requestId: 1 } as never;
+  const path = options.markdown === undefined ? undefined : "/w/a.md";
+  preview.stage = { activeDocumentIdentity: document.id, activeDocumentRevision: revision, requestId: 1, activeDocumentPath: path } as never;
   preview.page.readyRequestId = 1;
   (manager as unknown as { live: Set<PreviewSession> }).live.add(preview);
   manager.rendering.refreshPreviewDocument = () => Promise.resolve() as never;
@@ -349,4 +350,34 @@ test("the VS Code host registers no handler for the Studio answers: a page's not
   await settle();
   assert.deepEqual(f.posted, [], "nothing is answered");
   assert.equal(f.document.getText(), MARKDOWN);
+});
+
+const TEXT_THREAD = "Alpha <!-- COMMENT:t_1:start -->beta gamma<!-- COMMENT:t_1:end --> delta.\n\n"
+  + "<!-- COMMENT:t_1:thread\n<comment id=\"c_1\" name=\"Ada\" date=\"2026-12-09T09:29:45.615Z\">\nwhy?\n</comment>\n-->\n";
+const LINE = "Alpha beta gamma delta.";
+const TEXT_MOVE = {
+  threadId: "t_1",
+  target: {
+    kind: "text",
+    selection: {
+      kind: "range",
+      start: { line: 1, endLine: 1, text: LINE, offset: LINE.indexOf("gamma") },
+      end: { line: 1, endLine: 1, text: LINE, offset: LINE.indexOf("delta") + 5 },
+    },
+  },
+};
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-083#S4
+test("a limited session moves the edges of a text thread, a read-only one refuses and leaves the document as it is", async () => {
+  const limited = fixture("limited", { markdown: TEXT_THREAD });
+  await limited.send("previewCommentRetarget", TEXT_MOVE);
+  await settle();
+  assert.match(limited.document.getText(), /^Alpha beta <!-- COMMENT:t_1:start -->gamma delta<!-- COMMENT:t_1:end -->\./u);
+  const readOnly = fixture("readonly", { markdown: TEXT_THREAD });
+  await readOnly.send("previewCommentRetarget", TEXT_MOVE);
+  await settle();
+  assert.equal(readOnly.document.getText(), TEXT_THREAD, "the document is untouched");
+  assert.deepEqual(readOnly.edits, [], "no edit reached the document store");
+  const answer = readOnly.posted.find((message) => message.type === "previewCommentResult");
+  assert.equal(answer?.ok, false, "the page is answered, so the highlight goes back");
 });

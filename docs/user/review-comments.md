@@ -280,6 +280,8 @@ to move that end, to the character, inside the same code block, and release it t
 one character short of the other end, at the first and last character of the block and at 10 000
 characters; Escape during a drag cancels it. Grips are for the pointer only.
 
+**A comment on text** has a grip at each end of its highlight too, while the popover is open or the pointer is over the highlight. Drag a grip to a character of the same block of text and release it: the two markers of the thread move to the new passage, in one undo step, and the thread block stays where it is. A passage in another block, or one that would take the whole block when the thread did not, is refused and nothing changes. Escape during a drag cancels it.
+
 **Set target** names the passage from a selection. With the popover open, select a passage in a code
 block and press **Set target**, next to **Comment**. Pressing in the code closes the popover, and
 **Set target** stays offered for that thread until the selection is gone; a reply you typed is kept.

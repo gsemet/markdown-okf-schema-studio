@@ -80,7 +80,7 @@ thread only when the thread is posted again, and run one such action at a time.
 | a reply waiting for the host | Resolve and Delete are disabled |
 | a resolve waiting for the host | Reply is disabled |
 | a delete waiting for the host | the other actions of the popover of that thread are disabled |
-| a dragged end of the target waiting for the host | Reply, Resolve and Delete are disabled |
+| a dragged end of the target, or a dragged edge of a thread on text, waiting for the host | Reply, Resolve and Delete are disabled |
 
 ### Verification notes
 

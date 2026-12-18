@@ -78,6 +78,8 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-075
 - SwRS-MDOKFSTUDIO-REVIEW-076
 - SwRS-MDOKFSTUDIO-REVIEW-079
+- SwRS-MDOKFSTUDIO-REVIEW-082
+- SwRS-MDOKFSTUDIO-REVIEW-083
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -230,4 +232,6 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-075](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-075.md): The host writes the new image target of a thread alone
   - [SwRS-MDOKFSTUDIO-REVIEW-076](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-076.md): A thread-only comment action updates the shown page without a render
   - [SwRS-MDOKFSTUDIO-REVIEW-079](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-079.md): Changes of one comments file run in turn and are written in one step
+  - [SwRS-MDOKFSTUDIO-REVIEW-082](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-082.md): Grips at both ends of a text comment's highlight drag its edges
+  - [SwRS-MDOKFSTUDIO-REVIEW-083](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-083.md): The host moves the two markers of a text thread to the dragged passage
 <!-- okf:links:end -->

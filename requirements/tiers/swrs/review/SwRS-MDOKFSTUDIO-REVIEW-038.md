@@ -87,7 +87,7 @@ inside the editor, dropping the text only on Discard.
 - GIVEN a thread popover with a reply draft, on a thread that can take a target
 - WHEN the reader presses outside it, on the code, and selects a passage
 - THEN the popover asks Discard or Keep editing, and Set target is offered
-- AND pressing Set target, or a grip, is not a press outside: nothing is asked again and the draft is kept
+- AND pressing Set target, or a grip of a code target or of a text thread, is not a press outside: nothing is asked again and the draft is kept
 
 ### Scenario S5 (nominal): Drawn frames go with the box
 

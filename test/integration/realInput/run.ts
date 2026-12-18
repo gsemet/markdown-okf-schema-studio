@@ -72,7 +72,7 @@ import { scenarioTableInContainer } from "./tableInContainer";
 import { scenarioTableShortDelimiter } from "./tableShortDelimiter";
 import { scenarioColumnMoveKeepsBlockIdAtRowEnd, scenarioTailedTableMovesAndOpensCellEditor } from "./tableRowTokens";
 import { scenarioUndoRestoresCommentMark } from "./tableCommentUndo";
-import { scenarioCommentRetarget } from "./codeRetarget";
+import { scenarioCommentRetarget, scenarioCommentTextRetarget } from "./codeRetarget";
 import { scenarioCommentFrames, scenarioCommentFramesChange } from "./imageFrames";
 import { scenarioWideTableTab } from "./wideTableTab";
 import { scenarioRevertAfterExternalWriteRendersCell, scenarioUndoUnderCellEditorRendersTable } from "./tableStaleRender";
@@ -266,6 +266,7 @@ export async function run(): Promise<void> {
       },
       "table-comment-undo": () => scenarioUndoRestoresCommentMark(page),
       "comment-retarget": () => scenarioCommentRetarget(page),
+      "comment-text-retarget": () => scenarioCommentTextRetarget(page),
       "comment-frames": () => scenarioCommentFrames(page),
       "comment-frames-change": () => scenarioCommentFramesChange(page),
       "find-after-click": () => scenarioFindRightAfterClick(page),
@@ -351,6 +352,8 @@ export async function run(): Promise<void> {
       ["table-comment-undo", () => scenarioUndoRestoresCommentMark(page)],
       // CR-589: a grip dragged and "Set target", by real mouse.
       ["comment-retarget", () => scenarioCommentRetarget(page)],
+      // CR-629: the end grip of a comment on text dragged, by real mouse.
+      ["comment-text-retarget", () => scenarioCommentTextRetarget(page)],
       // CR-590: frames drawn on an image, by real mouse.
       ["comment-frames", () => scenarioCommentFrames(page)],
       ["comment-frames-change", () => scenarioCommentFramesChange(page)],

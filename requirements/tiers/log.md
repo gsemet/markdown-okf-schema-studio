@@ -24,6 +24,14 @@ Reason: a thread whose two markers surround a whole code block (CFM example 20) 
 - SwRS-MDOKFSTUDIO-REVIEW-027: S7 row for the code block outline (hidden with the other highlights).
 - CFM 0.1 (no tag contains the version, edited in place): example 20 now states the highlighted block and its badge.
 - Known issues: none added, none removed. Tests: Chromium and unit tests added in `commentHighlightBlocksInChromium`, `commentDocumentThreads`, `widthVerdictsInChromium` and `htmlExport`; the `hostBridgeInChromium` reload wait is fixed (it waited on the wrong storage key).
+### Moving the two edges of a comment on text: SwRS-MDOKFSTUDIO-REVIEW-082 and REVIEW-083 added (proposed)
+
+Reason: CR-629 lets the reviewer drag the start or the end of a thread written on text; only code and picture targets could be moved before.
+
+- SwRS-MDOKFSTUDIO-REVIEW-082 (the grips of the highlight of a thread on text and the single message on release) and SwRS-MDOKFSTUDIO-REVIEW-083 (the host moves the two markers in one undo step, leaves the thread block, and refuses a passage it cannot place). Both derive from StRS-MDOKFSTUDIO-REVIEW-002.
+- Changed: SwRS-MDOKFSTUDIO-REVIEW-063 (the retarget message also takes a text target), -064 (its rule and its refusal row hold for a retarget that names a code target), -076 (the move of the edges is applied without a render), -048 (a retarget of a text thread moves its two markers). Read again and corrected: -018 (a dragged edge waits for the host), -038 (a grip of a text thread is no press outside), -046 (placement), -050 (no text grip with the comments off), -061 (grips of code targets), SwRS-MDOKFSTUDIO-EMBED-021 (a read-only page shows no text grip); -062 and -038 already said what the change needs.
+- REVIEW-082 declares scenarios S1 to S8 and REVIEW-083 S1 to S4, each tested; their page, session, core, real-input and visual tests carry `@tests_req`.
+- Known issues: none.
 
 ## 2026-12-17
 

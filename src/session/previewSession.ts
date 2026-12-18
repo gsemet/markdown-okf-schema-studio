@@ -78,7 +78,7 @@ export interface SessionProbe {
   threadChanges: number;
   threadChangeFallbacks: number;
   lastComments?: PostedCommentThread[];
-  lastCommentResult?: { ok: boolean; reason?: string; kind: string; threadId?: string };
+  lastCommentResult?: { ok: boolean; reason?: string; unchanged?: true; kind: string; threadId?: string };
   /** Milliseconds the last comment writes waited for the Git user name; absent until one asked Git. */
   authorWaitsMs?: number[];
   /** The last previewHistoryState posted to the page. */

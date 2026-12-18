@@ -77,9 +77,11 @@ export interface DocumentThread {
   /**
    * How the markers of a thread whose code target can be set stand, on lines of their own: around a
    * code block that no other block holds, around a code block inside such a block (a note, a list, a
-   * quote), or around other content. Absent: markers inside a line, or an orphaned thread.
+   * quote), or around other content. `text`: a thread without a target whose markers hold the visible
+   * text of one text block, wherever they stand (its two edges can be dragged). Absent: markers
+   * inside a line around other things, or an orphaned thread.
    */
-  retarget?: "codeBlock" | "innerCodeBlock" | "content";
+  retarget?: "codeBlock" | "innerCodeBlock" | "content" | "text";
   /** Why the thread is orphaned; absent when it is anchored. */
   reason?: OrphanReason;
   /** The whole thread block comment. */
@@ -309,9 +311,9 @@ const lineIndexAt = (lines: SourceLines, offset: number): number => {
 /**
  * Removes the thread block (whole lines, with one surrounding blank line when both neighbours are
  * blank or missing) and every marker of the thread: the marker text, or its line when it stands
- * alone on one.
+ * alone on one. With `keepBlock` only the markers go.
  */
-export function planDelete(source: string, thread: DocumentThread): TextEdit[] {
+export function planDelete(source: string, thread: DocumentThread, keepBlock = false): TextEdit[] {
   const lines = sourceLines(source);
   const removed = new Set<number>();
   const inline: TextEdit[] = [];
@@ -329,7 +331,9 @@ export function planDelete(source: string, thread: DocumentThread): TextEdit[] {
   // Text before the block on its first line, or after it on its last one, stays.
   const wholeLines = source.slice(lines.start(first), thread.block.start).trim() === ""
     && source.slice(thread.block.end, lines.end(last)).trim() === "";
-  if (!wholeLines) inline.push({ start: thread.block.start, end: thread.block.end, text: "" });
+  if (keepBlock) {
+    // Only the markers go: the thread block stays where it is.
+  } else if (!wholeLines) inline.push({ start: thread.block.start, end: thread.block.end, text: "" });
   else {
     // The empty line after the last line break is the end of the file, not a blank line.
     const end = lines.text(lines.count - 1) === "" ? lines.count - 1 : lines.count;

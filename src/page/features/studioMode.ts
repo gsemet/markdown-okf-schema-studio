@@ -77,6 +77,8 @@ export function installStudioMode(rt: PageRuntime): StudioModeControl {
       if (!modeAllowsEditing(mode) && state.editMode) rt.editMode.applyEditMode(false);
       syncEditButton();
       unavailable.refresh();
+      // The grips of a comment on text follow the mode (CR 629).
+      rt.parts?.commentThreads?.modeChanged();
     },
   };
 

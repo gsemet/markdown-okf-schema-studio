@@ -3,10 +3,11 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-064
 uuid: f0c366ee-3dbb-47aa-a072-32e37068cd8b
 title: The host writes a new code target into the thread block alone
-description: When the host handles a valid retarget of a thread whose block
-  between its markers holds the passage at the sent positions, Markdown OKF
-  Studio SHALL write the target element of that thread block alone, as one edit
-  list and one undo step, and otherwise refuse and write nothing.
+description: When the host handles a valid retarget naming a code target of a
+  thread whose block between its markers holds the passage at the sent
+  positions, Markdown OKF Studio SHALL write the target element of that thread
+  block alone, as one edit list and one undo step, and otherwise refuse and
+  write nothing.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -52,8 +53,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the host handles a valid retarget of a thread whose block between its markers holds the passage
-at the sent positions, Markdown OKF Studio SHALL write the target element of that thread block
+When the host handles a valid retarget that names a code target of a thread whose block between its
+markers holds the passage at the sent positions, Markdown OKF Studio SHALL write the target element of that thread block
 alone, as one edit list and one undo step, and otherwise refuse and write nothing.
 
 ### Scenario S1 (nominal): The target element is replaced
@@ -94,7 +95,7 @@ Each refusal answers the page ok false with the reason and changes nothing.
 | --- | --- |
 | no thread of the document has that ID, a thread of the comments file included | "The document changed meanwhile. Try again." |
 | the passage is not at its positions in the named code block, or no such block stands between the markers | "The document changed meanwhile. Try again." |
-| the markers stand inside a line, or the thread is orphaned | "The document changed meanwhile. Try again." |
+| a retarget that names a code target, and the markers stand inside a line, or the thread is orphaned | "The document changed meanwhile. Try again." |
 | a thread without a target whose markers do not wrap a code block itself | "The document changed meanwhile. Try again." |
 | a thread with a picture target (SwRS-MDOKFSTUDIO-REVIEW-065) | "The document changed meanwhile. Try again." |
 | a Markdown edit is open in the preview | "Save or cancel the open Markdown edit before changing a thread." |
@@ -123,6 +124,7 @@ Each refusal answers the page ok false with the reason and changes nothing.
 - SwRS-MDOKFSTUDIO-REVIEW-048: a change of the document is one undo step and writes no file.
 - SwRS-MDOKFSTUDIO-REVIEW-061 and SwRS-MDOKFSTUDIO-REVIEW-062: what sends a retarget.
 - SwRS-MDOKFSTUDIO-REVIEW-063: the message.
+- SwRS-MDOKFSTUDIO-REVIEW-083: a retarget that names a text target moves the two markers instead, and its thread has markers inside a line.
 
 <!-- okf:links:start -->
 ### Links

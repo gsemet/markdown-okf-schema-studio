@@ -283,6 +283,33 @@ div[data-okf-comment-retarget] [data-okf-comment-error] {
   top: 1.1em;
 }
 
+/* The grips of a comment on text: an element of their own over the content, at each end of the
+   highlight (no text node of the page is split). */
+span[data-okf-comment-text-grip] {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  width: 6px;
+  min-height: 1em;
+  margin-left: -3px;
+  border-radius: 3px;
+  background: var(--studio-focusBorder, #007fd4);
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+}
+
+html[data-okf-comment-text-dragging],
+html[data-okf-comment-text-dragging] * {
+  cursor: ew-resize !important;
+  user-select: none;
+}
+
+/* While a grip is dragged the popover leaves the text under the pointer to be seen. */
+html[data-okf-comment-text-dragging] [data-okf-comment-popover] {
+  visibility: hidden;
+}
+
 /* While a grip is dragged the popover leaves the code under it to be seen and read by the pointer. */
 html[data-okf-grip-dragging],
 html[data-okf-grip-dragging] * {

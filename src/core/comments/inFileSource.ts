@@ -5,6 +5,7 @@
  */
 
 import { matchFrontmatterBlock } from "../frontmatter/frontmatterParse";
+import { regionAt } from "../mapping/rawCopyBalance";
 import { RAW_DIRECTIVES, scanSource } from "../mapping/rawCopyScan";
 import { detailsClose, rawDetailsBody } from "../render/mystBlockTransforms";
 import { loadEngine, MYST_PARSE_OPTIONS, type MystEngine } from "../render/mystEngine";
@@ -284,10 +285,34 @@ function findRetargetable(
     if (thread.reason || thread.target?.kind === "image") continue;
     const start = thread.starts[0]!;
     const end = thread.ends[0]!;
-    if (!ownLine(source, start) || !ownLine(source, end)) continue;
-    const wraps = wrappedBy(thread, numbers, codes);
-    thread.retarget = !wraps ? "content" : wraps.top ? "codeBlock" : "innerCodeBlock";
+    const own = ownLine(source, start) && ownLine(source, end);
+    const wraps = own ? wrappedBy(thread, numbers, codes) : undefined;
+    if (wraps) thread.retarget = wraps.top ? "codeBlock" : "innerCodeBlock";
+    else if (!thread.target && !thread.lonePicture && textBetween(source, thread)) thread.retarget = "text";
+    else if (own) thread.retarget = "content";
   }
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-083
+/** The key of the text block that holds the visible text between the markers of a thread, if one block holds it all. */
+export function textBetween(source: string, thread: Pick<DocumentThread, "starts" | "ends">): string | undefined {
+  const from = thread.starts[0]!.end;
+  const to = thread.ends[0]!.start;
+  if (to <= from) return undefined;
+  const hold = (offset: number): boolean => /\s/u.test(source[offset]!) || (source[offset] === "\\" && /[\r\n]/u.test(source[offset + 1] ?? "\n"));
+  let first = from;
+  while (first < to && hold(first)) first += 1;
+  let last = to - 1;
+  while (last > first && hold(last)) last -= 1;
+  if (first >= to || !/\S/u.test(source[first]!)) return undefined;
+  // Markers on lines of their own around a heading hold its text, not the `##` before it.
+  const lineStart = source.lastIndexOf("\n", first - 1) + 1;
+  const hashes = /^[ \t]{0,3}#{1,6}[ \t]+/u.exec(source.slice(lineStart, to));
+  if (hashes && lineStart + hashes[0].length > first && /^[ \t]*$/u.test(source.slice(lineStart, first))) first = lineStart + hashes[0].length;
+  const scan = scanSource(source);
+  const one = regionAt(scan, first);
+  const other = regionAt(scan, last);
+  return one && other && one.key === other.key ? one.key : undefined;
 }
 
 async function parseThreadSource(source: string): Promise<ThreadSource> {

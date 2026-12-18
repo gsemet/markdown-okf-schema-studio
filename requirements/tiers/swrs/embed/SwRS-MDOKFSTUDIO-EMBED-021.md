@@ -77,7 +77,7 @@ while allowing every message that changes nothing in every mode.
 
 ### Scenario S5 (refusal): A read-only page shows its write controls unavailable
 
-- GIVEN a page whose mode is read-only, with a task list checkbox, radio options and the controls of a comment (Comment, reply, resolve, delete, set target)
+- GIVEN a page whose mode is read-only, with a task list checkbox, radio options and the controls of a comment (Comment, reply, resolve, delete, set target, the grips of a thread on text)
 - WHEN the page starts, a content replaces the rendered one, or the mode arrives with previewMode
 - THEN each of these controls is disabled or aria-disabled with a title that says why, a click on the checkbox or an option posts nothing and is cancelled, and a limited or read-write page marks none of them; when the mode leaves read-only, only what the Studio added is taken back
 

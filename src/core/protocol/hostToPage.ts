@@ -318,7 +318,7 @@ export type PostedCommentThread = CommentThread & {
    * block that no other block holds, around a code block inside such a block, or around other
    * content. Sent for a thread with a target or on a code block.
    */
-  retarget?: "codeBlock" | "innerCodeBlock" | "content";
+  retarget?: "codeBlock" | "innerCodeBlock" | "content" | "text";
   /** The thread has no target and its markers wrap one picture and nothing else. */
   wrapsOnePicture?: true;
 };
@@ -347,6 +347,8 @@ export interface PreviewThreadChangeMessage extends RenderMessage<"previewThread
 export interface PreviewCommentResultMessage extends RenderMessage<"previewCommentResult"> {
   ok: boolean;
   reason?: string;
+  /** A retarget of a text thread that left both markers where they were: nothing was written. */
+  unchanged?: true;
   kind: string;
   threadId?: string;
 }

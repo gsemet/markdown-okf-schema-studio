@@ -69,6 +69,7 @@ undo step, leave it unsaved and write no file, and refuse with its reason an act
 | Resolve | The header line of the thread block gains `resolved` |
 | Reopen | The header line loses `resolved` |
 | Retarget | The target element of the thread block is replaced, or added before its first comment; an image target keeps the text of every untouched frame |
+| Retarget of a thread on text | The two markers move to the new passage and the thread block stays as it is (SwRS-MDOKFSTUDIO-REVIEW-083) |
 
 Every other byte of the document stays as it was, and each action is one undo step.
 

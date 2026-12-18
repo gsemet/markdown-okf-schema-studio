@@ -37,6 +37,7 @@ derived_by: []
 implemented_in_files:
 - src/page/modules/codeSelection.ts
 - src/page/modules/commentCompose.ts
+- src/page/modules/selectionBetween.ts
 tested_in_files:
 - test/page/commentInContainerInChromium.test.ts
 - test/page/imageFramesInChromium.test.ts

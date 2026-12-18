@@ -358,6 +358,22 @@ test("CR 589: previewCommentRetarget validates the thread id and the code target
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-083#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-063#S1
+test("CR 629: previewCommentRetarget validates the new passage of a thread on text", () => {
+  const edge = { line: 3, endLine: 3, text: "alpha", offset: 2 };
+  const selection = { kind: "range", start: edge, end: { ...edge, offset: 4 } };
+  const message = { type: "previewCommentRetarget", documentId: "doc", revision: 1, requestId: 1, threadId: "t_0a0b0c0d", target: { kind: "text", selection } };
+  assert.equal(isRegisteredPreviewMessage(message), true);
+  for (const target of [
+    { kind: "text" }, { kind: "text", selection: { kind: "block", line: 3, endLine: 3 } },
+    { kind: "text", selection: { ...selection, end: { ...edge, line: 1, endLine: 1 } } },
+    { kind: "text", selection: { ...selection, start: { ...edge, offset: 9 } } },
+  ]) {
+    assert.equal(isRegisteredPreviewMessage({ ...message, target }), false, JSON.stringify(target).slice(0, 60));
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-063#S4
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-063#S3
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S13
