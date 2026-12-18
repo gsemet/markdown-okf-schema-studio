@@ -2,6 +2,14 @@
 
 ## 2026-12-18
 
+### StRS-MDOKFSTUDIO-GFM-003: the tilde option line follows SwRS-MDOKFSTUDIO-GFM-014; no SwRS changed
+
+Reason: the option line of Path S1 step 2 disagreed with SwRS-MDOKFSTUDIO-GFM-014: `~x~` strikes and a single tilde between two letters or digits (`5~10`) stays text. The earlier entry of this date left the line waiting for the owner.
+
+- Approved requirement changed: StRS-MDOKFSTUDIO-GFM-003. The owner agreed on 2026-12-18 ("Oui, approuvé", "Ok pour le 003"), recorded in the change specification. Option line, before: "Option SwRS-MDOKFSTUDIO-GFM-014 (boundary): a single tilde pair and tildes in code stay literal"; after: "Option SwRS-MDOKFSTUDIO-GFM-014 (boundary): three or more tildes, a single tilde between letters or digits, and tildes in code stay literal". `approved_by` unchanged, `approved_at` now `2026-12-18T15:11:00+01:00`, `verified` regenerated.
+- Known limit, named and not fixed here: a real e-mail address whose part after the `@` starts with a digit (`ana@163.com`) is no longer linked, by the rule of SwRS-MDOKFSTUDIO-GFM-013.
+- No SwRS, code or test change. Known issues: none added, none removed.
+
 ### GFM gaps follow-up: version numbers after the @, glued single tilde, nine tags in removed containers: SwRS-MDOKFSTUDIO-GFM-013, GFM-014, GFM-017, GFM-020, PREVIEW-012 and TABLE-012 changed; no SwRS added
 
 Reason: the answers of the owner on CR-639 (1: an address whose part after the `@` starts with a digit is text; 2: a single tilde between two letters or digits does not strike) and the findings of the critic round on the first GFM gap change.
