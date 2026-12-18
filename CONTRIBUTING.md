@@ -632,6 +632,8 @@ run.
 
 The target compiles, runs the checker self-test (it stops there when the TypeScript 7 check cannot work), runs the core phase (`scripts/stryker.config.mjs`), then the others phase (`scripts/stryker.others.config.mjs`: only the holes of the core phase, against the tests of the other layers), then writes `out/reports/mutation/summary.md` and `summary.json` with `scripts/mutation-report.mjs`: score per sub-folder and per SwRS, tests that kill nothing, a greedy set of redundant tests, tests not judged, holes with a label, and test files left out. The Stryker plugins are in `scripts/mutation/`: a `node:test` runner (stable test IDs, per-test coverage), a TypeScript 7 checker through `typescript/unstable/sync` (the stock checker cannot run on TypeScript 7), and an ignorer for message strings. Stryker's sandbox is `.stryker-tmp/` (git-ignored).
 
+Run `just mutation-core` on an otherwise idle machine: its initial dry run executes every `test/core` file, whatever the sample, and its limit is 15 minutes (`dryRunTimeoutMinutes`).
+
 ### Rules of a pruning campaign
 
 A pruning campaign removes the useless tests of `src/core` with no loss of safety. Whoever runs it
@@ -651,6 +653,13 @@ A test is removed only if it kills no mutant. No redundant test is ever removed.
 A sample never decides a removal: run the whole sub-folder, for example
 `just mutation-core "src/core/find/**/*.ts"`. The report still calls that run a sample, because it
 leaves out the other sub-folders; for this rule it is a whole run.
+
+A test is judged "kills no mutant" in the run of its own sub-folder. Before any removal, also run the
+test files of the other sub-folders that import the candidate's modules (the source files those tests
+reach) with `just mutation-core "<files>"`, and keep the candidate if it kills a mutant there.
+
+A test that reaches a mutant the report counts as timed out stays: the timeout holds the score, so the
+test is not useless.
 
 **Which test stays, even when it is a candidate.**
 
