@@ -35,8 +35,8 @@ interface ExpectedThread {
   reason?: string;
   code?: { block: number; start: string; end: string; text: string };
   image?: { src?: string; picture?: string; frames: number };
-  /** For the display test only: "orphaned" when the Studio lists the thread among the orphaned comments instead of highlighting it. */
-  display?: "orphaned";
+  /** For the display test only: the tag of the element that carries the highlight itself, when it is no text (`pre`, a code block framed whole). */
+  on?: string;
 }
 
 interface Expected {

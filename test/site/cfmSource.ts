@@ -141,8 +141,8 @@ export function exampleId(number: number): string {
 /** What the stated results (`test/core/render/cfm-spec-examples/<version>.json`) say the page must show for an example. */
 export interface CfmDisplayExpectation {
   kind: string;
-  /** The threads of the example: identifier, text of the first message, and the frames of an image target. */
-  threads: Array<{ id: string; first?: string; frames?: number; orphaned?: boolean }>;
+  /** The threads of the example: identifier, text of the first message, the frames of an image target, and the tag of the element that carries the highlight itself. */
+  threads: Array<{ id: string; first?: string; frames?: number; on?: string }>;
   /** The codes of the warnings the example is about; any other warning on the page is a failure. */
   diagnostics: string[];
 }
@@ -150,10 +150,10 @@ export interface CfmDisplayExpectation {
 /** The display expectations of every example of a version, by example number. */
 export function readDisplayExpectations(version: string): Map<number, CfmDisplayExpectation> {
   const file = path.join(EXTENSION_ROOT, "test", "core", "render", "cfm-spec-examples", `${version}.json`);
-  const parsed = JSON.parse(fs.readFileSync(file, "utf8")) as { examples: Record<string, { kind: string; threads?: Array<{ id: string; first?: string; display?: string; image?: { frames?: number } }>; diagnostics?: string[] }> };
+  const parsed = JSON.parse(fs.readFileSync(file, "utf8")) as { examples: Record<string, { kind: string; threads?: Array<{ id: string; first?: string; on?: string; image?: { frames?: number } }>; diagnostics?: string[] }> };
   return new Map(Object.entries(parsed.examples).map(([number, want]) => [Number(number), {
     kind: want.kind,
-    threads: (want.threads ?? []).map((thread) => ({ id: thread.id, first: thread.first, frames: thread.image?.frames, orphaned: thread.display === "orphaned" })),
+    threads: (want.threads ?? []).map((thread) => ({ id: thread.id, first: thread.first, frames: thread.image?.frames, on: thread.on })),
     diagnostics: want.diagnostics ?? [],
   }]));
 }

@@ -52,6 +52,7 @@ const auto = async (page: Page): Promise<void> => {
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S6
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-043#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S7
 test("Auto measures again only what a content update changed, and everything when its surroundings change",
   { timeout: 120_000 }, async (t) => {
     const oldPath = await buildPage(body("second"));
@@ -126,6 +127,24 @@ test("Auto measures again only what a content update changed, and everything whe
       await grow();
       await rest(page);
       assert.deepEqual(await measured(page), [], "a highlighted image");
+
+      // A code block takes it the same way, and keeps its own tab stop: still the same content.
+      await page.evaluate(() => {
+        const block = document.createElement("pre");
+        block.setAttribute("tabindex", "0");
+        document.querySelector("#sphinx-myst-preview-content td")!.append(block);
+      });
+      await grow();
+      await rest(page);
+      assert.deepEqual(await measured(page), [0], "an added code block");
+      await page.evaluate(() => {
+        const block = document.querySelector("#sphinx-myst-preview-content td pre")!;
+        for (const [name, value] of [["data-okf-comment-thread", "t_00000001"], ["data-okf-comment-resolved", "true"],
+          ["role", "button"], ["aria-haspopup", "dialog"]]) block.setAttribute(name!, value!);
+      });
+      await grow();
+      await rest(page);
+      assert.deepEqual(await measured(page), [], "a highlighted code block");
 
       // A style sheet added to the head, as a theme does: nothing is kept.
       await page.evaluate(() => {

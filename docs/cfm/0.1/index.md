@@ -253,6 +253,8 @@ Result: the words "last week" are highlighted and their thread is resolved; its 
 | Frames on an SVG written in the document | A `target` of kind `image`, with `picture="svg"` and no `src` |
 | A whole diagram | The markers around the diagram, no target |
 
+A thread on a whole code block is not orphaned: the Studio highlights the code block as a whole and shows the comment badge below it. A thread on a passage of a code block highlights that passage.
+
 #### Example 18
 
 ````markdown
@@ -302,7 +304,7 @@ Is this the right formula?
 -->
 ````
 
-Result: the thread from Bob is read with its message, but the Studio does not highlight the code block: it lists the thread among its orphaned comments.
+Result: the whole code block is highlighted, with an open thread from Bob; the comment badge stands below the block.
 
 **A passage of a code block** is named by a `target` element of kind `code`, before the first message and at most once:
 

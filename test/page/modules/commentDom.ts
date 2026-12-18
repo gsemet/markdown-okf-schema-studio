@@ -53,6 +53,10 @@ export class FakeElement extends FakeNode {
   }
   removeChild<T extends FakeNode>(node: T): T { this.detach(node); node.parentNode = null; return node; }
   replaceChild(node: FakeNode, old: FakeNode) { this.insertBefore(node, old); this.removeChild(old); return old; }
+  contains(node: FakeNode | null): boolean {
+    for (let at: FakeNode | null = node; at; at = at.parentNode) if (at === this) return true;
+    return false;
+  }
   matchesToken(token: string): boolean {
     if (token.startsWith(".")) return (this.attrs.get("class") ?? "").split(/\s+/u).includes(token.slice(1));
     if (token.startsWith("[")) return this.attrs.has(token.slice(1, -1));

@@ -47,7 +47,9 @@ import { WHOLE_CHANGE, type ContentChange } from "./contentChange";
  *
  * A thread written in the document (`source: "document"`) is highlighted on the text between its
  * marker elements, in as many marks as that text has parts, or gets the badge when that text takes
- * none; orphaned, its entry in the box says why.
+ * none; orphaned, its entry in the box says why. The code blocks between its markers (no target)
+ * are highlighted whole, by attributes on their `pre`, and carry the badge when the markers hold
+ * nothing else; a click in such a block opens the thread, a drag selection in it does not.
  *
  * A thread with no mapped block at its line is highlighted elsewhere only when its quote has at
  * least 12 characters and occurs exactly once in the eligible blocks; otherwise it is an orphan,
@@ -140,11 +142,15 @@ export function installCommentThreads(
       || root?.getAttribute("data-okf-show-comments") === "false";
   };
 
-  // A shown highlight is a button in the Tab order; a hidden one is plain text.
+  // A shown highlight is a button in the Tab order; a hidden one is plain text. A code block (`pre`)
+  // is a tab stop of its own, so that its text can be copied: it keeps it, hidden or not.
   const paintFocus = (mark: Element): void => {
     const shown = !hidden();
+    const code = mark.tagName.toUpperCase() === "PRE";
     for (const [name, value] of [["tabindex", "0"], ["role", "button"], ["aria-haspopup", "dialog"]] as const) {
-      if (!shown) mark.removeAttribute(name);
+      if (code && name === "tabindex") {
+        if (!mark.hasAttribute(name)) mark.setAttribute(name, value);
+      } else if (!shown) mark.removeAttribute(name);
       else if (mark.getAttribute(name) !== value) mark.setAttribute(name, value);
     }
   };
@@ -510,6 +516,16 @@ export function installCommentThreads(
     return true;
   };
 
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-010
+  // The click that ends a drag in a highlighted code block leaves text selected in it: selecting
+  // code never opens or closes its thread (the reader may set the target of it).
+  const endsSelection = (holder: Element): boolean => {
+    if (holder.tagName.toUpperCase() !== "PRE") return false;
+    const selection = window.getSelection?.();
+    return !!selection && !selection.isCollapsed && selection.rangeCount > 0
+      && holder.contains(selection.getRangeAt(0).commonAncestorContainer);
+  };
+
   // Registered in the capture phase, before the handlers that edit or reveal the clicked block.
   const intercept = (event: Event): void => {
     const target = event.target;
@@ -518,7 +534,7 @@ export function installCommentThreads(
     if (!holder || hidden()) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (event.type === "click") toggle(holder);
+    if (event.type === "click" && !endsSelection(holder)) toggle(holder);
   };
   // Sends the text of the reply box of the open popover. The text stays until the host says ok.
   const sendReply = (input: Element): void => {

@@ -240,9 +240,18 @@ html[data-okf-show-comments="false"] #sphinx-myst-preview-content .okf-comment[d
 }
 
 html[data-sphinx-preview-comments="off"] #sphinx-myst-preview-content img[data-okf-comment-thread],
-html[data-okf-show-comments="false"] #sphinx-myst-preview-content img[data-okf-comment-thread] {
+html[data-okf-show-comments="false"] #sphinx-myst-preview-content img[data-okf-comment-thread],
+html[data-sphinx-preview-comments="off"] #sphinx-myst-preview-content pre[data-okf-comment-thread],
+html[data-okf-show-comments="false"] #sphinx-myst-preview-content pre[data-okf-comment-thread] {
   outline: none;
   cursor: inherit;
+}
+
+/* A code block stays a tab stop of its own (it can be copied) with its own focus ring. */
+html[data-sphinx-preview-comments="off"] #sphinx-myst-preview-content pre[data-okf-comment-thread]:focus-visible,
+html[data-okf-show-comments="false"] #sphinx-myst-preview-content pre[data-okf-comment-thread]:focus-visible {
+  outline: 2px solid var(--studio-focusBorder, #007fd4);
+  outline-offset: 1px;
 }
 
 /* Comments hidden (the Comments button off, or preview.showComments off): every review mark goes.

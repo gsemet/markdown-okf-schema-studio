@@ -19,18 +19,22 @@ export const COMMENT_REVIEW_POPOVER_CSS = `/* Review comments: a highlighted quo
   text-decoration-color: var(--studio-descriptionForeground, currentColor);
 }
 
-/* An image of the quoted passage has no text to color: an outline, which moves nothing, frames it. */
-#sphinx-myst-preview-content img[data-okf-comment-thread] {
+/* An image of the quoted passage, or a whole code block, has no text to color: an outline, which
+   moves nothing, frames it. */
+#sphinx-myst-preview-content img[data-okf-comment-thread],
+#sphinx-myst-preview-content pre[data-okf-comment-thread] {
   outline: 4px solid var(--studio-editor-findMatchHighlightBackground, rgba(234, 92, 0, 0.33));
   outline-offset: 1px;
   cursor: pointer;
 }
 
-#sphinx-myst-preview-content img[data-okf-comment-thread][data-okf-comment-resolved="true"] {
+#sphinx-myst-preview-content img[data-okf-comment-thread][data-okf-comment-resolved="true"],
+#sphinx-myst-preview-content pre[data-okf-comment-thread][data-okf-comment-resolved="true"] {
   outline: 2px dotted var(--studio-descriptionForeground, currentColor);
 }
 
-#sphinx-myst-preview-content img[data-okf-comment-thread]:focus-visible {
+#sphinx-myst-preview-content img[data-okf-comment-thread]:focus-visible,
+#sphinx-myst-preview-content pre[data-okf-comment-thread]:focus-visible {
   outline: 2px solid var(--studio-focusBorder, Highlight);
 }
 

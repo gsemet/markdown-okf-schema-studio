@@ -14,7 +14,10 @@ import { isSvgPicture, onePerPicture } from "./imagePictures";
  * takes the text between its two marker elements; a thread of a comments file is found by its
  * quote, and a marker element never cuts the text a quote is found in. A thread with a code target
  * takes the characters of its passage in the code block of its rank between its markers; a thread
- * with a picture target takes the picture of its rank there, and no text.
+ * with a picture target takes the picture of its rank there, and no text. A thread with no target
+ * takes every code block between its markers whole (its `pre`), with its badge when the markers hold
+ * nothing else to highlight; the first thread to hold a block (start marker first) takes it, and a
+ * later one gets a badge beside it.
  */
 
 /** The attributes of the elements the review comments add to the page. */
@@ -47,6 +50,8 @@ const skippedBetweenMarkers = (element: Element): boolean => {
   if (element.matches(".math-inline, .katex")) return element.closest(".math-inline") === null || element.closest("pre, .math-display") !== null;
   return true;
 };
+/** `Node.DOCUMENT_POSITION_FOLLOWING`. */
+const FOLLOWING = 4;
 const NEXT_TO = new Set(["TABLE", "THEAD", "TBODY", "TR", "UL", "OL", "DL", "PRE", "DETAILS", "IMG", "HR", "SVG"]);
 /** Elements whose white space between their children is layout, never highlighted. */
 const LAYOUT = new Set(["MAIN", "BODY", "DIV", "SECTION", "ARTICLE", "ASIDE", "FIGURE", "DETAILS", "BLOCKQUOTE",
@@ -77,8 +82,11 @@ export interface MarkPiece {
 }
 
 export type ThreadPlace =
-  /** `images` take the highlight themselves: they hold no text to wrap. */
-  | { kind: "mark"; pieces: MarkPiece[]; images?: Element[] }
+  /**
+   * `images` and `codes` (the `pre` of a code block) take the highlight themselves: they hold no text
+   * to wrap. `badge`: the block the badge of a thread whose markers hold only code blocks goes below.
+   */
+  | { kind: "mark"; pieces: MarkPiece[]; images?: Element[]; codes?: Element[]; badge?: Element }
   /** The frames of a picture; without any, the pictures are only outlined. */
   | { kind: "frames"; pictures: Element[]; frames: readonly ImageFrame[] }
   | { kind: "badge"; block: Element; after: boolean }
@@ -145,6 +153,8 @@ interface MarkerPosition {
   run: number;
   offset: number;
   order: number;
+  /** The marker element, to tell which of two threads starts first in the document. */
+  at: Element;
 }
 type Markers = Map<string, MarkerPosition>;
 
@@ -154,7 +164,7 @@ interface Found {
   ends: Markers;
   /** The images, and the inline SVG pictures (`svg`). */
   images: Array<{ element: Element; order: number; svg?: true }>;
-  /** The code blocks, collected only when a thread targets one. */
+  /** The code blocks, collected only when a thread of the document can take one. */
   codes?: Array<{ element: Element; order: number }>;
 }
 
@@ -255,7 +265,7 @@ export function planThreads(
         if (marker) {
           const positions = marker.end === "start" ? markers?.starts : markers?.ends;
           if (positions && !positions.has(marker.id) && !(child as Element).closest("[data-okf-sbs-card]")) {
-            positions.set(marker.id, { run: found.length, offset: length, order: order++ });
+            positions.set(marker.id, { run: found.length, offset: length, order: order++, at: child as Element });
           }
           if (members.length > 0) breaks.push(length);
           bridged = members.length > 0;
@@ -294,7 +304,11 @@ export function planThreads(
   };
 
   let content: (Found & { runs: TextRun[] }) | undefined;
-  const withCodes = threads.some((thread) => thread.target?.kind === "code");
+  // The code blocks are collected only when a thread of the document that is placed here can hold one:
+  // not an orphan, not a picture target, not markers the host says wrap one picture and nothing else.
+  // Markers that hold text and a code block cannot be told from text alone before the walk.
+  const withCodes = threads.some((thread) => thread.source === "document" && thread.orphaned !== true
+    && thread.target?.kind !== "image" && !thread.wrapsOnePicture);
   const contentRoot = (): Element => document.getElementById?.("sphinx-myst-preview-content") ?? document.body;
   const readContent = (): NonNullable<typeof content> => {
     if (content) return content;
@@ -358,8 +372,49 @@ export function planThreads(
 
   const taken = new Set<Element>(); // images an earlier thread highlights
 
+  /** Whether `first` stands before `second` in the document; false when the document cannot tell. */
+  const standsBefore = (first: Element, second: Element): boolean =>
+    typeof first.compareDocumentPosition === "function" && first !== second
+    && (first.compareDocumentPosition(second) & FOLLOWING) !== 0;
+
+  /** The `pre` of each code block between the two markers of a thread of the document, with its start marker. */
+  const codeBlocksOf = (thread: PageCommentThread): { blocks: Element[]; at?: Element } => {
+    const { starts, ends, codes } = contentOf(thread);
+    const start = starts.get(thread.id);
+    const stop = ends.get(thread.id);
+    if (!start || !stop || !codes) return { blocks: [] };
+    const blocks = codes.filter(({ order }) => order > start.order && order < stop.order)
+      .map(({ element }) => element.parentNode as Element);
+    return { blocks, at: start.at };
+  };
+
+  // The thread that takes each code block that threads with no target wrap: the one whose start marker
+  // comes first in the document (the first of the list when the document cannot tell).
+  let owners: Map<Element, { id: string; at?: Element }> | undefined;
+  const ownerOf = (block: Element): string | undefined => {
+    if (!owners) {
+      owners = new Map();
+      const asking = current;
+      for (const thread of threads) {
+        if (thread.source !== "document" || thread.orphaned === true || thread.target) continue;
+        current = thread;
+        const { blocks, at } = codeBlocksOf(thread);
+        for (const pre of blocks) {
+          const held = owners.get(pre);
+          if (!held || (at && held.at && standsBefore(at, held.at))) owners.set(pre, { id: thread.id, ...(at ? { at } : {}) });
+        }
+      }
+      current = asking;
+    }
+    return owners.get(block)?.id;
+  };
+
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-047
-  /** The text and the images between the two marker elements of a thread of the document. */
+  /**
+   * The text, the images and the code blocks between the two marker elements of a thread of the
+   * document. A code block that an earlier thread takes is not taken again: when nothing else is
+   * between the markers, the later thread gets the badge beside it.
+   */
   const between = (thread: PageCommentThread): ThreadPlace | undefined => {
     const { runs, starts, ends, images } = contentOf(thread);
     const start = starts.get(thread.id);
@@ -386,7 +441,14 @@ export function planThreads(
       .filter(({ element, order, svg }) => !svg && order > start.order && order < stop.order && !taken.has(element))
       .map(({ element }) => element);
     for (const picture of pictures) taken.add(picture);
-    return pieces.length + pictures.length > 0 ? { kind: "mark", pieces, images: pictures } : undefined;
+    const wrapped = codeBlocksOf(thread).blocks;
+    const mine = wrapped.filter((block) => ownerOf(block) === thread.id);
+    const text = pieces.length + pictures.length;
+    if (text + mine.length > 0) {
+      return { kind: "mark", pieces, images: pictures, ...(mine.length > 0 ? { codes: mine } : {}),
+        ...(text === 0 ? { badge: mine[0]! } : {}) };
+    }
+    return wrapped.length > 0 ? { kind: "badge", block: wrapped[0]!, after: true } : undefined;
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-059
@@ -394,7 +456,8 @@ export function planThreads(
   /**
    * The passage of a thread with a code target, in the code block of its rank between its markers;
    * the badge on that block when the passage is not found there (or an earlier thread took its text);
-   * nothing when there is no such block.
+   * the badge beside the first code block between the markers when none has its rank; nothing when
+   * there is no code block there.
    */
   const targeted = (thread: PageCommentThread): ThreadPlace | undefined => {
     const { starts, ends, codes } = contentOf(thread);
@@ -404,7 +467,11 @@ export function planThreads(
     if (!start || !stop || !target || !codes) return undefined;
     const { block, from, to } = target;
     const code = codes.filter(({ order }) => order > start.order && order < stop.order)[block - 1]?.element;
-    if (!code) return undefined;
+    // No block of that rank any more: the badge goes beside the first code block there is, if any.
+    if (!code) {
+      const [first] = codeBlocksOf(thread).blocks;
+      return first ? { kind: "badge", block: first, after: true } : undefined;
+    }
     const pieces: MarkPiece[] = [];
     if (from !== undefined && to !== undefined && !thread.targetNotFound) {
       let at = 0;

@@ -29,6 +29,8 @@ scenarios:
   title: Document threads and comments file threads together
 - id: S6
   title: A thread on a picture
+- id: S7
+  title: A thread on a whole code block
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -39,10 +41,12 @@ implemented_in_files:
 - src/session/features/documentComments.ts
 tested_in_files:
 - test/core/comments/inFileThreads.test.ts
+- test/core/export/htmlExport.test.ts
 - test/core/render/commentMarkers.test.ts
 - test/integration/realInput/tableCommentUndo.ts
 - test/page/commentHighlightBlocksInChromium.test.ts
 - test/page/modules/commentDocumentThreads.test.ts
+- test/page/widthVerdictsInChromium.test.ts
 - test/session/documentComments.requirements.test.ts
 - test/session/imageComments.test.ts
 - test/visual/scenarioDefinitions2.ts
@@ -95,9 +99,11 @@ Markers whose thread block is missing are ignored and stay hidden. An orphaned t
 
 ### Scenario S3 (boundary): A range with no text to highlight
 
-- GIVEN a thread with no code target whose markers surround only a code block, or a thread whose markers surround only a diagram or a math block
+- GIVEN a thread whose markers surround only a diagram or a math block
 - WHEN the page shows the threads
 - THEN that block shows the comment badge, and the thread is not orphaned
+
+A code block is not in this scenario: a thread on a whole code block highlights the block (S7). A `literalinclude` alone between the markers is not a code block here either: on the builtin render it is text, so its text is highlighted as for any other text (S1); the Sphinx engine, which renders it as a code block, is not covered.
 
 ### Scenario S4 (nominal): An orphan entry shows its reason
 
@@ -119,18 +125,29 @@ Markers whose thread block is missing are ignored and stay hidden. An orphaned t
 - THEN it is anchored and posted with its target, and with `targetNotFound` when the picture is not found between its markers (SwRS-MDOKFSTUDIO-REVIEW-068)
 - AND a picture that is not found never makes the thread orphaned
 
+### Scenario S7 (nominal): A thread on a whole code block
+
+- GIVEN a thread with no target whose markers surround a code block (fenced, indented, or a code directive), alone, in a note, under a caption or with other content
+- WHEN the page shows the threads
+- THEN the code block itself is highlighted, as a picture is: an outline, dotted when the thread is resolved, and pressing the block opens the thread popover
+- AND the thread is not orphaned, the code reads as before, and the block has the same position and size as without the thread
+- AND when the markers surround nothing else to highlight, the badge of the thread stands below the block
+- AND of two threads around one block, the one whose start marker comes first highlights it, and the other shows its badge beside it
+- AND with the Comments button off the block shows no outline and stays a tab stop of its own (SwRS-MDOKFSTUDIO-REVIEW-027), and the exported page holds the code without the frame (SwRS-MDOKFSTUDIO-PREVIEW-068)
+
 ### Verification notes
 
 - Method: test/session/imageComments.test.ts (A thread on a picture).
 - Method: test/core/comments/inFileThreads.test.ts, test/session/documentComments.requirements.test.ts, test/page/modules/commentDocumentThreads.test.ts and test/integration/realInput/tableCommentUndo.ts (a deleted row takes the markers, the thread is orphaned with its reason, undo brings it back).
 - Method (S1, block types): test/page/commentHighlightBlocksInChromium.test.ts renders each block of the table with its thread block in Chromium, reads the highlighted words, the badges and orphan entries, presses each highlight and reads the popover, and reads the screen colour of the highlight on each theme; its test of the two sources an owner reported (a heading `### D01. <start>…<end>` and `**Rejected.** A <start>…<end> per call`) also reads them with CRLF line ends. test/core/render/commentMarkers.test.ts checks that those two sources render, without the hidden marker elements, as the same text without markers, heading ID included.
+- Method (S7): test/page/commentHighlightBlocksInChromium.test.ts renders a whole code block alone, resolved, in a note, under a caption, and with a second thread, and reads the outline, the badge, the orphan entries, the popover and the box of the block with and without the thread; test/page/modules/commentDocumentThreads.test.ts covers the same on the DOM the renderer writes (the `data-line` is on the `code` inside the `pre`), the removal, the owner of a block, and the click that ends a selection; test/core/export/htmlExport.test.ts, test/page/widthVerdictsInChromium.test.ts and the CFM example 20 (test/site/cfmSpec.browser.test.ts) cover the export, the width verdicts and the stated result.
 - Criteria: Each document gives the state and reason of its row, and the highlight covers the marked passage only.
 
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-008: when the threads are posted.
 - SwRS-MDOKFSTUDIO-REVIEW-011: the entry of the Orphaned comments box.
-- SwRS-MDOKFSTUDIO-REVIEW-059: the highlight of a passage of a code block.
+- SwRS-MDOKFSTUDIO-REVIEW-059: the highlight of a passage of a code block (a whole code block is S7 here).
 - SwRS-MDOKFSTUDIO-REVIEW-060: a passage that is not found.
 - SwRS-MDOKFSTUDIO-REVIEW-071: a picture that is not found.
 

@@ -84,7 +84,7 @@ export function createCommentPlacements(
 } {
   // What the updates added, so removing it never searches the page (and works after a patch).
   let marks: Element[] = [];
-  let images: Element[] = []; // carry the highlight as attributes
+  let images: Element[] = []; // images and code blocks (`pre`) carry the highlight as attributes
   let badges: Element[] = [];
   let badgedBlocks = new Set<Element>();
   let orphans: { box: Element; title: Element; entries: OrphanEntry[] } | undefined;
@@ -179,16 +179,22 @@ export function createCommentPlacements(
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
-  // An image is never wrapped: the attributes of a highlight go on it, and the stylesheet draws its
-  // frame as an outline, which moves nothing.
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-047
+  // An image or a code block is never wrapped: the attributes of a highlight go on it, and the
+  // stylesheet draws its frame as an outline, which moves nothing. A code block is a tab stop of its
+  // own (it can be copied), which a thread leaving does not take away.
   const updateImages = (threads: readonly PageCommentThread[], places: ThreadPlace[]): void => {
     const wanted = new Map<Element, PageCommentThread>();
     places.forEach((place, index) => {
-      if (place.kind === "mark") for (const image of place.images ?? []) wanted.set(image, threads[index]!);
+      if (place.kind !== "mark") return;
+      for (const element of [...(place.images ?? []), ...(place.codes ?? [])]) wanted.set(element, threads[index]!);
     });
     for (const image of images) {
       if (wanted.has(image)) continue;
-      for (const name of [MARK, RESOLVED, "tabindex", "role", "aria-haspopup"]) image.removeAttribute(name);
+      const code = image.tagName.toUpperCase() === "PRE";
+      for (const name of [MARK, RESOLVED, "tabindex", "role", "aria-haspopup"]) {
+        if (!(code && name === "tabindex")) image.removeAttribute(name);
+      }
     }
     images = [...wanted.keys()];
     for (const [image, thread] of wanted) {
@@ -214,8 +220,11 @@ export function createCommentPlacements(
     const below = new Map<Element, Element[]>();
     const inside = new Map<Element, Element[]>();
     const next: Element[] = [];
-    places.forEach((place, index) => {
-      if (place.kind !== "badge") return;
+    places.forEach((planned, index) => {
+      // A highlight of code blocks alone has its badge below the first of them.
+      const place = planned.kind === "mark" && planned.badge ? { block: planned.badge, after: true }
+        : planned.kind === "badge" ? planned : undefined;
+      if (!place) return;
       const thread = threads[index]!;
       const old = take(before, thread.id);
       const button = old && (old.getAttribute(BADGE_AFTER) !== null) === place.after ? old : newBadge(thread.id, place.after);
