@@ -18,6 +18,7 @@ Reason: the option line of Path S1 step 2 disagreed with SwRS-MDOKFSTUDIO-GFM-01
 - Approved requirement changed: StRS-MDOKFSTUDIO-GFM-003. The owner agreed on 2026-12-18 ("Oui, approuvé", "Ok pour le 003"), recorded in the change specification. Option line, before: "Option SwRS-MDOKFSTUDIO-GFM-014 (boundary): a single tilde pair and tildes in code stay literal"; after: "Option SwRS-MDOKFSTUDIO-GFM-014 (boundary): three or more tildes, a single tilde between letters or digits, and tildes in code stay literal". `approved_by` unchanged, `approved_at` now `2026-12-18T15:11:00+01:00`, `verified` regenerated.
 - Known limit, named and not fixed here: a real e-mail address whose part after the `@` starts with a digit (`ana@163.com`) is no longer linked, by the rule of SwRS-MDOKFSTUDIO-GFM-013.
 - No SwRS, code or test change. Known issues: none added, none removed.
+
 ### The requirements site is written from okf-schema 0.20 chunks: markers of the delivery SwRS 001 to 036 move to the new wrapper; no requirement text changed
 
 Reason: CR-642 replaces the home-made requirements viewer (`test/site/requirementsViewer/`) by the HTML chunks of `okfreq generate-report --html-chunks` in the frame of the site (`test/site/requirementsSite/`).
