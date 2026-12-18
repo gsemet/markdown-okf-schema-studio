@@ -39,7 +39,7 @@ A writer needs to open and view a workspace Markdown file beside the Copilot con
 
 ### Rationale and constraints
 
-- The canvas is shipped by the Copilot plugin so Copilot App discovers it directly from the repository or installed plugin without adding a separate extension to the VS Code VSIX.
+- The canvas is shipped by the Copilot plugin, installed from the marketplace ready to open and without a build on the writer's side once the catalog serves the published build (the prebuilt plugin lives on a branch that the default branch never holds), so Copilot App discovers it from the installed plugin without adding a separate extension to the VS Code VSIX.
 - Because the Copilot App file browser has no "Open with..." menu for custom canvases, an agent opens the canvas by workspace-relative path on the writer's behalf; each distinct document uses its own panel instance.
 - Because Copilot App already enforces repository trust and extension activation before starting the extension, the panel opens directly in editable mode with bounded workspace access for local images, includes, schemas and diagrams.
 - The preview runs inside an isolated loopback sandboxed iframe so native WebKit and Chromium webviews render the real Studio without weakening content security or leaking host credentials.
