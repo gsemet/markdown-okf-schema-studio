@@ -12,10 +12,10 @@ scope: gfm
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-17T22:30:00+01:00'
+approved_at: '2026-12-18T15:11:00+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-17T22:30:00+01:00'
+  at: '2026-12-18T15:11:00+01:00'
 origin: native
 tier: StRS
 derives_from: []
@@ -85,7 +85,7 @@ sequenceDiagram
    - Option SwRS-MDOKFSTUDIO-GFM-013 (refusal): text with another meaning or another scheme is left unlinked
 2. The URL is a link, and the prose holds struck text, a footnote or a pipe table
    - SwRS-MDOKFSTUDIO-GFM-014: the page renders the struck text
-   - Option SwRS-MDOKFSTUDIO-GFM-014 (boundary): a single tilde pair and tildes in code stay literal
+   - Option SwRS-MDOKFSTUDIO-GFM-014 (boundary): three or more tildes, a single tilde between letters or digits, and tildes in code stay literal
    - SwRS-MDOKFSTUDIO-GFM-019: the page renders the footnote reference and the footnote text
    - Option SwRS-MDOKFSTUDIO-GFM-019 (boundary): a reference without a definition stays literal
    - SwRS-MDOKFSTUDIO-GFM-020: the page aligns each column as the delimiter row says
