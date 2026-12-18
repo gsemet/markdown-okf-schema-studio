@@ -24,6 +24,7 @@ Reason: a thread whose two markers surround a whole code block (CFM example 20) 
 - SwRS-MDOKFSTUDIO-REVIEW-027: S7 row for the code block outline (hidden with the other highlights).
 - CFM 0.1 (no tag contains the version, edited in place): example 20 now states the highlighted block and its badge.
 - Known issues: none added, none removed. Tests: Chromium and unit tests added in `commentHighlightBlocksInChromium`, `commentDocumentThreads`, `widthVerdictsInChromium` and `htmlExport`; the `hostBridgeInChromium` reload wait is fixed (it waited on the wrong storage key).
+
 ### Moving the two edges of a comment on text: SwRS-MDOKFSTUDIO-REVIEW-082 and REVIEW-083 added (proposed)
 
 Reason: CR-629 lets the reviewer drag the start or the end of a thread written on text; only code and picture targets could be moved before.
