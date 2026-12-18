@@ -24,7 +24,7 @@ Reason: the whole render of 100 000 characters of a, @ or a@ takes 0.5 to 2.7 s 
 
 Reason: after an edit the page ran each of its features on the whole document and planned every comment thread again, so a one-word edit cost the page more in a longer document.
 
-- SwRS-MDOKFSTUDIO-WORK-015: S17 (the page touches only the blocks an edit changed: five counters and the planned threads equal within 10 % at 250 and 1,000 blocks, tab and chip state by position equal to a whole-content patch); a Known issue names the limits (an edit in a block with an incoming-change mark, a line added or removed, and a blank-line block among the changed blocks).
+- SwRS-MDOKFSTUDIO-WORK-015: S17 (the page touches only the blocks an edit changed: four counters equal within 10 % at 250 and 1,000 blocks, tab and chip state by position equal to a whole-content patch); a Known issue names the limits (an edit in a block with an incoming-change mark, a line added or removed, and a blank-line block among the changed blocks).
 - SwRS-MDOKFSTUDIO-REVIEW-044: S6 (a content patch plans only the threads it concerns, in both passes); the Known issues are corrected: the first (each update searches the text of every thread) is replaced by the two limits that remain, the second (a content patch places every thread again) says what a patch of blocks keeps.
 - Markers moved with the code; SwRS-MDOKFSTUDIO-REVIEW-009, REVIEW-046, REVIEW-047 and MDEXT-005 (S4) were read and need no change: their scenarios hold after a patch of blocks.
 
