@@ -53,6 +53,8 @@ for (const [tier, file] of samples) {
       validate.errors?.some((e) => e.keyword === "unevaluatedProperties"),
       JSON.stringify(validate.errors),
     );
-    assert.equal(validate({ ...valid, superseded_by: "SwRS-MDOKFSTUDIO-EDIT-043" }), false);
+    // okf-schema 0.20: `superseded_by` is one path (the former list of IDs is the wrong shape now), the others go in `replaced_by`.
+    assert.equal(validate({ ...valid, superseded_by: ["SwRS-MDOKFSTUDIO-EDIT-043"] }), false);
+    assert.equal(validate({ ...valid, replaced_by: "SwRS-MDOKFSTUDIO-EDIT-043" }), false);
   });
 }

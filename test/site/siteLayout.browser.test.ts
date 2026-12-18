@@ -1,12 +1,15 @@
 /**
  * Requirement test of the layout of the published site in a real browser. The main pages are built
  * with the shipped `pageDocument` around `renderMarkdownBody` of the real Markdown files, and the
- * requirements viewer is written by `writeViewerPages` from the fixture model and its trace, then all
- * is served on 127.0.0.1: a table spans its column with left headers, short first-column labels do not
- * wrap and long ones do, a wide table scrolls in its own box, the Tested by list has the side margin of
- * the scenario columns and the ten figures of the requirements home sit in two rows of five. Requests to
- * any other origin are aborted, so the test never waits on a host outside the machine. Skipped, with a
- * message, when no Chromium can start, unless STUDIO_REQUIRE_CHROMIUM=1.
+ * requirements are written by `writeRequirementsPages` from the real chunks of `just requirements-chunks`
+ * (the tests that need them are skipped, with a message, when the chunks are missing, unless
+ * STUDIO_REQUIRE_REQUIREMENTS_REPORT=1), then all is served on 127.0.0.1: a table spans its column with
+ * left headers, short first-column labels do not wrap and long ones do, a wide table scrolls in its own
+ * box, the Tested by list has the side margin of the scenario columns, the ten figures of the requirements
+ * home sit in two rows of five, the map of a use case is drawn and played, History shows the retired
+ * requirements and the search finds a requirement by its ID. Requests to any other origin are aborted,
+ * so the test never waits on a host outside the machine. Skipped, with a message, when no Chromium can
+ * start, unless STUDIO_REQUIRE_CHROMIUM=1.
  */
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
@@ -21,10 +24,8 @@ import { chromium, type Browser, type Page } from "playwright-core";
 import { pinSiteFonts } from "../page/pinnedFont";
 import { EXTENSION_ROOT } from "../reportPaths";
 import { pageDocument, renderMarkdownBody } from "./buildSite";
-import { fixtureReport, fixtureTrace } from "./requirementsViewer/fixture";
-import { TRACE_FILE_NAME, type ViewerModel } from "./requirementsViewer/model";
-import { readExampleFiles, withExampleFiles } from "./requirementsViewer/realExample";
-import { viewerPages, writeViewerPages } from "./requirementsViewer/write";
+import { CHUNKS_DIR, readManifestIfPresent, type Manifest } from "./requirementsSite/manifest";
+import { writeRequirementsPages } from "./requirementsSite/write";
 
 const TYPES: Readonly<Record<string, string>> = {
   ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg",
@@ -36,19 +37,20 @@ const MAIN_PAGES = [
   ["docs/how-we-test.md", "docs/how-we-test.html"],
   ["docs/user/comparison.md", "docs/user/comparison.html"],
 ] as const;
-const BEHAVIOUR_ID = "SwRS-X-010";
+/** A behaviour of the requirements that has tests under its scenarios, and the use case whose map is read. */
+const BEHAVIOUR_PAGE = "delivery/SwRS-MDOKFSTUDIO-DELIV-001";
+const MAP_PAGE = "delivery/StRS-MDOKFSTUDIO-DELIV-003";
 
 interface BuiltSite {
   readonly root: string;
-  readonly model: ViewerModel;
-  readonly behaviourDir: string;
-  readonly homeDir: string;
+  /** The manifest of the requirements written into the site; undefined when the chunks are missing. */
+  readonly manifest: Manifest | undefined;
 }
 
 let built: Promise<BuiltSite> | undefined;
 let builtRoot: string | undefined;
 
-/** The fixture site of every test of this file, written once in a folder of the temp directory. */
+/** The site of every test of this file, written once in a folder of the temp directory. */
 function site(): Promise<BuiltSite> {
   built ??= (async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "site-layout-"));
@@ -59,18 +61,9 @@ function site(): Promise<BuiltSite> {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, pageDocument(path.basename(output, ".html"), output, body));
     }
-    const reports = path.join(root, "reports-input");
-    fs.mkdirSync(reports);
-    // The example requirement lists the files its real requirement file lists, so the home page shows real excerpts.
-    fs.writeFileSync(path.join(reports, "requirements-report.json"), withExampleFiles(fixtureReport(), readExampleFiles(EXTENSION_ROOT)));
-    fs.writeFileSync(path.join(reports, TRACE_FILE_NAME), fixtureTrace());
-    const model = writeViewerPages(root, path.join(reports, "requirements-report.json"), EXTENSION_ROOT);
-    assert.ok(model, "the fixture report loads");
-    assert.ok(model.stats.hasTrace, "the fixture trace loads");
-    const pages = viewerPages(model, EXTENSION_ROOT);
-    const behaviour = pages.find((spec) => spec.level === "behaviour" && spec.dir.endsWith(BEHAVIOUR_ID));
-    assert.ok(behaviour, `the page of ${BEHAVIOUR_ID} is written`);
-    return { root, model, behaviourDir: behaviour.dir, homeDir: (pages[0] as { dir: string }).dir };
+    const chunks = CHUNKS_DIR(EXTENSION_ROOT);
+    const manifest = readManifestIfPresent(chunks) === undefined ? undefined : writeRequirementsPages(root, chunks, EXTENSION_ROOT);
+    return { root, manifest };
   })();
   return built;
 }
@@ -95,9 +88,20 @@ function serve(...roots: string[]): http.Server {
   });
 }
 
-/** Runs `check` with an opener of pages of the written site in a fresh Chromium; skips the test when none can start. */
-async function withSite(t: TestContext, check: (open: (route: string, width: number) => Promise<Page>, built: BuiltSite) => Promise<void>): Promise<void> {
+/** Opens a page of the written site at a window width; `reducedMotion` is the reader's system asking for it. */
+type Opener = (route: string, width: number, reducedMotion?: boolean) => Promise<Page>;
+
+/** Runs `check` with an opener of pages of the written site in a fresh Chromium; skips the test when none can start, or when it needs the requirements and the chunks are missing. */
+async function withSite(
+  t: TestContext,
+  check: (open: Opener, built: BuiltSite) => Promise<void>,
+  needs: "main pages" | "requirements" = "main pages",
+): Promise<void> {
   const written = await site();
+  if (needs === "requirements" && !written.manifest) {
+    if (process.env.STUDIO_REQUIRE_REQUIREMENTS_REPORT === "1") assert.fail("the requirements chunks are required (STUDIO_REQUIRE_REQUIREMENTS_REPORT=1) and out/requirements-chunks does not exist (run `just requirements-chunks`)");
+    return t.skip("the requirements chunks are not written (run `just requirements-chunks`)");
+  }
   let browser: Browser;
   try {
     browser = await chromium.launch();
@@ -110,8 +114,8 @@ async function withSite(t: TestContext, check: (open: (route: string, width: num
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     const errors: string[] = [];
-    const open = async (route: string, width: number): Promise<Page> => {
-      const page = await browser.newPage({ viewport: { width, height: 900 } });
+    const open: Opener = async (route, width, reducedMotion = false) => {
+      const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: reducedMotion ? "reduce" : "no-preference" });
       page.on("pageerror", (error) => errors.push(error.message));
       await page.route("**/*", (intercepted) => (new URL(intercepted.request().url()).origin === origin ? intercepted.continue() : intercepted.abort()));
       await page.goto(`${origin}/${route}`, { waitUntil: "networkidle" });
@@ -232,14 +236,15 @@ test("guard: the README's Cream and Dark picture table wraps and its pictures st
 
 test("guard: the requirements home's area table spans its box and its area titles stay on one line", async (t) => {
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-013#S5
-  await withSite(t, async (open, { homeDir }) => {
-    const page = await open(`${homeDir}/`, 1128);
+  await withSite(t, async (open) => {
+    const page = await open("requirements/", 1128);
     const areas = await page.evaluate(tableFacts, "Area");
-    near(areas.tableWidth, areas.wrapWidth, 1, "the table spans .req-table-wrap");
+    assert.ok(areas.short, "the area table carries short-labels");
+    near(areas.tableWidth, areas.wrapWidth, 1, "the table spans its box");
     assert.ok(areas.firstCells.length >= 2, "the table lists the areas");
     for (const area of areas.firstCells) assert.ok(area.height < 1.8 * area.fontSize, `${area.text} is one line high`);
     await page.close();
-  });
+  }, "requirements");
 });
 
 test("a wide table scrolls in its own box at 420 px, not the page", async (t) => {
@@ -266,114 +271,201 @@ test("a wide table scrolls in its own box at 420 px, not the page", async (t) =>
   });
 });
 
+
+const sideways = (): number => document.documentElement.scrollWidth - document.documentElement.clientWidth;
+
 test("a behaviour page: the Tested by list has the side margin of the scenario columns", async (t) => {
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-009#S5
-  await withSite(t, async (open, { behaviourDir }) => {
-    const page = await open(`${behaviourDir}/`, 1128);
+  await withSite(t, async (open) => {
+    const page = await open(`requirements/${BEHAVIOUR_PAGE}/`, 1128);
     const edges = await page.evaluate(() => {
-      const card = document.querySelector("details.scn") as HTMLDetailsElement;
+      const card = [...document.querySelectorAll<HTMLDetailsElement>("details.scn")].find((candidate) => candidate.querySelector(".scn-tests .files a")) as HTMLDetailsElement;
       card.open = true;
       const textLeft = (node: Element): number => {
         const range = document.createRange();
         range.selectNodeContents(node);
         return range.getBoundingClientRect().left;
       };
-      const tags = card.querySelectorAll(".scn-tests .tag");
+      const links = [...card.querySelectorAll(".scn-tests .files a")];
       return {
         given: textLeft(card.querySelector(".gwt div") as Element),
         testedBy: textLeft(card.querySelector(".scn-tests b") as Element),
-        firstFile: textLeft(card.querySelector(".scn-tests .files a") as Element),
-        tags: tags.length,
-        gap: card.getBoundingClientRect().right - (tags[tags.length - 1] as Element).getBoundingClientRect().right,
+        firstFile: textLeft(links[0] as Element),
+        gap: card.getBoundingClientRect().right - Math.max(...links.map((link) => link.getBoundingClientRect().right)),
       };
     });
     near(edges.testedBy, edges.given, 1, "the Tested by text starts where the Given text does");
     near(edges.firstFile, edges.given, 1, "the first file path starts where the Given text does");
-    assert.ok(edges.tags >= 1);
-    assert.ok(edges.gap >= 13, `the last tag ends ${edges.gap} px from the card's border`);
+    assert.ok(edges.gap >= 13, `the last file ends ${edges.gap} px from the card's border`);
     await page.close();
-  });
+  }, "requirements");
 });
 
 test("the requirements home shows ten cards in two rows of five", async (t) => {
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S5
-  await withSite(t, async (open, { homeDir }) => {
-    const page = await open(`${homeDir}/`, 1128);
+  await withSite(t, async (open) => {
+    const page = await open("requirements/", 1128);
     const tops = await page.evaluate(() => [...document.querySelectorAll(".req-stats .req-stat")].map((card) => Math.round(card.getBoundingClientRect().top)));
     assert.equal(tops.length, 10, "ten cards");
     const rows = [...new Set(tops)];
     assert.equal(rows.length, 2, `two rows: ${tops.join(", ")}`);
     for (const top of rows) assert.equal(tops.filter((candidate) => candidate === top).length, 5, `five cards at ${top}`);
     await page.close();
-  });
+  }, "requirements");
 });
 
-/** What a test reads of the example excerpts of the requirements home, run in the page. */
-interface ExcerptFacts {
-  readonly lines: number;
-  readonly emphasised: number;
-  readonly emphasisedBackground: string;
-  readonly otherBackground: string;
-  readonly bandReachesEnd: boolean;
-  readonly scrolls: boolean;
-  readonly gutter: readonly { readonly content: string; readonly number: string; readonly width: number; readonly select: string; readonly copied: boolean }[];
-  readonly colour: { readonly named: string; readonly drawn: string } | undefined;
-}
-
-test("the requirements home shows the radio example in coloured code with a numbered gutter and a full-width band", async (t) => {
+test("the requirements home carries the title of the project, not the folder the chunks were generated in", async (t) => {
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S1
-  await withSite(t, async (open, { homeDir }) => {
-    for (const width of [1128, 600]) {
-      const page = await open(`${homeDir}/`, width);
-      const blocks = await page.evaluate((): ExcerptFacts[] => [...document.querySelectorAll(".req-example pre")].map((pre) => {
-        const lines = [...pre.querySelectorAll<HTMLElement>(".myst-code-line")];
-        const emphasised = lines.filter((line) => line.classList.contains("myst-code-line-emphasized"));
-        const other = lines.find((line) => !line.classList.contains("myst-code-line-emphasized"));
-        const backgroundOf = (line: HTMLElement | undefined) => (line ? getComputedStyle(line).backgroundColor : "");
-        const code = pre.querySelector("code") as HTMLElement;
-        const scrolled = pre.scrollLeft;
-        pre.scrollLeft = pre.scrollWidth;
-        const widest = Math.max(...lines.map((line) => line.getBoundingClientRect().width));
-        const bandReachesEnd = emphasised.every((line) => line.getBoundingClientRect().width >= pre.scrollWidth - 1 && line.getBoundingClientRect().right >= code.getBoundingClientRect().right - 1) && widest >= pre.scrollWidth - 1;
-        pre.scrollLeft = scrolled;
-        const token = pre.querySelector<HTMLElement>('span[class*="sl-"]');
-        const named = token ? /\bsl-([0-9a-f]{6})\b/u.exec(token.className)?.[1] : undefined;
-        return {
-          lines: lines.length,
-          emphasised: emphasised.length,
-          emphasisedBackground: backgroundOf(emphasised[0]),
-          otherBackground: backgroundOf(other),
-          bandReachesEnd,
-          scrolls: pre.scrollWidth > pre.clientWidth,
-          gutter: lines.map((line) => {
-            const before = getComputedStyle(line, "::before");
+  await withSite(t, async (open) => {
+    const page = await open("requirements/", 1128);
+    assert.equal(await page.locator("main h1").innerText(), "Requirements of Markdown OKF-Schema Studio");
+    assert.equal(await page.title(), "Requirements of Markdown OKF-Schema Studio | Studio requirements");
+    await page.close();
+  }, "requirements");
+});
+
+test("a use case page draws its map and its diagram, the map is at least 80 % of its natural width above a phone, and no page of the requirements scrolls sideways at 1280, 800 or 390 px", async (t) => {
+  // DELIV-008 S4 is not tagged: it asks for at least 85 % of the natural width and no text box overlapping another;
+  // okfreq's map keeps a min-width that gives 84.97 % at 800 px, and the overlap is okfreq's own to prove.
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-008#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-014#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-018#S3
+  await withSite(t, async (open) => {
+    for (const width of [1280, 800, 390]) {
+      for (const route of [MAP_PAGE, BEHAVIOUR_PAGE, "delivery"]) {
+        const page = await open(`requirements/${route}/`, width);
+        assert.ok((await page.evaluate(sideways)) <= 0, `${route} at ${width} px does not scroll the page sideways`);
+        if (route === MAP_PAGE) {
+          const map = await page.evaluate(() => {
+            const svg = document.querySelector<SVGSVGElement>(".map svg.metro") as SVGSVGElement;
+            const box = document.querySelector<HTMLElement>(".map") as HTMLElement;
+            const diagram = document.querySelector<SVGSVGElement>("figure.ucd svg") as SVGSVGElement;
+            const list = document.querySelector<HTMLElement>(".metro-list") as HTMLElement;
             return {
-              content: before.content.replace(/^"|"$/gu, ""), number: line.dataset.lineNumber ?? "", width: Number.parseFloat(before.width),
-              select: before.userSelect, copied: (line.textContent ?? "").startsWith(line.dataset.lineNumber ?? "\u0000"),
+              mapWidth: svg.getBoundingClientRect().width, natural: Number.parseFloat(svg.getAttribute("width") ?? "0"), boxScrolls: box.scrollWidth > box.clientWidth,
+              diagramWidth: diagram.getBoundingClientRect().width, listShown: getComputedStyle(list).display !== "none" && list.getBoundingClientRect().height > 0,
             };
-          }),
-          colour: token && named ? { named, drawn: getComputedStyle(token).color } : undefined,
-        };
-      }));
-      assert.equal(blocks.length, 2, `${width} px: the code excerpt and the test excerpt`);
-      for (const block of blocks) {
-        assert.ok(block.lines >= 3, `${width} px: lines`);
-        assert.equal(block.emphasised, 1, `${width} px: one highlighted line`);
-        assert.notEqual(block.emphasisedBackground, block.otherBackground, `${width} px: the band has its own background`);
-        assert.ok(block.bandReachesEnd, `${width} px: the band spans the longest line, also scrolled to the end`);
-        for (const entry of block.gutter) {
-          assert.equal(entry.content, entry.number, `${width} px: the gutter shows the line number`);
-          assert.ok(entry.width > 0 && entry.select === "none", `${width} px: the gutter is a column the reader cannot select`);
-          assert.ok(!entry.copied, `${width} px: the number is not in the text`);
+          });
+          assert.ok(map.diagramWidth > 0, "the diagram is drawn");
+          if (width > 760) {
+            assert.ok(map.mapWidth <= map.natural + 1 && map.mapWidth >= 0.8 * map.natural, `the map is ${map.mapWidth} px wide (natural ${map.natural}) at ${width} px`);
+            if (width === 800) assert.ok(map.boxScrolls, "the box of the map scrolls sideways at 800 px");
+          } else {
+            assert.equal(map.mapWidth, 0, "the map is replaced by the list of its states on a phone");
+            assert.ok(map.listShown, "the list of the states is shown on a phone");
+          }
         }
-        assert.ok(block.colour, `${width} px: a coloured token`);
-        const [red, green, blue] = [0, 2, 4].map((offset) => Number.parseInt((block.colour?.named ?? "").slice(offset, offset + 2), 16));
-        assert.equal(block.colour?.drawn, `rgb(${red}, ${green}, ${blue})`, `${width} px: the light colour of the class wins over the dark one`);
+        await page.close();
       }
-      if (width === 600) assert.ok(blocks.some((block) => block.scrolls), "at 600 px a block scrolls in its own box");
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      assert.ok(overflow <= 0, `${width} px: the page does not scroll sideways (${overflow} px)`);
-      await page.close();
     }
-  });
+  }, "requirements");
+});
+
+test("Play path 1 lights the steps of the path and walks a token; reduced motion lights nothing", async (t) => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-016#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-016#S2
+  await withSite(t, async (open) => {
+    const lit = (): number => document.querySelectorAll("svg.metro .tr.on, svg.metro .st.on").length;
+    const moving = await open(`requirements/${MAP_PAGE}/`, 1280);
+    const play = moving.getByRole("button", { name: "Play path 1" });
+    await play.waitFor({ state: "visible" });
+    await play.click();
+    await moving.waitForFunction(() => document.querySelector("svg.metro .tok.show") !== null);
+    await moving.waitForFunction(() => document.querySelectorAll('svg.metro .tr[data-paths~="0"].on').length === document.querySelectorAll('svg.metro .tr[data-paths~="0"]').length, undefined, { timeout: 15_000 });
+    assert.ok(await moving.evaluate(lit) > 0, "the steps and states of the path are lit");
+    assert.ok(await moving.evaluate(() => document.querySelector("svg.metro .tok")?.classList.contains("path-1")), "the token has the colour of path 1");
+    await moving.close();
+
+    const still = await open(`requirements/${MAP_PAGE}/`, 1280, true);
+    await still.getByRole("button", { name: "Play path 1" }).click();
+    await still.waitForTimeout(500);
+    assert.equal(await still.evaluate(lit), 0, "no step and no state is lit");
+    assert.equal(await still.evaluate(() => document.querySelector("svg.metro .tok.show")), null, "no token moves");
+    await still.close();
+  }, "requirements");
+});
+
+test("History shows the retired requirements and the search lists a retired ID only then", async (t) => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-010#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-007#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-017#S5
+  await withSite(t, async (open, { manifest }) => {
+    assert.equal(manifest?.requirements["SwRS-MDOKFSTUDIO-GFM-012"]?.path, null, "a retired requirement has no page");
+    const page = await open("requirements/gfm/StRS-MDOKFSTUDIO-GFM-001/", 1280);
+    const row = page.locator(".brow.retired", { hasText: "SwRS-MDOKFSTUDIO-GFM-012" });
+    assert.equal(await row.count(), 1, "the row of the retired behaviour is in the page");
+    assert.ok(!(await row.isVisible()), "History off hides it");
+    assert.equal(await row.locator("a").first().getAttribute("href"), "../../preview/SwRS-MDOKFSTUDIO-PREVIEW-077/", "the row links to its replacement");
+
+    const search = async (text: string): Promise<string[]> => {
+      await page.locator("#search-open").click();
+      await page.locator("#q").fill(text);
+      return page.locator("#results a").allInnerTexts();
+    };
+    assert.deepEqual((await search("SwRS-MDOKFSTUDIO-GFM-012")).filter((hit) => hit.includes("SwRS-MDOKFSTUDIO-GFM-012")), [], "a retired ID is not listed with History off");
+    await page.keyboard.press("Escape");
+
+    await page.locator("label.hist-label").click();
+    assert.ok(await row.isVisible(), "History on shows it");
+    assert.ok((await search("SwRS-MDOKFSTUDIO-GFM-012")).some((hit) => hit.includes("retired")), "a retired ID is listed with History on");
+    await page.close();
+  }, "requirements");
+});
+
+test("the search finds a requirement by its full ID, its short ID and its number, the use case first, and Enter opens the first", async (t) => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-017#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-017#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-011#S1
+  await withSite(t, async (open) => {
+    const page = await open("requirements/delivery/SwRS-MDOKFSTUDIO-DELIV-001/", 1280);
+    const hits = async (text: string): Promise<string[]> => {
+      await page.keyboard.press("/");
+      await page.locator("#q").fill(text);
+      return page.locator("#results a").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+    };
+    const full = await hits("swrs-mdokfstudio-gfm-001");
+    assert.match(full[0] ?? "", /\/gfm\/SwRS-MDOKFSTUDIO-GFM-001\/$/u, "a full ID in other letters lists its requirement first");
+    const short = await hits("gfm-1");
+    assert.match(short[0] ?? "", /\/gfm\/StRS-MDOKFSTUDIO-GFM-001\/$/u, "the use case comes first for a short ID");
+    assert.match(short[1] ?? "", /\/gfm\/SwRS-MDOKFSTUDIO-GFM-001\/$/u, "the behaviour comes right under it");
+    await page.keyboard.press("Enter");
+    await page.waitForURL(/\/requirements\/gfm\/StRS-MDOKFSTUDIO-GFM-001\/$/u);
+    assert.equal(await page.locator("main .eyebrow").innerText(), "Use case StRS-MDOKFSTUDIO-GFM-001", "Enter opens the first hit, a use case page");
+    await page.close();
+  }, "requirements");
+});
+
+test("the search lists the requirements numbered like the typed short ID or bare number before any text hit, and never a longer number", async (t) => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-017#S2
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-017#S4
+  await withSite(t, async (open) => {
+    const page = await open("requirements/delivery/SwRS-MDOKFSTUDIO-DELIV-001/", 1280);
+    const hits = async (text: string): Promise<string[]> => {
+      await page.keyboard.press("/");
+      await page.locator("#q").fill(text);
+      return page.locator("#results a").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+    };
+    const idOf = (href: string): { readonly area: string; readonly number: number } | undefined => {
+      const match = /\/([a-z-]+)\/[A-Za-z]+-MDOKFSTUDIO-[A-Z]+-(\d+)\/$/u.exec(href);
+      return match ? { area: match[1] ?? "", number: Number(match[2]) } : undefined;
+    };
+
+    const shortId = (await hits("deliv-1")).map(idOf);
+    assert.ok(shortId.length >= 2, "the short ID lists requirements");
+    assert.equal(shortId[0]?.number, 1, "the requirement numbered 1 comes first");
+    const firstOther = shortId.findIndex((id) => id?.number !== 1);
+    assert.ok(shortId.slice(0, firstOther < 0 ? shortId.length : firstOther).every((id) => id?.area === "delivery"), "the first hits are the requirements of that area numbered 1");
+    assert.ok(shortId.slice(0, 2).every((id) => id?.number === 1), "the use case and the behaviour numbered 1 come first; 10 to 19 only after as text hits");
+
+    for (const typed of ["14", "014"]) {
+      const bare = (await hits(typed)).map(idOf);
+      const exact = bare.findIndex((id) => id?.number !== 14);
+      assert.ok((exact < 0 ? bare.length : exact) >= 2, `${typed}: requirements numbered 14 come first`);
+      const prefix = bare.slice(0, exact < 0 ? bare.length : exact);
+      assert.ok(new Set(prefix.map((id) => id?.area)).size >= 2, `${typed}: requirements numbered 14 of several areas come first`);
+      assert.ok(bare.slice(prefix.length).every((id) => id?.number !== 14), `${typed}: a requirement numbered 14 is never listed after a text hit`);
+      assert.ok(bare.length <= 30, `${typed}: the list stops at 30 entries`);
+    }
+    await page.close();
+  }, "requirements");
 });

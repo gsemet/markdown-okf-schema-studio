@@ -1,6 +1,6 @@
 /**
  * The one look of the published site: the cream palette of the extension, light only. Every page
- * (main pages, requirements viewer) and every social picture takes its colours, fonts and header
+ * (main pages, requirements pages) and every social picture takes its colours, fonts and header
  * from here; a test compares each token with the cream block of the extension's page chrome.
  */
 
@@ -48,14 +48,21 @@ export const SITE_TOKENS: Readonly<Record<string, string>> = {
   "--kt": "#ffffff",
 };
 
-const FONTS = `--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace`;
+/** The font stacks of the site: serif for what is read, sans for labels, mono for identifiers. */
+export const SITE_FONTS: Readonly<Record<string, string>> = {
+  "--serif": '"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif',
+  "--sans": 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',
+  "--mono": 'ui-monospace,"SF Mono",Menlo,Consolas,monospace',
+};
+
+const FONTS = Object.entries(SITE_FONTS).map(([name, stack]) => `${name}:${stack}`).join(";");
 
 /** The `:root` block alone: the colour tokens and the font stacks. Social cards use it. */
 export const SITE_ROOT_CSS = `:root{color-scheme:light;${Object.entries(SITE_TOKENS).map(([name, value]) => `${name}:${value}`).join(";")};${FONTS}}`;
 
 /**
  * The shared stylesheet: tokens, base rules and the site header. Serif for what is read, sans for
- * labels, mono for identifiers. The viewer's `viewer.css` and the main pages' own rules follow it.
+ * labels, mono for identifiers. The `viewer.css` of the requirements chunks and the main pages' own rules follow it.
  */
 // @implements_req SwRS-MDOKFSTUDIO-DELIV-013
 export const SITE_CSS = `${SITE_ROOT_CSS}

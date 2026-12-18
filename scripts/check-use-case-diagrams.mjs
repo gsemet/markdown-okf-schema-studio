@@ -5,8 +5,8 @@
  *
  * Parses the Mermaid fence of the `### Use case diagram` section of every StRS with the project's
  * Mermaid, so a diagram that cannot parse fails here rather than at the site build. The extraction is
- * the one of `parseUseCaseDiagram` in `test/site/requirementsViewer/useCaseDiagram.ts` (the text
- * before the generated links block; the section ends at the next heading of level 1 to 3 or HTML
+ * the one okfreq makes for the site chunks, which `test/build/checkUseCaseDiagrams.test.ts` compares with
+ * this script (the text before the generated links block; the section ends at the next heading of level 1 to 3 or HTML
  * comment outside a fence; the first ```` ```mermaid ```` fence; its trimmed body), so the lint checks
  * exactly what the site draws. A StRS with no section, no Mermaid fence or an empty fence has no
  * diagram: it is not counted and is not an error. The rules for writers are in

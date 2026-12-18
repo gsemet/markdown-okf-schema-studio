@@ -12,8 +12,8 @@ import { clipVideos, copyClipMedia, isClipSource, isPerformanceReport } from "./
 import { outputPathForMarkdown, rewriteLinkTarget } from "./siteLinks";
 import { headTags } from "./siteHead";
 import { PERFORMANCE_PAGE, perfPageBody, readKpiReport } from "./perfPage";
-import { loadRequirementsModel } from "./requirementsViewer/model";
-import { REQUIREMENTS_REPORT_PATH, writeRequirementsViewer } from "./requirementsViewer/write";
+import { CHUNKS_DIR, readManifestIfPresent } from "./requirementsSite/manifest";
+import { writeRequirementsSite } from "./requirementsSite/write";
 import { siteHeader } from "./siteHeader";
 import { SITE_CSS } from "./siteTheme";
 import { cardDocument, escapeHtml, simpleCard, writeCardPictures, type SocialCard } from "./socialCard";
@@ -321,8 +321,8 @@ function writeVideoGallery(extensionRoot: string, outputRoot: string): { card: S
  */
 export function writeLastPages(extensionRoot: string, outputRoot: string, reportsRoot: string, markdownPages: readonly string[], galleryPicture: CardPicture, extra?: ExtraCard): CardPicture[] {
   const report = readKpiReport(reportsRoot);
-  const model = loadRequirementsModel(REQUIREMENTS_REPORT_PATH(extensionRoot));
-  fs.writeFileSync(path.join(outputRoot, PERFORMANCE_PAGE), pageDocument("performance", PERFORMANCE_PAGE, perfPageBody(report, model)));
+  const manifest = readManifestIfPresent(CHUNKS_DIR(extensionRoot));
+  fs.writeFileSync(path.join(outputRoot, PERFORMANCE_PAGE), pageDocument("performance", PERFORMANCE_PAGE, perfPageBody(report, manifest)));
   return writeVideosAndManifest(extensionRoot, outputRoot, markdownPages, galleryPicture, report !== undefined, extra);
 }
 
@@ -382,7 +382,7 @@ async function main(): Promise<void> {
     fs.cpSync(REPORTS_ROOT, path.join(siteRoot, "reports"), { recursive: true, errorOnExist: false, force: true });
   }
   fs.mkdirSync(path.join(siteRoot, "reports"), { recursive: true });
-  await writeRequirementsViewer(siteRoot, REQUIREMENTS_REPORT_PATH(EXTENSION_ROOT), EXTENSION_ROOT);
+  await writeRequirementsSite(siteRoot, CHUNKS_DIR(EXTENSION_ROOT), EXTENSION_ROOT);
   const captureCount = listCaptures().length;
   const mosaic = curatedMosaic();
   const galleryPageCard: SocialCard = {

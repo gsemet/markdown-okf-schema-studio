@@ -7,8 +7,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { PERF_KPIS, type KpiScore } from "../shared/perfKpi";
-import type { ViewerModel } from "./requirementsViewer/model";
-import { requirementDir } from "./requirementsViewer/urls";
+import { requirementPagePath, type Manifest } from "./requirementsSite/manifest";
+import { REQUIREMENTS_DIR } from "./requirementsSite/frame";
 import { REPOSITORY_URL, relativeFolderLink } from "./siteLinks";
 import { escapeHtml } from "./socialCard";
 
@@ -101,18 +101,18 @@ function parseReport(value: unknown): Report {
 
 const milliseconds = (value: number): string => String(Math.round(value * 100) / 100);
 
-/** The KPI title, linked to the page of its requirement when the model holds it as active. */
-function titleCell(row: Row, model: ViewerModel | undefined): string {
-  const requirement = model?.byId.get(row.requirement.split("#")[0]);
+/** The KPI title, linked to the page of its requirement when the manifest of the requirements gives it one (a retired or unknown requirement has none). */
+function titleCell(row: Row, manifest: Pick<Manifest, "requirements"> | undefined): string {
+  const folder = requirementPagePath(manifest, row.requirement.split("#")[0]);
   const title = escapeHtml(row.title);
-  return requirement?.active
-    ? `<a href="${escapeHtml(relativeFolderLink(PERFORMANCE_PAGE, requirementDir(requirement)))}">${title}</a>`
-    : title;
+  return folder === undefined
+    ? title
+    : `<a href="${escapeHtml(relativeFolderLink(PERFORMANCE_PAGE, `${REQUIREMENTS_DIR}/${folder}`))}">${title}</a>`;
 }
 
-function tableRow(row: Row, model: ViewerModel | undefined): string {
+function tableRow(row: Row, manifest: Pick<Manifest, "requirements"> | undefined): string {
   const met = row.met ? "<td>met</td>" : '<td data-met="false">over its maximum</td>';
-  return `<tr><td>${titleCell(row, model)}</td><td class="number">${milliseconds(row.medianMs)}</td>`
+  return `<tr><td>${titleCell(row, manifest)}</td><td class="number">${milliseconds(row.medianMs)}</td>`
     + `<td class="number">${milliseconds(row.maximumMs)}</td><td class="number">${row.ratio.toFixed(2)}</td>${met}</tr>`;
 }
 
@@ -121,7 +121,7 @@ function tableRow(row: Row, model: ViewerModel | undefined): string {
  * hold no performance run. A report the page cannot read throws an error that names it.
  * @implements_req SwRS-MDOKFSTUDIO-DELIV-025
  */
-export function perfPageBody(report: unknown, model: ViewerModel | undefined): string {
+export function perfPageBody(report: unknown, manifest: Pick<Manifest, "requirements"> | undefined): string {
   const heading = "<h1>Performance</h1>";
   if (report === undefined) return `${heading}\n<p class="status">No performance run in these reports.</p>`;
   const run = parseReport(report);
@@ -136,7 +136,7 @@ export function perfPageBody(report: unknown, model: ViewerModel | undefined): s
     '<div class="table-scroll"><table class="perf-table">',
     "<thead><tr><th>KPI</th><th>Median (ms)</th><th>Maximum (ms)</th><th>Ratio</th><th>Met</th></tr></thead>",
     "<tbody>",
-    ...run.rows.map((row) => tableRow(row, model)),
+    ...run.rows.map((row) => tableRow(row, manifest)),
     "</tbody></table></div>",
   ].join("\n");
 }

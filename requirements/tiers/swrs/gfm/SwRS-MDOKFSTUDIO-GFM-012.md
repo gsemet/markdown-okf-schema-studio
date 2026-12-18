@@ -21,8 +21,7 @@ derived_by: []
 implemented_in_files: []
 tested_in_files: []
 default_owner_email: gaetan@xeberon.net
-superseded_by:
-- SwRS-MDOKFSTUDIO-PREVIEW-077
+superseded_by: /swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-077.md
 ---
 
 ## A setting puts code blocks on a Dark+ background in any theme

@@ -25,10 +25,9 @@ scenarios:
   title: A waived path
 derived_by: []
 implemented_in_files:
-- test/site/requirementsViewer/pages.ts
+- test/site/requirementsSite/manifest.ts
 tested_in_files:
-- test/site/requirementsViewer/model.test.ts
-- test/site/requirementsViewer/pages.test.ts
+- test/site/requirementsSite/chunks.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

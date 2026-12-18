@@ -26,10 +26,13 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- test/site/requirementsViewer/pages.ts
+- test/site/requirementsSite/write.ts
 tested_in_files:
-- test/site/requirementsViewer/home.test.ts
-- test/site/requirementsViewer/pages.test.ts
+- test/site/requirementsSite/chunks.test.ts
+- test/site/requirementsSite/frame.test.ts
+- test/site/requirementsSite/manifest.test.ts
+- test/site/requirementsSite/write.test.ts
+- test/site/siteLayout.browser.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

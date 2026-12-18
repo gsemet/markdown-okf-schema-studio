@@ -20,8 +20,7 @@ derived_by: []
 implemented_in_files: []
 tested_in_files: []
 default_owner_email: gaetan@xeberon.net
-superseded_by:
-- SwRS-MDOKFSTUDIO-PREVIEW-076
+superseded_by: /swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-076.md
 ---
 
 ## A table tints its heading, its even rows and the hovered row

@@ -273,12 +273,6 @@ requirements-update:
     {{ okfreq }} update-coverage requirements
     {{ okfreq }} lint requirements --prose --check-links --project-root .
 
-# Write only the JSON requirements traceability report and the trace (no Markdown summary, no status) under out/reports/requirements.
-requirements-report-json:
-    mkdir -p out/reports/requirements
-    {{ okfreq }} generate-report requirements --output-json out/reports/requirements/requirements-report.json
-    {{ okfreq }} trace requirements --json > out/reports/requirements/requirements-trace.json
-
 # Write the requirements traceability report (JSON and Markdown) and the trace (requirements-trace.json) under out/reports/requirements.
 requirements-report:
     mkdir -p out/reports/requirements
@@ -287,6 +281,11 @@ requirements-report:
         --output-summary-md out/reports/requirements/requirements-report.md
     {{ okfreq }} trace requirements --json > out/reports/requirements/requirements-trace.json
     {{ okfreq }} status requirements
+
+# Write the embeddable chunks of the requirements site (page bodies, manifest.json, viewer.css, viewer.js, search-index.js) under out/requirements-chunks, with the use case diagrams drawn as SVG. Needs Chromium for Python Playwright (`just dev` installs it); the site wrapper (test/site/requirementsSite) turns them into out/site/requirements. Not in `requirements-report`: the static job has no Chromium.
+requirements-chunks:
+    rm -rf out/requirements-chunks
+    {{ okfreq }} generate-report requirements --html-chunks out/requirements-chunks --folder-links --require-diagrams
 
 # Test version updates, automatic tagging, and release-note validation in isolation.
 release-tests:
@@ -449,14 +448,14 @@ gallery: e2e
     {{ npm }} run gallery:generate
 
 # Build the site from end-to-end reports already under out/reports (for example downloaded CI artifacts).
-site-assemble: requirements-report
+site-assemble: requirements-chunks
     {{ npm }} run compile
     {{ npm }} run bundle
     {{ npm }} run bundle:web-host
     {{ npm }} run site:gallery
     {{ npm }} run site
 
-# Build the site after end-to-end tests and the requirements report.
+# Build the site after end-to-end tests and the requirements chunks.
 site: e2e site-assemble
 
 # Find the latest green heavy CI run of a commit for the Pages build: prints run_id=<id> and artifact=<its newest reports artifact>, nothing if none.
@@ -593,13 +592,13 @@ ci-visual PART="":
         exit 1
     fi
 
-# CI job "viewer-graph": compile, write the JSON requirements report, then the use case map overlap tests in
-# Chromium (STUDIO_REQUIRE_CHROMIUM=1, reading that report), report under out/reports/viewer-graph/, captures under
-# out/reports/requirements-viewer-graph/.
+# CI job "viewer-graph": compile, write the requirements chunks (just requirements-chunks), then the browser tests of the
+# site (the requirements pages, the gallery, the videos and the CFM pages) in Chromium (STUDIO_REQUIRE_CHROMIUM=1,
+# STUDIO_REQUIRE_REQUIREMENTS_REPORT=1: the chunks are required), report under out/reports/viewer-graph/. The job keeps its name.
 ci-viewer-graph:
     #!/usr/bin/env bash
     set -uo pipefail
-    if {{ npm }} run compile && {{ npm }} run bundle && {{ npm }} run bundle:web-host && just requirements-report-json && STUDIO_REQUIRE_CHROMIUM=1 STUDIO_REQUIRE_REQUIREMENTS_REPORT=1 {{ npm }} run test:viewer-graph; then
+    if {{ npm }} run compile && {{ npm }} run bundle && {{ npm }} run bundle:web-host && just requirements-chunks && STUDIO_REQUIRE_CHROMIUM=1 STUDIO_REQUIRE_REQUIREMENTS_REPORT=1 {{ npm }} run test:viewer-graph; then
         echo "ci-viewer-graph: passed"
     else
         echo "ci-viewer-graph: FAILED" >&2
@@ -841,11 +840,11 @@ ci-report STAGES="all":
         exit 1
     fi
 
-# CI job "gallery": generate the requirements report, the gallery and the site from existing end-to-end outputs.
+# CI job "gallery": generate the requirements chunks, the gallery and the site from existing end-to-end outputs.
 ci-gallery:
     #!/usr/bin/env bash
     set -uo pipefail
-    if just requirements-report && {{ npm }} run bundle && {{ npm }} run bundle:web-host && {{ npm }} run site:gallery && {{ npm }} run site; then
+    if just requirements-chunks && {{ npm }} run bundle && {{ npm }} run bundle:web-host && {{ npm }} run site:gallery && {{ npm }} run site; then
         echo "ci-gallery: passed"
     else
         echo "ci-gallery: FAILED" >&2

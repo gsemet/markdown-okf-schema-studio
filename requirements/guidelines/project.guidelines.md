@@ -112,8 +112,8 @@ page of the requirements site.
 - The section is an authored `### Use case diagram` heading holding exactly one
   ```` ```mermaid ```` fence and nothing else but an optional one-line caption sentence.
 - It sits after the last authored section (usually `### Rationale and constraints`) and before
-  `### Main paths`; never inside nor after Main paths, because `test/site/requirementsViewer/mainPaths.ts`
-  and `scripts/check_main_paths.py` end that section at the next `### ` heading.
+  `### Main paths`; never inside nor after Main paths, because okfreq's report and
+  `scripts/check_main_paths.py` end that section at the next `### ` heading.
 - The kind is chosen per StRS by what explains it best: `sequenceDiagram` by default (the writer,
   the preview, VS Code, the file); `flowchart` with one node per role when several roles take part
   (an actors diagram); `stateDiagram-v2` for a mode (edit on or off).

@@ -150,13 +150,13 @@ mock host, and its screenshots feed the gallery. Some tests of `test/page` measu
 Chromium: the table and code block breakout widths (`test/page/tableBreakout.test.ts` and
 `test/page/codeBlockBreakout.test.ts`), the right margin of a code block
 (`test/page/codeBlockRightMargin.test.ts`), the aligned-float layout, the style cost of one comment and
-the selected text of a scroll. The `*.browser.test.ts` files of `test/site/requirementsViewer` (the
-use case map and the identifier layout) and of `test/site` (the gallery links, the video gallery and
+the selected text of a scroll. The `*.browser.test.ts` files of `test/site` (the gallery links, the video gallery and
 `test/site/siteLayout.browser.test.ts`, which measures the tables and the Tested by lists of the
-built pages) also run in Chromium.
+built pages, and the home figures, the use case map, Play, History and the search of the
+requirements pages written from the okfreq chunks) also run in Chromium.
 
-- Command: `just ci-visual` (visual scenarios and those page tests); `just ci-viewer-graph` (use case
-  map, gallery link, video gallery and CFM specification page tests; the last one shows every example of the specification in the Studio and needs the web host bundles). The visual scenarios come in four parts:
+- Command: `just ci-visual` (visual scenarios and those page tests); `just ci-viewer-graph` (requirements
+  pages, gallery link, video gallery and CFM specification page tests; the last one shows every example of the specification in the Studio and needs the web host bundles). The visual scenarios come in four parts:
   `just ci-visual 1` runs the first part and those page tests, `just ci-visual 2`, `3` and `4` the
   others. With no part, `just ci-visual` runs all four and merges their reports.
 - CI job: `visual` (part 1), `visual-2`, `visual-3`, `visual-4` (parts 2 to 4) and `viewer-graph`.
@@ -303,7 +303,7 @@ The folders `test/shared` and `test/fixtures` hold shared code and data only.
 
 The groups of
 [`test/shared/e2eGroups.ts`](https://github.com/gsemet/markdown-okf-schema-studio/blob/main/test/shared/e2eGroups.ts)
-are no longer the okfreq scopes nor the areas of the requirements viewer (the 13 scopes of
+are no longer the okfreq scopes nor the areas of the requirements site (the 13 scopes of
 `requirements/config.yml` are); they are the first part of the visual
 scenario ids, the folders of their captures, and the possible shards of the `acceptance` job. In
 order: `rendering-core`, `code-blocks`, `gfm`, `myst`, `diagrams`, `frontmatter-schema`,
@@ -356,12 +356,13 @@ Reports:
   for each test or acceptance marker that names a known requirement, the requirement, the scenario,
   the file and the line; the same marker repeated in one file is listed once.
 
-The [requirements viewer](https://gsemet.github.io/markdown-okf-schema-studio/requirements/) of the
-published site, deployed with each release, shows the counts. Its home has the cards "StRS paths
-tested", "StRS paths accepted", "StRS covered" (it follows the coverage mode) and "SwRS scenarios
-tested", and an area table with the columns "Paths tested" and "Paths accepted". A use case page
-lists each path with the files that test and accept it. A behaviour page lists its scenarios with
-their tests.
+The [requirements site](https://gsemet.github.io/markdown-okf-schema-studio/requirements/) of the
+published site, deployed with each release, shows the counts. It is the okfreq chunks
+(`just requirements-chunks`) in the frame of the site. Its home has ten figure cards (among them
+the paths tested and accepted, the StRS covered, which follows the coverage mode, and the scenarios
+tested) and an area table. A use case page lists each path with the files that test and accept it.
+A behaviour page lists its scenarios with their tests. The chunks need Chromium for the diagrams, so
+the tests that read them run in `viewer-graph` and skip in `static`.
 
 ## What a count does not prove
 
