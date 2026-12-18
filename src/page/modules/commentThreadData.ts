@@ -48,15 +48,20 @@ export interface PageCommentThread {
   /** A thread without a target whose markers wrap one picture and nothing else: frames can narrow it. */
   wrapsOnePicture?: true;
   /** The target can be set; `codeBlock`: the markers wrap a code block no other block holds. */
-  retarget?: "codeBlock" | "innerCodeBlock" | "content";
+  retarget?: "codeBlock" | "innerCodeBlock" | "content" | "text";
   /** The thread's ID as the host knows it, when the page keys it otherwise (an ID used twice). */
   hostId?: string;
+  /**
+   * Set by the page, never by the host: the passage of a text thread being dragged or waiting for the
+   * host's answer, in the units of `textUnits.ts` of its block. The plan takes it instead of the markers.
+   */
+  textRange?: { block: Element; from: number; to: number };
 }
 
 export const MAX_TEXT = 10000;
 const MAX_THREADS = 1000;
 const MAX_COMMENTS = 200;
-const RETARGETS: readonly unknown[] = ["codeBlock", "innerCodeBlock", "content"];
+const RETARGETS: readonly unknown[] = ["codeBlock", "innerCodeBlock", "content", "text"];
 
 const text = (value: unknown): string => (typeof value === "string" ? value.slice(0, MAX_TEXT) : "");
 

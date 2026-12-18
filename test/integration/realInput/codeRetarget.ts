@@ -104,3 +104,77 @@ export async function scenarioCommentRetarget(page: Page): Promise<void> {
       && await count("[data-okf-comment-badge]") === 0);
   });
 }
+
+const TEXT_START = "<!-- COMMENT:t_0000000c:start -->";
+const TEXT_END = "<!-- COMMENT:t_0000000c:end -->";
+const TEXT_THREAD = [
+  "<!-- COMMENT:t_0000000c:thread",
+  '<comment id="c_0000000c" name="Ada" date="2026-12-10T10:00:00.000Z">',
+  "Which words?",
+  "</comment>",
+  "-->",
+].join("\n");
+const TEXT_DOCUMENT = [
+  "# Retarget text", "", `Alpha ${TEXT_START}beta gamma${TEXT_END} delta epsilon zeta.`, "", TEXT_THREAD, "",
+].join("\n");
+const TEXT_MARK = '[data-okf-comment-thread="t_0000000c"]';
+
+/**
+ * The grip at the end of a comment on text, shown by the pointer over the highlight, dragged with the
+ * mouse over two more words: the two markers move in the open document, and one undo gives back
+ * the exact text.
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-082#S1
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-083#S1
+ */
+export async function scenarioCommentTextRetarget(page: Page): Promise<void> {
+  await withDocument("realinput-comment-text-retarget", TEXT_DOCUMENT, async (opened) => {
+    const text = (): string => bufferText(opened).replace(/\r\n/gu, "\n");
+    const highlighted = () => withCurrentFrame(page, async (frame) =>
+      (await frame.locator(TEXT_MARK).allTextContents()).join(""));
+    await openSidePreview(opened);
+    await waitForRender(opened);
+
+    // The pointer over the highlight shows a grip at each end.
+    const mark = await withCurrentFrame(page, async (frame) => {
+      const box = await frame.locator(TEXT_MARK).first().boundingBox();
+      assert.ok(box, "the highlight");
+      return box;
+    });
+    await page.mouse.move(mark.x + mark.width / 2, mark.y + mark.height / 2);
+    const grips = () => withCurrentFrame(page, (frame) => frame.locator("[data-okf-comment-text-grip]").count());
+    await waitFor("a grip at each end", async () => await grips() === 2);
+
+    const grip = await withCurrentFrame(page, async (frame) => {
+      const box = await frame.locator('[data-okf-comment-text-grip="end"]').first().boundingBox();
+      assert.ok(box, "the end grip");
+      return box;
+    });
+    // The point after "epsilon": the end of the block's text, found by the range of the words.
+    const target = await withCurrentFrame(page, (frame) => frame.evaluate(() => {
+      const paragraph = document.querySelector("#sphinx-myst-preview-content p")!;
+      const walker = document.createTreeWalker(paragraph, 4);
+      for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+        const at = node.data.indexOf("epsilon");
+        if (at < 0) continue;
+        const range = document.createRange();
+        range.setStart(node, at + "epsilon".length - 1);
+        range.setEnd(node, at + "epsilon".length);
+        const box = range.getBoundingClientRect();
+        return { x: box.right - 1, y: box.top + box.height / 2 };
+      }
+      return undefined;
+    }));
+    assert.ok(target, "the words to drag over");
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x, target.y, { steps: 12 });
+    await waitFor("the highlight to follow the pointer", async () => (await highlighted()).endsWith("epsilon"));
+    await page.mouse.up();
+    const moved = TEXT_DOCUMENT.replace(`${TEXT_END} delta epsilon`, " delta epsilon" + TEXT_END);
+    await waitFor("the end marker to move in the document", () => text() === moved);
+
+    await vscode.window.showTextDocument(opened, vscode.ViewColumn.One);
+    await vscode.commands.executeCommand("undo");
+    await waitFor("one undo to restore the exact text", () => text() === TEXT_DOCUMENT);
+  });
+}

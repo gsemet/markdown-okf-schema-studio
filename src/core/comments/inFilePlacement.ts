@@ -41,6 +41,11 @@ export interface NewThread {
   resolved: boolean;
   comments: readonly ThreadComment[];
   target?: CodeTarget | ImageTarget;
+  /**
+   * The thread block is already in the source (a thread whose markers move): only its two markers
+   * are written, and both marker elements must be on the page.
+   */
+  markersOnly?: boolean;
 }
 
 /**
@@ -58,6 +63,14 @@ export interface PlacedRender {
  * pages that check compared (a session that shows the change without a render reuses them).
  */
 export type PlacedThread = { edits: TextEdit[]; exact: boolean; rendered?: PlacedRender } | { refused: string; exact: boolean };
+
+/** The source offsets of the first character of a range selection and just after its last one. */
+export function selectionOffsets(source: string, selection: Extract<CommentSelection, { kind: "range" }>): SourceRange | undefined {
+  const table = buildLineTable(source);
+  const start = edgeOffset(source, table, selection.start, "start");
+  const end = edgeOffset(source, table, selection.end, "end");
+  return start === undefined || end === undefined ? undefined : { kind: "offsets", start, end };
+}
 
 /** The source offset of the first character of the selection (`start`) or just after its last one. */
 function edgeOffset(source: string, table: LineTable, edge: SelectionEdge, side: "start" | "end", furtherImages = true): number | undefined {
@@ -252,6 +265,17 @@ function outsideConstruct(scan: RawScan, offset: number, side: "start" | "end", 
     .map(([start, end]) => [region.map[start]!, region.map[end]!] as const)
     .find(([start, end]) => start < offset && offset < end);
   return !around ? offset : side === "start" ? around[0] : around[1];
+}
+
+/**
+ * The offset an edge of a passage takes in `source`: itself, or just outside the image, address, code
+ * span, role or inline math it is inside of (the place a new comment's marker takes before the
+ * placement tries its other places).
+ */
+export async function offsetOutsideConstruct(source: string, offset: number, side: "start" | "end"): Promise<number> {
+  const scan = scanSource(source);
+  const addressed = WEB_ADDRESS.test(regionAt(scan, offset)?.text ?? "");
+  return outsideConstruct(scan, offset, side, { urls: addressed ? await shownUrls(source) : new Set<string>(), defines: definedReferences(source) });
 }
 
 /** What starts a code span, inline math or a role: the other constructs are images and addresses. */
@@ -477,7 +501,7 @@ async function renderPage(text: string, context: MystRenderContext | undefined):
 }
 
 /** The raw page of `text`: the held one, or a render. */
-async function renderedPage(text: string, context: MystRenderContext | undefined): Promise<string> {
+export async function renderedPage(text: string, context: MystRenderContext | undefined): Promise<string> {
   const held = heldPages.get(pageKey(text, context));
   if (held !== undefined) return held;
   const { html, holdable } = await renderPage(text, context);
@@ -604,7 +628,8 @@ export async function planNewThread(
   const lastChild = new RegExp(`<div[^>]*\\s${endMarker}[^>]*></div>\\s*</(?:div|aside|details)>`, "u");
   const list = attempts(boundary(startBlock, startOffset, "start"), boundary(endBlock, endOffset, "end"));
   for (const attempt of list.sort((one, other) => farther(one) - farther(other))) {
-    const edits = planCreate(source, seen, { ...attempt, after: endBlock.endLine }, thread);
+    const created = planCreate(source, seen, { ...attempt, after: endBlock.endLine }, thread);
+    const edits = thread.markersOnly ? created.slice(0, 2) : created;
     const after = applyTextEdits(source, edits);
     // The plain reader first: it is the cheapest check.
     const inDirective = (place: MarkerPlace): boolean => place.kind === "inline" && inBacktickDirective(scan, place.offset);
@@ -616,7 +641,7 @@ export async function planNewThread(
     if (plainPage(after, fenced ? thread.id : undefined) !== plainBefore) continue;
     const read = await readThreadSource(after);
     const made = read.threads.find((found) => found.id === thread.id);
-    if (!made || made.reason || read.threads.length !== threads.length + 1) continue;
+    if (!made || made.reason || read.threads.length !== threads.length + (thread.markersOnly ? 0 : 1)) continue;
     if (before === undefined) {
       rawBefore = await renderedPage(source, context);
       before = comparable(rawBefore);
@@ -627,7 +652,7 @@ export async function planNewThread(
     const missing = (side: "start" | "end"): boolean => !html.includes(`data-okf-comment-${side}="${thread.id}"`);
     // A picture target is drawn between the two marker elements of the page: both must be there,
     // also those on lines of their own.
-    const dropped = thread.target?.kind === "image" ? missing("start") || missing("end")
+    const dropped = thread.target?.kind === "image" || thread.markersOnly ? missing("start") || missing("end")
       : shown.some((side) => attempt[side].kind === "inline" && missing(side));
     // A start right after an image that is a paragraph of its own keeps the page only as a block of
     // its own (the renderer's image rules). In a backtick-fenced directive it takes none either.

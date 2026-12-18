@@ -121,7 +121,7 @@ test("markers inside a block around a code block are not on the code block itsel
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-062#S3
-test("no retarget is posted for a text thread, or for a thread with no target around more than a code block", async () => {
+test("a text thread posts `text` as retarget, and a thread with no target around more than a code block posts none", async () => {
   const note = `:::{note}\n${fence(CODE)}\n:::`;
   const inline = (thread: string): string => [
     "# Title", "", `Some ${markerText("t_1", "start")}words${markerText("t_1", "end")}.`, "", fence(CODE), "", thread, "",
@@ -129,10 +129,10 @@ test("no retarget is posted for a text thread, or for a thread with no target ar
   // A `<details>` that ends before the markers does not hold their code.
   const closed = `# Title\n\n<details>\n\nText\n\n</details>\n\n${wrapped(fence(CODE))}`;
   const cases: Array<[string, string, string | undefined]> = [
-    ["a text thread", inline(block()), undefined],
+    ["a text thread", inline(block()), "text"],
     ["a text thread with a target", inline(block(FIRST)), undefined],
     ["no target on a note", wrapped(note), undefined],
-    ["no target on prose", wrapped("Some words."), undefined],
+    ["no target on prose", wrapped("Some words."), "text"],
     ["no target on raw details around the markers", wrapped(`<details>\n\n${fence(CODE)}\n\n</details>`), undefined],
     ["a target on a note", wrapped(note, block(FIRST)), "content"],
     ["no target on code after raw details", closed, "codeBlock"],

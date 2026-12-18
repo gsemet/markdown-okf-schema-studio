@@ -16,7 +16,7 @@
 
 import { DEFAULT_EDITING_CONFIGURATION, PALETTE_MODES } from "../core/configuration/editingConfiguration";
 import type { PreviewRuntimeContext } from "../core/protocol/bootContext";
-import { modeAllowsEditing } from "../core/protocol/studioMode";
+import { modeAllowsEditing, modeAllowsReadingWrites } from "../core/protocol/studioMode";
 import { createAnchorPolicy } from "../core/scroll/anchorPolicy";
 import { HIGHLIGHT_LANGUAGES } from "./buildConstants";
 import { installAnchorMode } from "./features/anchorMode";
@@ -216,6 +216,8 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
       resolve: (threadId, resolved) => postCommentMessage("previewCommentResolve", { threadId, resolved }),
       remove: (threadId) => postCommentMessage("previewCommentDelete", { threadId }),
       retarget: (threadId, target) => postCommentMessage("previewCommentRetarget", { threadId, target }),
+      // A read-only Studio offers no write: a comment on text shows no grip (CR 629).
+      readOnly: () => !modeAllowsReadingWrites(state.studioMode),
     }
     : undefined,
   // Diagnostics only: the page trace names what closed an open thread popover.

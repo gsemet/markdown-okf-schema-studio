@@ -213,6 +213,7 @@ The picture is unchanged, the rendered page keeps its look, both markers are on 
 
 - SwRS-MDOKFSTUDIO-REVIEW-045: the written form of the markers and the thread block.
 - SwRS-MDOKFSTUDIO-REVIEW-015: the create message the host handles.
+- SwRS-MDOKFSTUDIO-REVIEW-083: the move of the edges of a thread on text uses these placement rules.
 - SwRS-MDOKFSTUDIO-REVIEW-014: the passage the page sends.
 - SwRS-MDOKFSTUDIO-REVIEW-069: a comment on frames of a picture.
 

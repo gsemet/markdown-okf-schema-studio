@@ -9,6 +9,7 @@ import { MAX_BODY_LENGTH } from "../../core/comments/commentModel";
 import { caretOffset, codePassage, codesBetween, codeText } from "./codeSelection";
 import { MARK } from "./commentPlan";
 import { codeTarget, type PageCodeTarget, type PageCommentThread } from "./commentThreadData";
+import { after, ANSWER_TIMEOUT_MS, before, installGripDrag, within } from "./gripDrag";
 
 /** The attributes of the two elements the page adds; the export and a copy leave them out. */
 export const GRIP = "data-okf-comment-grip";
@@ -16,7 +17,6 @@ export const RETARGET = "data-okf-comment-retarget";
 /** On `<html>` while a grip is dragged: the pointer then reaches the code under the popover. */
 const DRAGGING = "data-okf-grip-dragging";
 const CONTENT_ID = "sphinx-myst-preview-content";
-const ANSWER_TIMEOUT_MS = 15000;
 // A click collapses the selection before a second click selects a word: the thread is kept that long.
 const FORGET_MS = 500;
 // Where "Set target" sits beside the Comment button, whose left it is given.
@@ -66,12 +66,6 @@ function putGrip(document: Document, code: Element, end: End, at: number): Grip 
   return undefined;
 }
 
-// An offset between the two halves of a character outside the BMP moves out of it.
-const insidePair = (text: string, at: number): boolean =>
-  /[\udc00-\udfff]/u.test(text.charAt(at)) && /[\ud800-\udbff]/u.test(text.charAt(at - 1));
-const before = (text: string, at: number): number => (insidePair(text, at) ? at - 1 : at);
-const after = (text: string, at: number): number => (insidePair(text, at) ? at + 1 : at);
-const within = (value: number, low: number, high: number): number => Math.max(low, Math.min(value, high));
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-061
 /**
@@ -143,7 +137,6 @@ export function installCodeRetarget(
   let kept: string | undefined;
   let forgetting: number | undefined;
   let pressed = false;
-  let swallow = false;
 
   const shownTarget = (key: string): PageCodeTarget | undefined => {
     const thread = deps.thread(key);
@@ -193,7 +186,7 @@ export function installCodeRetarget(
   const offer = (): { thread: PageCommentThread; target: CodeTarget } | undefined => {
     const key = deps.openId() ?? kept;
     const thread = key === undefined ? undefined : deps.thread(key);
-    if (!deps.send || !selection || deps.hidden() || !thread?.retarget || thread.orphaned === true) return undefined;
+    if (!deps.send || !selection || deps.hidden() || !thread?.retarget || thread.retarget === "text" || thread.orphaned === true) return undefined;
     const content = document.getElementById?.(CONTENT_ID) ?? null;
     const passage = codePassage(selection.range, window.getSelection?.()?.toString() ?? "", content);
     if (!passage) return undefined;
@@ -275,12 +268,11 @@ export function installCodeRetarget(
     paint();
   };
 
+  // Declared below, once the handlers it takes exist.
+  let gripDrag: ReturnType<typeof installGripDrag>;
   const stopDrag = (): void => {
     drag = undefined;
-    document.documentElement?.removeAttribute(DRAGGING);
-    // The click that follows a release is not a click on the highlight under the pointer.
-    swallow = true;
-    window.setTimeout(() => { swallow = false; }, 0);
+    gripDrag.end();
   };
 
   const cancelDrag = (): boolean => {
@@ -302,7 +294,7 @@ export function installCodeRetarget(
     const place = { from: target.from, to: target.to };
     drag = { key: thread.id, end: grip.getAttribute(GRIP) === "start" ? "start" : "end", code, block: target.block };
     moved = { key: thread.id, was: place, now: place };
-    document.documentElement?.setAttribute(DRAGGING, "true");
+    gripDrag.begin();
   };
 
   // The offset in the block of the character under the pointer; above it its start, below it its end.
@@ -372,54 +364,42 @@ export function installCodeRetarget(
     event.stopImmediatePropagation();
   };
 
+  gripDrag = installGripDrag(document, window, {
+    attribute: GRIP,
+    dragging: DRAGGING,
+    press: startDrag,
+    move: dragTo,
+    release,
+    cancel: () => { cancelDrag(); },
+  });
   document.addEventListener("pointerdown", (event) => {
-    const grip = onElement(event, `[${GRIP}]`);
-    if (grip) {
-      if (((event as PointerEvent).button ?? 0) !== 0) return;
-      // No text selection starts, and no other handler of the page takes the press.
-      stop(event);
-      startDrag(grip);
-    } else if (!onElement(event, `[${RETARGET}]`)) {
-      pressed = true;
-      // A press elsewhere dismisses the refusal of "Set target".
-      if (refused && !refused.grip) {
-        refused = undefined;
-        paint();
-      }
+    if (onElement(event, `[${GRIP}], [${RETARGET}]`)) return;
+    pressed = true;
+    // A press elsewhere dismisses the refusal of "Set target".
+    if (refused && !refused.grip) {
+      refused = undefined;
+      paint();
     }
   }, true);
   document.addEventListener("mousedown", (event) => {
-    if (onElement(event, `[${GRIP}], [${RETARGET}]`)) event.preventDefault();
-  }, true);
-  document.addEventListener("pointermove", (event) => {
-    const { clientX, clientY, buttons } = event as PointerEvent;
-    // The button was released where the page heard nothing of it.
-    if (buttons === 0) release();
-    else dragTo(clientX, clientY);
+    if (onElement(event, `[${RETARGET}]`)) event.preventDefault();
   }, true);
   const released = (): void => {
-    release();
     pressed = false;
     forgetSoon();
   };
   document.addEventListener("pointerup", released, true);
   document.addEventListener("mouseup", released, true);
   document.addEventListener("dragend", released, true);
-  document.addEventListener("pointercancel", () => { cancelDrag(); pressed = false; }, true);
-  window.addEventListener?.("blur", () => { cancelDrag(); pressed = false; });
+  document.addEventListener("pointercancel", () => { pressed = false; }, true);
+  window.addEventListener?.("blur", () => { pressed = false; });
   document.addEventListener("selectionchange", () => { if (!pressed) forgetSoon(); });
   document.addEventListener("click", (event) => {
-    if (swallow || onElement(event, `[${GRIP}]`)) {
-      swallow = false;
-      stop(event);
-      return;
-    }
     if (!onElement(event, `[${RETARGET}]`)) return;
     stop(event);
     const found = onElement(event, "button") && !waiting() ? offer() : undefined;
     if (found) send(found.thread, found.target, false);
   }, true);
-  document.addEventListener("dblclick", (event) => { if (onElement(event, `[${GRIP}]`)) stop(event); }, true);
 
   return {
     shown,

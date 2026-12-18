@@ -43,7 +43,7 @@ export const EDITING = "[data-sphinx-preview-block-editor], [data-sphinx-preview
  * Between the two markers of a thread of the document, inline code and inline math are highlighted
  * too: an end inside one is written outside the whole construct. Their hidden MathML is not.
  */
-const skippedBetweenMarkers = (element: Element): boolean => {
+export const skippedBetweenMarkers = (element: Element): boolean => {
   if (element.matches(".katex-mathml")) return true;
   if (!element.matches(SKIP)) return false;
   if (element.matches("code") && !element.closest("pre")) return element.parentElement?.closest(SKIP) != null;
@@ -162,8 +162,8 @@ type Markers = Map<string, MarkerPosition>;
 interface Found {
   starts: Markers;
   ends: Markers;
-  /** The images, and the inline SVG pictures (`svg`). */
-  images: Array<{ element: Element; order: number; svg?: true }>;
+  /** The images, and the inline SVG pictures (`svg`); `run` is the run that follows the image. */
+  images: Array<{ element: Element; order: number; run: number; svg?: true }>;
   /** The code blocks, collected only when a thread of the document can take one. */
   codes?: Array<{ element: Element; order: number }>;
 }
@@ -281,9 +281,9 @@ export function planThreads(
           bridged = false;
           if (child.nodeType !== 1) continue;
           if (markers && (child as Element).tagName.toUpperCase() === "IMG") {
-            markers.images.push({ element: child as Element, order: order++ });
+            markers.images.push({ element: child as Element, order: order++, run: found.length });
           } else if (markers && isSvgPicture(child as Element)) {
-            markers.images.push({ element: child as Element, order: order++, svg: true });
+            markers.images.push({ element: child as Element, order: order++, run: found.length, svg: true });
           } else if (!skipped(child as Element)) walk(child);
           else if (markers?.codes) {
             for (const element of codesIn(child as Element)) markers.codes.push({ element, order: order++ });
@@ -451,6 +451,47 @@ export function planThreads(
     return wrapped.length > 0 ? { kind: "badge", block: wrapped[0]!, after: true } : undefined;
   };
 
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-082
+  /**
+   * The passage of a text thread being dragged: [from, to) of the units of its block (a character is
+   * one unit, a picture is one, see textUnits.ts), where the markers would be. Cut and trimmed as the
+   * text between two markers is.
+   */
+  const dragged = (thread: PageCommentThread): ThreadPlace | undefined => {
+    const { block, from, to } = thread.textRange!;
+    note({ block });
+    const found: Found = { starts: new Map(), ends: new Map(), images: [] };
+    const runs = walkRuns(block, found);
+    const pictures = found.images.filter(({ svg }) => !svg);
+    // The units before each run: the characters of the runs before it and the pictures up to it.
+    let pieces: MarkPiece[] = [];
+    let before = 0;
+    runs.forEach((run, index) => {
+      const lead = pictures.filter(({ run: after }) => after <= index).length;
+      const base = before + lead;
+      before += run.text.length;
+      const low = Math.max(from, base) - base;
+      const high = Math.min(to, base + run.text.length) - base;
+      if (high <= low) return;
+      for (const [start, stop] of run.free) {
+        const left = Math.max(start, low);
+        const right = Math.min(stop, high);
+        if (right <= left) continue;
+        for (const piece of piecesOf(run, left, right)) {
+          if (!isLayout(run, run.text.slice(piece.offset, piece.offset + piece.length))) pieces.push(piece);
+        }
+      }
+    });
+    pieces = trimmed(pieces);
+    for (const piece of pieces) claim(piece.run, piece.offset, piece.offset + piece.length);
+    const chosen = pictures.filter(({ element, run }, rank) => {
+      const at = runs.slice(0, run).reduce((sum, one) => sum + one.text.length, 0) + rank;
+      return at >= from && at < to && !taken.has(element);
+    }).map(({ element }) => element);
+    for (const picture of chosen) taken.add(picture);
+    return pieces.length + chosen.length > 0 ? { kind: "mark", pieces, images: chosen } : undefined;
+  };
+
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-059
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-060
   /**
@@ -578,7 +619,7 @@ export function planThreads(
   const place = (thread: PageCommentThread): ThreadPlace | undefined => {
     current = thread;
     return thread.source === "document" && thread.orphaned !== true
-      ? (thread.target ? ofTarget[thread.target.kind] : between)(thread) : undefined;
+      ? (thread.textRange ? dragged : thread.target ? ofTarget[thread.target.kind] : between)(thread) : undefined;
   };
   const ahead = threads.findIndex((thread) => thread.id === first);
   const claimed = ahead < 0 ? undefined : place(threads[ahead]!);

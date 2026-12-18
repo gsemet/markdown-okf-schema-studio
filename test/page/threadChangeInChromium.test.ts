@@ -14,7 +14,9 @@ import type { Browser, Page } from "playwright-core";
 
 import { markerText, serializeThreadBlock, type ThreadComment } from "../../src/core/comments/inFileFormat";
 import { readThreadSource } from "../../src/core/comments/inFileSource";
+import { planTextMove } from "../../src/core/comments/inFileTextMove";
 import { planDelete, planReply, planResolve } from "../../src/core/comments/inFileThreads";
+import { classifyMove } from "../../src/core/comments/threadMoveChange";
 import { classifyThreadChange, type ThreadActionKind } from "../../src/core/comments/threadOnlyChange";
 import { writtenLines } from "../../src/core/comments/threadChangeDiagnostics";
 import type { ThreadChangeUpdate } from "../../src/core/comments/threadChangeUpdate";
@@ -351,6 +353,120 @@ test("a page whose status region lacks the line the host moves refuses the updat
       .some((entry) => entry.type === "previewThreadChangeRefused"), undefined, { timeout: TIMEOUT_MS });
     assert.equal(await contentOf(page), content, "a refused update changes nothing");
     assert.equal(await statusOf(page), status);
+  } finally {
+    await browser.close();
+  }
+});
+
+/** The places a thread on text stands in, each with the passage its edges move to and the path the host takes. */
+interface MoveCase {
+  name: string;
+  /** The document before the move, the thread at its end. */
+  source: string;
+  /** The mapped element the page reads the passage from: its lines and rendered text. */
+  frame: { line: number; endLine: number; text: string };
+  from: string;
+  to: string;
+  /** In place: the host sends the update; render: it renders the document, the page is not told. */
+  path: "in place" | "render";
+}
+
+const MOVED_TAIL = `\n\n${THREAD}\n\nAfter the thread.\n\n- [ ] open task\n\n| x | y |\n| - | - |\n| 1 | 2 |\n\nThe last paragraph.\n`;
+const MOVE_CASES: MoveCase[] = [
+  { name: "a paragraph", source: `# Title\n\nAlpha ${START}beta gamma${END} delta epsilon.${MOVED_TAIL}`,
+    frame: { line: 3, endLine: 3, text: "Alpha beta gamma delta epsilon." }, from: "gamma", to: "epsilon", path: "in place" },
+  { name: "a heading", source: `# Alpha ${START}beta gamma${END} delta epsilon${MOVED_TAIL}`,
+    frame: { line: 1, endLine: 1, text: "Alpha beta gamma delta epsilon" }, from: "gamma", to: "epsilon", path: "in place" },
+  { name: "a table cell", source: `# Title\n\n| one | two |\n| --- | --- |\n| Alpha ${START}beta gamma${END} delta | other |${MOVED_TAIL}`,
+    frame: { line: 3, endLine: 5, text: "\n\n\none\ntwo\n\n\n\n\nAlpha beta gamma delta\nother\n\n\n" }, from: "gamma", to: "delta", path: "in place" },
+  { name: "markers on lines of their own", source: `# Title\n\n${START}\nAlpha beta gamma delta epsilon.\n${END}${MOVED_TAIL}`,
+    frame: { line: 4, endLine: 4, text: "Alpha beta gamma delta epsilon." }, from: "gamma", to: "epsilon", path: "in place" },
+  { name: "a list item", source: `# Title\n\n- one\n- Alpha ${START}beta gamma${END} delta epsilon\n- three${MOVED_TAIL}`,
+    frame: { line: 4, endLine: 4, text: "Alpha beta gamma delta epsilon" }, from: "gamma", to: "epsilon", path: "in place" },
+];
+
+for (const move of MOVE_CASES) {
+  for (const editMode of [false, true]) {
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-083#S3
+    // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S1
+    test(`moving the start and the end of a thread in ${move.name} takes the path "${move.path}" and gives the page a full load gives (edit mode ${editMode})`,
+      { timeout: 120_000 }, async (t) => {
+        const browser = await launch(t);
+        if (!browser) return;
+        try {
+          const { threads } = await readThreadSource(move.source);
+          const edge = (word: string, side: "start" | "end") => ({
+            ...move.frame, offset: move.frame.text.indexOf(word) + (side === "end" ? word.length : 0),
+          });
+          const planned = await planTextMove(move.source, threads[0]!,
+            { kind: "range", start: edge(move.from, "start"), end: edge(move.to, "end") }, undefined, "stale");
+          assert.ok("edits" in planned && planned.edits.length > 0, JSON.stringify(planned));
+          const update = planned.rendered
+            ? classifyMove({ before: move.source, edits: planned.edits, rendered: planned.rendered }) : undefined;
+          assert.equal(update === undefined ? "render" : "in place", move.path, "the path of the host");
+          if (!update) return;
+          const after = applyTextEdits(move.source, planned.edits);
+          const newThreads = await postedDocumentThreads(after);
+          const oldPath = await buildPage(move.source);
+          const newPath = await buildPage(after, undefined, oldPath);
+          const show = async (pagePath: string): Promise<Page> => {
+            const page = await openPage(browser, pagePath);
+            if (editMode) await page.click("[data-sphinx-preview-edit-toggle]", { timeout: TIMEOUT_MS });
+            await drawn(page);
+            return page;
+          };
+          const page = await show(oldPath);
+          await send(page, { type: "previewComments", ...await identityOf(page), threads: await postedDocumentThreads(move.source) });
+          await drawn(page);
+          await send(page, { type: "previewThreadChange", ...await identityOf(page), newRevision: 2, update, threads: newThreads });
+          await page.waitForFunction(() => (window as unknown as { __posted: Array<{ type: string }> }).__posted
+            .some((entry) => entry.type === "previewThreadChangeApplied" || entry.type === "previewThreadChangeRefused"),
+          undefined, { timeout: TIMEOUT_MS });
+          assert.equal((await posted(page, "previewThreadChangeRefused")).length, 0, "the page took the update");
+          await drawn(page);
+          const full = await show(newPath);
+          await send(full, { type: "previewComments", ...await identityOf(full), threads: newThreads });
+          await drawn(full);
+          const [changed, loaded] = [await contentOf(page), await contentOf(full)];
+          assert.equal(changed, loaded, `the content is the one of a full load: ${firstDifference(changed, loaded)}`);
+          await page.close();
+          await full.close();
+        } finally {
+          await browser.close();
+        }
+      });
+  }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-083#S3
+test("a page that refuses the move of the edges of a thread keeps the highlight it had and changes nothing", { timeout: 120_000 }, async (t) => {
+  const browser = await launch(t);
+  if (!browser) return;
+  try {
+    const move = MOVE_CASES[0]!;
+    const { threads } = await readThreadSource(move.source);
+    const edge = (word: string, end: number) => ({ ...move.frame, offset: move.frame.text.indexOf(word) + end });
+    const planned = await planTextMove(move.source, threads[0]!,
+      { kind: "range", start: edge(move.from, 0), end: edge(move.to, move.to.length) }, undefined, "stale");
+    assert.ok("edits" in planned && planned.rendered);
+    const update = classifyMove({ before: move.source, edits: planned.edits, rendered: planned.rendered });
+    assert.ok(update);
+    const page = await openPage(browser, await buildPage(move.source));
+    await send(page, { type: "previewComments", ...await identityOf(page), threads: await postedDocumentThreads(move.source) });
+    await drawn(page);
+    // An open editor: the page cannot take the update.
+    await page.click("[data-sphinx-preview-edit-toggle]", { timeout: TIMEOUT_MS });
+    await drawn(page);
+    await page.click("#sphinx-myst-preview-content > p", { timeout: TIMEOUT_MS });
+    await page.waitForSelector("[data-sphinx-preview-block-editor]", { timeout: TIMEOUT_MS });
+    const content = await contentOf(page);
+    await send(page, {
+      type: "previewThreadChange", ...await identityOf(page), newRevision: 2, update,
+      threads: await postedDocumentThreads(applyTextEdits(move.source, planned.edits)),
+    });
+    await page.waitForFunction(() => (window as unknown as { __posted: Array<{ type: string }> }).__posted
+      .some((entry) => entry.type === "previewThreadChangeRefused"), undefined, { timeout: TIMEOUT_MS });
+    assert.equal(await contentOf(page), content, "a refused update changes nothing, the highlight included");
   } finally {
     await browser.close();
   }

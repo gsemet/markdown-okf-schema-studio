@@ -1,10 +1,9 @@
-import { MAX_SELECTION_TEXT, type CommentSelection, type SelectionEdge } from "../../core/comments/inFileFormat";
+import type { CommentSelection } from "../../core/comments/inFileFormat";
 import type { CodeTarget } from "../../core/comments/codeTarget";
 import type { ImageTargetRequest } from "../../core/comments/imageTarget";
-import type { RawCopyEdge } from "../../core/mapping/rawCopy";
-import { RawCopyTree, type RawCopyPoint } from "../../core/mapping/rawCopyTree";
-import { domTree, isPageChrome } from "../features/rawCopy";
+import type { RawCopyPoint } from "../../core/mapping/rawCopyTree";
 import { codePassage } from "./codeSelection";
+import { selectionBetween } from "./selectionBetween";
 import { DISCARD_KEEP, DISCARD_YES, discardQuestion, floatingTop, isGone } from "./commentEditorBehaviour";
 import { watchShownContent } from "./shownContent";
 import { isApplePlatform } from "../pageSettings";
@@ -226,18 +225,6 @@ export function installCommentCompose(
     };
   };
 
-  const edgeOf = (edge: RawCopyEdge): SelectionEdge | undefined => {
-    const frame = edge.frames[edge.frames.length - 1];
-    if (!frame || edge.clamp !== undefined) return undefined;
-    const readable = edge.text.length <= MAX_SELECTION_TEXT;
-    return {
-      line: frame.line,
-      endLine: Math.max(frame.line, frame.endLine),
-      text: readable ? edge.text : "",
-      offset: readable ? Math.max(0, Math.min(edge.offset, edge.text.length)) : 0,
-    };
-  };
-
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-014
   // Read when the box opens, not at every selection change: it numbers the nodes of the content.
   const selectionOf = (picked: Picked): CommentSelection => {
@@ -247,11 +234,7 @@ export function installCommentCompose(
     const last: RawCopyPoint<Node> = picked.cut
       ? { node: picked.endBlock, offset: picked.endBlock.childNodes.length }
       : { node: picked.range.endContainer, offset: picked.range.endOffset };
-    const content = document.getElementById?.(CONTENT_ID) ?? document.body;
-    const tree = new RawCopyTree<Node>(domTree, content, isPageChrome);
-    const start = edgeOf(tree.edge(first, "start"));
-    const end = edgeOf(tree.edge(last, "end"));
-    return start && end && end.endLine >= start.line ? { kind: "range", start, end } : blocks;
+    return selectionBetween(document, first, last) ?? blocks;
   };
 
   const place = (element: Element, rect: { left: number; right: number; bottom: number }, width: number) => {

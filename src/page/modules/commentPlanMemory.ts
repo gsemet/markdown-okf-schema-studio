@@ -74,7 +74,7 @@ export const signatureOf = (thread: PageCommentThread): string => {
   const first = thread.comments[0];
   return JSON.stringify([thread.id, thread.source, thread.orphaned, thread.anchor, thread.target,
     thread.targetNotFound, thread.reason, thread.resolved, thread.comments.length,
-    first?.author, first?.body.slice(0, 120)]);
+    first?.author, first?.body.slice(0, 120), thread.textRange && [thread.textRange.from, thread.textRange.to]]);
 };
 
 const collapse = (text: string): string => text.replace(/\s+/gu, " ");

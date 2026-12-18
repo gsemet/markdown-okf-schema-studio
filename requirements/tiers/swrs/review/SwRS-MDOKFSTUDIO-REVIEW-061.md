@@ -133,6 +133,7 @@ code point within the block and sends the new target on release.
 
 - SwRS-MDOKFSTUDIO-REVIEW-062: Set target gives a thread the selected passage.
 - SwRS-MDOKFSTUDIO-REVIEW-064: what the host writes and refuses.
+- SwRS-MDOKFSTUDIO-REVIEW-082: the grips of a thread on text, which are not these.
 
 <!-- okf:links:start -->
 ### Links

@@ -7,6 +7,7 @@ import { type CodeTarget, findCodeTarget } from "../../core/comments/codeTarget"
 import type { ThreadChangeUpdate } from "../../core/comments/threadChangeUpdate";
 import type { PlacedRender } from "../../core/comments/inFilePlacement";
 import { classifyCreate } from "../../core/comments/threadCreateChange";
+import { classifyMove } from "../../core/comments/threadMoveChange";
 import { writtenLines, type WrittenLines } from "../../core/comments/threadChangeDiagnostics";
 import { classifyThreadChange, type ThreadActionKind } from "../../core/comments/threadOnlyChange";
 import { planRetarget } from "../../core/comments/inFileFormat";
@@ -27,7 +28,8 @@ export const DOCUMENT_CHANGED = "The document changed meanwhile. Try again.";
 const NOT_APPLIED = "VS Code could not apply the change.";
 export const UNSAVED_DOCUMENT = "save the document first.";
 
-export type CommentOutcome = { ok: true } | { ok: false; reason: string };
+/** `unchanged`: the action asked for what the document already holds, so nothing was written. */
+export type CommentOutcome = { ok: true; unchanged?: true } | { ok: false; reason: string };
 
 /** The thread an action changes and how: what the classifier of a thread-only change needs. */
 export interface ThreadChange {
@@ -41,7 +43,13 @@ export interface ThreadChange {
  * the session can take it for a change the page applies in place.
  */
 export type PlannedComment =
-  | { edits: readonly TextEdit[]; change?: ThreadChange; rendered?: PlacedRender }
+  | {
+    edits: readonly TextEdit[];
+    change?: ThreadChange;
+    rendered?: PlacedRender;
+    /** The markers of a text thread move: `rendered` holds the page before (of the text as it is) and after. */
+    moved?: true;
+  }
   | { refused: string };
 
 /** A comment action's change the session may show without a render (CR 602). */
@@ -147,7 +155,9 @@ export async function planCodeRetarget(source: string, threadId: string, target:
   if (thread === undefined) return { refused: DOCUMENT_CHANGED };
   if ("refused" in thread) return thread;
   // Markers inside a line, an orphan, or no target on markers around more than a code block.
-  if (!thread.retarget || (!thread.target && thread.retarget === "content")) return { refused: DOCUMENT_CHANGED };
+  if (!thread.retarget || thread.retarget === "text" || (!thread.target && thread.retarget === "content")) {
+    return { refused: DOCUMENT_CHANGED };
+  }
   const edits = planRetarget(source, thread.block, target);
   // The code blocks between the markers are read of a thread with a target: the text as written has one.
   const written = (await readThreadSource(applyTextEdits(source, edits))).threads.find((one) => one.id === threadId);
@@ -191,12 +201,15 @@ export async function editDocument(
   const current = commentDocument(preview);
   if (typeof current === "string") return { ok: false, reason: current };
   if (current.id !== document.id || current.revision !== revision) return { ok: false, reason: DOCUMENT_CHANGED };
+  // Nothing to write (a move to the passage the thread holds): no change, no undo step.
+  if (planned.edits.length === 0) return { ok: true, unchanged: true };
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
   // The session shows a change of the thread alone without a render, while the change event of this
   // very edit reaches it: the claim is held until the edit is applied.
   const update = !hold ? undefined : planned.change
     ? classifyThreadChange({ before: source, edits: planned.edits, thread: planned.change.thread, kind: planned.change.kind })
-    : planned.rendered ? classifyCreate({ before: source, edits: planned.edits, rendered: planned.rendered }) : undefined;
+    : planned.rendered && planned.moved ? classifyMove({ before: source, edits: planned.edits, rendered: planned.rendered })
+      : planned.rendered ? classifyCreate({ before: source, edits: planned.edits, rendered: planned.rendered }) : undefined;
   const release = hold && update
     ? hold({
       documentId: current.id, before: source, after: applyTextEdits(source, planned.edits), update,

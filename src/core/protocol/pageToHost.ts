@@ -148,6 +148,15 @@ const isCommentSelection = (selection: unknown): boolean => {
     && (value.end as { endLine: number }).endLine >= (value.start as { line: number }).line;
 };
 
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-083
+/** The new passage of a thread on text: a range selection, never whole lines. */
+const isTextRetarget = (target: unknown): boolean => {
+  if (typeof target !== "object" || target === null) return false;
+  const value = target as Record<string, unknown>;
+  return value.kind === "text" && isCommentSelection(value.selection)
+    && (value.selection as { kind: string }).kind === "range";
+};
+
 const PALETTE_MODES = ["strict", "gfm", "myst", "full"] as const;
 
 type PageStateType = PageStateMessageUnion["type"];
@@ -405,7 +414,7 @@ export const PAGE_TO_HOST_VALIDATORS: { readonly [T in PageToHostType]: MessageV
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-063
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
   previewCommentRetarget: (message) => isBoundedString(message.threadId, MAX_BODY_LENGTH)
-    && message.threadId !== "" && (isCodeTarget(message.target) || isImageRetarget(message.target)),
+    && message.threadId !== "" && (isCodeTarget(message.target) || isImageRetarget(message.target) || isTextRetarget(message.target)),
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-042
   // The page's answer to a host flush request (CR 025): it posted the final save of every open
   // editor before this message, so the host can wait for those saves. It edits nothing.

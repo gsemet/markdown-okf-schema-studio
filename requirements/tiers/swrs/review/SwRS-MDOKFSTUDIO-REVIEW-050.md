@@ -73,6 +73,7 @@ delete and retarget message with the reason that review comments are turned off,
 | Text is selected | No Comment button |
 | A picture is dragged | No frame and no comment box |
 | A thread with frames was open | No frame, grip or remove control |
+| A thread on text was open, or the pointer is over its highlight | No text grip |
 | Cmd+Alt+M or Ctrl+Alt+M is pressed | No comment box |
 | An editor palette or the slash menu is opened | No Thread action |
 | A passage of a code block is selected, or a thread was open on one | No grip and no Set target |

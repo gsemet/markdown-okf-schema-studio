@@ -1,5 +1,6 @@
 import type { CodeTarget } from "../../core/comments/codeTarget";
 import type { ImageRetarget } from "../../core/comments/imageTarget";
+import type { TextRetarget } from "../../core/comments/textRetarget";
 import { GRIP, installCodeRetarget, RETARGET } from "./codeRetarget";
 import { MAX_TEXT, sanitize, type PageCommentThread } from "./commentThreadData";
 import { DISCARD, DISCARD_KEEP, DISCARD_YES, discardQuestion, floatingTop } from "./commentEditorBehaviour";
@@ -7,6 +8,7 @@ import { createCommentPlacements } from "./commentPlacements";
 import { BADGE, MARK, ORPHAN, POPOVER } from "./commentPlan";
 import { FRAME, OUTLINE } from "./imageOverlay";
 import { installImageRetarget } from "./imageRetarget";
+import { installTextRetarget, TEXT_GRIP } from "./textRetarget";
 import { isApplePlatform } from "../pageSettings";
 import { undoKeyInField } from "./fieldUndoKey";
 import { WHOLE_CHANGE, type ContentChange } from "./contentChange";
@@ -88,7 +90,9 @@ export function installCommentThreads(
     reply?: (threadId: string, body: string) => void;
     resolve?: (threadId: string, resolved: boolean) => void;
     remove?: (threadId: string) => void;
-    retarget?: (threadId: string, target: CodeTarget | ImageRetarget) => void;
+    retarget?: (threadId: string, target: CodeTarget | ImageRetarget | TextRetarget) => void;
+    /** The Studio is read-only now: a comment on text shows no grip. Absent: never. */
+    readOnly?: () => boolean;
     /** Told each thread a plan visits: a test counts the threads planned again. The page gives none. */
     planned?: (threadId: string) => void;
   },
@@ -109,6 +113,14 @@ export function installCommentThreads(
   /** Whether a thread popover is open. */
   isOpen(): boolean;
   openThread(id: string): boolean;
+  /**
+   * Takes the highlights of the threads `ids` (host IDs) off the content, so a marker can go to a text they wrapped
+   * (the move of the edges of a text thread). `restore()` draws them again after a refusal; `setThreads` does after a change.
+   */
+  withdraw(ids: readonly string[]): void;
+  restore(): void;
+  /** The Studio mode changed: a read-only one removes the grips of text comments and ends their drag. */
+  modeChanged(): void;
   /** The comments were hidden or shown: closes an open popover when hidden, updates the Tab order. */
   visibilityChanged(): void;
   /** Feeds a `previewCommentResult` of the host; true when it answered a reply. */
@@ -173,14 +185,30 @@ export function installCommentThreads(
     repaint: () => paintReply(),
   });
 
+  const textGrips = installTextRetarget(document, window, {
+    ...(hooks?.retarget ? { send: hooks.retarget } : {}),
+    thread: (key) => threads.find((thread) => thread.id === key),
+    openId: () => openId,
+    hidden,
+    readOnly: () => hooks?.readOnly?.() === true,
+    typedReply: () => draftChanged(),
+    openThread: (key) => { openById(key); },
+    replace: () => replaceShown(),
+    repaint: () => paintReply(),
+    hostId: (key) => hostId(key),
+  });
+
   /** Places the threads, each with the target it waits for an answer on. */
   const placeShown = (change?: ContentChange): boolean =>
-    placements.update(threads.map((thread) => image.shown(retarget.shown(thread))), retarget.dragged(), change);
+    placements.update(threads.map((thread) => textGrips.shown(image.shown(retarget.shown(thread)))),
+      retarget.dragged() ?? textGrips.dragged(), change);
   const replaceShown = (): void => {
     retarget.clearGrips();
+    textGrips.clearGrips();
     placeShown();
     openTarget = placements.holders().find((holder) => idOf(holder) === openId) ?? openTarget;
     retarget.paintGrips();
+    textGrips.paintGrips();
   };
 
   /** The ID the host knows a thread by (the page keys a repeated ID apart). */
@@ -224,7 +252,7 @@ export function installCommentThreads(
   const pendingFor = (threadId: string | undefined): boolean =>
     (act !== undefined && act.threadId === threadId && act.timer !== undefined)
     || (sent !== undefined && sent.threadId === threadId && sent.timer !== undefined)
-    || retarget.pending(threadId) || image.pending(threadId);
+    || retarget.pending(threadId) || image.pending(threadId) || textGrips.pending(threadId);
 
   const actionButton = (label: string, attribute: string, disabled: boolean): Element => {
     const element = document.createElement("button");
@@ -256,7 +284,7 @@ export function installCommentThreads(
       }
       if (hooks?.remove) row.appendChild(actionButton("Delete", "data-okf-comment-delete", busy));
     }
-    const message = retarget.alert(openId) || image.alert(openId)
+    const message = retarget.alert(openId) || image.alert(openId) || textGrips.alert(openId)
       || (act !== undefined && act.threadId === openId ? act.error : "");
     if (message !== "") {
       const line = document.createElement("div");
@@ -289,6 +317,7 @@ export function installCommentThreads(
     act = mine;
     retarget.dismiss();
     image.dismiss();
+    textGrips.dismiss();
     paintReply();
     send(hostId(threadId));
   };
@@ -303,6 +332,7 @@ export function installCommentThreads(
     discarding = undefined;
     openTarget = undefined;
     retarget.closed(closing, why);
+    textGrips.closed(closing, why);
     // Without `why` the popover is only built again: a refused frame change keeps its reason.
     if (why !== undefined) image.dismiss();
     image.paint();
@@ -360,6 +390,7 @@ export function installCommentThreads(
     const discardAsked = discarding;
     retarget.cancelDrag();
     image.cancelDrag();
+    textGrips.cancelDrag();
     close();
     if (afresh) placements.pruneDisconnected();
     const moved = placeShown(change);
@@ -526,6 +557,14 @@ export function installCommentThreads(
       && holder.contains(selection.getRangeAt(0).commonAncestorContainer);
   };
 
+  const openById = (id: string): boolean => {
+    if (hidden()) return false;
+    // Compared in code, never put into a selector: the id is file data.
+    const holder = Array.from(document.querySelectorAll(`[${MARK}], [${BADGE}], [${ORPHAN}]`))
+      .find((candidate) => idOf(candidate) === id);
+    return holder ? toggle(holder) : false;
+  };
+
   // Registered in the capture phase, before the handlers that edit or reveal the clicked block.
   const intercept = (event: Event): void => {
     const target = event.target;
@@ -605,7 +644,7 @@ export function installCommentThreads(
     const target = event.target;
     if (event.key === "Escape") {
       // During a drag Escape drops it, and the popover stays.
-      if (retarget.cancelDrag() || image.cancelDrag()) {
+      if (retarget.cancelDrag() || image.cancelDrag() || textGrips.cancelDrag()) {
         event.preventDefault();
         event.stopImmediatePropagation();
         return;
@@ -642,7 +681,7 @@ export function installCommentThreads(
     if (!popover || discarding !== undefined) return;
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-038
     if (target instanceof Element) {
-      if (target.closest(`[${POPOVER}], [${GRIP}], [${RETARGET}]`) || image.owns(target)) return;
+      if (target.closest(`[${POPOVER}], [${GRIP}], [${RETARGET}], [${TEXT_GRIP}]`) || image.owns(target)) return;
       const holder = holderOf(target);
       // A text, a badge or an entry opens its own thread; so do a picture or a frame of this one, but
       // a press on a picture or a frame of another thread is a press outside this popover.
@@ -665,7 +704,7 @@ export function installCommentThreads(
   return {
     selected: retarget.selected,
     result(message) {
-      if (message.kind === "retarget") return retarget.result(message) || image.result(message);
+      if (message.kind === "retarget") return retarget.result(message) || image.result(message) || textGrips.result(message);
       if ((message.kind === "resolve" || message.kind === "delete") && act !== undefined) {
         if (!act.waiting || act.kind !== message.kind || message.threadId !== hostId(act.threadId)) return false;
         if (act.timer !== undefined) window.clearTimeout(act.timer);
@@ -700,6 +739,7 @@ export function installCommentThreads(
     },
     setThreads(next) {
       threads = sanitize(next);
+      textGrips.threadsPosted();
       return place(false);
     },
     apply: (change) => { place(true, change ?? WHOLE_CHANGE); },
@@ -712,12 +752,16 @@ export function installCommentThreads(
       retarget.paint();
       image.paint();
     },
-    openThread(id) {
-      if (hidden()) return false;
-      // Compared in code, never put into a selector: the id is file data.
-      const holder = Array.from(document.querySelectorAll(`[${MARK}], [${BADGE}], [${ORPHAN}]`))
-        .find((candidate) => idOf(candidate) === id);
-      return holder ? toggle(holder) : false;
+    openThread: (id) => openById(id),
+    modeChanged: () => textGrips.modeChanged(),
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-083
+    withdraw(ids) {
+      const gone = new Set(ids);
+      retarget.clearGrips();
+      textGrips.clearGrips();
+      placements.update(threads.filter((thread) => !gone.has(hostId(thread.id)))
+        .map((thread) => textGrips.shown(image.shown(retarget.shown(thread)))), undefined);
     },
+    restore: () => replaceShown(),
   };
 }

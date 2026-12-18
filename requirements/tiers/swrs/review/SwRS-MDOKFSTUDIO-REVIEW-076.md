@@ -101,8 +101,8 @@ within 2 seconds, render the current text as before.
 ### Scenario S2 (nominal): A create, a move or a retarget
 
 - GIVEN the same preview, and a selection of words, a heading, a table cell, an admonition line, a footnote, a block, a code block, a formula, a diagram, a figure or a picture whose placement check found the place
-- WHEN the reviewer saves a new thread on it, moves a thread of the comments file into the document, or retargets a thread to a code passage or a picture frame
-- THEN the thread is written, no render is queued and no content patch or page HTML is assigned, the page gets one `previewThreadChange` message whose update adds the thread's two marker elements (named by thread id, side and element, with the block and the offset or the place before or after the block) and moves the lines below, and the same page as a render of the new text is shown
+- WHEN the reviewer saves a new thread on it, moves a thread of the comments file into the document, or retargets a thread to a code passage or a picture frame, or drags the start or the end of a thread on text to another character of its block
+- THEN the thread is written, no render is queued and no content patch or page HTML is assigned, the page gets one `previewThreadChange` message whose update adds the thread's two marker elements (named by thread id, side and element, with the block and the offset or the place before or after the block) and moves the lines below (for the edges of a thread on text: the two marker elements of the thread go to their new places, with the highlight following), and the same page as a render of the new text is shown
 
 ### Scenario S3 (nominal): A delete
 
@@ -192,6 +192,7 @@ within 2 seconds, render the current text as before.
 - SwRS-MDOKFSTUDIO-WORK-010: typing renders the new text; this is the exception for the comment actions.
 - SwRS-MDOKFSTUDIO-REVIEW-043: the elements the page restyles for a reply.
 - SwRS-MDOKFSTUDIO-REVIEW-044: the page places the threads of the update through the same update that changes only what differs.
+- SwRS-MDOKFSTUDIO-REVIEW-083: the move of the edges of a thread on text is applied through this update.
 - SwRS-MDOKFSTUDIO-REVIEW-046: the marker elements the page of a thread carries, and the context of the placement check.
 - SwRS-MDOKFSTUDIO-MYST-018: the extension warnings of the stage move with the text for these actions, in the status region and in the Problems panel.
 - SwRS-MDOKFSTUDIO-TRUST-013: the `own-id` gate of the two answers of the page.
