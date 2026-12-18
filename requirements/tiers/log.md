@@ -14,6 +14,17 @@ Reason: the answers of the owner on CR-639 (1: an address whose part after the `
 - Not changed: StRS-MDOKFSTUDIO-GFM-003 is approved and the owner has not agreed to a change; its option line "Option SwRS-MDOKFSTUDIO-GFM-014 (boundary): a single tilde pair and tildes in code stay literal" now disagrees with SwRS-MDOKFSTUDIO-GFM-014 and waits for the owner.
 - Known issues: none added, none removed. Tests: added for each row above; the new behaviour tests fail on the code of `origin/main`.
 
+### A thread on a whole code block is highlighted, not orphaned: SwRS-MDOKFSTUDIO-REVIEW-047 S7 added; no SwRS added
+
+Reason: a thread whose two markers surround a whole code block (CFM example 20) was orphaned, because the planner looked for `data-line` on the `pre` while the renderer puts it on the `code` inside; the old unit test used a bare `pre` and hid it.
+
+- SwRS-MDOKFSTUDIO-REVIEW-047: S3 narrowed to a diagram or a math block (the comment badge on the block); new S7 (a whole code block: outline on the `pre`, comment badge below it, popover on a click, the thread whose start marker comes first owns the frame, a later one gets a badge only); the Verification notes and the relation to SwRS-MDOKFSTUDIO-REVIEW-059 follow.
+- SwRS-MDOKFSTUDIO-REVIEW-060: S3 extended (a code-target thread whose rank is gone gets a badge beside the first code block between its markers).
+- SwRS-MDOKFSTUDIO-REVIEW-010: S1 row for a whole code block; new S8 (a drag selection in the code of an open thread keeps the popover open and offers Set target).
+- SwRS-MDOKFSTUDIO-REVIEW-027: S7 row for the code block outline (hidden with the other highlights).
+- CFM 0.1 (no tag contains the version, edited in place): example 20 now states the highlighted block and its badge.
+- Known issues: none added, none removed. Tests: Chromium and unit tests added in `commentHighlightBlocksInChromium`, `commentDocumentThreads`, `widthVerdictsInChromium` and `htmlExport`; the `hostBridgeInChromium` reload wait is fixed (it waited on the wrong storage key).
+
 ## 2026-12-17
 
 ### The table tints and the dark code background move to preview; seventeen StRS approvals recorded

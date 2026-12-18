@@ -33,13 +33,17 @@ scenarios:
   title: Closing the popover
 - id: S7
   title: The threads are posted again while a popover is open
+- id: S8
+  title: A selection in the code of an open thread
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/page/modules/commentThreads.ts
 tested_in_files:
+- test/page/commentHighlightBlocksInChromium.test.ts
 - test/page/imageFramesShownInChromium.test.ts
+- test/page/modules/commentDocumentThreads.test.ts
 - test/page/modules/commentThreads.test.ts
 - test/page/modules/reviewReq.requirements.test.ts
 - test/page/runtimeCommentsHidden.test.ts
@@ -60,6 +64,7 @@ popover of that thread, which lists every comment as plain text and stays inside
 | --- | --- | --- |
 | a highlighted quote | the reader clicks it | the popover opens, and the click edits no block and follows no link |
 | a highlighted passage inside a code block (SwRS-MDOKFSTUDIO-REVIEW-059) | the reader clicks it | the popover opens |
+| a whole code block highlighted by its thread (SwRS-MDOKFSTUDIO-REVIEW-047) | the reader clicks it, or presses Enter or Space on it | the popover opens |
 | a frame of a thread on a picture, or the outline of a picture that shows no frame (SwRS-MDOKFSTUDIO-REVIEW-070) | the reader clicks it | the popover opens |
 | the popover is open | the reader clicks the same highlight again | the popover closes, or asks Discard or Keep editing when the reply box holds text; a click on a frame, a grip or a picture of the open thread that takes frames keeps it open (SwRS-MDOKFSTUDIO-REVIEW-072, SwRS-MDOKFSTUDIO-REVIEW-074) |
 | a popover open for one thread | the reader clicks the highlight of another thread | the popover of the second thread replaces the first |
@@ -116,6 +121,13 @@ popover of that thread, which lists every comment as plain text and stays inside
 | reply box with the text "draft" | the reopened reply box shows "draft" | the popover and the draft are gone (thread deleted by another tool) |
 | popover asking "Delete thread?" | the popover still asks the question with Yes and No | not applicable |
 | a question for one thread, then another thread opened | no question is shown for the other thread | not applicable |
+
+### Scenario S8 (boundary): A selection in the code of an open thread
+
+| Given | When | Then |
+| --- | --- | --- |
+| the popover of a thread on a whole code block is open | the reader drags a selection in the code, and the click that ends it reaches the block | the popover stays open and Set target is offered (SwRS-MDOKFSTUDIO-REVIEW-062) |
+| the popover of that thread is open, nothing is selected in the block | the reader clicks the block | the popover closes |
 
 ### Verification notes
 

@@ -202,21 +202,18 @@ export async function checkDisplayed(opened: OpenedExample, example: CfmExample,
 
   if (want.kind === "thread" && want.threads.length > 0) {
     for (const thread of want.threads) {
-      if (thread.orphaned) {
-        // The Studio lists it among its orphaned comments: no highlight, and the stated result says so.
-        if ((await frame.$$(markOf(thread.id))).length > 0) fail(example, `the thread ${thread.id} is highlighted, the stated result says the Studio lists it among the orphaned comments`);
-        if (!((await frame.textContent("body")) ?? "").includes("Orphaned comments")) fail(example, `the thread ${thread.id} is not among the orphaned comments, as the stated result says`);
-        continue;
-      }
       if ((await frame.$$(markOf(thread.id))).length === 0) fail(example, `the thread ${thread.id} has no highlight on the page`);
+      // A code block framed whole carries the highlight itself, and a click on it opens the thread.
+      if (thread.on !== undefined && (await frame.$$(`${thread.on}[data-okf-comment-thread="${thread.id}"]`)).length === 0) {
+        fail(example, `the thread ${thread.id} is not highlighted on its ${thread.on}, as the stated result says`);
+      }
       if (thread.frames !== undefined) {
         const drawn = (await frame.$$(`[data-okf-comment-frame="true"][data-okf-comment-thread="${thread.id}"]`)).length;
         if (drawn !== thread.frames) fail(example, `the page draws ${drawn} frames for the thread ${thread.id}, the stated result says ${thread.frames}`);
       }
     }
-    const first = want.threads.find((thread) => !thread.orphaned);
-    if (!first) return finish();
-    await (await frame.$(markOf(first.id)))!.click();
+    const first = want.threads[0]!;
+    await (await frame.$(first.on ? `${first.on}[data-okf-comment-thread="${first.id}"]` : markOf(first.id)))!.click();
     const popover = await frame.waitForSelector(`[data-okf-comment-popover="${first.id}"]`, { timeout: 5_000 }).catch(() => undefined);
     if (!popover) fail(example, `the thread ${first.id} does not open when its highlight is clicked`);
     if (first.first !== undefined && !((await popover.textContent()) ?? "").includes(first.first)) fail(example, `the open thread ${first.id} does not show its first message`);

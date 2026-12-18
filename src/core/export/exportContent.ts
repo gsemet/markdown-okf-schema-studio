@@ -183,8 +183,9 @@ function removeChrome(root: HtmlParent): void {
       unwrap(element);
       return;
     }
-    // A comment highlight frames an image by attributes on the image itself: its button role goes too.
-    if (element.tagName === "img" && hasAnyAttribute(element, COMMENT_MARKS.slice(0, 1))) {
+    // A comment highlight frames an image or a code block by attributes on the element itself: its
+    // button role goes too.
+    if ((element.tagName === "img" || element.tagName === "pre") && hasAnyAttribute(element, COMMENT_MARKS.slice(0, 1))) {
       element.attrs = element.attrs.filter((entry) => entry.name !== "role" && entry.name !== "aria-haspopup");
     }
     stripAttributes(element);

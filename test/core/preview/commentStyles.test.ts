@@ -11,9 +11,9 @@ import { COMMENT_CSS } from "../../../src/core/preview/styles/commentStyles";
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-026#S6
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-011#S2
 test("the comment stylesheet joined from its parts equals the pinned text", () => {
-  assert.equal(Buffer.byteLength(COMMENT_CSS, "utf8"), 33504);
+  assert.equal(Buffer.byteLength(COMMENT_CSS, "utf8"), 34351);
   assert.equal(
     createHash("sha256").update(COMMENT_CSS, "utf8").digest("hex"),
-    "785f30251bb46f2a2354e2a99c9360ef953f8b170c13e24fcd81a6feadbeae06",
+    "a69a1fb3314b923f314eebc5877124bdccc876f91f56d22ec4664c38e3b9aa1a",
   );
 });

@@ -34,7 +34,9 @@ implemented_in_files:
 - src/session/features/documentComments.ts
 tested_in_files:
 - test/integration/commentWrite.test.ts
+- test/page/commentHighlightBlocksInChromium.test.ts
 - test/page/modules/commentCodeTargets.test.ts
+- test/page/modules/commentDocumentThreads.test.ts
 - test/session/codeTargetComments.test.ts
 - test/session/retargetComments.test.ts
 - test/visual/scenarioDefinitions2.ts
@@ -67,6 +69,9 @@ popover that the commented passage is no longer in this code block.
 - GIVEN a thread with a code target whose markers surround no code block any more
 - WHEN the page shows the threads
 - THEN the whole block between the markers shows the badge, and its popover shows the same line
+- GIVEN a thread with a code target whose markers surround code blocks, none of the rank the target names
+- WHEN the page shows the threads
+- THEN the badge stands beside the first of those code blocks, the block is not highlighted, and its popover shows the same line
 
 ### Scenario S4 (nominal): A new target ends the report
 

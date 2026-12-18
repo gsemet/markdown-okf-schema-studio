@@ -56,8 +56,10 @@ implemented_in_files:
 tested_in_files:
 - test/core/preview/previewStylesGutter.test.ts
 - test/integration/realInput/blockKeys.ts
+- test/page/commentHighlightBlocksInChromium.test.ts
 - test/page/modules/chipToggle.test.ts
 - test/page/modules/codeRetarget.test.ts
+- test/page/modules/commentDocumentThreads.test.ts
 - test/page/modules/commentThreads.test.ts
 - test/page/modules/commentsToggle.test.ts
 - test/page/runtimeCommentsHidden.test.ts
@@ -124,6 +126,7 @@ is not in the Tab order, and ignore a message that names another document, revis
 | --- | --- | --- |
 | Highlight of an open thread | no highlight colour, no rounded paint, no pointer cursor; the quoted text stays as plain text | the highlight colour is back |
 | Highlight of a resolved thread | no dotted underline; the quoted text stays as plain text | the dotted underline is back |
+| Outline of a code block that its thread highlights whole | no outline, no pointer cursor; the block keeps its own tab stop and focus ring, and a click opens nothing | the outline is back |
 | Thread badge | not displayed | displayed |
 | Orphaned comments box | not displayed | displayed |
 | Grips and Set target of a code target | none | offered again where they apply |

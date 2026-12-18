@@ -24,9 +24,13 @@ The preview highlights the text between the two markers, in preview and in edit 
 highlight to read the thread in a popover: author, date, the comments as plain text, and a
 "Resolved" note for closed threads (dimmed). The highlight covers the selected text only, in a table
 cell, a list item or a note too, and the exact passage commented inside a code block (see
-[Comment on a passage of code](#comment-on-a-passage-of-code)). When the passage cannot be
-highlighted (a diagram or math, or a thread on a whole code block), a small badge marks the block
-instead.
+[Comment on a passage of code](#comment-on-a-passage-of-code)). A thread whose markers stand
+around a whole code block, with no target, outlines the block itself (click it to open the thread)
+and shows its badge below it. When the passage cannot be highlighted (a diagram or math), a small
+badge marks the block instead. Of two threads around one code block, the one whose start marker
+comes first outlines it and the other shows its badge beside it. A thread on a passage of code whose
+code block is no longer between the markers shows its badge beside the first code block there, and its
+popover says the passage was not found.
 
 Because the threads are in the file, they travel with it: any editor or agent that rewrites the
 document keeps a thread on its passage as long as the two markers and the thread block are kept, and

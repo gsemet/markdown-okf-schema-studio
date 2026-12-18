@@ -325,6 +325,21 @@ test("an image framed by a comment highlight is exported without the highlight a
   assert.doesNotMatch(body, /data-okf-comment|tabindex|role="button"|aria-haspopup/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-068#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S7
+test("a code block framed by a comment highlight is exported with its code and without the frame, its role and its badge", () => {
+  const { html } = build(
+    '<pre data-okf-comment-thread="t1" data-okf-comment-resolved="true" tabindex="0" role="button" aria-haspopup="dialog">'
+    + '<code data-line="3">area = 2</code></pre><button type="button" data-okf-comment-badge="t1" aria-haspopup="dialog"></button>'
+    + '<pre tabindex="0" role="note"><code>plain</code></pre>',
+  );
+  const body = bodyOf(html);
+  assert.match(body, /area = 2/u);
+  assert.match(body, /plain/u);
+  assert.match(body, /role="note"/u, "a role the author gave stays");
+  assert.doesNotMatch(body, /data-okf-comment|tabindex|role="button"|aria-haspopup|<button/u);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-FM-020#S1
 test("the Description column stays and the editing data goes, whatever the toggle state of the page", () => {
   const { html } = build(
