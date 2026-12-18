@@ -46,7 +46,9 @@ gsemet/markdown-okf-schema-studio` takes the repository's default branch the sam
 switch, build it from source as below.
 
 If you installed an older build of the canvas (from source or from a previous release), reinstall
-the plugin or run `copilot plugin update markdown-okf-schema-studio` to get the published build.
+the plugin or run `copilot plugin update markdown-okf-schema-studio` to get the published build,
+once the catalog serves it (see above: until the catalog switch, a reinstall still gives the
+repository root without a build).
 
 ### Build from source
 
