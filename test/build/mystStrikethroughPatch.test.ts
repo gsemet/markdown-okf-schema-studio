@@ -57,28 +57,43 @@ test("the patched rule keeps a single tilde between two letters or digits as tex
   assert.match(patched, /len !== 1/u);
 });
 
+// Renders through the markdown-it the load hook patches, the one both parser paths of the renderer
+// use: no code of the patch is evaluated, the rule is observed on its output.
+type Renderer = { renderInline(source: string): string };
+
+async function patchedMarkdownIt(): Promise<Renderer> {
+  const entry = pathToFileURL(path.join(projectRoot, "node_modules/markdown-it/index.mjs")).href;
+  const { default: MarkdownIt } = (await import(entry)) as { default: new () => Renderer };
+  return new MarkdownIt();
+}
+
 // @tests_req SwRS-MDOKFSTUDIO-GFM-014#S3
 test("the glued-tilde rule of the patch and src/core/syntax/gluedTilde.ts give the same answer on the same inputs", async () => {
-  const target = path.join(projectRoot, FILE);
-  const { patchMystSource } = await patches();
-  const patched = patchMystSource(target, fs.readFileSync(target, "utf8"))!;
-  const start = patched.indexOf("const LETTER_OR_DIGIT");
-  const end = patched.indexOf("function strikethrough_tokenize");
-  assert.ok(start >= 0 && end > start, "the rule is found in the patched source");
-  const patchedRule = new Function(`${patched.slice(start, end)}\nreturn glued_single_tilde`)() as (src: string, start: number, len: number) => boolean;
-  const texts = [
-    "5~10 and 20~30", "~x~", "a~b", "a~ b", "a ~b", "~a", "a~", "~", "a~~b", "a~~~b", "~~x~~", "~~~x~~~", "a~b~c", "x~~y~z",
-    "é~è", "日本~語", "a_~b", "a-~-b", "1~2", "a~1", "-~-", "a~~", "~~a", "😀~😀", "a😀~b", "a~😀b", "𝐀~𝐁", "a\n~b", "a~\nb", "a\u0301~b",
+  const md = await patchedMarkdownIt();
+  // `~a ` opens a strike; the probed tilde closes it unless the rule makes it text. The text before
+  // the probed tilde ends with a letter, a digit or a mark, so it can close whatever follows it.
+  const lefts = ["x", "7", "é", "日", "𝐀", "a\u0301", "z_", "Ω"];
+  const rights = [
+    "b", "5", "è", "語", "𝐁", "_", "-", "\u0301", "😀", " ", "\n", ".", "(", "\u00a0", "~", "~~", "~z",
   ];
-  let compared = 0;
-  for (const text of texts) {
-    for (let index = 0; index < text.length; index++) {
-      if (text[index] !== "~" || text[index - 1] === "~") continue;
-      let len = 1;
-      while (text[index + len] === "~") len++;
-      assert.equal(isGluedSingleTilde(text, index), patchedRule(text, index, len), `${JSON.stringify(text)} at ${index}`);
-      compared++;
+  let glued = 0;
+  let struck = 0;
+  for (const left of lefts) {
+    for (const right of rights) {
+      const text = `${left}~${right}`;
+      const index = left.length;
+      const expectedGlued = isGluedSingleTilde(text, index);
+      const html = md.renderInline(`~a ${text} `);
+      // A run of two or three tildes is out of this rule: only the single tilde is compared.
+      if (right.startsWith("~")) {
+        assert.equal(expectedGlued, false, `${JSON.stringify(text)}: a run is never glued`);
+        continue;
+      }
+      if (/[\p{P}\p{S}]$/u.test(left)) continue; // a punctuation before it cannot close: nothing to observe
+      assert.equal(html.includes("<s>"), !expectedGlued, `${JSON.stringify(text)}: ${html}`);
+      if (expectedGlued) glued++;
+      else struck++;
     }
   }
-  assert.ok(compared >= texts.length, "the inputs hold tilde runs");
+  assert.ok(glued >= 10 && struck >= 10, `both outcomes are observed (${glued} glued, ${struck} struck)`);
 });
