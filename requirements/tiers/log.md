@@ -60,7 +60,7 @@ Reason: CR-629 lets the reviewer drag the start or the end of a thread written o
 - Updated `ACCEPTANCE_OUTSIDE_VSCODE` in `scripts/check-marker-companions.mjs`,
   `requirements/guidelines/project.guidelines.md` and `docs/how-we-test.md` so
   `StRS-MDOKFSTUDIO-DELIV-005..007` take `@accepts_req` on `test/embed/copilotCanvas.test.ts`
-  (Chromium and WebKit). Verified in live macOS Copilot App alongside unit and browser tests.
+  (Chromium; the WebKit cases run only where WebKit is installed). Not yet verified in a live Copilot App; unit and Chromium browser tests only.
 
 ## 2026-12-17
 

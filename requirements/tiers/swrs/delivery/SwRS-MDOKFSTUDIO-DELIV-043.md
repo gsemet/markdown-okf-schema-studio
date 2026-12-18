@@ -75,7 +75,7 @@ When an agent opens a workspace Markdown path in the Copilot canvas, Markdown OK
 ### Verification notes
 
 - Method: test
-- Criteria: backend unit tests and Chromium and WebKit browser tests verify loopback frame loading, theme synchronization, immediate bounded editing, binary image resolution, path confinement, and startup failure diagnostics
+- Criteria: backend unit tests and Chromium browser tests (and WebKit where installed) verify loopback frame loading, theme synchronization, immediate bounded editing, binary image resolution, path confinement, and startup failure diagnostics
 
 <!-- okf:links:start -->
 ### Links
