@@ -65,3 +65,4 @@ out/security/**
 out/embed/**
 docs/embed/**
 examples/**
+com.github.copilot/**

@@ -89,6 +89,18 @@ test("a folder the application cannot read as text, but lists, has the stat of a
   assert.deepEqual(await files.readDirectory("/project/docs"), [["a.md", "file"]]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-023#S3
+test("a listed binary file the application cannot read as text has the stat of a file, while readFile still rejects", async () => {
+  const app = fakeApp({ "images/logo.png": "not-utf8", "data/blob.bin": "not-utf8" });
+  app.unreadable.add("images/logo.png");
+  app.unreadable.add("data/blob.bin");
+  const files = createWebFiles(app.files);
+  assert.deepEqual(await files.stat("/project/images/logo.png"), { kind: "file", size: 0, mtimeMs: 0 });
+  assert.deepEqual(app.calls.read, [], "a known binary media file is resolved from its folder listing without a failing text read");
+  assert.deepEqual(await files.stat("/project/data/blob.bin"), { kind: "file", size: 0, mtimeMs: 0 });
+  await assert.rejects(() => files.readFile("/project/images/logo.png"), /cannot read images\/logo\.png/u);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-EMBED-023#S4
 test("a write, a rename and a delete are refused as read-only, and the application is not asked", async () => {
   const app = fakeApp({ "a.md": "text" });

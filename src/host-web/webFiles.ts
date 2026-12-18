@@ -152,12 +152,12 @@ export function createWebFiles(files: StudioFiles): WebFiles {
     return list;
   };
 
-  const isDirectory = async (appPath: string): Promise<boolean> => {
-    if (appPath === "") return true;
+  const listedKind = async (appPath: string): Promise<"file" | "directory" | undefined> => {
+    if (appPath === "") return "directory";
     try {
-      return (await entries(parentOf(appPath))).some((entry) => entry.name === nameOf(appPath) && entry.type === "directory");
+      return (await entries(parentOf(appPath))).find((entry) => entry.name === nameOf(appPath))?.type;
     } catch {
-      return false;
+      return undefined;
     }
   };
 
@@ -168,21 +168,32 @@ export function createWebFiles(files: StudioFiles): WebFiles {
   };
 
   const directoryStat = (): FileStat => ({ kind: "directory", size: 0, mtimeMs: generation });
+  const binaryMedia = /\.(?:png|jpe?g|gif|webp|avif|bmp|ico|mp4|webm|mp3|wav|ogg|woff2)$/iu;
 
   const port: WebFiles = {
     async stat(internal) {
       const appPath = insideRoot(internal);
       if (appPath === "") return directoryStat();
+      if (binaryMedia.test(appPath)) {
+        const kind = await listedKind(appPath);
+        if (kind === "file") return { kind: "file", size: 0, mtimeMs: generation };
+        if (kind === "directory") return directoryStat();
+      }
       let text: string | null;
       try {
         text = await readText(appPath);
       } catch (error) {
-        // A folder the application cannot read as text: it is a folder when its parent lists it.
-        if (await isDirectory(appPath)) return directoryStat();
+        // A folder or binary asset (such as a PNG or GIF image) the application cannot read as text:
+        // recognize its kind when its parent lists it.
+        const kind = await listedKind(appPath);
+        if (kind === "directory") return directoryStat();
+        if (kind === "file") return { kind: "file", size: 0, mtimeMs: generation };
         throw error;
       }
       if (text === null) {
-        if (await isDirectory(appPath)) return directoryStat();
+        const kind = await listedKind(appPath);
+        if (kind === "directory") return directoryStat();
+        if (kind === "file") return { kind: "file", size: 0, mtimeMs: generation };
         throw notFound(internal);
       }
       return { kind: "file", size: new TextEncoder().encode(text).length, mtimeMs: generation };

@@ -205,7 +205,7 @@ function declaredLicense(folder) {
  *
  * @param {{ name: string; version: string; license: string }[]} packages
  */
-function thirdPartyNotices(packages) {
+export function thirdPartyNotices(packages, packageName = PACKAGE_NAME) {
   const installed = installedPackages();
   const engineLicense = (engine) => unixLines(readFileSync(path.join(root, "out/embed/page", engine, "LICENSE"), "utf8")).trim();
   const entries = [];
@@ -234,7 +234,7 @@ function thirdPartyNotices(packages) {
   return [
     "# Third-party notices",
     "",
-    `The ${PACKAGE_NAME} package bundles the software below, each under its own licence.`,
+    `The ${packageName} package bundles the software below, each under its own licence.`,
     "",
     ...entries,
     ...notices,

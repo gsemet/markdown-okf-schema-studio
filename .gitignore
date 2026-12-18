@@ -20,3 +20,6 @@ npm-debug.log*
 /.cache/
 /output/
 /.stryker-tmp/
+/com.github.copilot/extensions/markdown-studio/build/
+/.github/extensions/markdown-studio/
+/.studio-recovery/

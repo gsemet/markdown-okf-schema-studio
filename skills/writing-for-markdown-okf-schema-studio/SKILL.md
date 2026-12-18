@@ -22,13 +22,13 @@ it does not, and how to choose. Every example here is rendered by its own pipeli
   does not replace the validator.
 - OKF-Schema and Markdown OKF Schema Studio have the same author.
 
-## Install the extension
+## Install the extension or open the Copilot canvas
 
-The skill only writes the documents; the reader needs the extension to see them. If it is missing,
-tell the user to install it in VS Code from the
-[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GaetanSemet.markdown-okf-schema-studio),
-with `code --install-extension GaetanSemet.markdown-okf-schema-studio`, or from the Extensions view.
-VSCodium and Cursor install the same ID from [Open VSX](https://open-vsx.org/extension/GaetanSemet/markdown-okf-schema-studio).
+The skill only writes the documents; to view and annotate them, install the extension in VS Code
+(`code --install-extension GaetanSemet.markdown-okf-schema-studio`,
+[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GaetanSemet.markdown-okf-schema-studio))
+or VSCodium/Cursor ([Open VSX](https://open-vsx.org/extension/GaetanSemet/markdown-okf-schema-studio)),
+or in GitHub Copilot App open the file in the `markdown-studio` canvas and guide the user: [references/copilot-canvas.md](references/copilot-canvas.md).
 
 ## What renders
 

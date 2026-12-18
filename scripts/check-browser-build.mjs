@@ -73,7 +73,7 @@ function modulesOf(folder) {
  * bundled. The worker is left out: it is an entry of its own, which serves as soon as it is loaded.
  */
 function sessionEntry() {
-  // `src/host-web/index.ts` imports the specifier of the page assets: it is bundled apart, as the `hostWeb` entry.
+  // The public entry is also bundled apart; browser clients can import it transitively.
   return [...modulesOf("src/session"), ...modulesOf("src/host-memory"), ...modulesOf("src/host-web")]
     .filter((file) => file !== "src/host-memory/browserRenderWorker.ts" && file !== "src/host-web/index.ts" && !file.endsWith(".d.ts"))
     .map((file, index) => `export * as module${index} from "./${file.slice(0, -".ts".length)}";`)
@@ -111,7 +111,10 @@ function problemsOf(result, script) {
 export async function buildBrowserBundles(outdir) {
   const entries = {
     renderWorker: { entryPoints: ["src/host-memory/browserRenderWorker.ts"] },
-    session: { stdin: { contents: sessionEntry(), resolveDir: root, loader: /** @type {const} */ ("ts") } },
+    session: {
+      stdin: { contents: sessionEntry(), resolveDir: root, loader: /** @type {const} */ ("ts") },
+      plugins: [...(browserBundleOptions().plugins ?? []), emptyPageAssets],
+    },
     hostWeb: { entryPoints: ["src/host-web/index.ts"], plugins: [...(browserBundleOptions().plugins ?? []), emptyPageAssets] },
   };
   for (const [name, entry] of Object.entries(entries)) {
