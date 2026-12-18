@@ -41,6 +41,7 @@ Reason: CR-629 lets the reviewer drag the start or the end of a thread written o
 - Changed: SwRS-MDOKFSTUDIO-REVIEW-063 (the retarget message also takes a text target), -064 (its rule and its refusal row hold for a retarget that names a code target), -076 (the move of the edges is applied without a render), -048 (a retarget of a text thread moves its two markers). Read again and corrected: -018 (a dragged edge waits for the host), -038 (a grip of a text thread is no press outside), -046 (placement), -050 (no text grip with the comments off), -061 (grips of code targets), SwRS-MDOKFSTUDIO-EMBED-021 (a read-only page shows no text grip); -062 and -038 already said what the change needs.
 - REVIEW-082 declares scenarios S1 to S8 and REVIEW-083 S1 to S4, each tested; their page, session, core, real-input and visual tests carry `@tests_req`.
 - Known issues: none.
+
 ### Copilot App Studio canvas requirements added under delivery
 
 - Added `StRS-MDOKFSTUDIO-DELIV-005` (opening a workspace Markdown document directly in the
