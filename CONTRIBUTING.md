@@ -62,8 +62,8 @@ Run `just update` to upgrade JavaScript dependencies, regenerate the npm lockfil
 public registry, upgrade the Python environment and lockfile, and refresh Playwright Chromium.
 The Node.js runtime stays on the version selected by `.nvmrc`; its type declarations stay on
 Node 24, and the VS Code API declaration floor stays aligned with `engines.vscode`.
-The Python tools (docs, visual captures, release scripts) require Python 3.11 or later, the floor
-of Pillow 13; the lockfile selects newer releases for newer interpreters.
+The Python tools (docs, visual captures, release scripts) require Python 3.12 or later, the floor
+of okf-schema 0.20; the lockfile selects newer releases for newer interpreters.
 Run `just preflight` after updating.
 CI uses `STUDIO_NPM` to run the Node.js version selected by `actions/setup-node` without `fnm`.
 
@@ -528,10 +528,10 @@ code block breakout width tests assert the widths and the owner's verdicts on Wi
 reference, and are report-only on Linux CI: they print the widths and the verdicts and name each
 difference from Windows, and never fail on one. The tests of the aligned-float layout, of the style
 cost of one comment and of the selected text of a scroll assert wherever Chromium runs),
-`ci-viewer-graph` (the use case map tests, in a job of their own so that the visual jobs keep their
-time budget: they write the JSON requirements report and check in
-Chromium, in pinned fonts, that no text or pill of any use case map overlaps another at 1280 px and
-at 800 px, with captures of six frozen maps under `out/reports/requirements-viewer-graph/`; the same target runs the
+`ci-viewer-graph` (the browser tests of the site, in a job of their own so that the visual jobs keep their
+time budget: they write the requirements chunks (`just requirements-chunks`) and check in
+Chromium, in pinned fonts, the requirements pages written from them (the home figures and table,
+the use case map, Play, History and the search) at 1280, 800 and 390 px; the same target runs the
 gallery link, video gallery and CFM specification page tests in Chromium; it builds the web host bundles first, for the pictures of the specification's examples) and
 `just ci-report visual`, which reports the real VS Code
 stages as skipped.
@@ -604,25 +604,30 @@ are not certified as part of the latest passing campaign. `out/site/videos.html`
 site navigation) lists the presentation video and every feature clip that has a WebM, each with its
 poster; no video byte loads before a click, which plays that video.
 
-`just site` and `just ci-gallery` first write the requirements report (`just requirements-report`),
-and the published `out/site/requirements/` ("Requirements" in the site navigation) is built from
-it, written by `test/site/requirementsViewer/`. The home holds the three layers, the areas, the
-chain from use case to test as a diagram, one real requirement as an example and the counts of
-active requirements (per scope, the 13 requirement scopes, `delivery` apart from the product areas; marker coverage, exemptions, known issues; retired ones apart),
-with the cards "StRS paths tested", "StRS paths accepted", "StRS covered" (it follows okfreq's current
-coverage mode) and "SwRS scenarios tested", and the columns "Paths tested" and "Paths accepted" of
-the area table. The paths and scenarios are counted from the `scenarios:` of each requirement; the
-files that test or accept each one come from `out/reports/requirements/requirements-trace.json`
-(`okfreq trace requirements --json`, written by `just requirements-report` and
-`just requirements-report-json` next to the report). Without that file the cards read "n/a" for the
-tested and accepted counts and no file is listed.
-Each area, use case and behaviour has its own page (`requirements/<area>/<requirement id>/`): a use
-case with a `### Main paths` section is drawn as a map and lists each path with its tested and accepted
-files (with a "waived" badge when the StRS has an acceptance waiver), a behaviour lists its scenarios with their
-tests (an untested one is marked "missing") and the files that implement and test it, and the retired requirements show behind the History button.
-The old address `out/site/requirements.html` redirects there. Without the report the site still
-builds and the home says it was not generated. The pages follow the reader's light or dark colour
-scheme, and the viewer has its own search.
+`just site`, `just site-assemble` and `just ci-gallery` first write the requirements chunks
+(`just requirements-chunks`: `okfreq generate-report requirements --html-chunks out/requirements-chunks
+--folder-links --require-diagrams`, in `out/requirements-chunks/` and not under `out/reports/`, which
+the site copies whole), and the published `out/site/requirements/` ("Requirements" in the site
+navigation) is those chunks in the frame of the site, written by `test/site/requirementsSite/`.
+okfreq writes every page body: the home (the three layers, the areas, the chain from use case to
+test, one real requirement as an example and the figures: ten cards and the table per area, the 13
+requirement scopes with `delivery` apart from the product areas), an area page, a use case page (its
+diagram, its map and its paths with the files that test or accept each one, with a "waived" badge when
+the StRS has an acceptance waiver) and a behaviour page (its scenarios with their tests, an untested
+one marked "missing", and the files that implement and test it). It also writes the stylesheet
+`viewer.css`, the script `viewer.js` (History, the search, Play) and the search index. The wrapper adds
+what is the site's: the head and the share tags of each page, the site header with the breadcrumb,
+History and Search, the footer, the cream settings `--okfreq-*` of `site.css` (generated from
+`test/site/siteTheme.ts`, never copied by hand), the title of the project on the home (the chunks name
+it after the folder), the pictures `requirements/og/*.png` and the redirect of the old address
+`out/site/requirements.html`. A page is the folder `requirements/<area>/<requirement id>/`; a retired
+requirement has no page and shows behind the History button. The diagrams are drawn by okfreq in Python
+Playwright's Chromium (`just dev` installs it): a diagram that cannot be drawn stops the chunks run. A
+missing or unreadable chunks folder, or a manifest in a format other than 1, stops the site build with
+a message (the former viewer built a home saying the report was not generated). The pages are cream
+only, with no dark mode. The wrapper's tests are in `test/site/requirementsSite/` (on a hand-written
+chunks folder, and on the real chunks in `chunks.test.ts`, which skips when they are absent and fails
+under `STUDIO_REQUIRE_REQUIREMENTS_REPORT=1`) and in `test/site/siteLayout.browser.test.ts`.
 
 The shared logo source is [images/logo.svg](images/logo.svg).
 After editing it, run `fnm exec -- npm run logo:generate` to regenerate the PNG used by the README

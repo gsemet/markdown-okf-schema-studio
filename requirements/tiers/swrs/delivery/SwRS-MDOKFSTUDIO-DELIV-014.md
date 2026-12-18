@@ -26,10 +26,9 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- test/site/requirementsViewer/useCaseDiagram.ts
+- test/site/requirementsSite/theme.ts
 tested_in_files:
-- test/site/requirementsViewer/pages.test.ts
-- test/site/requirementsViewer/useCaseDiagram.test.ts
+- test/site/siteLayout.browser.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

@@ -17,6 +17,8 @@ generated_fields: [derived_by, supersedes, implemented_in_files, tested_in_files
   accepted_in_files, default_owner_email, status, verified]
 scopes:
   gfm:
+    title: "GitHub Flavored Markdown"
+    description: "CommonMark and the GFM 0.29 constructs as the preview renders them, the extras GitHub documents and fenced code blocks; checked against representative examples of the GFM spec, known deviations listed."
     id_token: GFM
     folder: gfm
     source_dirs:
@@ -30,6 +32,8 @@ scopes:
       - test
       - sphinx/tests
   markdown-extensions:
+    title: "Markdown extensions"
+    description: "The Studio's own additions to Markdown: legacy bold alert markers, coloured spans, task markers outside list items and radio choices."
     id_token: MDEXT
     folder: markdown-extensions
     source_dirs:
@@ -39,6 +43,8 @@ scopes:
       - test
       - sphinx/tests
   myst:
+    title: "MyST syntax"
+    description: "MyST directives, roles and the code directive."
     id_token: MYST
     folder: myst
     source_dirs:
@@ -48,6 +54,8 @@ scopes:
       - test
       - sphinx/tests
   diagrams:
+    title: "Diagrams"
+    description: "Mermaid, PlantUML, Excalidraw, draw.io and chart fences and files."
     id_token: DIAG
     folder: diagrams
     source_dirs:
@@ -57,6 +65,8 @@ scopes:
       - test
       - sphinx/tests
   frontmatter:
+    title: "Frontmatter"
+    description: "The frontmatter schema, its checks and its editing."
     id_token: FM
     folder: frontmatter
     source_dirs:
@@ -66,6 +76,8 @@ scopes:
       - test
       - sphinx/tests
   preview:
+    title: "Preview"
+    description: "How the page shows any content: layout, width, theme, zoom, toolbar, navigation, the Studio's own styling of the content (for example the tints of a table) and display settings."
     id_token: PREVIEW
     folder: preview
     source_dirs:
@@ -79,6 +91,8 @@ scopes:
       - test
       - sphinx/tests
   editing:
+    title: "Editing"
+    description: "Editing in the page: block editing, the palette and slash menu, ticking a checkbox or a task-list item."
     id_token: EDIT
     folder: editing
     source_dirs:
@@ -88,6 +102,8 @@ scopes:
       - test
       - sphinx/tests
   tables:
+    title: "Tables"
+    description: "Editing a table."
     id_token: TABLE
     folder: tables
     source_dirs:
@@ -97,6 +113,8 @@ scopes:
       - test
       - sphinx/tests
   review:
+    title: "Review"
+    description: "Review annotations and comments."
     id_token: REVIEW
     folder: review
     source_dirs:
@@ -106,6 +124,8 @@ scopes:
       - test
       - sphinx/tests
   workspace:
+    title: "Workspace"
+    description: "Document lifecycle, synchronisation and the files around a document."
     id_token: WORK
     folder: workspace
     source_dirs:
@@ -115,6 +135,8 @@ scopes:
       - test
       - sphinx/tests
   trust:
+    title: "Trust and security"
+    description: "Security and the trust the user places in a document."
     id_token: TRUST
     folder: trust
     source_dirs:
@@ -124,6 +146,8 @@ scopes:
       - test
       - sphinx/tests
   embed:
+    title: "Embedded Studio"
+    description: "The Studio embedded in a web application."
     id_token: EMBED
     folder: embed
     source_dirs:
@@ -137,6 +161,9 @@ scopes:
       - test
       - sphinx/tests
   delivery:
+    title: "Delivery"
+    description: "The project itself: release, site, CI, the writing skill and the requirements bundle."
+    apart: true
     id_token: DELIV
     folder: delivery
     source_dirs:

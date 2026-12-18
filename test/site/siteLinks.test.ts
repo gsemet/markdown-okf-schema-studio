@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { pageDocument } from "./buildSite";
-import { viewerDocument } from "./requirementsViewer/shell";
+import { sampleBody, sampleManifest } from "./requirementsSite/fixture";
+import { pageDocument as requirementsPageDocument } from "./requirementsSite/frame";
 import { rewriteLinkTarget } from "./siteLinks";
 
 const renderedPages = new Set(["README.md", "CONTRIBUTING.md", "docs/guide.md"]);
@@ -28,7 +29,10 @@ test("the site header links How we ship then How we test from root and nested pa
 test("a viewer page brands and links the site relative to its own folder", () => {
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-013#S1
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-013#S2
-  const html = viewerDocument({ dir: "requirements/area/StRS-X-001", level: "use-case", title: "T", shareTitle: "T", description: "d", body: "", crumbs: [] }, { sha: "abc", generatedAt: "" });
+  const manifest = sampleManifest();
+  const page = manifest.pages.find((candidate) => candidate.path === "area/StRS-X-001");
+  assert.ok(page);
+  const html = requirementsPageDocument(manifest, page, sampleBody(page), { sha: "abc", generatedAt: "" });
   assert.ok(html.includes('src="../../../images/logo.svg" alt="" width="44" height="44"'));
   assert.ok(html.includes('class="site-brand" href="../../../index.html"'));
   const links = [["Home", "../../../index.html"], ["Contributing", "../../../contributing.html"], ["How we ship", "../../../docs/how-we-ship.html"], ["How we test", "../../../docs/how-we-test.html"], ["CFM", "../../../cfm/"], ["Gallery", "../../../gallery.html"], ["Videos", "../../../videos.html"], ["Performance", "../../../performance.html"], ["Requirements", "../../"]];

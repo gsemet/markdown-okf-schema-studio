@@ -439,14 +439,14 @@ def test_the_visual_stage_runs_in_four_jobs_each_within_its_time_budget() -> Non
 def test_ci_viewer_graph_is_its_own_target_and_preflight_runs_it_after_visual() -> None:
     justfile = (ROOT / "justfile").read_text()
     recipe = justfile.split("\nci-viewer-graph:")[1].split("\n\n")[0]
-    report = recipe.index("just requirements-report-json")
+    report = recipe.index("just requirements-chunks")
     test = recipe.index("STUDIO_REQUIRE_CHROMIUM=1 STUDIO_REQUIRE_REQUIREMENTS_REPORT=1 {{ npm }} run test:viewer-graph")
     assert report < test < recipe.index("ci-viewer-graph: passed") < recipe.index("ci-viewer-graph: FAILED")
-    json_recipe = justfile.split("\nrequirements-report-json:")[1].split("\n\n")[0]
-    assert "--output-json" in json_recipe and "--output-summary-md" not in json_recipe
-    assert "status" not in json_recipe
+    chunks_recipe = justfile.split("\nrequirements-chunks:")[1].split("\n\n")[0]
+    assert "--html-chunks out/requirements-chunks" in chunks_recipe and "--folder-links" in chunks_recipe and "--require-diagrams" in chunks_recipe
+    assert "--output-summary-md" not in chunks_recipe and "status" not in chunks_recipe
     visual = justfile.split('\nci-visual PART="":')[1].split("\n\n")[0]
-    assert "viewer-graph" not in visual and "requirements-report" not in visual
+    assert "viewer-graph" not in visual and "requirements-report" not in visual and "requirements-chunks" not in visual
     preflight = justfile.split("\npreflight: ")[1].split("\n\n")[0]
     assert preflight.index("just ci-visual") < preflight.index("just ci-viewer-graph") < preflight.index("just ci-integration")
 
@@ -892,7 +892,7 @@ def test_called_pages_workflow_may_read_actions_to_download_reports() -> None:
 def test_site_recipes_keep_the_local_suite_and_add_the_report_only_path() -> None:
     justfile = (ROOT / "justfile").read_text()
     assert re.search(r"(?m)^site: e2e site-assemble$", justfile)
-    assemble = re.search(r"(?m)^site-assemble: requirements-report\n((?:    .*\n)+)", justfile)
+    assemble = re.search(r"(?m)^site-assemble: requirements-chunks\n((?:    .*\n)+)", justfile)
     assert assemble and "e2e" not in assemble.group(1).replace("e2e-", "")
     assert re.search(r"(?m)^site-from-run RUN_ID:$", justfile)
 

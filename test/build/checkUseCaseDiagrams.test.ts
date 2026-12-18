@@ -5,12 +5,34 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
 
-import { parseUseCaseDiagram } from "../site/requirementsViewer/useCaseDiagram";
+import { CHUNKS_DIR, readManifestIfPresent } from "../site/requirementsSite/manifest";
 
 const repo = path.resolve(__dirname, "../../..");
 const script = path.join(repo, "scripts", "check-use-case-diagrams.mjs");
 const CONFIG = "tiers:\n  StRS:\n    folder: strs\n";
 const DOES_NOT_PARSE = "the use case diagram does not parse";
+const SECTION = /^###\s+Use case diagram\s*$/mu;
+const FENCE = /^```mermaid[^\n]*\n([\s\S]*?)\n```[^\S\n]*$/mu;
+
+/**
+ * The source of the first Mermaid fence of the `### Use case diagram` section of a requirement file, as okfreq reads it to draw the diagram
+ * (the text before the generated links block); undefined when there is no section or no fence. The section ends at the next heading of
+ * level 1 to 3 or at an HTML comment. A copy of the rule of the script, which this test holds to what the chunks of okfreq draw.
+ */
+function parseUseCaseDiagram(text: string): string | undefined {
+  const body = text.split("<!-- okf:links:start -->")[0] ?? "";
+  const start = SECTION.exec(body);
+  if (!start) return undefined;
+  const lines: string[] = [];
+  let fenced = false;
+  for (const line of body.slice(start.index + start[0].length).split("\n")) {
+    if (/^```/u.test(line)) fenced = !fenced;
+    else if (!fenced && /^(?:#{1,3}\s|<!--)/u.test(line)) break;
+    lines.push(line);
+  }
+  const trimmed = FENCE.exec(lines.join("\n"))?.[1]?.trim();
+  return trimmed ? trimmed : undefined;
+}
 
 type Files = Record<string, string>;
 
@@ -108,7 +130,7 @@ test("boundary: no section, no fence, an empty fence or a fence after the sectio
   assert.match(counted.out, /^use case diagrams: 1 StRS checked, all parse/u);
 });
 
-test("the shipped bundle parses, with as many diagrams as the site extracts", () => {
+test("the shipped bundle parses, with as many diagrams as okfreq draws", () => {
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-015#S1
   const strsDir = path.join(repo, "requirements", "tiers", "strs");
   const walk = (dir: string): string[] =>
@@ -122,6 +144,22 @@ test("the shipped bundle parses, with as many diagrams as the site extracts", ()
   const result = run(repo, "requirements");
   assert.equal(result.status, 0, result.out);
   assert.match(result.out, new RegExp(`^use case diagrams: ${expected} StRS checked, all parse \\(Mermaid \\d+\\.\\d+\\.\\d+\\)\\n$`, "u"));
+});
+
+test("the diagrams the script extracts are the ones okfreq draws in the chunks, when the chunks are written", (context) => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-015#S1
+  const manifest = readManifestIfPresent(CHUNKS_DIR(repo));
+  if (!manifest) {
+    if (process.env.STUDIO_REQUIRE_REQUIREMENTS_REPORT === "1") assert.fail("the requirements chunks are required (STUDIO_REQUIRE_REQUIREMENTS_REPORT=1) and out/requirements-chunks has none");
+    return context.skip("no requirements chunks here (run `just requirements-chunks`)");
+  }
+  const strsDir = path.join(repo, "requirements", "tiers", "strs");
+  const walk = (dir: string): string[] =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(path.join(dir, entry.name)) : entry.name.endsWith(".md") ? [path.join(dir, entry.name)] : []));
+  const extracted = new Map(walk(strsDir).map((name) => [path.basename(name, ".md"), parseUseCaseDiagram(fs.readFileSync(name, "utf8"))] as const).filter(([, source]) => source !== undefined));
+  const drawn = new Map(manifest.pages.filter((page) => page.diagram !== undefined).map((page) => [page.id ?? "", page.diagram] as const));
+  assert.deepEqual([...drawn.keys()].sort(), [...extracted.keys()].sort(), "the same use cases have a diagram");
+  for (const [id, source] of drawn) assert.equal(source?.trim(), extracted.get(id), id);
 });
 
 test("every id the guideline lists as reserved is reported", () => {

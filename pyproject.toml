@@ -2,12 +2,12 @@
 name = "markdown-okf-schema-studio"
 version = "0.1.0"
 description = "Schema-aware Markdown editor and live preview for OKF bundles."
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = []
 
 [dependency-groups]
 release = ["commitizen>=4.19.3"]
-requirements = ["okf-schema>=0.19.0"]
+requirements = ["okf-schema[diagrams]>=0.20.0"]
 docs = [
   "myst-parser>=4.0.1",
   "pillow>=13.0.0",

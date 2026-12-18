@@ -34,14 +34,15 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- test/site/requirementsViewer/cards.ts
-- test/site/requirementsViewer/shell.ts
-- test/site/requirementsViewer/write.ts
+- test/site/requirementsSite/cards.ts
+- test/site/requirementsSite/frame.ts
+- test/site/requirementsSite/write.ts
 - test/site/socialCard.ts
 tested_in_files:
-- test/site/requirementsViewer/cards.test.ts
-- test/site/requirementsViewer/shareText.test.ts
-- test/site/requirementsViewer/write.test.ts
+- test/site/requirementsSite/chunks.test.ts
+- test/site/requirementsSite/frame.test.ts
+- test/site/requirementsSite/shareText.test.ts
+- test/site/requirementsSite/write.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

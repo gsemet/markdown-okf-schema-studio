@@ -30,9 +30,10 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- test/site/requirementsViewer/viewer.js
+- test/site/requirementsSite/frame.ts
 tested_in_files:
-- test/site/requirementsViewer/searchMatch.test.ts
+- test/site/requirementsSite/frame.test.ts
+- test/site/siteLayout.browser.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

@@ -10,7 +10,7 @@ import { run } from "../integration/perfKpiCampaign";
 import { PERF_KPIS, type PerfKpi } from "../shared/perfKpi";
 import { writeLastPages } from "./buildSite";
 import { perfPageBody, readKpiReport } from "./perfPage";
-import type { ViewerModel } from "./requirementsViewer/model";
+import type { Manifest } from "./requirementsSite/manifest";
 
 interface WrittenKpi {
   id: string;
@@ -57,9 +57,9 @@ function withReports(
   }
 }
 
-/** A requirements model that holds the requirement of the KPIs. */
-function model(active: boolean): ViewerModel {
-  return { byId: new Map([[REQUIREMENT, { id: REQUIREMENT, scope: "review", active }]]) } as unknown as ViewerModel;
+/** The part of a requirements manifest that names the requirement of the KPIs: with a page when active, with `path: null` when retired. */
+function manifestHolding(active: boolean): Pick<Manifest, "requirements"> {
+  return { requirements: { [REQUIREMENT]: { scope: "review", path: active ? `review/${REQUIREMENT}` : null, active, file: `${REQUIREMENT}.md` } } };
 }
 
 /** The cells of each body row, tags kept. */
@@ -75,7 +75,7 @@ test("the page shows the run and one row per KPI in PERF_KPIS order", () => {
   withReports({ kpis: [...PERF_KPIS].reverse() }, (reportsRoot) => {
     const report = readKpiReport(reportsRoot) as Written;
     assert.deepEqual(report.kpis.map((kpi) => kpi.id), PERF_KPIS.map((kpi) => kpi.id).reverse(), "the file is in another order");
-    const body = perfPageBody(report, model(true));
+    const body = perfPageBody(report, manifestHolding(true));
     assert.ok(body.includes("<h1>Performance</h1>"));
     assert.ok(body.includes('commit <code>aaaaaaa</code>, run <a href="https://github.com/gsemet/markdown-okf-schema-studio/actions/runs/4242">4242</a>, '
       + `2026-12-06, ${report.machine.os}, ${report.machine.cpus} CPUs`), body);
@@ -89,11 +89,12 @@ test("the page shows the run and one row per KPI in PERF_KPIS order", () => {
   });
 });
 
-test("a local run has no run link, and a title links only to an active requirement", () => {
+test("a local run has no run link, and a title links only to a requirement that has a page", () => {
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-025#S1
   withReports({ runId: "local" }, (reportsRoot) => {
     const report = readKpiReport(reportsRoot);
-    for (const held of [undefined, model(false)]) {
+    // No manifest, a manifest without the requirement, and a retired requirement (`path: null`) give no link.
+    for (const held of [undefined, { requirements: {} }, manifestHolding(false)]) {
       const body = perfPageBody(report, held);
       assert.ok(body.includes(", run local, "), body);
       assert.ok(!body.includes("<a "), "no link at all");
@@ -107,7 +108,7 @@ test("reports without a performance run say so", () => {
   const reportsRoot = fs.mkdtempSync(path.join(os.tmpdir(), "perf-page-"));
   try {
     assert.equal(readKpiReport(reportsRoot), undefined);
-    assert.equal(perfPageBody(undefined, model(true)), '<h1>Performance</h1>\n<p class="status">No performance run in these reports.</p>');
+    assert.equal(perfPageBody(undefined, manifestHolding(true)), '<h1>Performance</h1>\n<p class="status">No performance run in these reports.</p>');
   } finally {
     fs.rmSync(reportsRoot, { recursive: true, force: true });
   }

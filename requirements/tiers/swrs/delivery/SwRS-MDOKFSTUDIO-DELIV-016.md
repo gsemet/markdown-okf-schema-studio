@@ -24,9 +24,9 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- test/site/requirementsViewer/viewer.js
+- test/site/requirementsSite/theme.ts
 tested_in_files:
-- test/site/requirementsViewer/metroMap.browser.test.ts
+- test/site/siteLayout.browser.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

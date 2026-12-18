@@ -33,7 +33,9 @@ implemented_in_files:
 - test/site/buildSite.ts
 - test/site/siteTheme.ts
 tested_in_files:
-- test/site/requirementsViewer/write.test.ts
+- test/site/requirementsSite/chunks.test.ts
+- test/site/requirementsSite/frame.test.ts
+- test/site/requirementsSite/write.test.ts
 - test/site/siteLayout.browser.test.ts
 - test/site/siteLinks.test.ts
 - test/site/siteTheme.test.ts

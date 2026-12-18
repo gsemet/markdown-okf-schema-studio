@@ -150,18 +150,20 @@ properties:
     description: Authored dependency IDs; file navigation uses matching Markdown
       filename stems.
   superseded_by:
+    type: string
+    x-okf-link:
+      resolution: path-field
+      syntax: plain
+      tooltip_shows_fields: [description]
+      preview_shows_fields: [description]
+      link-projection: Superseded by
+    description: Path of the requirement that replaces this one (the main replacement); required
+      when the lifecycle is superseded and forbidden otherwise.
+  replaced_by:
     type: array
     items:
       type: string
-      x-okf-link:
-        resolution: filename-stem
-        syntax: plain
-        id_marker: id
-        tooltip_shows_fields: [description]
-        preview_shows_fields: [description]
-        link-projection: Superseded by
-    description: Requirement IDs that replace this one; required when the lifecycle
-      is superseded and forbidden otherwise.
+    description: Paths of the other requirements that replace this one, when more than one does.
   supersedes:
     type: array
     items:
