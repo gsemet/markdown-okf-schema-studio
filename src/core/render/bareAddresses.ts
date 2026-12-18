@@ -3,6 +3,12 @@
  * `www.` web addresses, e-mail addresses, `mailto:` and `xmpp:` addresses. One left-to-right reading
  * serves the renderer (`autolinkBareUrls`) and the comment code, so a comment marker is never put
  * inside what the renderer links.
+ *
+ * An e-mail address is a link only if both hold: its last character is a letter (`lodash@4.17.21` is
+ * text), and the first character after its `@` is not a digit (`react@19.0.0-rc` and `pkg@1.x` are
+ * text). The second rule is stricter than GitHub, which links those two; it also keeps `ana@163.com`
+ * from being linked, because no version number can be told from a domain by its shape. The bare
+ * `mailto:` and `xmpp:` forms read the same domain, so they follow both rules.
  */
 
 const BEFORE_BLOCKS_START = /[\p{L}\p{N}_@/.-]/u;
@@ -59,10 +65,13 @@ function isLetter(code: number): boolean {
 /**
  * The end of the domain of an e-mail address whose `@` is at `at`: parts of letters, digits, `-` and
  * `_` separated by single dots, at least one dot, the last character a letter. A dot at the end is
- * not part of it. -1 when there is no such domain.
+ * not part of it. -1 when there is no such domain, and when the first character after the `@` is an
+ * ASCII digit: a version number (`pkg@1.x`) is not an address.
  */
 function domainEnd(value: string, at: number): number {
   let index = at + 1;
+  const first = value.charCodeAt(index);
+  if (first >= 48 && first <= 57) return -1;
   let end = -1;
   let dots = 0;
   for (;;) {

@@ -6,6 +6,8 @@
  * DOM and no host API.
  */
 
+import { isGluedSingleTilde } from "../syntax/gluedTilde";
+
 /** One inline construct: the delimiter before its content and the one after, as `[start, end)` indexes of the text. */
 export interface InlineSpan {
   openStart: number;
@@ -206,6 +208,7 @@ function matchEmphasis(delimiters: Delimiter[], spans: InlineSpan[]): void {
   }
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-GFM-014
 function delimiterRun(text: string, from: number, to: number, index: number): Delimiter & { end: number } {
   const char = text[index]!;
   let end = index;
@@ -215,13 +218,15 @@ function delimiterRun(text: string, from: number, to: number, index: number): De
   const left = !isWhitespace(after) && (!isPunctuation(after) || isWhitespace(before) || isPunctuation(before));
   const right = !isWhitespace(before) && (!isPunctuation(before) || isWhitespace(after) || isPunctuation(after));
   const underscore = char === "_";
+  // A single tilde glued between two letters or digits (`5~10`) is text: it is no strike delimiter.
+  const glued = char === "~" && isGluedSingleTilde(text, index);
   return {
     char,
     position: index,
     count: end - index,
     end,
-    canOpen: underscore ? left && (!right || isPunctuation(before)) : left,
-    canClose: underscore ? right && (!left || isPunctuation(after)) : right,
+    canOpen: !glued && (underscore ? left && (!right || isPunctuation(before)) : left),
+    canClose: !glued && (underscore ? right && (!left || isPunctuation(after)) : right),
   };
 }
 

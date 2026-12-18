@@ -57,6 +57,37 @@ test("text that is not an address stays plain", async () => {
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-GFM-013#S4
+test("a version number after the @ keeps an address from being a link, a letter keeps it", async () => {
+  const rows: Array<[string, string[]]> = [
+    ["ana@example.com", ["ana@example.com -> mailto:ana@example.com"]],
+    ["lodash@4.17.21", []],
+    ["react@19.0.0-rc", []],
+    ["pkg@1.x", []],
+    ["ana@163.com", []],
+    ["x@1password.com", []],
+    ["pkg@v2.x", ["pkg@v2.x -> mailto:pkg@v2.x"]],
+    ["mailto:pkg@1.x", []],
+    ["xmpp:pkg@1.x", []],
+    ["mailto:pkg@v2.x", ["mailto:pkg@v2.x -> mailto:pkg@v2.x"]],
+    ["xmpp:ana@example.com/laptop2", ["xmpp:ana@example.com/laptop2 -> xmpp:ana@example.com/laptop2"]],
+    ["[x](mailto:pkg@1.x)", ["x -> mailto:pkg@1.x"]],
+    ["<mailto:pkg@1.x>", ["mailto:pkg@1.x -> mailto:pkg@1.x"]],
+  ];
+  for (const [source, expected] of rows) {
+    assert.deepEqual(await summary(`Use ${source} now\n`), expected, source);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-GFM-013#S4
+test("the scanner refuses an address whose part after the @ starts with a digit", () => {
+  const texts = (value: string): string[] => bareAddresses(value).map((address) => address.text);
+  assert.deepEqual(texts("react@19.0.0-rc pkg@1.x ana@163.com"), []);
+  assert.deepEqual(texts("a@1.x then b@example.com"), ["b@example.com"]);
+  assert.deepEqual(texts("xmpp:a@1.x"), []);
+  assert.deepEqual(texts("mailto:a@1.x"), []);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-GFM-013#S3
 test("addresses in code, math, links, images and raw HTML attributes are not linked again", async () => {
   const source = [
@@ -77,7 +108,7 @@ test("addresses in code, math, links, images and raw HTML attributes are not lin
 // @tests_req SwRS-MDOKFSTUDIO-GFM-013#S7
 // The 1 s bound covers the address scan alone, not the whole render.
 test("the address scanner reads in linear time", () => {
-  for (const unit of ["a", "@", "a@", "a@b.", "xmpp:a@", "www."]) {
+  for (const unit of ["a", "@", "a@", "a@1", "a@b.", "xmpp:a@", "www."]) {
     const text = unit.repeat(Math.ceil(100_000 / unit.length));
     const started = Date.now();
     bareAddresses(text);

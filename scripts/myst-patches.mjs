@@ -10,11 +10,27 @@ import * as path from "node:path";
 // never a run of three or more. The patch replaces the rule file; its code is a copy of the original
 // with that one difference. Single and double runs get different delimiter markers, because the pair
 // balancing of markdown-it pairs only delimiters of the same marker.
+// A second difference from GFM: a run of exactly one tilde with a letter or a digit (`\p{L}`, `\p{N}`)
+// right before and right after it is plain text, so `5~10 and 20~30` stays as written while `~x~`
+// still strikes. Two tildes keep the GFM rule. Both parser paths of src/core/render/mystEngine.ts load
+// this one rule, so they give the same result; scripts/myst-patches.mjs is the only place that states it
+// for markdown-it, and the other readers of a strike (the table cell display, the raw copy, the strike
+// button) apply the same rule.
 const STRIKE_ORIGINAL = "loneMarkers";
 const STRIKE_MARKER = "const SINGLE_TILDE = ";
 const STRIKE_PATCHED = [
-  "// Patched by scripts/myst-patches.mjs: GFM strikethrough, one or two equal tildes.",
+  "// Patched by scripts/myst-patches.mjs: GFM strikethrough, one or two equal tildes; a single tilde",
+  "// between two letters or digits is text.",
   "const SINGLE_TILDE = 0x1E7E",
+  "const LETTER_OR_DIGIT = /[\\p{L}\\p{N}]/u",
+  "",
+  "function glued_single_tilde (src, start, len) {",
+  "  if (len !== 1 || start === 0 || start + 1 >= src.length) { return false }",
+  "  const low = src.charCodeAt(start - 1)",
+  "  const before = low >= 0xDC00 && low <= 0xDFFF && start >= 2 ? src.slice(start - 2, start) : src[start - 1]",
+  "  const after = String.fromCodePoint(src.codePointAt(start + 1))",
+  "  return LETTER_OR_DIGIT.test(before) && LETTER_OR_DIGIT.test(after)",
+  "}",
   "",
   "function strikethrough_tokenize (state, silent) {",
   "  const start = state.pos",
@@ -25,7 +41,7 @@ const STRIKE_PATCHED = [
   "  const len = scanned.length",
   "  const token = state.push('text', '', 0)",
   "  token.content = '~'.repeat(len)",
-  "  if (len <= 2) {",
+  "  if (len <= 2 && !glued_single_tilde(state.src, start, len)) {",
   "    state.delimiters.push({",
   "      marker: len === 1 ? SINGLE_TILDE : marker,",
   "      length: 0,     // disable \"rule of 3\" length checks meant for emphasis",

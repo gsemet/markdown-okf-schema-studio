@@ -626,6 +626,29 @@ test("T35: the bold shortcut works in a cell and stays out of the browser", () =
   assert.equal(stopped, true);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-012#S3
+for (const [platform, init] of [
+  [undefined, { ctrlKey: true }],
+  ["MacIntel", { metaKey: true }],
+] as const) {
+  test(`T35: the inline code shortcut (${platform === undefined ? "Ctrl+E" : "Cmd+E"}) works in an open cell editor and stays out of the browser`, () => {
+    const { harness, control } = openCellEditorWithPalette(platform);
+    control.value = "say foo now";
+    control.setSelectionRange(4, 7);
+    const count = harness.messages.length;
+    let stopped = false;
+    let prevented = false;
+    control.dispatch("keydown", {
+      key: "e", code: "KeyE", ...init,
+      preventDefault: () => { prevented = true; }, stopPropagation: () => { stopped = true; },
+    });
+    assert.equal(control.value, "say `foo` now");
+    assert.equal(stopped, true, "the event is stopped");
+    assert.equal(prevented, true, "its default is prevented");
+    assert.equal(harness.messages.length, count, "no commit: the cell stays open");
+  });
+}
+
 test("T35: block-only shortcuts do nothing in a cell", () => {
   const { control } = openCellEditorWithPalette();
   control.value = "foo";

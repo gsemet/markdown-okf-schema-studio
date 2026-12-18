@@ -1,5 +1,19 @@
 # Update Log
 
+## 2026-12-18
+
+### GFM gaps follow-up: version numbers after the @, glued single tilde, nine tags in removed containers: SwRS-MDOKFSTUDIO-GFM-013, GFM-014, GFM-017, GFM-020, PREVIEW-012 and TABLE-012 changed; no SwRS added
+
+Reason: the answers of the owner on CR-639 (1: an address whose part after the `@` starts with a digit is text; 2: a single tilde between two letters or digits does not strike) and the findings of the critic round on the first GFM gap change.
+
+- SwRS-MDOKFSTUDIO-GFM-013 S4, S9: new rows for `react@19.0.0-rc`, `pkg@1.x`, `ana@163.com`, the bare `mailto:` and `xmpp:` forms with a digit after the `@`, `pkg@v2.x` (a link) and the explicit links that stay; the 1 s scan test adds `a@1`. This is stricter than GitHub, which links `react@19.0.0-rc` and `pkg@1.x`; the CFM page, the changelog and the writing skill say so.
+- SwRS-MDOKFSTUDIO-GFM-014: normative statement and description add the glued single tilde; S3 gets the rows `5~10 and 20~30`, `a~b~c`, `(~x~)` and `a~~b~~c`. The cell editor, the copy as Markdown and the Strikethrough button follow the same rule (`src/core/syntax/gluedTilde.ts`, one function for the page and the editor).
+- SwRS-MDOKFSTUDIO-PREVIEW-012 S7, SwRS-MDOKFSTUDIO-GFM-017 S5: rows for one of the nine tags inside a removed raw block, inside an SVG picture, inside a removed element of a table cell and directly in a raw table. Tests only: the behaviour was already in the code.
+- SwRS-MDOKFSTUDIO-GFM-020: new scenario S3 (a table inside a disallowed tag does not shift the alignment of the tables after it). Test only.
+- SwRS-MDOKFSTUDIO-TABLE-012 S3: a row for Cmd+E and Ctrl+E in a cell; the scenario is renamed "Cmd or Ctrl with B, I, K or E". Test only.
+- Not changed: StRS-MDOKFSTUDIO-GFM-003 is approved and the owner has not agreed to a change; its option line "Option SwRS-MDOKFSTUDIO-GFM-014 (boundary): a single tilde pair and tildes in code stay literal" now disagrees with SwRS-MDOKFSTUDIO-GFM-014 and waits for the owner.
+- Known issues: none added, none removed. Tests: added for each row above; the new behaviour tests fail on the code of `origin/main`.
+
 ## 2026-12-17
 
 ### The table tints and the dark code background move to preview; seventeen StRS approvals recorded
