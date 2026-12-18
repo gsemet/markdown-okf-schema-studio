@@ -196,7 +196,8 @@ test("a preference the reader sets is still set after the application's page rel
       await frame.click("[data-sphinx-preview-toolbar-collapse]");
       await frame.click("[data-sphinx-preview-theme-toggle]");
       await frame.waitForFunction(() => document.querySelector("[data-sphinx-preview-theme-toggle]")?.getAttribute("data-theme-mode") === "current");
-      await page.waitForFunction(() => Object.keys(localStorage).some((key) => key.startsWith("markdownOkfSchemaStudio.")));
+      // The theme mode itself, not any key: the view preferences are written first, about 80 ms before it.
+      await page.waitForFunction(() => localStorage.getItem("markdownOkfSchemaStudio.previewThemeMode") === '"current"');
 
       await page.reload();
       await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready === true, undefined, { timeout: TIMEOUT_MS });
