@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- fix: the preview no longer jumps after a comment action (reply, resolve, reopen, delete, or the first action on a thread of a comments file) when the source editor is beside it and scroll sync is on: the highlight and its popover stay in view (CR-648 comment-action-does-not-scroll-the-preview)
+- fix: the preview no longer jumps after a comment action (reply, resolve, reopen, delete, or the first action on a thread of a comments file) when the source editor is beside it and scroll sync is on: the highlight and its popover stay in view (CR-648 comment-action-does-not-scroll-the-preview, PR #754)
 - fix: in the embedded Studio and the Copilot canvas, a comment on a frame drawn on an image is saved, and its frames can be changed, when the application gives real image addresses; every Save answered "The document changed meanwhile" (CR-645 fix-embed-image-frame-comment-address, PR #750)
 - feat: the Copilot plugin includes a source-built Studio canvas for workspace Markdown files, with the real block editor, Markdown comments, guarded on-disk saves, external-file refresh and opt-in same-thread Copilot replies; macOS, Windows and Linux are targeted by one portable implementation (PR #742, issue #605)
 - fix: a comment thread whose markers surround a whole code block is highlighted on the block (an outline you click to open the thread, with its badge below) and no longer listed as orphaned; the CFM 0.1 example 20 states it (CR-638 thread-on-whole-code-block-orphaned, PR #743)
