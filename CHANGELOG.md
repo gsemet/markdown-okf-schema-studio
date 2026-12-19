@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- perf: saving a comment on a large document with review threads no longer reloads the page, and Save and the comment box are faster (2 MB: Save to highlight median <to fill from the campaign run> ms, was 2950 ms; comment box median <to fill from the campaign run> ms, was 487 ms; 500 kB: Save <to fill from the campaign run> ms, was 369 ms; comment box <to fill from the campaign run> ms, was 113 ms) (CR-649 <CR slug, to fill>, PR #<number, to fill>)
 - fix: the preview no longer jumps after a comment action (reply, resolve, reopen, delete, or the first action on a thread of a comments file) when the source editor is beside it and scroll sync is on: the highlight and its popover stay in view (CR-648 comment-action-does-not-scroll-the-preview, PR #754)
 - fix: in the embedded Studio and the Copilot canvas, a comment on a frame drawn on an image is saved, and its frames can be changed, when the application gives real image addresses; every Save answered "The document changed meanwhile" (CR-645 fix-embed-image-frame-comment-address, PR #750)
 - feat: the Copilot plugin includes a source-built Studio canvas for workspace Markdown files, with the real block editor, Markdown comments, guarded on-disk saves, external-file refresh and opt-in same-thread Copilot replies; macOS, Windows and Linux are targeted by one portable implementation (PR #742, issue #605)

@@ -5,9 +5,9 @@ uuid: f51879e3-ac43-4077-b049-7188f63c5f83
 title: A thread-only comment action updates the shown page without a render
 description: When a reviewer creates, replies to, resolves, reopens, moves into
   the document, retargets or deletes a review thread and the change to the
-  document is thread-only, the host SHALL update the shown page in place with
-  the page of the new text, and otherwise, or when the page does not confirm
-  within 2 seconds, render the current text as before.
+  document is thread-only, the host SHALL update the shown page in place, and
+  otherwise, or when the page does not confirm
+  within 30 seconds of the post, render the current text as before.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -42,6 +42,8 @@ scenarios:
     comment
 - id: S12
   title: The record cannot follow the action
+- id: S13
+  title: The page answers after 3 seconds
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -89,8 +91,8 @@ default_owner_email: gaetan@xeberon.net
 
 When a reviewer creates, replies to, resolves, reopens, moves into the document, retargets or
 deletes a review thread and the change to the document is thread-only, the host SHALL update the
-shown page in place with the page of the new text, and otherwise, or when the page does not confirm
-within 2 seconds, render the current text as before.
+shown page in place, and otherwise, or when the page does not confirm
+within 30 seconds of the post, render the current text as before.
 
 ### Scenario S1 (nominal): A reply, a resolve or a reopen
 
@@ -125,7 +127,7 @@ within 2 seconds, render the current text as before.
 ### Scenario S6 (failure): The page cannot apply the update, or does not confirm it
 
 - GIVEN a thread update posted to a page
-- WHEN the page refuses it (it shows another render, a block or a marker it names is not found, an offset is outside the text of its block, an editor is open or the message is not valid), or says nothing for 2 seconds
+- WHEN the page refuses it (it shows another render, a block or a marker it names is not found, an offset is outside the text of its block, an editor is open or the message is not valid), or says nothing for 30 seconds after the update was posted
 - THEN the page is unchanged by a refusal, the stage of the preview is put back to the text it held, and the current text renders as before
 
 ### Scenario S7 (nominal): The next request of the page is not stale
@@ -165,6 +167,12 @@ within 2 seconds, render the current text as before.
 - WHEN the page confirms the update
 - THEN the record is marked outdated, and when it is to be loaded again (a page created again, the next load) the current text is rendered first, and the next typed edit renders from the recorded stage, as it did before the record followed an action
 
+### Scenario S13 (boundary): The page answers after 3 seconds
+
+- GIVEN a thread update posted to a page
+- WHEN the page confirms it 3 seconds after the post
+- THEN nothing is rendered, no content patch or page HTML is assigned, `threadChangeFallbacks` stays 0 and the record of the host follows the action as in S10
+
 ### Verification notes
 
 - Method: test/core/comments/threadOnlyChange.test.ts (the classifier: line maps, markers, blank runs, the marker lines of a thread placed on whole blocks and of hand-written markers in a list item with their line breaks, and every case that is not thread-only).
@@ -174,7 +182,7 @@ within 2 seconds, render the current text as before.
 - Method: test/page/threadChangeInChromium.test.ts (the page of a reply, a resolve and a delete in Chromium, also on a document with included files, against a full load of the new text, markup and text node boundaries, edit mode off and on; the delete of markers around a whole block, around the last block of the page, set apart from a heading and on lines of their own in a list item; the status region after a reply, a resolve and a delete with a diagnostic above and below equals a full load, and a page that lacks the line of the status region refuses; the three refusals leave the page unchanged), and test/core/comments/threadChangeDiagnostics.test.ts (the lines an action writes, and the shift of a diagnostic).
 - Method: test/core/comments/threadCreateChange.test.ts (the classifier of a create: words, heading, whole block, last block, the cases that are not thread-only, the renders reused) and test/page/threadCreateInChromium.test.ts (sixteen kinds of create, three kinds of create on a document with included files, a move and a retarget in Chromium against a full load of the new text, edit mode off and on, and a create, a move and a retarget under a `conf.py` that enables extensions on a document with included files; a page that lacks the place refuses and changes nothing).
 - Method: test/host-web/webStudio.test.ts (a reply in read-write mode in the web host), test/core/protocol/hostToPage.test.ts, test/core/protocol/pageToHost.test.ts and test/page/pageMessages.test.ts (the validators of the three messages).
-- Criteria: no render and no page HTML for S1 and S3; the compared pages are equal for S4; the render count is 0 for S2, S8, S9, S10 and for the page created again in S11 and 1 for every case of S5 and S6 and for S12 when the record is loaded again; the line of a diagnostic below the action is the line a render gives, in the stage, the status region and the Problems panel for S9; the request after the update is handled for S7.
+- Criteria: no render and no page HTML for S1 and S3; the compared pages are equal for S4; the render count is 0 for S2, S8, S9, S10, S13 and for the page created again in S11 and 1 for every case of S5 and S6 and for S12 when the record is loaded again; the line of a diagnostic below the action is the line a render gives, in the stage, the status region and the Problems panel for S9; the request after the update is handled for S7.
 - Detail: A change is thread-only for a preview when all of these hold: it is the edit of one comment action applied through the comments controller (never a typed edit, an undo, a redo, a block edit, a paste, a change from outside or an action of an inline <!-- THREAD chip); the preview shows the document, is visible, has loaded its page for the stage it shows, has no render pending and no earlier update unconfirmed, has no block editor open or being saved, and holds the text before the action as shown; the settings preview.incrementalUpdates and preview.showComments are on; no diagnostic of the stage names a line the action writes; and the page of the new text would differ from the shown page only by the marker elements the action adds or removes and by the attributes and identifiers that hold a source line, which the lines the action added or removed shift.
 - Detail: A diagnostic that names no line, or a line above or below the lines the action writes, is the diagnostic a render of the new text gives, at the line the line map moves its text to: the host shifts its line in the stage, tells the page the lines of the status region whose number moved, and shows the shifted warnings in the Problems panel. The files the stage read, which a thread block never changes, do not matter: the nodes of an included file carry the lines of their {include} directive, which the line map moves with the others.
 - Detail: The host decides the last point without rendering the document for the page: for a reply, a resolve, a reopen and a delete from the edits, and for a create, a move and a retarget from the render of the text before and of the text after that the placement check of the new thread already made (the same page with the thread's two marker elements added and the lines renumbered, byte for byte). The check renders with what the shown page was rendered with: its source path, the files it includes and the MyST extensions of the conf.py that governs the document, so that a conf.py that enables extensions does not make the document render. It says not thread-only whenever it cannot show it.

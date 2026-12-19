@@ -2,6 +2,14 @@
 
 ## 2026-12-19
 
+### The host waits 30 seconds for the page's thread update: SwRS-MDOKFSTUDIO-REVIEW-076 S6 changed, S13 added
+
+Reason: CR-649. On a 2 MB document the page needs 1.6 to 2.0 s to apply a thread update, and the host fell back to a render after 2 s, which reloaded the page.
+
+- SwRS-MDOKFSTUDIO-REVIEW-076 (proposed): the statement, the description and S6 say the host renders the current text when the page has not confirmed 30 seconds after the update was posted (was 2 seconds); new scenario S13 (the page confirms 3 seconds after the post: no render, no fallback). The verification criteria count S13 with the cases that do not render.
+- SwRS-MDOKFSTUDIO-EDIT-059 and SwRS-MDOKFSTUDIO-REVIEW-044 (text untouched): the numbering of the raw copy tests each element for chrome once, and a plan reads the blocks once; same output, new cost tests (EDIT-059 gets its test file in the list).
+- Known issues: none added, none removed. Tests: added for S13, for the numbering cost and for the plan's reads; they fail on the code of `origin/main`.
+
 ### A comment action no longer moves the preview: SwRS-MDOKFSTUDIO-REVIEW-048 S6 added
 
 Reason: CR-648. With the source editor beside the preview and scroll sync on, a reply, resolve, reopen, delete or the first action on a comments-file thread made the editor scroll to the written lines and the preview followed it, so the highlight and its popover left the viewport.

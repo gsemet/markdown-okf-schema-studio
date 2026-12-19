@@ -605,3 +605,31 @@ test("a thread added, removed or planned again plans the threads that share its 
     "two threads of a block change places: the first takes the text first");
   assert.deepEqual(posted(list, pick("g")), { second: [], later: [] }, "both removed: no thread is left to share with");
 });
+
+/** The whole-document queries one update makes when the data of `changed` of the shown threads changed. */
+function queriesWhenChanging(changed: number): number {
+  const { document, comments } = page();
+  const shown = pick("a", "c", "g", "j", "l", "n", "q", "x");
+  comments.setThreads(shown);
+  const next = shown.map((shownThread, at) => at < changed
+    ? { ...shownThread, comments: [{ id: `${shownThread.id}-2`, author: "Bo", createdAt: "2026-11-27T11:00:00Z", body: "changed" }] }
+    : shownThread);
+  let queries = 0;
+  const query = document.querySelectorAll.bind(document);
+  document.querySelectorAll = (selector) => {
+    // The fake document finds an id by a query on "[id]"; a real one does not search the tree for it.
+    if (selector !== "[id]") queries += 1;
+    return query(selector);
+  };
+  comments.setThreads(next);
+  document.querySelectorAll = query;
+  return queries;
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-044#S1
+test("an update reads the blocks of the page once per plan, whatever the number of threads it plans again", () => {
+  const two = queriesWhenChanging(2);
+  const four = queriesWhenChanging(4);
+  assert.ok(two > 0, "the plan reads the page");
+  assert.equal(four, two, "twice the threads planned again, the same whole-document queries");
+});
