@@ -9,6 +9,7 @@ import { serializeSidecar, type CommentThread } from "../../src/core/comments/co
 import { createMemoryDocumentStore, type MemoryDocumentStore } from "../../src/host-memory/memoryDocumentStore";
 import type { HostDocument } from "../../src/host-api/documentStore";
 import { CommentsController, createCommentsState } from "../../src/session/features/comments";
+import { createScrollState } from "../../src/session/features/scrollSync";
 
 /** A path of the in-memory workspace, native like the document paths the host hands out. */
 export const w = (name: string): string => path.resolve("/w", name);
@@ -157,6 +158,7 @@ export function setup(): Setup {
         requestId: 5,
       },
       comments: createCommentsState(),
+      scroll: createScrollState(),
       probe: { commentPosts: 0 },
       postToPage: (message: Record<string, unknown>) => {
         posted.push(message);

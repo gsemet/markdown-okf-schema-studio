@@ -22,6 +22,7 @@ import { renderMyst, type MystRenderContext } from "../../core/render/mystRender
 import type { DocumentStore, HostDocument } from "../../host-api/documentStore";
 import type { PreviewSession } from "../previewSession";
 import { applyWrittenEdits, isDocumentEligible } from "../sessionDocuments";
+import { OWN_EDIT_ECHO_MS } from "./scrollSync";
 
 const OPEN_EDIT = "Save or cancel the open Markdown edit before changing a thread.";
 export const DOCUMENT_CHANGED = "The document changed meanwhile. Try again.";
@@ -216,10 +217,14 @@ export async function editDocument(
       written: writtenLines(source, planned.edits),
     })
     : undefined;
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-048
+  // The text editor scrolls to the lines the action writes; the page must not follow that echo.
+  preview.scroll.ownEditUntil = Infinity;
   try {
     const applied = await applyWrittenEdits(documents, current, planned.edits, { ownUndoStep: true });
     return applied ? { ok: true } : { ok: false, reason: NOT_APPLIED };
   } finally {
+    preview.scroll.ownEditUntil = Date.now() + OWN_EDIT_ECHO_MS;
     release?.();
   }
 }

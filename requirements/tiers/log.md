@@ -1,5 +1,14 @@
 # Update Log
 
+## 2026-12-19
+
+### A comment action no longer moves the preview: SwRS-MDOKFSTUDIO-REVIEW-048 S6 added
+
+Reason: CR-648. With the source editor beside the preview and scroll sync on, a reply, resolve, reopen, delete or the first action on a comments-file thread made the editor scroll to the written lines and the preview followed it, so the highlight and its popover left the viewport.
+
+- SwRS-MDOKFSTUDIO-REVIEW-048 (proposed): the statement and the description add that the preview does not follow the editor's scroll caused by the write, from its start until 750 ms after it settled; new scenario S6. `tested_in_files` adds `test/session/commentScrollGuard.requirements.test.ts`. The scenario is carried by REVIEW-048 and not by SwRS-MDOKFSTUDIO-EDIT-132, whose StRS is about the block editor.
+- Known issues: none added, none removed. Tests: added for S6; they fail on the code of `origin/main`.
+
 ## 2026-12-18
 
 ### Image-frame comments save in the web host: SwRS-MDOKFSTUDIO-EMBED-026 added
