@@ -143,15 +143,32 @@ export function createPlanMemory(document: Document, connected: (node: Node) => 
     if (list[low] !== block) list.splice(low, 0, block);
   };
 
-  // The eligible blocks in document order, without the ones inside an open editor.
+  // The eligible blocks in document order, without the ones inside an open editor: read once per plan
+  // (`begin` and `end` forget it), with the lines each one covers.
+  let planBlocks: readonly Element[] | undefined;
+  let planSpans: Array<{ element: Element; span: readonly [number, number] }> | undefined;
   const blocks = (): readonly Element[] => {
+    if (planBlocks) return planBlocks;
     if (!canCompare()) return Array.from(document.querySelectorAll("[data-line]")).filter(eligible);
     if (!index) {
       index = Array.from(document.querySelectorAll("[data-line]")).filter(staticallyEligible);
       counted = root().childElementCount;
     }
     const editors = Array.from(document.querySelectorAll(EDITING));
-    return editors.length === 0 ? index : index.filter((block) => !editors.some((editor) => editor.contains(block)));
+    const list = editors.length === 0 ? index : index.filter((block) => !editors.some((editor) => editor.contains(block)));
+    planBlocks = list;
+    return list;
+  };
+  /** The blocks that cover lines, with those lines, read once per plan. */
+  const located = (): ReadonlyArray<{ element: Element; span: readonly [number, number] }> => {
+    if (planSpans) return planSpans;
+    const found: Array<{ element: Element; span: readonly [number, number] }> = [];
+    for (const element of blocks()) {
+      const span = spanOf(element);
+      if (span) found.push({ element, span });
+    }
+    planSpans = found;
+    return found;
   };
 
   const synced = (change: ContentChange | undefined): boolean => {
@@ -213,9 +230,8 @@ export function createPlanMemory(document: Document, connected: (node: Node) => 
     let least = Infinity;
     // A thread with its markers is placed between them; it looks at the block of its line only when
     // that fails. The blocks are not read from the page for it: the index, when there is one, serves.
-    for (const element of marked && !index ? [] : blocks()) {
-      const span = spanOf(element);
-      if (!span || thread.anchor.line < span[0] || thread.anchor.line > span[1] || span[1] - span[0] > least) continue;
+    for (const { element, span } of marked && !index ? [] : located()) {
+      if (thread.anchor.line < span[0] || thread.anchor.line > span[1] || span[1] - span[0] > least) continue;
       best = element;
       least = span[1] - span[0];
     }
@@ -279,6 +295,8 @@ export function createPlanMemory(document: Document, connected: (node: Node) => 
   return {
     begin(threads, change, all, gone) {
       markerTops = undefined;
+      planBlocks = undefined;
+      planSpans = undefined;
       markerIds = new Set();
       notes.clear();
       const comparable = synced(change);
@@ -326,6 +344,8 @@ export function createPlanMemory(document: Document, connected: (node: Node) => 
       return seeds;
     },
     end(threads, planned, places, all) {
+      planBlocks = undefined;
+      planSpans = undefined;
       if (all) entries.clear();
       order = threads.map((thread) => thread.id);
       planned.forEach((thread, index) => {

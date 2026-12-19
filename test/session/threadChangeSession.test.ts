@@ -82,7 +82,7 @@ test("a refusal of the page renders the current text, and the stage is put back 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S6
-test("no confirmation in two seconds renders the current text", async (t) => {
+test("no confirmation in thirty seconds after the post renders the current text", async (t) => {
   t.after(() => mock.timers.reset());
   const f = fixture();
   mock.timers.enable({ apis: ["setTimeout"] });
@@ -90,7 +90,7 @@ test("no confirmation in two seconds renders the current text", async (t) => {
   await settle();
   assert.equal(f.changes().length, 1);
   assert.equal(f.renders.length, 0);
-  mock.timers.tick(1900);
+  mock.timers.tick(29_900);
   await settle();
   assert.equal(f.renders.length, 0, "the page may still answer");
   mock.timers.tick(200);
@@ -102,6 +102,26 @@ test("no confirmation in two seconds renders the current text", async (t) => {
   await settle();
   assert.equal(f.preview.probe.threadChanges, 0);
   assert.equal(f.preview.webview.outdated, undefined);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S13
+test("a page that confirms three seconds after the post renders nothing and is no fallback", async (t) => {
+  t.after(() => mock.timers.reset());
+  const f = fixture();
+  mock.timers.enable({ apis: ["setTimeout"] });
+  await f.request("previewCommentReply", { threadId: "t_1", body: "second" });
+  await settle();
+  const [change] = f.changes();
+  assert.equal(f.changes().length, 1);
+  mock.timers.tick(3000);
+  await settle();
+  assert.equal(f.renders.length, 0, "the page is still applying: no render");
+  await f.answer("previewThreadChangeApplied", change!.newRevision);
+  await settle();
+  assert.equal(f.renders.length, 0);
+  assert.equal(f.preview.probe.threadChangeFallbacks, 0);
+  assert.equal(f.preview.probe.threadChanges, 1);
+  assert.equal(f.preview.webview.outdated?.asked, false, "the record follows the action as in S10 (a bare record is marked outdated, not asked)");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S5
