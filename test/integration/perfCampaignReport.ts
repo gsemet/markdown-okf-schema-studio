@@ -31,6 +31,7 @@ export const METRICS: readonly Metric[] = [
   { journey: "type", key: "keyToCharacter", label: "keystroke in preview editor", limitMs: 100 },
   { journey: "type", key: "commitToRender", label: "block commit to re-rendered", limitMs: 500 },
   { journey: "live", key: "keyToPreview", label: "keystroke in source editor to preview", limitMs: 100 },
+  { journey: "thread", key: "firstAction", label: "thread first action (move into the document) to the reply shown", limitMs: 500 },
   { journey: "thread", key: "reply", label: "thread Reply to the reply shown", limitMs: 500 },
   { journey: "thread", key: "resolve", label: "thread Resolve to the resolved state shown", limitMs: 500 },
   { journey: "thread", key: "reopen", label: "thread Reopen to the open state shown", limitMs: 500 },
@@ -195,6 +196,23 @@ export function reloadCounts(reports: readonly NamedReport[], journeys: readonly
     const perLaunch = reports.flatMap(({ report }) => {
       const renders = report[journey]?.renders;
       return renders ? [Number(renders.after?.reloads) - Number(renders.before?.reloads)] : [];
+    }).filter((count) => Number.isFinite(count));
+    if (perLaunch.length > 0) counts[journey] = perLaunch;
+  }
+  return counts;
+}
+
+/** Journeys that count the thread updates that fell back to a render (`renders` of their report). */
+export const FALLBACK_JOURNEYS: readonly Journey[] = ["comment"];
+
+/** Per launch, the thread updates that fell back to a render during each journey (never a failure). */
+export function fallbackCounts(reports: readonly NamedReport[], journeys: readonly Journey[]):
+  Partial<Record<Journey, number[]>> {
+  const counts: Partial<Record<Journey, number[]>> = {};
+  for (const journey of FALLBACK_JOURNEYS.filter((item) => journeys.includes(item))) {
+    const perLaunch = reports.flatMap(({ report }) => {
+      const renders = report[journey]?.renders;
+      return renders ? [Number(renders.after?.threadChangeFallbacks) - Number(renders.before?.threadChangeFallbacks)] : [];
     }).filter((count) => Number.isFinite(count));
     if (perLaunch.length > 0) counts[journey] = perLaunch;
   }
@@ -379,6 +397,8 @@ export interface DocumentResult {
   readonly resources: DocumentResources;
   /** Full page document assignments during each journey, one count per launch (information only). */
   readonly reloads?: Partial<Record<Journey, number[]>>;
+  /** Thread updates that fell back to a render during each journey, one count per launch (information only). */
+  readonly fallbacks?: Partial<Record<Journey, number[]>>;
   /** Receipt gaps of the content patches of the journeys that measure them. */
   readonly receipts?: Partial<Record<Journey, PatchReceiptFigures>>;
 }
@@ -418,6 +438,14 @@ function reloadLines({ reloads }: DocumentResult): string[] {
       [journey, counts!.join(", "), counts!.reduce((sum, count) => sum + count, 0)]))];
 }
 
+function fallbackLines({ fallbacks }: DocumentResult): string[] {
+  const entries = Object.entries(fallbacks ?? {});
+  if (entries.length === 0) return [];
+  return ["Thread updates that fell back to a render during each journey, per launch (information, never a failure).", "",
+    ...table(["journey", "per launch", "total"], entries.map(([journey, counts]) =>
+      [journey, counts!.join(", "), counts!.reduce((sum, count) => sum + count, 0)]))];
+}
+
 function receiptLines({ receipts }: DocumentResult): string[] {
   const entries = Object.entries(receipts ?? {});
   if (entries.length === 0) return [];
@@ -437,7 +465,7 @@ function documentSection(document: DocumentResult): string[] {
   lines.push(...table(["figure (ms)", "threshold", "median", "p95", "samples", "over"],
     document.figures.map((figure) => [figure.label, figure.limitMs ?? "none", figure.median, figure.p95, figure.count,
       figure.overThreshold ? "yes" : ""])));
-  lines.push(...reloadLines(document), ...receiptLines(document));
+  lines.push(...reloadLines(document), ...fallbackLines(document), ...receiptLines(document));
   const memory = document.resources.memoryAfterOpen;
   if (memory) {
     lines.push("Memory after opening (median of the launches); a threshold applies to growth only, see the session.", "",

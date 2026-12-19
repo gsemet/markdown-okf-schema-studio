@@ -5,9 +5,9 @@ uuid: cf1ccad1-b9f0-40eb-acf0-ada6b83f43b5
 title: A comment action edits the open document as one undo step
 description: When the host handles a create, reply, resolve, reopen, delete or
   retarget for a thread of the document, Markdown OKF Studio SHALL apply only
-  the ranges of that action to the open document as one undo step, leave it
-  unsaved and write no file, and refuse with its reason an action it cannot
-  apply.
+  its ranges as one undo step, unsaved and with no file written, refuse an
+  action it cannot apply, and keep the preview where it is while the editor
+  beside it scrolls to the write.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -27,6 +27,8 @@ scenarios:
   title: Actions on an orphaned thread
 - id: S5
   title: Refused actions
+- id: S6
+  title: The preview does not follow the editor scroll caused by a comment action
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -38,6 +40,7 @@ tested_in_files:
 - test/integration/commentWrite.test.ts
 - test/integration/reviewComments.test.ts
 - test/session/codeTargetComments.test.ts
+- test/session/commentScrollGuard.requirements.test.ts
 - test/session/documentComments.requirements.test.ts
 - test/session/imageComments.test.ts
 - test/session/imageRetarget.test.ts
@@ -51,7 +54,9 @@ default_owner_email: gaetan@xeberon.net
 
 When the host handles a create, reply, resolve, reopen, delete or retarget for a thread of the
 document, Markdown OKF Studio SHALL apply only the ranges of that action to the open document as one
-undo step, leave it unsaved and write no file, and refuse with its reason an action it cannot apply.
+undo step, leave it unsaved and write no file, refuse with its reason an action it cannot apply, and
+keep the preview where it is while the text editor beside it scrolls to the lines of the write, from
+the start of the write until 750 ms after it settled.
 
 ### Scenario S1 (nominal): A create leaves the document unsaved and creates no file
 
@@ -104,12 +109,21 @@ Each refusal answers the page ok false with the reason, shows the warning "The c
 | A reply to a thread of 200 comments | "A thread holds at most 200 comments." |
 | The thread no longer exists | "the thread no longer exists." |
 
+### Scenario S6 (boundary): The preview does not follow the editor scroll caused by a comment action
+
+- GIVEN the text editor of the document beside the preview with scroll sync on
+- WHEN a comment action (reply, resolve, reopen, delete, or the first action on a thread of a comments file, which moves it into the document) is applied to the document and the text editor reports a new visible range
+- THEN the page receives no `sourceScroll` and does not move, from the start of the write until 750 ms after it settled
+- AND after that window a scroll of the editor reaches the page again
+- AND an action that writes nothing (a refusal, a move to the passage the thread holds) leaves that window as it was
+
 ### Verification notes
 
 - Method: test/session/codeTargetComments.test.ts (a comment on a passage of a code block).
 - Method: test/session/imageComments.test.ts (a comment on frames of a picture, one undo step, and its refusals).
 - Method: test/session/imageRetarget.test.ts (a change of frames is one write in its own undo step).
 - Method: test/session/retargetComments.test.ts (a retarget is one write in its own undo step, and its refusal for an orphaned thread).
+- Method: test/session/commentScrollGuard.requirements.test.ts (the editor's scroll during and after a comment action posts no `sourceScroll`, and one after the window).
 - Method: test/session/documentComments.requirements.test.ts, test/core/comments/inFileThreads.test.ts and test/integration/commentWrite.test.ts.
 - Criteria: The buffer differs from the text before only in the ranges of the action, the file on disk is unchanged, and a refused action leaves both as they were.
 

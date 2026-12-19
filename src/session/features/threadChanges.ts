@@ -23,7 +23,7 @@ import type { PreviewSession } from "../previewSession";
 import { revisionOfStage } from "../sessionDocuments";
 import type { PreviewWebviewResult } from "../webview";
 import type { ThreadChangeClaim } from "./documentComments";
-import { CONTENT_PATCH_ACK_TIMEOUT_MS } from "./pageLoadState";
+import { CONTENT_PATCH_APPLY_TIMEOUT_MS } from "./pageLoadState";
 
 /** One update on its way to a page: from the decision to the page's answer. */
 interface PendingUpdate {
@@ -116,7 +116,7 @@ export class ThreadChangeController {
     if (!claim || !stage || !this.qualifies(preview, stage, document, claim)) return false;
     const update: PendingUpdate = { stage, claim, newRevision: document.revision };
     this.pending.set(preview, update);
-    update.timer = setTimeout(() => this.fallBack(preview, update), CONTENT_PATCH_ACK_TIMEOUT_MS);
+    this.arm(preview, update);
     fireAndForget(this.manager.host.logger, this.send(preview, update, document), "Updating the review threads");
     return true;
   }
@@ -180,7 +180,7 @@ export class ThreadChangeController {
     stage.activeDocumentRevision = update.newRevision;
     stage.diagnostics = shifted;
     this.manager.comments.noteTold(preview, threads);
-    await preview.postToPage({
+    const posting = preview.postToPage({
       type: "previewThreadChange",
       documentId: stage.activeDocumentIdentity,
       revision: previousRevision,
@@ -190,6 +190,15 @@ export class ThreadChangeController {
       threads,
       ...(movedDiagnostics.length > 0 ? { movedDiagnostics } : {}),
     });
+    // The page's apply of a large document takes seconds: the wait for its answer runs from the post.
+    this.arm(preview, update);
+    await posting;
+  }
+
+  /** Starts (or restarts) the wait for the page's answer: no answer in time renders the current text. */
+  private arm(preview: PreviewSession, update: PendingUpdate): void {
+    if (update.timer !== undefined) clearTimeout(update.timer);
+    update.timer = setTimeout(() => this.fallBack(preview, update), CONTENT_PATCH_APPLY_TIMEOUT_MS);
   }
 
   /** The text of the update is not shown: puts the stage back, so the render that follows patches the page that is there. */

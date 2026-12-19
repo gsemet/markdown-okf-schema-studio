@@ -7,7 +7,7 @@ import * as path from "node:path";
 import { test, type TestContext } from "node:test";
 
 import { parseCampaignArgs, runPerfCampaign, type CampaignIo, type LaunchRun } from "../integration/perfCampaign";
-import { METRICS, patchReceiptFigures, reloadCounts, slopeOf, withoutHomePaths, type CampaignReport, type Journey } from "../integration/perfCampaignReport";
+import { fallbackCounts, METRICS, patchReceiptFigures, reloadCounts, slopeOf, withoutHomePaths, type CampaignReport, type Journey } from "../integration/perfCampaignReport";
 import { series } from "../probe/perfComplexMeasure";
 
 interface Stub {
@@ -147,8 +147,8 @@ test("--no-quiet-wait makes every journey launch issue its edits without waiting
   assert.deepEqual(result.launches.map(({ run }) => run.noQuietWait), [true, true]);
 });
 
-test("the thread journey has four figures with a limit of 500 ms, and the leaving toggle has its own key", async (context) => {
-  const thread = ["reply", "resolve", "reopen", "delete"];
+test("the thread journey has five figures (the first action, a move, apart from the reply) with a limit of 500 ms, and the leaving toggle has its own key", async (context) => {
+  const thread = ["firstAction", "reply", "resolve", "reopen", "delete"];
   assert.deepEqual(METRICS.filter((metric) => metric.journey === "thread").map((metric) => [metric.key, metric.limitMs]),
     thread.map((key) => [key, 500]));
   assert.equal(METRICS.find((metric) => metric.key === "editModeLeave")?.journey, "type");
@@ -159,7 +159,7 @@ test("the thread journey has four figures with a limit of 500 ms, and the leavin
   assert.equal(result.code, 0, result.logs.join("\n"));
   assert.deepEqual(result.launches.map(({ run }) => run.journeys), [["type", "thread"], ["type", "thread"]]);
   const figures = result.report.documents[0]!.figures;
-  assert.deepEqual(thread.map((key) => figures.find((figure) => figure.key === key)?.count), [6, 6, 6, 6]);
+  assert.deepEqual(thread.map((key) => figures.find((figure) => figure.key === key)?.count), [6, 6, 6, 6, 6]);
   assert.equal(figures.find((figure) => figure.key === "resolve")?.overThreshold, true);
   assert.equal(figures.find((figure) => figure.key === "reply")?.overThreshold, false);
   const leave = figures.find((figure) => figure.key === "editModeLeave")!;
@@ -289,4 +289,16 @@ test("the reload count of a journey is the assignments between its first and las
   ];
   assert.deepEqual(reloadCounts(reports, ["type", "live", "open"]), { type: [0, 1], live: [3] });
   assert.deepEqual(reloadCounts(reports, ["live"]), { live: [3] });
+});
+
+test("the fallback count of the comment journey is the thread updates that rendered between its first and last counts", () => {
+  const renders = (before: number, after: number) =>
+    ({ renders: { before: { threadChangeFallbacks: before }, after: { threadChangeFallbacks: after } } });
+  const reports = [
+    { name: "a", report: { comment: renders(0, 0), type: renders(0, 4) } },
+    { name: "b", report: { comment: renders(1, 3) } },
+    { name: "c", report: { comment: {} } },
+  ];
+  assert.deepEqual(fallbackCounts(reports, ["comment", "type"]), { comment: [0, 2] });
+  assert.deepEqual(fallbackCounts(reports, ["type"]), {});
 });

@@ -149,8 +149,12 @@ export async function scenarioCommentTextRetarget(page: Page): Promise<void> {
       assert.ok(box, "the end grip");
       return box;
     });
-    // The point after "epsilon": the end of the block's text, found by the range of the words.
+    // The point after "epsilon": the end of the block's text, found by the range of the words. The
+    // grip's box above is in page (window) coordinates, the range's box is in the frame's viewport
+    // coordinates, and the mouse takes page coordinates: the same grip is measured in the frame too, and
+    // the difference is the frame's offset, added to the target.
     const target = await withCurrentFrame(page, (frame) => frame.evaluate(() => {
+      const gripBox = document.querySelector('[data-okf-comment-text-grip="end"]')!.getBoundingClientRect();
       const paragraph = document.querySelector("#sphinx-myst-preview-content p")!;
       const walker = document.createTreeWalker(paragraph, 4);
       for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
@@ -160,14 +164,17 @@ export async function scenarioCommentTextRetarget(page: Page): Promise<void> {
         range.setStart(node, at + "epsilon".length - 1);
         range.setEnd(node, at + "epsilon".length);
         const box = range.getBoundingClientRect();
-        return { x: box.right - 1, y: box.top + box.height / 2 };
+        return { x: box.right - 1, y: box.top + box.height / 2, gripLeft: gripBox.left, gripTop: gripBox.top };
       }
       return undefined;
     }));
     assert.ok(target, "the words to drag over");
     await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
     await page.mouse.down();
-    await page.mouse.move(target.x, target.y, { steps: 12 });
+    await page.mouse.move(
+      target.x + (grip.x - target.gripLeft),
+      target.y + (grip.y - target.gripTop),
+      { steps: 12 });
     await waitFor("the highlight to follow the pointer", async () => (await highlighted()).endsWith("epsilon"));
     await page.mouse.up();
     const moved = TEXT_DOCUMENT.replace(`${TEXT_END} delta epsilon`, " delta epsilon" + TEXT_END);

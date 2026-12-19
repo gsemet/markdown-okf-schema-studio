@@ -297,3 +297,62 @@ test("a message that brings an origin the policy lacks waits for the page loaded
   const again = await panel.postMessage({ type: "previewContent", html: IMAGE("/project/new.png") });
   assert.equal(again, true, "the origin is known now: the message goes at once");
 });
+
+const FRAMES = [{ x: 1, y: 2, width: 3, height: 4 }];
+const imageTarget = (fields: Record<string, unknown>) => ({ kind: "image", image: 1, width: 100, height: 50, frames: FRAMES, ...fields });
+const createWith = (target: unknown) => ({ type: "previewCommentCreate", ...IDENTITY, selection: { kind: "block", line: 1, endLine: 1 }, body: "x", target });
+const retargetWith = (target: unknown) => ({ type: "previewCommentRetarget", ...IDENTITY, threadId: "t_0a0b0c0d", target });
+const lastTarget = (received: unknown[]) => (received.at(-1) as { target: Record<string, unknown> }).target;
+
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-026#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-026#S2
+test("CR-645: the address of an image target goes back to the placeholder of its file, suffix kept", async () => {
+  const app = fakeApp();
+  app.urls.set("a.png", (count) => `https://cdn.test/a.png?sig=${count}`);
+  const { frame, panel, received } = panelFixture(app);
+  panel.html = PAGE(IMAGE("/project/a.png"));
+  await settle();
+  const placeholder = assetUrlOf("/project/a.png");
+  frame.emit(createWith(imageTarget({ src: "https://cdn.test/a.png?sig=1" })));
+  assert.equal(lastTarget(received).src, placeholder);
+  frame.emit(retargetWith(imageTarget({ src: "https://cdn.test/a.png?sig=1" })));
+  assert.equal(lastTarget(received).src, placeholder);
+  assert.equal((received.at(-1) as { threadId: string }).threadId, "t_0a0b0c0d", "the rest of the message is unchanged");
+  frame.emit(createWith(imageTarget({ src: "https://cdn.test/a.png?sig=1#dark" })));
+  assert.equal(lastTarget(received).src, `${placeholder}#dark`, "the suffix is kept");
+  // A fresh address from a retry maps back too.
+  frame.emit({ type: "previewAssetFailed", ...IDENTITY, src: "https://cdn.test/a.png?sig=1" });
+  await settle();
+  assert.equal(frame.of("previewAssetUrl").length, 1);
+  frame.emit(retargetWith(imageTarget({ src: "https://cdn.test/a.png?sig=2" })));
+  assert.equal(lastTarget(received).src, placeholder);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-026#S3
+test("CR-645: a data, unknown or missing image address is forwarded unchanged, and the frame's payload is not mutated", async () => {
+  const app = fakeApp();
+  app.urls.set("a.png", () => "https://cdn.test/a.png");
+  const { frame, panel, received } = panelFixture(app);
+  panel.html = PAGE(IMAGE("/project/a.png"));
+  await settle();
+  const cases = [
+    imageTarget({ src: "data:image/png;base64,AAAA" }),
+    imageTarget({ src: "https://elsewhere.test/a.png" }),
+    imageTarget({ picture: "svg" }),
+  ];
+  for (const target of cases) {
+    const before = received.length;
+    frame.emit(createWith(target));
+    assert.deepEqual(lastTarget(received), target);
+    assert.equal(received.length, before + 1);
+  }
+  const text = { kind: "text", selection: { kind: "block", line: 1, endLine: 1 } };
+  frame.emit(retargetWith(text));
+  assert.deepEqual(lastTarget(received), text);
+  const sent = createWith(imageTarget({ src: "https://cdn.test/a.png" }));
+  const snapshot = JSON.stringify(sent);
+  frame.emit(sent);
+  assert.equal(JSON.stringify(sent), snapshot, "the object the frame posted is left as it was");
+  assert.notEqual(received.at(-1), sent);
+  assert.equal(lastTarget(received).src, assetUrlOf("/project/a.png"));
+});

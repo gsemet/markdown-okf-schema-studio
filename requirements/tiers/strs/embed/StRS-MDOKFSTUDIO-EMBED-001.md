@@ -56,6 +56,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-EMBED-023
 - SwRS-MDOKFSTUDIO-EMBED-024
 - SwRS-MDOKFSTUDIO-EMBED-025
+- SwRS-MDOKFSTUDIO-EMBED-026
 ---
 
 ## A web application embeds the Studio and owns its text, mode and theme
@@ -174,4 +175,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-EMBED-023](../../swrs/embed/SwRS-MDOKFSTUDIO-EMBED-023.md): The host asks the application only for files under its root
   - [SwRS-MDOKFSTUDIO-EMBED-024](../../swrs/embed/SwRS-MDOKFSTUDIO-EMBED-024.md): The host loads the page in a sandboxed frame with an image policy
   - [SwRS-MDOKFSTUDIO-EMBED-025](../../swrs/embed/SwRS-MDOKFSTUDIO-EMBED-025.md): Markdown OKF Studio fails its build on an unlisted string evaluation
+  - [SwRS-MDOKFSTUDIO-EMBED-026](../../swrs/embed/SwRS-MDOKFSTUDIO-EMBED-026.md): An image comment names the image by its file, not by its address
 <!-- okf:links:end -->

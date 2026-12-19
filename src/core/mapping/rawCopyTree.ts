@@ -44,15 +44,17 @@ export class RawCopyTree<N> {
     private readonly content: N,
     private readonly chrome: (probe: ChromeProbe) => boolean,
   ) {
-    this.number(content, 0);
+    this.number(content, 0, false);
   }
 
-  private number(node: N, next: number): number {
+  /** Numbers the subtree of `node`; `inChrome` tells that an ancestor below the content is chrome (each element is tested once). */
+  private number(node: N, next: number, inChrome: boolean): number {
     this.order.set(node, next);
     let at = next + 1;
+    const chromed = inChrome || (node !== this.content && this.isChrome(node));
     // A text, or an inline construct copied whole, is a place an edge can stand on.
-    if ((this.tree.isText(node) ? /\S/u.test(this.tree.data(node)) : isAtomicInline(this.probe(node))) && !this.inChrome(node)) this.texts.push(node);
-    for (const child of this.tree.children(node)) at = this.number(child, at);
+    if ((this.tree.isText(node) ? /\S/u.test(this.tree.data(node)) : isAtomicInline(this.probe(node))) && !chromed) this.texts.push(node);
+    for (const child of this.tree.children(node)) at = this.number(child, at, chromed);
     this.last.set(node, at - 1);
     return at;
   }
@@ -79,10 +81,6 @@ export class RawCopyTree<N> {
       if (this.isChrome(current)) found = current;
     }
     return found;
-  }
-
-  private inChrome(node: N): boolean {
-    return this.chromeAncestor(node) !== undefined;
   }
 
   /** Where a point sits in document order: before the node it precedes, or after its container's last descendant. */

@@ -1,6 +1,31 @@
 # Update Log
 
+## 2026-12-19
+
+### The host waits 30 seconds for the page's thread update: SwRS-MDOKFSTUDIO-REVIEW-076 S6 changed, S13 added
+
+Reason: CR-649. On a 2 MB document the page needs 1.6 to 2.0 s to apply a thread update, and the host fell back to a render after 2 s, which reloaded the page.
+
+- SwRS-MDOKFSTUDIO-REVIEW-076 (proposed): the statement, the description and S6 say the host renders the current text when the page has not confirmed 30 seconds after the update was posted (was 2 seconds); new scenario S13 (the page confirms 3 seconds after the post: no render, no fallback). The verification criteria count S13 with the cases that do not render.
+- SwRS-MDOKFSTUDIO-EDIT-059 and SwRS-MDOKFSTUDIO-REVIEW-044 (text untouched): the numbering of the raw copy tests each element for chrome once, and a plan reads the blocks once; same output, new cost tests (EDIT-059 gets its test file in the list).
+- Known issues: none added, none removed. Tests: added for S13, for the numbering cost and for the plan's reads; they fail on the code of `origin/main`.
+
+### A comment action no longer moves the preview: SwRS-MDOKFSTUDIO-REVIEW-048 S6 added
+
+Reason: CR-648. With the source editor beside the preview and scroll sync on, a reply, resolve, reopen, delete or the first action on a comments-file thread made the editor scroll to the written lines and the preview followed it, so the highlight and its popover left the viewport.
+
+- SwRS-MDOKFSTUDIO-REVIEW-048 (proposed): the statement and the description add that the preview does not follow the editor's scroll caused by the write, from its start until 750 ms after it settled; new scenario S6. `tested_in_files` adds `test/session/commentScrollGuard.requirements.test.ts`. The scenario is carried by REVIEW-048 and not by SwRS-MDOKFSTUDIO-EDIT-132, whose StRS is about the block editor.
+- Known issues: none added, none removed. Tests: added for S6; they fail on the code of `origin/main`.
+
 ## 2026-12-18
+
+### Image-frame comments save in the web host: SwRS-MDOKFSTUDIO-EMBED-026 added
+
+Reason: CR-645. In the embedded Studio and the Copilot canvas, the page shows the application's image address, but the session knows only the placeholder of each file, so every create and every retarget of a comment on frames answered "The document changed meanwhile".
+
+- SwRS-MDOKFSTUDIO-EMBED-026 (proposed): the web host gives the session the placeholder address of the picture's file, with the suffix kept, for a create or a retarget of an image target; S1 (create), S2 (retarget, fresh address included), S3 (an address the panel did not give is forwarded as written, the frame's object is never modified). `implemented_in_files`: `src/host-web/webPanel.ts`; `tested_in_files`: `test/host-web/webPanel.test.ts`, `test/host-web/webStudio.test.ts`.
+- SwRS-MDOKFSTUDIO-EMBED-001 (text untouched), SwRS-MDOKFSTUDIO-REVIEW-069 and -075 (unchanged): the behaviour they state is restored in the web host.
+- Known issues: none added, none removed. Tests: added for each scenario; they fail on the code of `origin/main`.
 
 ### The Copilot plugin build is published on an append-only branch: SwRS-MDOKFSTUDIO-DELIV-042 S3 added; no SwRS added
 
