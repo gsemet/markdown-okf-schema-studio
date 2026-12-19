@@ -7,7 +7,7 @@ import * as path from "node:path";
 import { test, type TestContext } from "node:test";
 
 import { parseCampaignArgs, runPerfCampaign, type CampaignIo, type LaunchRun } from "../integration/perfCampaign";
-import { METRICS, patchReceiptFigures, reloadCounts, slopeOf, withoutHomePaths, type CampaignReport, type Journey } from "../integration/perfCampaignReport";
+import { fallbackCounts, METRICS, patchReceiptFigures, reloadCounts, slopeOf, withoutHomePaths, type CampaignReport, type Journey } from "../integration/perfCampaignReport";
 import { series } from "../probe/perfComplexMeasure";
 
 interface Stub {
@@ -289,4 +289,16 @@ test("the reload count of a journey is the assignments between its first and las
   ];
   assert.deepEqual(reloadCounts(reports, ["type", "live", "open"]), { type: [0, 1], live: [3] });
   assert.deepEqual(reloadCounts(reports, ["live"]), { live: [3] });
+});
+
+test("the fallback count of the comment journey is the thread updates that rendered between its first and last counts", () => {
+  const renders = (before: number, after: number) =>
+    ({ renders: { before: { threadChangeFallbacks: before }, after: { threadChangeFallbacks: after } } });
+  const reports = [
+    { name: "a", report: { comment: renders(0, 0), type: renders(0, 4) } },
+    { name: "b", report: { comment: renders(1, 3) } },
+    { name: "c", report: { comment: {} } },
+  ];
+  assert.deepEqual(fallbackCounts(reports, ["comment", "type"]), { comment: [0, 2] });
+  assert.deepEqual(fallbackCounts(reports, ["type"]), {});
 });

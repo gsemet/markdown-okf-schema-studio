@@ -20,7 +20,7 @@ import * as path from "node:path";
 import { EXTENSION_ROOT, REPORTS_ROOT } from "../reportPaths";
 import { PERF_COMPLEX_DOCUMENTS, type PerfComplexSize, type PerfComplexVariant } from "../probe/perfComplexDocument";
 import {
-  campaignMarkdown, JOURNEYS, journeysOver, measureFailures, pooledFigures, receiptFigures, reloadCounts, resourcesOf,
+  campaignMarkdown, fallbackCounts, JOURNEYS, journeysOver, measureFailures, pooledFigures, receiptFigures, reloadCounts, resourcesOf,
   sessionSummary,
   withoutHomePaths, type CampaignReport, type DocumentResult, type Journey, type NamedReport,
 } from "./perfCampaignReport";
@@ -194,7 +194,7 @@ export async function runPerfCampaign(options: CampaignOptions, io: CampaignIo):
     const document: DocumentResult = {
       name, journeys: wanted, launches: reports.length, counts, sha256: String(sha256 ?? ""),
       figures: pooledFigures(reports, wanted), resources: resourcesOf(reports),
-      reloads: reloadCounts(reports, wanted), receipts: receiptFigures(reports, wanted),
+      reloads: reloadCounts(reports, wanted), fallbacks: fallbackCounts(reports, wanted), receipts: receiptFigures(reports, wanted),
     };
     report.documents.push(document);
     save();

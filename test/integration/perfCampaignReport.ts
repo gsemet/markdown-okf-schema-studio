@@ -202,6 +202,23 @@ export function reloadCounts(reports: readonly NamedReport[], journeys: readonly
   return counts;
 }
 
+/** Journeys that count the thread updates that fell back to a render (`renders` of their report). */
+export const FALLBACK_JOURNEYS: readonly Journey[] = ["comment"];
+
+/** Per launch, the thread updates that fell back to a render during each journey (never a failure). */
+export function fallbackCounts(reports: readonly NamedReport[], journeys: readonly Journey[]):
+  Partial<Record<Journey, number[]>> {
+  const counts: Partial<Record<Journey, number[]>> = {};
+  for (const journey of FALLBACK_JOURNEYS.filter((item) => journeys.includes(item))) {
+    const perLaunch = reports.flatMap(({ report }) => {
+      const renders = report[journey]?.renders;
+      return renders ? [Number(renders.after?.threadChangeFallbacks) - Number(renders.before?.threadChangeFallbacks)] : [];
+    }).filter((count) => Number.isFinite(count));
+    if (perLaunch.length > 0) counts[journey] = perLaunch;
+  }
+  return counts;
+}
+
 /** The receipt figures of the journeys that have patch timings. */
 export function receiptFigures(reports: readonly NamedReport[], journeys: readonly Journey[]):
   Partial<Record<Journey, PatchReceiptFigures>> {
@@ -380,6 +397,8 @@ export interface DocumentResult {
   readonly resources: DocumentResources;
   /** Full page document assignments during each journey, one count per launch (information only). */
   readonly reloads?: Partial<Record<Journey, number[]>>;
+  /** Thread updates that fell back to a render during each journey, one count per launch (information only). */
+  readonly fallbacks?: Partial<Record<Journey, number[]>>;
   /** Receipt gaps of the content patches of the journeys that measure them. */
   readonly receipts?: Partial<Record<Journey, PatchReceiptFigures>>;
 }
@@ -419,6 +438,14 @@ function reloadLines({ reloads }: DocumentResult): string[] {
       [journey, counts!.join(", "), counts!.reduce((sum, count) => sum + count, 0)]))];
 }
 
+function fallbackLines({ fallbacks }: DocumentResult): string[] {
+  const entries = Object.entries(fallbacks ?? {});
+  if (entries.length === 0) return [];
+  return ["Thread updates that fell back to a render during each journey, per launch (information, never a failure).", "",
+    ...table(["journey", "per launch", "total"], entries.map(([journey, counts]) =>
+      [journey, counts!.join(", "), counts!.reduce((sum, count) => sum + count, 0)]))];
+}
+
 function receiptLines({ receipts }: DocumentResult): string[] {
   const entries = Object.entries(receipts ?? {});
   if (entries.length === 0) return [];
@@ -438,7 +465,7 @@ function documentSection(document: DocumentResult): string[] {
   lines.push(...table(["figure (ms)", "threshold", "median", "p95", "samples", "over"],
     document.figures.map((figure) => [figure.label, figure.limitMs ?? "none", figure.median, figure.p95, figure.count,
       figure.overThreshold ? "yes" : ""])));
-  lines.push(...reloadLines(document), ...receiptLines(document));
+  lines.push(...reloadLines(document), ...fallbackLines(document), ...receiptLines(document));
   const memory = document.resources.memoryAfterOpen;
   if (memory) {
     lines.push("Memory after opening (median of the launches); a threshold applies to growth only, see the session.", "",
