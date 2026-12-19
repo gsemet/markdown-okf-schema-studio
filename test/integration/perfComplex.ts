@@ -216,7 +216,7 @@ async function timed(context: Context, request: ProbeRequest, gesture: () => Pro
 // -------------------------------------------------------------------------------------- journeys
 
 /** Opens the side preview and times the first readable content and the complete preview. */
-async function openOnce(context: Context): Promise<Record<string, unknown> & { first: number; complete: number }> {
+async function openOnce(context: Context): Promise<Record<string, unknown> & { first: number; complete: number; firstIsPaint: boolean }> {
   const { page, document } = context;
   await closeAllEditors();
   await pause(1_500);
@@ -245,7 +245,9 @@ async function openOnce(context: Context): Promise<Record<string, unknown> & { f
     return false;
   });
   await command;
-  const first = ((state as PageState | null)?.fcp ?? seen) - start;
+  const paint = (state as PageState | null)?.fcp;
+  // Without a recorded paint the figure is the time of the probe's own read, not a paint.
+  const first = (paint ?? seen) - start;
   let complete = 0;
   let last: PageState = state!;
   await until("every diagram and image of the preview", async () => {
@@ -265,7 +267,7 @@ async function openOnce(context: Context): Promise<Record<string, unknown> & { f
   const after = await tree();
   const state2 = await (await previewFrame(page)).evaluate(readPageState);
   return {
-    first, complete, settledMs, state: state2,
+    first, firstIsPaint: paint !== undefined, complete, settledMs, state: state2,
     cpu: cpuBetween(before, after, (Date.now() - start) / 1000),
   };
 }
@@ -279,6 +281,8 @@ async function open(context: Context): Promise<void> {
   }
   context.report.open = {
     firstContent: series(runs.map((run) => run.first)),
+    // How many of the first-content samples are a paint and how many the probe's own read.
+    firstContentSource: { paint: runs.filter((run) => run.firstIsPaint).length, probeRead: runs.filter((run) => !run.firstIsPaint).length },
     complete: series(runs.map((run) => run.complete)),
     runs,
   };
@@ -584,10 +588,16 @@ async function live(context: Context, count = SAMPLES.live): Promise<void> {
   };
 }
 
-/** Runs in the page: brings the unresolved comment highlight `index` to the middle and gives where to click. */
-function threadTarget({ index }: { index: number }): { x: number; y: number } | null {
+/** Runs in the page: the id of an unresolved comment thread (the `index`th highlight), or null when there is none. */
+function threadChoice({ index }: { index: number }): string | null {
   const marks = [...document.querySelectorAll("mark[data-okf-comment-thread]:not([data-okf-comment-resolved])")];
-  const mark = marks[index % Math.max(1, marks.length)];
+  return marks[index % Math.max(1, marks.length)]?.getAttribute("data-okf-comment-thread") ?? null;
+}
+
+/** Runs in the page: brings the unresolved highlight of the thread `id` to the middle and gives where to click. */
+function threadTarget({ id }: { id: string }): { x: number; y: number } | null {
+  const mark = [...document.querySelectorAll("mark[data-okf-comment-thread]:not([data-okf-comment-resolved])")]
+    .find((candidate) => candidate.getAttribute("data-okf-comment-thread") === id);
   if (!mark) return null;
   mark.scrollIntoView({ block: "center", behavior: "instant" });
   const rect = mark.getClientRects()[0] ?? mark.getBoundingClientRect();
@@ -597,10 +607,13 @@ function threadTarget({ index }: { index: number }): { x: number; y: number } | 
 /**
  * The time from the click on Reply, Resolve, Reopen and Delete in the popover of a thread to the change shown
  * (one more message, the resolved state, the open state, the popover gone). Each sample is one thread
- * going through the four actions: the host writes the thread to the document and the preview shows it.
+ * going through the actions, found by its id. The generated threads are in a comments file: the first
+ * reply moves the thread into the document (REVIEW-049) and is reported as the first action (move); a
+ * second reply, on a thread now in the document, is the Reply.
  */
 async function thread(context: Context, count = SAMPLES.thread): Promise<void> {
   const { page } = context;
+  const firstActions: number[] = [];
   const replies: number[] = [];
   const resolves: number[] = [];
   const reopens: number[] = [];
@@ -622,20 +635,35 @@ async function thread(context: Context, count = SAMPLES.thread): Promise<void> {
   for (let index = 0; index < count; index += 1) {
     await quiet(context);
     frame = await frameOf(context);
-    // A document with no unresolved highlight gets one first.
-    if (await frame.evaluate(threadTarget, { index }) === null) {
+    // The thread of the round is chosen once, by its id; a document with no unresolved highlight gets one first.
+    let id = await frame.evaluate(threadChoice, { index });
+    if (id === null) {
       await commentOnce(context, 11);
       await settled(context.document);
       frame = await frameOf(context);
+      id = await frame.evaluate(threadChoice, { index });
     }
-    await pause(800);
-    const target = (await frame.evaluate(threadTarget, { index }))!;
-    await pause(300);
-    await click(page, frame, target.x, target.y);
-    await until("the thread popover", async () => (await frame.locator(POPOVER).count()) === 1);
-    const messages = await frame.locator(ENTRY).count();
-    await frame.locator("[data-okf-comment-reply-input]").fill(`Lorem ipsum thread reply ${index}.`);
-    await act("[data-okf-comment-reply-send]", { kind: "count", selector: ENTRY, atLeast: messages + 1 }, replies, "reply");
+    assert.ok(id !== null, "an unresolved comment thread to act on");
+    context.log(`thread round ${index}: ${id}`);
+    const open = async (): Promise<void> => {
+      frame = await frameOf(context);
+      await pause(800);
+      const target = await frame.evaluate(threadTarget, { id: id! });
+      assert.ok(target, `the highlight of thread ${id}`);
+      await pause(300);
+      await click(page, frame, target.x, target.y);
+      await until("the thread popover", async () => (await frame.locator(POPOVER).count()) === 1);
+    };
+    const reply = async (into: number[], name: string): Promise<void> => {
+      const messages = await frame.locator(ENTRY).count();
+      await frame.locator("[data-okf-comment-reply-input]").fill(`Lorem ipsum thread ${name} ${index}.`);
+      await act("[data-okf-comment-reply-send]", { kind: "count", selector: ENTRY, atLeast: messages + 1 }, into, name);
+    };
+    await open();
+    await reply(firstActions, "first action (move)");
+    // The first action moved the thread into the document: the page may have drawn it again.
+    if (await frame.locator(POPOVER).count() !== 1) await open();
+    await reply(replies, "reply");
     await act("[data-okf-comment-resolve]", { kind: "selector", selector: `${POPOVER}[data-okf-comment-resolved]` },
       resolves, "resolve");
     await act("[data-okf-comment-resolve]", { kind: "gone", selector: `${POPOVER}[data-okf-comment-resolved]` },
@@ -644,7 +672,7 @@ async function thread(context: Context, count = SAMPLES.thread): Promise<void> {
     await act("[data-okf-comment-delete-yes]", { kind: "gone", selector: POPOVER }, deletes, "delete");
   }
   context.report.thread = {
-    reply: series(replies), resolve: series(resolves), reopen: series(reopens), delete: series(deletes),
+    firstAction: series(firstActions), reply: series(replies), resolve: series(resolves), reopen: series(reopens), delete: series(deletes),
     longTasks: await takeLong(context), reloadedDuringAction: reloaded, renders: { before: counted, after: renders() },
   };
 }
