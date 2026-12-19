@@ -31,6 +31,7 @@ export const METRICS: readonly Metric[] = [
   { journey: "type", key: "keyToCharacter", label: "keystroke in preview editor", limitMs: 100 },
   { journey: "type", key: "commitToRender", label: "block commit to re-rendered", limitMs: 500 },
   { journey: "live", key: "keyToPreview", label: "keystroke in source editor to preview", limitMs: 100 },
+  { journey: "thread", key: "firstAction", label: "thread first action (move into the document) to the reply shown", limitMs: 500 },
   { journey: "thread", key: "reply", label: "thread Reply to the reply shown", limitMs: 500 },
   { journey: "thread", key: "resolve", label: "thread Resolve to the resolved state shown", limitMs: 500 },
   { journey: "thread", key: "reopen", label: "thread Reopen to the open state shown", limitMs: 500 },
