@@ -178,9 +178,10 @@ const frameOf = (context: Context): Promise<Frame> => previewFrame(context.page,
 const patchesSince = (since: number): unknown[] =>
   (getActivePreviewForTests()?.patchTimings ?? []).filter((timing) => timing.postedAt >= since);
 
-/** Full reloads and in-place patches the host did on the active preview so far. */
-const renders = (): { reloads: number; patches: number } => ({
+/** Full reloads, in-place patches and thread updates that fell back to a render, on the active preview so far. */
+const renders = (): { reloads: number; patches: number; threadChangeFallbacks: number } => ({
   reloads: getActivePreviewForTests()?.htmlAssignments ?? 0, patches: getActivePreviewForTests()?.contentPatches ?? 0,
+  threadChangeFallbacks: getActivePreviewForTests()?.threadChangeFallbacks ?? 0,
 });
 
 /**

@@ -106,6 +106,8 @@ export function getActivePreviewForTests():
     restrictedReads: boolean;
     restorePreviewStateCalls: number;
     htmlAssignments: number;
+    /** How many thread-only updates the host gave up waiting for or the page refused, so that the text rendered. */
+    threadChangeFallbacks: number;
     renderedStages: number;
     /** How many watcher events for the active document were seen (a save is one). */
     activePathChanges: number;
@@ -192,6 +194,7 @@ export function getActivePreviewForTests():
     restrictedReads: preview.restrictedReads,
     restorePreviewStateCalls: probe.restoreCalls,
     htmlAssignments: probe.htmlAssignments,
+    threadChangeFallbacks: probe.threadChangeFallbacks,
     renderedStages: probe.renderedStages,
     activePathChanges: probe.activePathChanges,
     linkedTargetEvents: probe.linkedTargetEvents,
