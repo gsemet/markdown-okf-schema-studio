@@ -32,10 +32,13 @@ scenarios:
   title: An accepted move keeps the dragged highlight until the threads arrive
 - id: S8
   title: A read-only page shows no grip and cancels a running drag
+- id: S9
+  title: The highlight follows the pointer at every move of a drag
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/preview/styles/reviewCommentStyles.ts
 - src/page/modules/commentPlan.ts
 - src/page/modules/gripDrag.ts
 - src/page/modules/textRetarget.ts
@@ -43,6 +46,7 @@ implemented_in_files:
 tested_in_files:
 - test/integration/realInput/codeRetarget.ts
 - test/page/textGripDragInChromium.test.ts
+- test/page/textGripDragSmoothInChromium.test.ts
 - test/page/textGripsInChromium.test.ts
 - test/visual/textGripScenarios.ts
 default_owner_email: gaetan@xeberon.net
@@ -101,6 +105,12 @@ While the popover of a writable thread on text is open or the pointer is over it
 - GIVEN a page whose preview mode becomes read-only
 - WHEN a grip is shown or being dragged
 - THEN the grips are removed, the drag is cancelled and nothing is sent; they come back with the writable mode
+
+### Scenario S9 (nominal): The highlight follows the pointer at every move of a drag
+
+- GIVEN a grip is being dragged outwards, on the first drag or on a later one, in a paragraph, a list item, a table cell or a nested admonition
+- WHEN the pointer moves one pixel at a time
+- THEN after every move the edge is at the character under the pointer, it never goes back and never passes that character, and the grip under the pointer never takes the place of the text under it
 
 ### Verification notes
 

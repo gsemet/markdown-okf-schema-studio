@@ -1,6 +1,7 @@
 import { DEFAULT_PREVIEW_CONTENT_WIDTH } from "../../configuration/previewConfiguration";
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-002
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-082
 /** Review comment highlights, badges, popover, comment box and reply box; their text colors keep the 4.5:1 contrast on every theme. */
 export const COMMENT_REVIEW_POPOVER_CSS = `/* Review comments: a highlighted quote (or a badge on its block) opens a popover with the thread.
    The popover is out of the flow. A highlight or a badge can move blocks: a highlight can wrap its
@@ -308,6 +309,12 @@ html[data-okf-comment-text-dragging] * {
 /* While a grip is dragged the popover leaves the text under the pointer to be seen. */
 html[data-okf-comment-text-dragging] [data-okf-comment-popover] {
   visibility: hidden;
+}
+
+/* While a grip is dragged the pointer reads the text under it, not the grip that follows it (a grip is
+   outside the block, so its place under the pointer would read as a pointer outside the block). */
+html[data-okf-comment-text-dragging] span[data-okf-comment-text-grip] {
+  pointer-events: none;
 }
 
 /* While a grip is dragged the popover leaves the code under it to be seen and read by the pointer. */

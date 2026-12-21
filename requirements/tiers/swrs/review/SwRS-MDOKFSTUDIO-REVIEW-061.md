@@ -43,6 +43,7 @@ implemented_in_files:
 tested_in_files:
 - test/integration/realInput/codeRetarget.ts
 - test/page/modules/codeRetarget.test.ts
+- test/page/textGripDragSmoothInChromium.test.ts
 - test/session/retargetComments.test.ts
 - test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net

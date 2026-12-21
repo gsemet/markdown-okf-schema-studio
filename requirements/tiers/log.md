@@ -2,6 +2,14 @@
 
 ## 2026-12-21
 
+### The highlight follows the pointer at every move of a grip drag: SwRS-MDOKFSTUDIO-REVIEW-082 S9 added
+
+Reason: CR-651. The grip of a comment on text, appended outside the block, was under the pointer, so each move read it as a pointer outside the block and the highlight jumped to the end of the block (end grip) or shrank to one character (start grip), and back.
+
+- SwRS-MDOKFSTUDIO-REVIEW-082 (stable): new scenario S9, the highlight follows the pointer at every move of a drag, first and later drags, in a paragraph, a list item, a table cell and a nested admonition. The grips take no pointer event while a drag runs.
+- SwRS-MDOKFSTUDIO-REVIEW-061 (text untouched): its S2 already says the highlight follows the pointer; a new test protects the code block, which never jumped.
+- Verification: a Chromium page test moves a grip 1 pixel at a time and reads the highlight after each move.
+
 ### Copilot release candidates stay in one release PR
 
 - SwRS-MDOKFSTUDIO-DELIV-003: the catalog uses a protected plugin tag, including packaging revisions, rather than a commit SHA.
