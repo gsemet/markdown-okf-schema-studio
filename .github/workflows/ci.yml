@@ -41,6 +41,7 @@ on:
 
 env:
   STUDIO_NPM: npm --registry=https://registry.npmjs.org/
+  STUDIO_NODE: node
   # One end-to-end campaign id per workflow run, shared by the visual, integration and acceptance
   # jobs (visual in four parts); each job records its own real start time. The attempt number is left out on purpose: re-running
   # only the failed jobs must keep the same id, or the report job would see two campaigns.

@@ -28,16 +28,14 @@ its browser assets (about 32 MB); it does not depend on a source checkout or `no
 bundle carries the MIT licence and notices for its bundled dependencies. The canvas never
 installs dependencies or builds itself when opened.
 
-The built plugin lives on the append-only `copilot-plugin` branch of this repository, never on
-`main`: each release's build is one commit on it, tagged `copilot-plugin-vX.Y.Z`. After the VSIX
-release succeeds, the release workflow publishes the plugin and proposes the catalog pin in a draft
-pull request. GitHub Actions needs permission to create pull requests; if it is denied, the job
-reports the published build and leaves the proposal branch for recovery. The owner can rerun
-`gh workflow run release.yml --ref main -f tag=vX.Y.Z -f publish=copilot-plugin`.
-`just copilot-plugin-publish vX.Y.Z` builds the tree locally and changes nothing remotely.
+The built plugin lives on the append-only `copilot-plugin` branch, never on `main`. The release PR
+pins its catalog to a protected `copilot-plugin-vX.Y.Z` tag, or `copilot-plugin-vX.Y.Z.N` for a
+packaging-only revision. The candidate tag is created before the PR is merged; the candidate is
+promoted by fast-forward before the owner merges that same PR. Preparation and promotion do not
+depend on VSIX or Open VSX publication. See [How to Release](../CONTRIBUTING.md#how-to-release) for
+the commands, explicit automatic-promotion option, audit trail and recovery.
 
-The marketplace catalog `.github/plugin/marketplace.json` pins the published build to its commit
-SHA. Updating the catalog requires review and merge of the proposed change. A direct install
+A direct install
 `copilot plugin install gsemet/markdown-okf-schema-studio` instead takes the default branch, which
 does not carry the build.
 

@@ -6,7 +6,7 @@ title: The Copilot plugin packages the Studio canvas extension
 description: When the Copilot plugin is built or checked, Markdown OKF Studio
   SHALL bundle its canvas manifest, runtime and browser assets, keep them out of
   the VSIX, pass plugin checks, publish release builds on an append-only branch
-  outside the default branch, and propose their commits for the marketplace.
+  outside the default branch, and pin the release catalog to protected plugin tags.
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -22,20 +22,18 @@ scenarios:
 - id: S2
   title: The Copilot canvas extension stays excluded from the VS Code VSIX
 - id: S3
-  title: Publishing a release tag puts its plugin build on the append-only
-    copilot-plugin branch
+  title: Prepare an immutable plugin candidate from the release source
 - id: S4
-  title: The published commit is proposed for the marketplace
+  title: Promote an accepted candidate and verify the release catalog
 annotation_exemption: false
 exemption_reason:
 default_owner_email: gaetan@xeberon.net
 derived_by: []
 implemented_in_files:
 - scripts/copilot-canvas.mjs
-- scripts/copilot-plugin-catalog.py
 - scripts/copilot-plugin-publish.mjs
+- scripts/copilot-plugin-release-check.mjs
 tested_in_files:
-- test/build/test_copilot_plugin_catalog.py
 - test/build/test_copilot_plugin_publish.py
 - test/build/test_plugin_manifests.py
 - test/build/test_release_copilot_plugin_job.py
@@ -47,7 +45,7 @@ tested_in_files:
 
 When the Copilot plugin is built or checked, Markdown OKF Studio SHALL bundle its canvas manifest,
 runtime and browser assets, keep them out of the VSIX, pass plugin checks, publish release builds on
-an append-only branch outside the default branch, and propose their commits for the marketplace.
+an append-only branch outside the default branch, and pin the release catalog to protected plugin tags.
 
 ### Scenario S1 (nominal): Plugin build bundles the canvas manifest, runtime entry and browser assets
 
@@ -61,23 +59,26 @@ an append-only branch outside the default branch, and propose their commits for 
 - WHEN the plugin manifest check suite runs
 - THEN the Copilot canvas extension directory is excluded from the packaged VSIX while remaining valid for Copilot plugin discovery
 
-### Scenario S3 (boundary): Publishing a release tag puts its plugin build on the append-only copilot-plugin branch
+### Scenario S3 (boundary): Prepare an immutable plugin candidate from the release source
 
-- GIVEN a built plugin folder whose version is the release tag's version, and a remote that has the `copilot-plugin` branch or not
-- WHEN the release workflow publishes the tag, or the owner runs the publication script as a dry run
-- THEN the first publication is an orphan commit and each later one a child of the previous tip, so the branch only moves forward and `main` never holds the build; the commit's tree is the plugin folder byte for byte, with the canvas manifest, the runtime entry and the built assets; the commit is tagged `copilot-plugin-vX.Y.Z`; a dry run changes no branch or tag and pushes nothing; the same tree twice changes nothing; and a tag already published with another tree, a version that is not the tag's, a missing runtime file or a Git LFS pointer is refused
+- GIVEN a clean release source and a built plugin folder whose version matches the release version, with an existing remote `copilot-plugin` branch
+- WHEN candidate preparation runs
+- THEN it creates a child of that branch with a tree equal byte for byte to the plugin folder, records the actual source candidate commit, and atomically creates a candidate branch and `copilot-plugin-vX.Y.Z` tag, or `copilot-plugin-vX.Y.Z.N` for a packaging revision, without moving the publication branch
+- AND a dry run changes no remote ref or catalog; an existing tag with the same tree is reused, while a tag with another tree, version mismatch, dirty source, missing build, symbolic link or Git LFS pointer is refused
 
-### Scenario S4 (nominal): The published commit is proposed for the marketplace
+### Scenario S4 (nominal): Promote an accepted candidate and verify the release catalog
 
-- GIVEN a published plugin tag whose commit records the source release tag and commit, and a default branch at that release version
-- WHEN the release workflow proposes the catalog update
-- THEN a draft pull request pins the unversioned marketplace entry to that exact published commit; a rerun reuses an identical proposal, and a stale release, unexpected provenance, moved default branch or conflicting proposal branch is refused without overwriting it
-- AND a denied pull request creation reports that publication succeeded and leaves the proposal branch for a later rerun; the workflow needs GitHub Actions permission to create pull requests
+- GIVEN an open release PR and a candidate tag whose tree matches the rebuilt PR source
+- WHEN the candidate workflow prepares the release
+- THEN it adds the existing tag to that PR, dispatches CI, and never opens a second PR; by default promotion is a separate manual dispatch, while automatic promotion occurs only when explicitly selected on that preparation dispatch
+- AND promotion checks the current PR head, catalog tag and rebuilt tree, updates `copilot-plugin` by fast-forward only, records acceptance in an immutable tag naming that head, and dispatches CI; a changed PR head invalidates acceptance, and an incompatible branch advance stops promotion
+- AND the static release check requires the catalog tag to exist, match the rebuilt plugin and already be in the publication branch, with acceptance for the current PR head; the previously published 1.18.0 tag is the sole acceptance-marker exception; no mode approves or merges the PR, and no store publication is a prerequisite
+- AND the workflow records actor, trigger, consent and mode, candidate source, build commit and tree, tag, old and new publication refs, guard results and outcome in its log and audit artifact
 
 ### Verification notes
 
 - Method: test
-- Criteria: plugin manifest and packaging tests verify the generated canvas manifest, bundled assets and VSIX exclusion; publication tests check the parents, tree, tag and refusals; catalog proposal tests check the pin, provenance, retries and refusals; workflow tests check publication after a successful release and the recovery dispatch.
+- Criteria: plugin manifest and packaging tests verify the canvas and VSIX exclusion; local Git fixture tests cover candidates, immutable tags, refresh, promotion, audit and refusals; workflow tests check explicit modes and independence from store publication.
 
 <!-- okf:links:start -->
 ### Links

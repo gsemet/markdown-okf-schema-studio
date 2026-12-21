@@ -1,0 +1,71 @@
+name: Prepare Copilot plugin candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Plugin version tag (vX.Y.Z or packaging revision vX.Y.Z.N)
+        required: true
+        type: string
+      operation:
+        description: Prepare a candidate, or manually promote the accepted release PR
+        type: choice
+        default: prepare
+        options: [prepare, promote]
+      promotion:
+        description: Explicitly authorize automatic promotion after preparation, or leave it manual
+        type: choice
+        default: manual
+        options: [manual, automatic]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copilot-plugin-candidate-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  STUDIO_NPM: npm --registry=https://registry.npmjs.org/
+  STUDIO_NODE: node
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: 1.58.0
+      - run: just dev-ci
+      - name: Prepare candidate and update the release PR
+        env:
+          TAG: ${{ inputs.tag }}
+          BRANCH: ${{ github.ref_name }}
+          OPERATION: ${{ inputs.operation }}
+          PROMOTION: ${{ inputs.promotion }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: just copilot-plugin-candidate "$TAG" "$BRANCH" "$OPERATION" "$PROMOTION"
+      - name: Save publication audit
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: copilot-plugin-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/reports/copilot-plugin/audit.jsonl
+          if-no-files-found: warn

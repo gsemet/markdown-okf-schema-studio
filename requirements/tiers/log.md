@@ -2,6 +2,12 @@
 
 ## 2026-12-21
 
+### Copilot release candidates stay in one release PR
+
+- SwRS-MDOKFSTUDIO-DELIV-003: the catalog uses a protected plugin tag, including packaging revisions, rather than a commit SHA.
+- SwRS-MDOKFSTUDIO-DELIV-042: preparation publishes an immutable candidate before the release PR is merged; S4 covers manual or explicitly authorized automatic fast-forward promotion, the same-PR pin, audit and release checks.
+- Verification: isolated Git tests cover candidate and promotion boundaries; an isolated Copilot CLI installation updated from the 1.18.0 tag to a local 1.18.0.1 fixture without changing plugin version.
+
 ### The Copilot marketplace pins the published canvas build
 
 - SwRS-MDOKFSTUDIO-DELIV-003: the Copilot catalog names the published commit rather than the source root, while the repository retains one source tree for each skill.
