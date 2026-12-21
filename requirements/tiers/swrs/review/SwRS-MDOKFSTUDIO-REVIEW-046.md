@@ -60,6 +60,7 @@ tested_in_files:
 - test/core/comments/imageTarget.test.ts
 - test/core/comments/inFilePlacement.test.ts
 - test/core/render/commentMarkers.test.ts
+- test/integration/consecutiveComments.test.ts
 - test/page/commentInContainerInChromium.test.ts
 - test/page/firstBlockInChromium.test.ts
 - test/page/modules/commentCompose.test.ts

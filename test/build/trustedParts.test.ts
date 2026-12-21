@@ -8,7 +8,7 @@ import { heartbeatFileFor } from "../shared/hangWatchdog";
 import { watchLaunch } from "../shared/launchWatchdog";
 import { TRUSTED_PART_STEPS, trustedLaunch, trustedLaunches, trustedPartFromEnvironment } from "../shared/trustedParts";
 
-/** The 58 steps of the trusted run when it was one launch, in its order. */
+/** The 59 steps of the trusted run when it was one launch, in its order. */
 const SINGLE_LAUNCH_STEPS: readonly string[] = [
   "setup", "preview-smoke", "project-features", "hostile-html", "stock-coexistence", "open-at-line",
   "open-at-line-probe", "open-at-line-studio", "source-studio-pair", "checkbox-toggle", "radio-choice", "table-empty-column",
@@ -16,7 +16,7 @@ const SINGLE_LAUNCH_STEPS: readonly string[] = [
   "edit-keys", "field-undo-keys", "save-key", "grid-card-editor-blur", "paste-url", "drop-files", "window-switch-keys",
   "preview-history", "export-html", "palette-mode", "label-rename", "inline-thread", "block-move",
   "block-clipboard", "empty-blocks", "blank-lines", "myst-pickers", "image-picker", "image-paste",
-  "incoming-changes", "update-glow", "review-comments", "comment-write", "comment-contrast", "comment-title",
+  "incoming-changes", "update-glow", "review-comments", "comment-write", "consecutive-comments", "comment-contrast", "comment-title",
   "readme-html", "toc", "myst-blocks", "comment-anchors", "generic-markdown", "dirty-snapshots",
   "source-mapping", "diff-preview", "diff-preview-scroll", "side-preview-jump", "lifecycle", "myst-diagnostics",
   "restricted-settings", "serializer", "workspace-disposal",
@@ -26,8 +26,8 @@ const OPENING_STEPS: readonly string[] = ["setup", "preview-smoke"];
 const OWN_WINDOW_STEPS: readonly string[] = ["real-input", "preview-editing"];
 
 test("CR-509: parts 1 and 2 together hold every step of the single trusted launch exactly once, in order", () => {
-  assert.equal(SINGLE_LAUNCH_STEPS.length, 58);
-  assert.equal(new Set(SINGLE_LAUNCH_STEPS).size, 58);
+  assert.equal(SINGLE_LAUNCH_STEPS.length, 59);
+  assert.equal(new Set(SINGLE_LAUNCH_STEPS).size, 59);
   assert.deepEqual([...TRUSTED_PART_STEPS["1"]], SINGLE_LAUNCH_STEPS.filter((name) => !OWN_WINDOW_STEPS.includes(name)));
   assert.deepEqual([...TRUSTED_PART_STEPS["2"]], [...OPENING_STEPS, ...OWN_WINDOW_STEPS]);
   const run: readonly string[] = [...TRUSTED_PART_STEPS["1"], ...TRUSTED_PART_STEPS["2"]];
