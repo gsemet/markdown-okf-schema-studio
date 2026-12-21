@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: dragging the start or end grip of a comment on text now follows the pointer character by character, without the highlight jumping to the end of the block or shrinking to one character and back
 - fix: marketplace installations of the Copilot plugin include the prebuilt Studio canvas; existing installations can update without changing the plugin version. Future releases carry the catalog pin in the release PR (PR #758).
 
 ## 1.18.0 - 2026-12-18
