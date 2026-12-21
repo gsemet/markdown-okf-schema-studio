@@ -43,6 +43,7 @@ tested_in_files:
 - test/core/comments/consecutiveThreads.test.ts
 - test/core/comments/imageTarget.test.ts
 - test/core/comments/inFileThreads.test.ts
+- test/integration/consecutiveComments.test.ts
 - test/page/modules/editActions.test.ts
 - test/session/commentRepairOnSave.test.ts
 - test/session/documentComments.requirements.test.ts

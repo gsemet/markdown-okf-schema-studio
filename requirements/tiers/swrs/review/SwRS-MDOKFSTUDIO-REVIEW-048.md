@@ -41,6 +41,7 @@ tested_in_files:
 - test/core/comments/consecutiveThreads.test.ts
 - test/core/comments/inFileThreads.test.ts
 - test/integration/commentWrite.test.ts
+- test/integration/consecutiveComments.test.ts
 - test/integration/reviewComments.test.ts
 - test/session/codeTargetComments.test.ts
 - test/session/commentScrollGuard.requirements.test.ts
