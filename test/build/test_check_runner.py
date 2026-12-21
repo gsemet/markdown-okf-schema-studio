@@ -374,6 +374,8 @@ def _scratch_project(folder: Path) -> None:
         "[private]\n_merge-check-base:\n    @echo origin/main\n\n"
         'check-no-merge-commits BASE="origin/main":\n    @echo check-no-merge-commits >> calls.txt\n\n'
         'requirements-ids-check BASE="origin/main":\n    @echo requirements-ids-check >> calls.txt\n\n'
+        'copilot-plugin-release-check BASE:\n'
+        '    @echo copilot-plugin-release-check >> calls.txt; [ "${STUB_FAIL:-}" != "copilot-plugin-release-check" ]\n\n'
         + stubs
         + _recipe("ci-static")
         + "\n"
@@ -406,13 +408,15 @@ def _ci_static(folder: Path, *arguments: str, fail: str = "") -> "tuple[subproce
     return result, (calls.read_text(encoding="utf-8").split() if calls.exists() else [])
 
 
-def _assert_sequence(calls: list[str], check_steps: set[str], after: list[str]) -> None:
-    """The merge check and the requirement id check first, the steps of `check` in any order, then the
-    later steps in order."""
-    assert calls[:2] == ["check-no-merge-commits", "requirements-ids-check"], calls
-    assert len(calls) == 2 + len(check_steps) + len(after), calls
-    assert set(calls[2 : 2 + len(check_steps)]) == check_steps, calls
-    assert calls[2 + len(check_steps) :] == after, calls
+def _assert_sequence(calls: list[str], check_steps: set[str], after: list[str], *, release_check: bool) -> None:
+    """The preliminary checks, the steps of `check` in any order, then the later steps."""
+    before = ["check-no-merge-commits", "requirements-ids-check"]
+    if release_check:
+        before.append("copilot-plugin-release-check")
+    assert calls[: len(before)] == before, calls
+    assert len(calls) == len(before) + len(check_steps) + len(after), calls
+    assert set(calls[len(before) : len(before) + len(check_steps)]) == check_steps, calls
+    assert calls[len(before) + len(check_steps) :] == after, calls
 
 
 def test_ci_static_scopes_run_the_steps_of_check_and_leave_the_os_independent_ones_to_linux(tmp_path: Path) -> None:
@@ -421,12 +425,12 @@ def test_ci_static_scopes_run_the_steps_of_check_and_leave_the_os_independent_on
     assert every_step == STEPS_OF_CHECK
     result, calls = _ci_static(tmp_path)
     assert result.returncode == 0, result.stdout + result.stderr
-    _assert_sequence(calls, every_step, ["audit", "sphinx-check", "requirements-report"])
+    _assert_sequence(calls, every_step, ["audit", "sphinx-check", "requirements-report"], release_check=True)
     assert _lines(result.stdout)[-1] == "ci-static: passed"
     # The steps of `windows` are those of the `check` recipe under test, less requirements-lint.
     result, calls = _ci_static(tmp_path, "windows")
     assert result.returncode == 0, result.stdout + result.stderr
-    _assert_sequence(calls, every_step - {"requirements-lint"}, ["sphinx-check"])
+    _assert_sequence(calls, every_step - {"requirements-lint"}, ["sphinx-check"], release_check=False)
     assert _lines(result.stdout)[-1] == "ci-static: passed"
 
 
@@ -440,11 +444,13 @@ def test_ci_static_refuses_an_unknown_scope_and_runs_nothing(tmp_path: Path) -> 
 
 def test_ci_static_ends_with_failed_when_a_step_fails_in_either_scope(tmp_path: Path) -> None:
     _scratch_project(tmp_path)
-    for arguments, failing in (((), "unit"), (("windows",), "unit"), ((), "sphinx-check"), (("windows",), "sphinx-check")):
-        result, _ = _ci_static(tmp_path, *arguments, fail=failing)
+    for arguments, failing in (((), "copilot-plugin-release-check"), ((), "unit"), (("windows",), "unit"), ((), "sphinx-check"), (("windows",), "sphinx-check")):
+        result, calls = _ci_static(tmp_path, *arguments, fail=failing)
         assert result.returncode == 1, (arguments, failing)
         assert "ci-static: FAILED" in _lines(result.stderr), result.stderr
         assert "ci-static: passed" not in result.stdout
+        if failing == "copilot-plugin-release-check":
+            assert calls == ["check-no-merge-commits", "requirements-ids-check", failing]
 
 
 def test_the_runner_leaves_out_the_steps_named_in_studio_steps_skip(tmp_path: Path) -> None:

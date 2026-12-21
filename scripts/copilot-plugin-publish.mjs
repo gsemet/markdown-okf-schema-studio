@@ -331,6 +331,7 @@ function main() {
     audit.buildSource = message.match(/Built from (?:release tag [^,]+, source commit|source candidate commit) ([0-9a-f]{40,64})\./)?.[1];
     if (!audit.buildSource) fail(`Tag ${publicationTag} does not record its build source commit`);
     audit.candidate = published;
+    // The pinned SHA is the public commit of the already published 1.18.0 plugin.
     audit.legacyPublication = publicationTag === "copilot-plugin-v1.18.0"
       && published === "cd1dee112658d58e8c48104fae9a1cc00d945d71";
     audit.guards.push("immutable tag matches rebuilt tree");
