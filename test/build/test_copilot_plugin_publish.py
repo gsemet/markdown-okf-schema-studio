@@ -91,20 +91,26 @@ def catalog_ref(workspace: Path) -> str:
 
 
 def fake_gh(workspace: Path, *, fail_dispatch: bool = False) -> dict[str, str]:
-    directory = workspace.parent / "bin"
+    directory = workspace.parent.parent / "fake-gh-bin"
     directory.mkdir(exist_ok=True)
-    binary = directory / "gh"
-    binary.write_text(
-        "#!/bin/sh\n"
-        'echo "$*" >> "$GH_TEST_LOG"\n'
-        'if [ "$1" = pr ]; then\n'
-        '  echo \'[{"headRefName":"release-1.0","headRepository":'
-        '{"nameWithOwner":"gsemet/markdown-okf-schema-studio"}}]\'\n'
-        "else\n"
-        f"  exit {1 if fail_dispatch else 0}\n"
-        "fi\n"
-    )
-    binary.chmod(0o755)
+    binary = directory / ("gh.exe" if os.name == "nt" else "gh")
+    if not binary.exists():
+        if os.name == "nt":
+            shutil.copy2(NODE, binary)
+        else:
+            binary.symlink_to(NODE)
+    exclude = workspace / ".git/info/exclude"
+    with exclude.open("a", encoding="utf-8") as file:
+        file.write("\n/pr\n/workflow\n")
+    for name in ("pr", "workflow"):
+        write(
+            workspace, name,
+            'const fs = require("node:fs");\n'
+            f'fs.appendFileSync(process.env.GH_TEST_LOG, "{name} " + process.argv.slice(2).join(" ") + "\\n");\n'
+            + ('console.log(JSON.stringify([{headRefName:"release-1.0",headRepository:'
+               '{nameWithOwner:"gsemet/markdown-okf-schema-studio"}}]));\n' if name == "pr"
+               else f"process.exit({1 if fail_dispatch else 0});\n"),
+        )
     return {"PATH": f"{directory}{os.pathsep}{os.environ['PATH']}", "GH_TEST_LOG": str(workspace.parent / "gh.log")}
 
 
