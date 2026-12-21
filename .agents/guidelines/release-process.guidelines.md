@@ -84,7 +84,13 @@ named by the date of the pull request (the date may differ from the tag's; nothi
    request (notes folder and version commit in one `chore: version X.Y.Z` commit, body following
    `.github/PULL_REQUEST_TEMPLATE.md`; see "How to Release" in CONTRIBUTING.md). `just check` fails
    without valid notes, so the PR cannot merge without them. The owner reviews the folder in the
-   PR and merges it by rebase, the only merge method of the repository. The PR body also shows the
+   PR. Prepare the Copilot plugin candidate and pin its immutable tag in this same PR before
+   acceptance, as in "How to Release" in CONTRIBUTING.md. Promotion is manual by default, after
+   the owner accepts the current head and before the owner merges by rebase; automatic promotion
+   requires the owner's explicit selection for that dispatch. The PR check requires the tag to
+   have been promoted. A changed head invalidates acceptance and requires a rebuilt check; use a
+   new immutable revision tag only if the build tree changed. No mode approves or merges the PR.
+   The PR body also shows the
    notes and the thread themselves (see "The version PR body" below). The heavy run of the
    version push (CI rule 14) stays the final gate. When the version PR tops a ready stack, the
    version commit is made on the top branch: see "The version PR on top of a stack".
@@ -133,10 +139,8 @@ named by the date of the pull request (the date may differ from the tag's; nothi
       with `poster.png` as the cover when X asks for one.
 
    The agent does not do this step.
-   The release workflow publishes the Copilot plugin build to `copilot-plugin` after the VSIX
-   release succeeds, then proposes its catalog pin in a draft pull request (see step 7 of "How to
-   Release" in CONTRIBUTING.md). Publication cannot be undone. The agent may run
-   `just copilot-plugin-publish vX.Y.Z` as a dry run; a recovery dispatch is the owner's action.
+   Copilot plugin preparation and promotion happened before the owner merged the version PR,
+   independently of VSIX publication. The run's audit artifact records its source and promotion.
 8. The release is archived with a `04-report.md` in the release CR's folder, next to `01-intent.md`,
    `02-answers.md` and `03-change-spec.md` (a subagent cannot write some Markdown names, such as
    `report.md`, but a numbered name works): tag, release URL, CI runs (heavy run on `main`,

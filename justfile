@@ -2,6 +2,7 @@ set dotenv-load
 
 # On Windows npm is npm.cmd, which `fnm exec` does not find from the bare name.
 npm := env("STUDIO_NPM", "fnm exec -- " + (if os_family() == "windows" { "npm.cmd" } else { "npm" }) + " --registry=https://registry.npmjs.org/")
+node := env("STUDIO_NODE", "fnm exec -- node")
 okfreq := env("STUDIO_OKFREQ", "uv run --no-sync --group requirements okfreq")
 
 _default:
@@ -505,7 +506,7 @@ ci-static SCOPE="":
     esac
     base="$(just _merge-check-base)"
     if [[ -z "{{ SCOPE }}" ]]; then
-        if just check-no-merge-commits "$base" && just requirements-ids-check "$base" && just --unstable --fmt --check && just check && just audit && just sphinx-check && just requirements-report; then
+        if just check-no-merge-commits "$base" && just requirements-ids-check "$base" && just copilot-plugin-release-check "$base" && just --unstable --fmt --check && just check && just audit && just sphinx-check && just requirements-report; then
             echo "ci-static: passed"
         else
             echo "ci-static: FAILED" >&2
@@ -914,11 +915,41 @@ package:
 package-embed:
     {{ npm }} run package:embed
 
-# Dry run of the Copilot plugin publication for TAG (vX.Y.Z, the version of package.json): build the plugin folder, then the commit for the append-only copilot-plugin branch, and print what a push would do. Pushes nothing and moves no branch or tag; the real publication is the release.yml dispatch with `-f publish=copilot-plugin`.
+# Preview a candidate without creating a remote ref.
 copilot-plugin-publish TAG:
     {{ npm }} run package:copilot
-    fnm exec -- node scripts/copilot-plugin-publish.mjs "{{ TAG }}" --dry-run
+    {{ node }} scripts/copilot-plugin-publish.mjs prepare {{ quote(TAG) }}
 
+# Prepare an immutable candidate and update the existing release PR.
+copilot-plugin-candidate TAG BRANCH OPERATION="prepare" PROMOTION="manual":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    operation={{ quote(OPERATION) }}
+    promotion={{ quote(PROMOTION) }}
+    case "$operation:$promotion" in
+        prepare:manual|prepare:automatic|promote:manual) ;;
+        *) echo "Invalid operation or promotion mode: $operation:$promotion" >&2; exit 1 ;;
+    esac
+    extra=()
+    [[ "$promotion" != automatic ]] || extra+=(--automatic-promotion)
+    if env -u GITHUB_TOKEN -u GH_TOKEN {{ npm }} run package:copilot && {{ node }} scripts/copilot-plugin-publish.mjs "$operation" {{ quote(TAG) }} --push --release-branch {{ quote(BRANCH) }} "${extra[@]}"; then
+        echo "copilot-plugin-candidate: passed"
+    else
+        echo "copilot-plugin-candidate: FAILED" >&2
+        exit 1
+    fi
+
+# Compare the current source build with the immutable catalog tag.
+copilot-plugin-verify TAG:
+    {{ npm }} run package:copilot
+    {{ node }} scripts/copilot-plugin-publish.mjs verify {{ quote(TAG) }} --require-promoted --require-accepted
+
+# A changed release version or catalog pin must match an accepted, promoted build.
+copilot-plugin-release-check BASE:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tag="$({{ node }} scripts/copilot-plugin-release-check.mjs {{ quote(BASE) }})"
+    if [[ -n "$tag" ]]; then just copilot-plugin-verify "$tag"; fi
 # Compute the next npm version and create a version commit, without tagging.
 bump-version:
     uv run --group release python scripts/version.py

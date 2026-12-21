@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- fix: marketplace installations of the Copilot plugin include the prebuilt Studio canvas; existing installations can update without changing the plugin version. Future releases propose a catalog update after publishing the build (PR #758).
+- fix: marketplace installations of the Copilot plugin include the prebuilt Studio canvas; existing installations can update without changing the plugin version. Future releases carry the catalog pin in the release PR (PR #758).
 
 ## 1.18.0 - 2026-12-18
 

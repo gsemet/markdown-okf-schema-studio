@@ -1135,7 +1135,7 @@ release guideline).
 	(`plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`) and any explicit
 	plugin entry version in the GitHub Copilot catalog (`.github/plugin/marketplace.json`), and
 	create a commit with subject `chore: version X.Y.Z`. An unversioned catalog entry stays
-	unversioned; its build pin is updated separately after publication. Neither command creates a
+	unversioned; its build pin is updated in the release PR after candidate preparation. Neither command creates a
 	local tag.
 	Only these files are committed; unrelated staged work stays staged.
 	Commit or stash existing edits to these version files before running the command.
@@ -1152,7 +1152,9 @@ release guideline).
 	git commit --amend --no-edit CHANGELOG.md
 	```
 
-4. Validate the version commit, then push it and merge it into `main`:
+4. Push the version branch and open its release PR. Prepare the Copilot plugin candidate and
+	promote it before the owner merges the PR, as described in step 7. The release PR itself carries
+	the catalog tag; its static check refuses a missing, stale or unpromoted build. Then validate:
 
 	```bash
 	just preflight
@@ -1202,33 +1204,47 @@ release guideline).
 	suite again. A later manual Pages dispatch of the tag finds that run as well
 	(`scripts/select_e2e_run.py` accepts a manual heavy run or the release push of the commit).
 
-7. **Check the Copilot plugin publication.** The built plugin of the Copilot canvas (about 32 MB) is never committed to
-	`main`: it is published to the append-only branch `copilot-plugin`, one commit per release (the
-	first an orphan commit, each later one a child of the previous tip) tagged
-	`copilot-plugin-vX.Y.Z`, so that the Copilot marketplace installs it without a build.
-	After the VSIX release succeeds, the release workflow publishes the plugin and opens a draft
-	pull request pinning the catalog to the published commit. The repository must allow GitHub Actions
-	to create pull requests; the job reports a failure if this permission is absent. The owner reviews
-	and merges the catalog proposal. Publication is append-only: a tag already published with another
-	tree is refused, and publishing the same tree twice changes nothing.
-
-	To check what would be published without a push:
+7. **Prepare the Copilot plugin before the release PR is merged.** The approximately 32 MB build
+	stays outside `main`. Dispatch the candidate workflow on the open release PR's branch:
 
 	```bash
-	just copilot-plugin-publish vX.Y.Z
+	gh workflow run copilot-plugin-candidate.yml --ref <release-branch> -f tag=vX.Y.Z
+	gh run list --workflow copilot-plugin-candidate.yml --limit 3
 	```
 
-	For recovery, the owner can rerun only the plugin publication from the default branch:
+	The default is manual promotion. The workflow builds from the checked-out source commit, creates
+	`copilot-plugin-candidate/vX.Y.Z` as a child of `copilot-plugin`, and atomically creates the
+	candidate branch and immutable `copilot-plugin-vX.Y.Z` tag. The tag is accessible immediately,
+	but the published catalog does not reference it until the release PR is merged. The workflow
+	commits the tag pin to that existing PR and dispatches CI; it never creates another PR. The PR's
+	static check remains red until the candidate is promoted.
+
+	After accepting the exact release PR head and before merging it, the owner dispatches:
 
 	```bash
-	gh workflow run release.yml --ref main -f tag=vX.Y.Z -f publish=copilot-plugin
-	gh run list --workflow release.yml --limit 3
+	gh workflow run copilot-plugin-candidate.yml --ref <release-branch> -f tag=vX.Y.Z -f operation=promote
 	```
 
-	The run builds from the tag, checks the versions, pushes the branch and tag atomically, and
-	proposes the commit using `GITHUB_TOKEN` (`contents: write`, `pull-requests: write`). If creating
-	the PR fails after publication, the proposal branch is retained for a rerun. A changed default
-	branch version or a conflicting proposal branch is refused rather than overwritten. Update an
+	The workflow rebuilds, checks the tag and PR head, and fast-forwards `copilot-plugin` without a
+	merge commit or force-push. It records acceptance with an immutable
+	`copilot-plugin-vX.Y.Z-accepted-<PR-head-SHA>` tag and dispatches CI again; the owner merges the PR only after the
+	promotion and checks pass. To explicitly authorize automatic promotion for this preparation,
+	add `-f promotion=automatic` to the first dispatch. The workflow then performs the same checks
+	and promotion without another intervention; it does not approve or merge the PR. Consent is for
+	that dispatch, not a persistent repository setting.
+
+	If the PR head changes, its old acceptance tag does not authorize the new head: CI refuses it.
+	Recheck and accept the new head. Rerun preparation with the same tag
+	only when the rebuilt tree is identical; otherwise use `vX.Y.Z.1`, `.2`, and so on. Never move an
+	existing tag. An incompatible publication-branch advance stops promotion: prepare a new revision
+	from its new tip. If CI dispatch fails after a push, dispatch CI manually for the current PR head.
+	The workflow logs and `copilot-plugin-audit-*` artifact record the triggering actor and mode,
+	consent, actual source commit, build SHA and tree, tag, branch refs and guard results. The source
+	commit is the candidate used to build, not necessarily the final rebased release commit. A
+	branch update racing promotion invalidates acceptance even if a promotion already occurred.
+	The already-published 1.18.0 plugin tag predates acceptance tags and is the sole migration
+	exception; its tree and promotion are still checked.
+	`just copilot-plugin-publish vX.Y.Z` previews preparation without a remote push. Update an
 	installed build by updating the marketplace and the plugin as shown in
 	[the canvas guide](docs/copilot-canvas.md).
 

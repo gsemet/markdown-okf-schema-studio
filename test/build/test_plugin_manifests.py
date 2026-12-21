@@ -82,14 +82,17 @@ def asset_problem(value: object, tracked: set[str]) -> str | None:
 def copilot_source_problem(source: object) -> str | None:
     """Why a Copilot catalog `source` is not one the CLI reference documents for this plugin, or None.
 
-    The GitHub source names an immutable commit containing the published plugin build.
+    The GitHub source names a protected publication tag containing the plugin build.
     """
     if not isinstance(source, dict) or source.get("source") != "github":
         return f"is not a github source object: {source!r}"
     if source.get("repo") != REPOSITORY:
         return f"names another repository: {source.get('repo')!r}"
-    if not isinstance(source.get("ref"), str) or not re.fullmatch(r"[0-9a-f]{40}", source["ref"]):
-        return f"does not name a full commit SHA: {source.get('ref')!r}"
+    if not isinstance(source.get("ref"), str) or not re.fullmatch(
+        r"copilot-plugin-v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:\.[1-9]\d*)?",
+        source["ref"],
+    ):
+        return f"does not name a protected plugin tag: {source.get('ref')!r}"
     if set(source) != {"source", "repo", "ref"}:
         return f"has an undocumented key: {sorted(source)}"
     return None
@@ -169,6 +172,7 @@ def test_copilot_catalog_follows_the_copilot_cli_reference() -> None:
     for entry in catalog["plugins"]:
         assert KEBAB.fullmatch(entry["name"]) and len(entry["name"]) <= 64
         assert copilot_source_problem(entry["source"]) is None, entry["source"]
+        assert "version" not in entry
         assert len(entry.get("description", "")) <= 1024
 
 
@@ -178,9 +182,10 @@ def test_copilot_catalog_follows_the_copilot_cli_reference() -> None:
         ("./", "not a github source object"),
         ({"source": "url", "url": "https://example.com/plugin.git"}, "not a github source object"),
         ({"source": "github", "repo": "someone/else", "ref": "0" * 40}, "another repository"),
-        ({"source": "github", "repo": REPOSITORY, "ref": "copilot-plugin"}, "full commit SHA"),
-        ({"source": "github", "repo": REPOSITORY}, "full commit SHA"),
-        ({"source": "github", "repo": REPOSITORY, "ref": "0" * 40, "branch": "x"}, "undocumented key"),
+        ({"source": "github", "repo": REPOSITORY, "ref": "copilot-plugin"}, "protected plugin tag"),
+        ({"source": "github", "repo": REPOSITORY}, "protected plugin tag"),
+        ({"source": "github", "repo": REPOSITORY, "ref": "0" * 40}, "protected plugin tag"),
+        ({"source": "github", "repo": REPOSITORY, "ref": "copilot-plugin-v1.0.0", "branch": "x"}, "undocumented key"),
     ],
 )
 def test_a_copilot_catalog_source_that_is_not_ours_is_refused(source: object, reason: str) -> None:
@@ -188,9 +193,10 @@ def test_a_copilot_catalog_source_that_is_not_ours_is_refused(source: object, re
     assert reason in str(copilot_source_problem(source))
 
 
-def test_a_github_source_pinned_to_a_commit_is_accepted() -> None:
-    """Accept an immutable GitHub source."""
-    source = {"source": "github", "repo": REPOSITORY, "ref": "0" * 40}
+@pytest.mark.parametrize("tag", ["copilot-plugin-v1.0.0", "copilot-plugin-v1.0.0.1"])
+def test_a_github_source_pinned_to_a_tag_is_accepted(tag: str) -> None:
+    """Accept a protected publication or packaging revision tag."""
+    source = {"source": "github", "repo": REPOSITORY, "ref": tag}
     assert copilot_source_problem(source) is None
 
 
