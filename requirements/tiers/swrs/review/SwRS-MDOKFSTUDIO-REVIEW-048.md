@@ -29,6 +29,8 @@ scenarios:
   title: Refused actions
 - id: S6
   title: The preview does not follow the editor scroll caused by a comment action
+- id: S7
+  title: A delete gives back the document written before the thread
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -36,6 +38,7 @@ implemented_in_files:
 - src/core/comments/inFileThreads.ts
 - src/session/features/documentComments.ts
 tested_in_files:
+- test/core/comments/consecutiveThreads.test.ts
 - test/core/comments/inFileThreads.test.ts
 - test/integration/commentWrite.test.ts
 - test/integration/reviewComments.test.ts
@@ -117,8 +120,16 @@ Each refusal answers the page ok false with the reason, shows the warning "The c
 - AND after that window a scroll of the editor reaches the page again
 - AND an action that writes nothing (a refusal, a move to the passage the thread holds) leaves that window as it was
 
+### Scenario S7 (boundary): A delete gives back the document written before the thread
+
+- GIVEN a document in which threads were created one after the other, or a document that an earlier version damaged by sharing a line between a thread block and a marker
+- WHEN the host handles the delete of its threads, in any order
+- THEN the text after the last delete is the text written before the first thread, byte for byte, with no extra blank line
+- AND each delete changes no other thread
+
 ### Verification notes
 
+- Method: test/core/comments/consecutiveThreads.test.ts (S2 and S7: reply and resolve before the next create, actions on recovered threads, deletes in any order give back the original).
 - Method: test/session/codeTargetComments.test.ts (a comment on a passage of a code block).
 - Method: test/session/imageComments.test.ts (a comment on frames of a picture, one undo step, and its refusals).
 - Method: test/session/imageRetarget.test.ts (a change of frames is one write in its own undo step).

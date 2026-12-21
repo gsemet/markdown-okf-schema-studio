@@ -30,6 +30,8 @@ scenarios:
   title: A block that cannot be read is not valid
 - id: S6
   title: Messages typed in the editor are escaped on save
+- id: S7
+  title: A block that shares its line with comment markers
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -38,9 +40,12 @@ implemented_in_files:
 - src/core/comments/inFileSource.ts
 - src/core/comments/inFileThreads.ts
 tested_in_files:
+- test/core/comments/consecutiveThreads.test.ts
 - test/core/comments/imageTarget.test.ts
 - test/core/comments/inFileThreads.test.ts
 - test/page/modules/editActions.test.ts
+- test/session/commentRepairOnSave.test.ts
+- test/session/documentComments.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -105,8 +110,17 @@ its start and end markers, and write texts that can end neither the comment nor 
 - AND escaping the same text again changes nothing, and no other text of the editor changes
 - AND a later message of the block, and a later marker or thread block of the editor, stay as they are
 
+### Scenario S7 (boundary): A block that shares its line with comment markers
+
+| Input | Outcome |
+| --- | --- |
+| A thread block whose closing `-->` is followed on the same line by a start or end marker comment, in a top-level node that holds only comments | The block is read as a top-level block; the thread is valid and sits under its passage |
+| The same text where the node holds anything but comments, or the block is in a list item, a quote or a paragraph | The thread is not valid (S5) |
+| A document read this way | It is not changed by reading |
+
 ### Verification notes
 
+- Method: test/core/comments/consecutiveThreads.test.ts (S5 and S7: the shapes the format never writes stay refused, a block sharing its line with a marker is valid, the orphan reason is kept, reading changes nothing).
 - Method: test/core/comments/inFileThreads.test.ts and test/core/comments/imageTarget.test.ts (the picture target that cannot be read).
 - Criteria: Reading what was written gives the same thread, and each broken or foreign input gives the result of its row.
 - Detail: The comment form is COMMENT:<id>:thread.

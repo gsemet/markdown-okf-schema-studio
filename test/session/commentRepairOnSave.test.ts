@@ -93,3 +93,15 @@ test("the repair runs with the workspace untrusted", async () => {
   assert.equal(document.getText(), REPAIRED);
   assert.deepEqual(messages, []);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S7
+test("a save leaves a document with a thread block that shares its line with a marker unchanged", async () => {
+  const { store, written } = memorySession();
+  const block = (id: string): string => `<!-- COMMENT:t_${id}:thread\n<comment id="c_${id}" name="Ada" date="2026-12-03T13:00:00.000Z">\nwhy?\n</comment>\n-->`;
+  const shared = `First <!-- COMMENT:t_1:start -->words<!-- COMMENT:t_1:end -->.\n\n${block("1")}<!-- COMMENT:t_2:start -->\n\n> Quoted<!-- COMMENT:t_2:end --> words.\n\n${block("2")}\n`;
+  const document = store.add("file:///ws/shared.md", shared, "/ws/shared.md");
+  assert.equal(await store.save(document), true);
+  assert.equal(document.getText(), shared);
+  assert.deepEqual(written, [shared]);
+  assert.equal(store.applied.length, 0);
+});

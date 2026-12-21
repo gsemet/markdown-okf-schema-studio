@@ -326,8 +326,23 @@ export function planDelete(source: string, thread: DocumentThread, keepBlock = f
     if (own && lineIndexAt(lines, marker.end) === index) removed.add(index);
     else inline.push({ start: marker.start, end: marker.end, text: "" });
   }
+  // The empty line after the last line break is the end of the file, not a blank line.
+  const end = lines.text(lines.count - 1) === "" ? lines.count - 1 : lines.count;
+  const blank = (index: number): boolean => index < 0 || index >= end || lines.text(index).trim() === "";
+  // A marker line between two blank lines was written with one of them (a marker line, a blank line):
+  // the blank line after the run of marker lines goes with them, so no extra blank line is left.
   const first = lineIndexAt(lines, thread.block.start);
   const last = lineIndexAt(lines, thread.block.end - 1);
+  const cleaned = new Set<number>();
+  for (const index of [...removed].sort((left, right) => left - right)) {
+    if (index === 0 || removed.has(index - 1) || !blank(index - 1)) continue;
+    let after = index + 1;
+    while (removed.has(after)) after += 1;
+    if (after < end && blank(after)) {
+      removed.add(after);
+      cleaned.add(after);
+    }
+  }
   // Text before the block on its first line, or after it on its last one, stays.
   const wholeLines = source.slice(lines.start(first), thread.block.start).trim() === ""
     && source.slice(thread.block.end, lines.end(last)).trim() === "";
@@ -335,17 +350,14 @@ export function planDelete(source: string, thread: DocumentThread, keepBlock = f
     // Only the markers go: the thread block stays where it is.
   } else if (!wholeLines) inline.push({ start: thread.block.start, end: thread.block.end, text: "" });
   else {
-    // The empty line after the last line break is the end of the file, not a blank line.
-    const end = lines.text(lines.count - 1) === "" ? lines.count - 1 : lines.count;
     let before = first - 1;
     while (before >= 0 && removed.has(before)) before -= 1;
     let after = last + 1;
     while (after < end && removed.has(after)) after += 1;
-    const blank = (index: number): boolean => index < 0 || index >= end || lines.text(index).trim() === "";
     for (let index = first; index <= last; index += 1) removed.add(index);
     if (blank(before) && blank(after)) {
       if (after < end) removed.add(after);
-      else if (before >= 0) removed.add(before);
+      else if (before >= 0 && !cleaned.has(first - 1)) removed.add(before);
     }
   }
   const edits: TextEdit[] = [...inline];

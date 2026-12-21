@@ -232,7 +232,7 @@ function deletionOnly(input: ThreadChangeInput, after: string, invisible: readon
       removals.push({ id: thread.id, side: marker.side });
       continue;
     }
-    // One run of whole lines: the block, the markers that stand on lines of their own, and at most one blank line.
+    // One run of whole lines: the block, the markers that stand on lines of their own, and at most two blank lines (one for a marker line that was written with one).
     const covered = coveredLines(lines, edit);
     if (!covered) return undefined;
     const inBlock = covered.filter((index) => index >= firstBlock && index <= lastBlock).length;
@@ -252,7 +252,7 @@ function deletionOnly(input: ThreadChangeInput, after: string, invisible: readon
         const removal: MarkerRemoval = { id: thread.id, side: own.side };
         removals.push(removal);
         markerLines.push({ index, removal });
-      } else if (text.trim() === "" && blanks === 0) {
+      } else if (text.trim() === "" && blanks < 2) {
         blanks += 1;
       } else {
         return undefined;

@@ -9,6 +9,14 @@ Reason: CR-651. The grip of a comment on text, appended outside the block, was u
 - SwRS-MDOKFSTUDIO-REVIEW-082 (stable): new scenario S9, the highlight follows the pointer at every move of a drag, first and later drags, in a paragraph, a list item, a table cell and a nested admonition. The grips take no pointer event while a drag runs.
 - SwRS-MDOKFSTUDIO-REVIEW-061 (text untouched): its S2 already says the highlight follows the pointer; a new test protects the code block, which never jumped.
 - Verification: a Chromium page test moves a grip 1 pixel at a time and reads the highlight after each move.
+### A new comment never breaks the thread written before it
+
+Reason: CR-652. Two comments in a row could leave the first thread unreadable, because a start marker was written at the end of the line of a thread block.
+
+- SwRS-MDOKFSTUDIO-REVIEW-046 (S1 row added, new S10): a start marker never goes on the line of a thread block, and every other thread is preserved on every placement path.
+- SwRS-MDOKFSTUDIO-REVIEW-045 (new S7): a block that shares its line with comment markers, in a top-level node holding only comments, is read as valid; the refusals of S5 stay.
+- SwRS-MDOKFSTUDIO-REVIEW-048 (new S7): deleting threads, in any order, gives back the document written before them, with no extra blank line, for new and damaged documents.
+- Verification: test/core/comments/consecutiveThreads.test.ts (LF and CRLF), plus session tests of the actions and of a save on a damaged document.
 
 ### Copilot release candidates stay in one release PR
 

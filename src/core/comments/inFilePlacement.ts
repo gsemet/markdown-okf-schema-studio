@@ -26,6 +26,7 @@ import type { ImageTarget } from "./imageTarget";
 import type { CommentSelection, SelectionEdge, ThreadComment } from "./inFileFormat";
 import { readThreadSource, shownUrls, topLevelBlocks, type TopBlock } from "./inFileSource";
 import { lineEnding, planCreate, type MarkerPlace } from "./inFileThreads";
+import { sameOtherThreads } from "./inFileSameThreads";
 
 export const CANNOT_PLACE_COMMENT = "The comment cannot be placed here.";
 
@@ -346,7 +347,13 @@ function gluedAddressStarts(source: string, line: { start: number; end: number }
  * or, for a start at the beginning of a line's content, the end of the previous text line. An `<img>`
  * alone on its line also takes a start on that line, and an end on the line after it.
  */
-function inlinePlaces(source: string, scan: RawScan, offset: number, side: "start" | "end"): MarkerPlace[] {
+function inlinePlaces(
+  source: string,
+  scan: RawScan,
+  offset: number,
+  side: "start" | "end",
+  blockLines: ReadonlySet<number>,
+): MarkerPlace[] {
   const index = lineOf(scan, offset);
   const line = scan.lines[index]!;
   // Text lines only (a paragraph, a list, quote or admonition line, a heading, a table row): code,
@@ -362,7 +369,7 @@ function inlinePlaces(source: string, scan: RawScan, offset: number, side: "star
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
   if (line.kind === "atx" && offset === line.start + line.textFrom) return [here];
   if (!LINE_LEAD.test(source.slice(line.start, offset))) {
-    return [here, ...gluedAddressStarts(source, line, offset).flatMap((start) => inlinePlaces(source, scan, start, side))];
+    return [here, ...gluedAddressStarts(source, line, offset).flatMap((start) => inlinePlaces(source, scan, start, side, blockLines))];
   }
   const beside = image && offset === image.from ? [here] : [];
   // A start at the first character of a footnote definition is first tried there, as in a heading.
@@ -376,6 +383,10 @@ function inlinePlaces(source: string, scan: RawScan, offset: number, side: "star
   if (previous < 0) return beside;
   const places: MarkerPlace[] = [];
   const closed = scan.nodes.find((node) => node.closeLine === previous);
+  // A comment marker is never written on a line of a thread block (its closing `-->` included): the
+  // block would then share its line with the marker. Without an inline place, the start goes on a
+  // line of its own before the block.
+  if (blockLines.has(previous)) return [...first, ...beside];
   if (closed) {
     // After a fence close (an item after an item that ends in a fence): an indented line of its own.
     const indent = /^[ \t]*/u.exec(source.slice(scan.lines[previous]!.start, scan.lines[previous]!.end))![0];
@@ -390,7 +401,7 @@ function inlinePlaces(source: string, scan: RawScan, offset: number, side: "star
     const before = previousText(scan, opening.firstLine);
     if (before < 0) break;
     opening = openingAt(scan, before);
-    if (!opening && !scan.nodes.some((node) => node.closeLine === before)) {
+    if (!opening && !scan.nodes.some((node) => node.closeLine === before) && !blockLines.has(before)) {
       places.push({ kind: "inline", offset: textEnd(source, scan, before) });
     }
   }
@@ -603,9 +614,14 @@ export async function planNewThread(
   const startBlock = blockAt(blocks, startLine);
   const endBlock = blockAt(blocks, endLine);
   if (!startBlock || !endBlock || endBlock.line < startBlock.line) return { refused: CANNOT_PLACE_COMMENT, exact };
+  // The 0-based lines of the thread blocks: no marker is written on one of them.
+  const blockLines = new Set<number>();
+  for (const { block } of threads) {
+    for (let line = lineOf(scan, block.start); line <= lineOf(scan, block.end - 1); line += 1) blockLines.add(line);
+  }
   const boundary = (block: TopBlock, offset: number | undefined, side: "start" | "end"): Boundary => ({
     block,
-    inline: offset === undefined || wholeBlock(block.type) ? [] : inlinePlaces(source, scan, offset, side),
+    inline: offset === undefined || wholeBlock(block.type) ? [] : inlinePlaces(source, scan, offset, side, blockLines),
   });
   let before: string | undefined;
   let rawBefore = "";
@@ -642,6 +658,8 @@ export async function planNewThread(
     const read = await readThreadSource(after);
     const made = read.threads.find((found) => found.id === thread.id);
     if (!made || made.reason || read.threads.length !== threads.length + (thread.markersOnly ? 0 : 1)) continue;
+    // Every other thread is the same after the placement, or the next placement is tried.
+    if (!sameOtherThreads(source, threads, after, read.threads, thread.id)) continue;
     if (before === undefined) {
       rawBefore = await renderedPage(source, context);
       before = comparable(rawBefore);
