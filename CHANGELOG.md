@@ -3,7 +3,7 @@
 ## Unreleased
 
 - fix: dragging the start or end grip of a comment on text now follows the pointer character by character, without the highlight jumping to the end of the block or shrinking to one character and back
-- fix: a new comment no longer breaks the comment thread written just before it: when the new passage opens the block right after a thread, its start marker gets a line of its own, so both threads stay under their passages and Reply, Resolve and Delete keep working; a document already damaged this way reads correctly again when opened, with no message lost and nothing written by opening it (CR-652 orphan-thread)
+- fix: a new comment no longer breaks the comment thread written just before it: when the new passage opens the block right after a thread, its start marker gets a line of its own, so both threads stay under their passages and Reply, Resolve and Delete keep working; a document already damaged this way reads correctly again when opened, with no message lost and nothing written by opening it (CR-652 orphan-thread, PR #761)
 - fix: marketplace installations of the Copilot plugin include the prebuilt Studio canvas; existing installations can update without changing the plugin version. Future releases carry the catalog pin in the release PR (PR #758).
 
 ## 1.18.0 - 2026-12-18
