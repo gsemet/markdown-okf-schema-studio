@@ -246,13 +246,36 @@ Should these two buttons look the same?
 -->
 ````
 
+Two threads in a row, the second on the first item of a list that follows the first thread:
+
+````markdown
+The <!-- COMMENT:t_1a2b3c4d:start -->first words<!-- COMMENT:t_1a2b3c4d:end --> are firm.
+
+<!-- COMMENT:t_1a2b3c4d:thread
+<comment id="c_1a2b3c4d" name="Ada" date="2026-12-11T13:00:00.000Z">
+Are they?
+</comment>
+-->
+
+<!-- COMMENT:t_5e6f7a8b:start -->
+- Second item<!-- COMMENT:t_5e6f7a8b:end -->
+
+<!-- COMMENT:t_5e6f7a8b:thread
+<comment id="c_5e6f7a8b" name="Bo" date="2026-12-11T14:00:00.000Z">
+And this one?
+</comment>
+-->
+````
+
 Where the markers go. Around words of a paragraph, a heading, a table cell, a list item, a quote or
 an admonition, the markers go right around them. A marker never begins a line of text: a passage that
 starts at the first character of a line (a list item, a table row, a line of a note) has its start
 marker at the end of the line of text before it, before any trailing spaces or backslash, which is the
 header row for the first body row of a table. The first line of a note or an alert with no title is
 the exception: its start marker goes on a line of its own just before the container, never after
-`:::{note}` or `> [!NOTE]`, where it would take the place of the title or stop the alert. A marker
+`:::{note}` or `> [!NOTE]`, where it would take the place of the title or stop the alert. The same
+holds after a thread block: a start marker is never written on the line of the `-->` that closes it, but
+on a line of its own before the block it opens (example below). A marker
 never goes inside a code span, a role, inline math, an image, a URL (`<https://...>`, bare or an
 email address) or an `<img>` tag: a passage that starts or ends in one takes the whole construct,
 with its marker just outside it: before the first character of the construct (the opening backtick,

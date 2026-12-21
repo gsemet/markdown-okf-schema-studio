@@ -87,6 +87,11 @@ function commentsOnly(node: MystNode): number[] | undefined {
   return [...value.matchAll(PROBED)].map((match) => Number(match[1]));
 }
 
+/** The offsets at which the HTML comments of a text made of comments only open. */
+function commentOpenings(value: string): Set<number> {
+  return new Set([...value.matchAll(/<!--(?:(?!-->)[\s\S])*-->/gu)].map((match) => match.index));
+}
+
 const isCodeBlock = (node: MystNode): boolean => shownCode(node) !== undefined
   || (node.type === "mystDirective" && CODE_DIRECTIVES.has(node.name ?? "") && holdsCode(node));
 
@@ -146,8 +151,11 @@ function walk(node: MystNode, outer: Walk, depth: number, top: boolean): void {
   const parse = (text: string): MystNode => engine.mystParse(text, MYST_PARSE_OPTIONS);
   if (node.type === "html") {
     const value = (node.value ?? "").trim();
+    // A thread block reads as top level when the node holds HTML comments only (a block can share its
+    // line with a marker that follows it) and the probe opens one of them, not text inside one.
+    const opened = commentsOnly(node) ? commentOpenings(value) : new Set<number>();
     for (const match of value.matchAll(PROBED)) {
-      const alone = match.index === 0 && value.indexOf("-->") === value.length - 3;
+      const alone = opened.has(match.index);
       found(Number(match[1]), top && alone, () => {
         const ahead: ShownPicture[] = [];
         const before = { ...node, value: value.slice(0, match.index) };

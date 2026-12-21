@@ -239,7 +239,7 @@ Which week, 3 &amp; 4 or 5 &lt; 6?
 
 Result: the words "last week" are highlighted and their thread is resolved; its one message, from Ada, reads "Which week, 3 & 4 or 5 < 6?".
 
-**Where the markers go.** Around words of a paragraph, a heading, a list item, a quote, a note, a table cell or the text of a link, the markers go right around the words. Just outside a code span, a role, inline math, an image or a web, e-mail, `mailto:` or `xmpp:` address, the markers go before and after the whole construct. Around a code block, a diagram, a figure or math, each marker is on a line of its own, before and after the whole block. A start marker never begins a line of text: when the passage opens a line, the start marker goes at the end of the line before. In code, in a code span and in the front matter, the same text is only text.
+**Where the markers go.** Around words of a paragraph, a heading, a list item, a quote, a note, a table cell or the text of a link, the markers go right around the words. Just outside a code span, a role, inline math, an image or a web, e-mail, `mailto:` or `xmpp:` address, the markers go before and after the whole construct. Around a code block, a diagram, a figure or math, each marker is on a line of its own, before and after the whole block. A start marker never begins a line of text: when the passage opens a line, the start marker goes at the end of the line before, or on a line of its own before the block when that line closes a thread block. In code, in a code span and in the front matter, the same text is only text.
 
 **What a thread can be attached to.**
 

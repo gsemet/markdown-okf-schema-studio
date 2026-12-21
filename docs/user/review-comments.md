@@ -63,7 +63,8 @@ The markers go exactly around the selected text where this cannot change how the
 in a paragraph, a heading, a table cell, a list item, a quote or a note. A passage that starts at
 the start of a line has its start marker at the end of the line before (for the first line of a note
 or alert with no title, the last line of text before it); where there is no line before, or it
-cannot take the marker (as at the start of the document or after a fenced code block), the start
+cannot take the marker (as at the start of the document, after a fenced code block or after a
+comment thread), the start
 marker gets a line of its own before the block.
 
 A passage that starts or ends inside a code span, a role or inline math, even one that wraps over

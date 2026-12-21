@@ -35,11 +35,14 @@ scenarios:
   title: A passage of a code block
 - id: S9
   title: A comment on a picture
+- id: S10
+  title: Every other thread is preserved
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/comments/inFilePlacement.ts
+- src/core/comments/inFileSameThreads.ts
 - src/core/comments/inFileSource.ts
 - src/core/comments/inFileThreads.ts
 - src/core/mapping/rawCopyAlignment.ts
@@ -53,6 +56,7 @@ implemented_in_files:
 - src/page/modules/firstBlockMark.ts
 tested_in_files:
 - test/core/comments/codeTarget.test.ts
+- test/core/comments/consecutiveThreads.test.ts
 - test/core/comments/imageTarget.test.ts
 - test/core/comments/inFilePlacement.test.ts
 - test/core/render/commentMarkers.test.ts
@@ -85,6 +89,7 @@ marker elements, and refuse when no placement keeps the page.
 | Words of a line after the first of a list item in a loose list | The markers surround those words |
 | A passage that starts at the first character of a list item, a table row or the first line of an admonition or alert (an ATX heading is the exception, next row) | The start marker is at the end of the last line of text before it, before the trailing spaces or backslash of that line (the header row for the first body row of a table, the title line of a titled admonition, the line before the container otherwise), or on a line of its own before the first block of the document or inside the item before, after its closing fence |
 | A passage that starts at the first character of an ATX heading's text (the whole heading selected included), at top level, in a quote, a list item or an admonition, or as the first line of the document | The start marker is right after the `#` marks and the space (`## <!-- COMMENT:t_x:start -->Title<!-- COMMENT:t_x:end -->`) and the line before the heading is unchanged; the heading content is inline, so no marker line or end-of-previous-line place is used. A start earlier (in the paragraph before) or in the middle of the heading keeps its start at that character. A setext heading keeps the rule of the row above |
+| Such a passage right after a comment thread block (the line before is the end of a thread block) | The start marker is on a line of its own before the block, never on the block's line (S10) |
 | The highlight of such a passage | It covers exactly the selected text: the line break after a start marker that ends the line before and the title the renderer makes for an untitled admonition or alert are never highlighted |
 | Such a passage after a list item that ends in a literal backslash, which the page shows (`- one\` then `- two words`) | The start marker is before that backslash, and the highlight also takes it (known limit) |
 | A web address that touches the text before it, which the page shows as text and not as a link, such as `https://example.com/x` in `See ab_https://example.com/x now` | A marker beside the address would turn it into a link, so the start marker is before its underscores (the highlight takes `_https://example.com/x`), or before the whole word where there is none (`abhttps://example.com/x`) (known limit) |
@@ -199,9 +204,18 @@ A block editor and the cell editor of a table show the source, markers included,
 
 The picture is unchanged, the rendered page keeps its look, both markers are on the page, and the picture and its frames are named by the target element of the thread block (SwRS-MDOKFSTUDIO-REVIEW-065).
 
+### Scenario S10 (refusal): Every other thread is preserved
+
+| Placement of a new thread | Outcome |
+| --- | --- |
+| A start marker that would fall at the end of a line of a thread block (the line before the passage is the closing `-->` of a block) | The marker is written on a line of its own before the block that holds the passage, never on the block's line |
+| A placement, on any path (inline markers, block markers, a moved passage), that would change the block, the comments, the state or the passage of another thread, or make another thread unreadable | That placement is not used; the next one is tried, and with none the create is refused |
+| A resolved thread, an orphan, a malformed block or a duplicate ID elsewhere in the document | It is left as it was, byte for byte |
+
 ### Verification notes
 
 - Method: test/core/comments/inFilePlacement.test.ts, test/core/render/commentMarkers.test.ts, test/page/modules/commentCompose.test.ts, test/page/modules/markdownTable.test.ts (markers kept by the table editor) and test/page/commentInContainerInChromium.test.ts (a selection in a pipe cell, over two cells, at the first word of a note and of a list item, after a hard break, inside a code span, a role or inline math, around an image in a cell, alone in a list item, linked or centred, around an autolink and a bare URL, after other markup, an `<img>` tag that is a block of its own, in a `list-table` cell too, a web address glued to the text before it and words under a tag line that opens a block of raw HTML, words of a footnote, of a tight item, of a table, of a paragraph before display math, of a heading and of a line before a literal backslash, and an image that closes a note with the note's height, written and highlighted in Chromium), test/page/modules/commentDocumentThreads.test.ts (the highlight of an image). The known-limit rows of S2 on a start at the first character of a line after another block, on an `<img>` tag under a footnote definition or a block of raw HTML or closing a directive, on raw HTML in a container, on tab items and on version notes were checked in Chromium with probes, for a selection on the page and for a selection given as source offsets, not by a test.
+- Method: test/core/comments/consecutiveThreads.test.ts (S1 and S10: a thread created right after another, in a paragraph, a list item, a checklist, a quote, a note and a numbered item, in LF and CRLF, and the other threads kept on every path).
 - Method: test/core/comments/imageTarget.test.ts and test/session/imageComments.test.ts (A comment on a picture).
 - Method: test/core/comments/codeTarget.test.ts (a passage of a code block: markers around the top-level block, code unchanged, same rendered HTML).
 - Criteria: Each placement matches its row, and the rendered HTML without marker elements is equal before and after.

@@ -580,3 +580,23 @@ test("with review comments turned off no thread is posted, the comments file is 
   assert.equal(lastThreads(s).length, 2, "turned on again");
   s.controller.clear(preview);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S7
+test("a document an earlier version damaged takes reply, resolve and delete on both threads, and delete gives back the text", async () => {
+  const damaged = `Intro ${marked("t_1", "first")} words.\n\n${block("t_1")}<!-- COMMENT:t_2:start -->\n\n> Quoted<!-- COMMENT:t_2:end --> words.\n\n${block("t_2", element("c_2", "second"))}\nTail.\n`;
+  for (const eol of ["\n", "\r\n"]) {
+    const s = setup();
+    const document = s.openDocument(damaged.replace(/\n/gu, eol));
+    const preview = s.preview();
+    assert.deepEqual((await threadsIn(document)).map((one) => one.reason), [undefined, undefined]);
+    await s.send("previewCommentReply", { threadId: "t_2", body: "third" }, preview);
+    await s.send("previewCommentResolve", { threadId: "t_1", resolved: true }, preview);
+    await s.send("previewCommentDelete", { threadId: "t_2" }, preview);
+    await s.send("previewCommentDelete", { threadId: "t_1" }, preview);
+    assert.deepEqual(results(s).map(([ok]) => ok), [true, true, true, true]);
+    assert.doesNotMatch(document.getText(), /COMMENT:|<comment/u);
+    assert.equal(document.getText(), `Intro first words.\n\n> Quoted words.\n\nTail.\n`.replace(/\n/gu, eol));
+    s.controller.clear(preview);
+  }
+});
