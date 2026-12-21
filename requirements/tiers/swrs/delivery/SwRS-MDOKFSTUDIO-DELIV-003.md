@@ -4,9 +4,9 @@ id: SwRS-MDOKFSTUDIO-DELIV-003
 uuid: 1ac757a9-5c21-4fd4-ba10-325a93a0f5ed
 title: The agent skills are packaged as an installable agent plugin
 description: "When the repository is checked, Markdown OKF Studio SHALL provide the
-  plugin and marketplace manifests of Claude Code, Codex and GitHub Copilot, all resolving
-  to the single folder of each skill with no copy, and keep the manifests out of the
-  VSIX."
+  plugin and marketplace manifests of Claude Code, Codex and GitHub Copilot, keep one
+  source folder for each skill, pin the Copilot marketplace to a published commit,
+  and keep the manifests out of the VSIX."
 project: MDOKFSTUDIO
 scope: delivery
 req_lifecycle: proposed
@@ -35,14 +35,14 @@ default_owner_email: gaetan@xeberon.net
 ### Normative behavior
 
 When the repository is checked, Markdown OKF Studio SHALL provide the plugin and marketplace
-manifests of Claude Code, Codex and GitHub Copilot, all resolving to the single folder of each skill
-with no copy, and keep the manifests out of the VSIX.
+manifests of Claude Code, Codex and GitHub Copilot, keep one source folder for each skill, pin the
+Copilot marketplace to a published commit, and keep the manifests out of the VSIX.
 
 ### Scenario S1 (nominal): One skill tree for every host
 
 - GIVEN the repository root with `plugin.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json` and `.github/plugin/marketplace.json`
 - WHEN the manifests are read
-- THEN they all name the plugin `markdown-okf-schema-studio`, the Claude Code and GitHub Copilot marketplaces are both named `markdown-okf-schema-studio`, the marketplaces point at the repository root, no manifest redirects the skill location, `plugin.json` validates against the pinned Agent Plugins 1.0.0 JSON Schema, and exactly one `skills/writing-for-markdown-okf-schema-studio/SKILL.md` and exactly one `skills/review/SKILL.md` exist
+- THEN they all name the plugin `markdown-okf-schema-studio`, the Claude Code and GitHub Copilot marketplaces are both named `markdown-okf-schema-studio`, the Claude Code and Codex marketplaces point at the repository root, the Copilot marketplace names a full commit SHA of the GitHub repository, no manifest redirects the skill location, `plugin.json` validates against the pinned Agent Plugins 1.0.0 JSON Schema, and exactly one `skills/writing-for-markdown-okf-schema-studio/SKILL.md` and exactly one `skills/review/SKILL.md` exist in the source tree
 - AND the `interface` object of `.codex-plugin/plugin.json` holds non-empty `displayName`, `shortDescription`, `longDescription`, `developerName` and `category` texts, a non-empty `capabilities` list of values among `Interactive`, `Read` and `Write`, `https://` addresses in `websiteURL`, `privacyPolicyURL` and `termsOfServiceURL`, and, in `composerIcon`, `logo` and a non-empty `screenshots` list, paths that start with `./`, stay inside the repository and name tracked files
 
 ### Scenario S2 (boundary): Refusals
@@ -51,6 +51,7 @@ with no copy, and keep the manifests out of the VSIX.
 | --- | --- |
 | `plugin.json` carries a key the Agent Plugins schema does not define | the schema check fails |
 | the Copilot catalog lacks `name`, `owner.name` or a plugin `name` or `source`, has a name that is not kebab-case or longer than 64 characters, a plugin description longer than 1024 characters, or a `$schema` key | the check fails (Copilot CLI `marketplace.json` reference) |
+| the Copilot source is not the GitHub repository pinned to a full commit SHA, or the entry has an explicit version | the check fails |
 | a second `SKILL.md` of the writing skill exists in the repository | the check fails (no copy) |
 | a second `SKILL.md` of the review skill exists in the repository | the check fails (no copy) |
 | a field of the Codex `interface` object is missing | the check fails, naming the field |

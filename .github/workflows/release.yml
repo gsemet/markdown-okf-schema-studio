@@ -19,7 +19,7 @@ on:
           - reviewed
           - placeholder
       publish:
-        description: "What to publish: the VSIX and its release (default), or the Copilot plugin to the copilot-plugin branch (irreversible, the owner's dispatch only)"
+        description: "Publish the VSIX and Copilot plugin (default), or only the Copilot plugin for recovery"
         required: false
         type: choice
         default: vsix
@@ -130,22 +130,21 @@ jobs:
       - name: Publish to Open VSX
         run: npx --no-install ovsx publish --trusted-publishing --skip-duplicate --packagePath out/reports/package/markdown-okf-schema-studio.vsix
 
-  # The Copilot plugin, built from the tag with its canvas, to the append-only `copilot-plugin`
-  # branch and the tag `copilot-plugin-vX.Y.Z` (scripts/copilot-plugin-publish.mjs). Only the owner's
-  # dispatch runs it: `gh workflow run release.yml --ref main -f tag=vX.Y.Z -f publish=copilot-plugin`.
-  # No `release` environment, no `id-token`, no store publication: it pushes to this repository only.
+  # Publish the prebuilt plugin and propose its immutable commit for the marketplace catalog.
   copilot-plugin:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish == 'copilot-plugin'
+    needs: package
+    if: ${{ !cancelled() && (needs.package.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.publish == 'copilot-plugin' && needs.package.result == 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
+      pull-requests: write
     env:
-      RELEASE_TAG: ${{ inputs.tag }}
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.tag }}
+          ref: ${{ inputs.tag || github.ref_name }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -176,3 +175,16 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/copilot-plugin-publish.mjs "$RELEASE_TAG" --push
+      - name: Check out the current catalog
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: catalog-proposal
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Propose the published catalog pin
+        working-directory: catalog-proposal
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 scripts/copilot-plugin-catalog.py "$RELEASE_TAG" "$DEFAULT_BRANCH"

@@ -14,11 +14,8 @@ Linux need platform runs before claiming equivalent app-level validation.
 
 ## Install and enable
 
-Until the marketplace catalog serves the published build, a marketplace install gives the skills
-only and the canvas answers `studio_not_built`: to get the canvas before then, build it from source
-(see "Build from source" below). Once the catalog serves the published build, the plugin carries a
-prebuilt canvas, so installing it from the marketplace needs no build, no Node.js toolchain and no
-clone. In Copilot CLI:
+The marketplace plugin carries a prebuilt canvas, so installing it needs no build, no Node.js
+toolchain and no clone. In Copilot CLI:
 
 ```sh
 copilot plugin marketplace add gsemet/markdown-okf-schema-studio
@@ -32,23 +29,25 @@ bundle carries the MIT licence and notices for its bundled dependencies. The can
 installs dependencies or builds itself when opened.
 
 The built plugin lives on the append-only `copilot-plugin` branch of this repository, never on
-`main`: each release's build is one commit on it, tagged `copilot-plugin-vX.Y.Z`. The owner
-publishes a release's build after the release, by hand:
-`gh workflow run release.yml --ref main -f tag=vX.Y.Z -f publish=copilot-plugin`
-(`just copilot-plugin-publish vX.Y.Z` builds the same tree locally and changes nothing).
+`main`: each release's build is one commit on it, tagged `copilot-plugin-vX.Y.Z`. After the VSIX
+release succeeds, the release workflow publishes the plugin and proposes the catalog pin in a draft
+pull request. GitHub Actions needs permission to create pull requests; if it is denied, the job
+reports the published build and leaves the proposal branch for recovery. The owner can rerun
+`gh workflow run release.yml --ref main -f tag=vX.Y.Z -f publish=copilot-plugin`.
+`just copilot-plugin-publish vX.Y.Z` builds the tree locally and changes nothing remotely.
 
-The marketplace catalog `.github/plugin/marketplace.json` switches to that branch (a `github`
-source with `ref: "copilot-plugin"`) in a change that follows the first publication. Until then
-it still names the repository root, which has no build: an install from it gives the skills, and
-the canvas answers `studio_not_built`. The direct install `copilot plugin install
-gsemet/markdown-okf-schema-studio` takes the repository's default branch the same way, and
-`copilot plugin install` has no option to choose a ref. To get the canvas before the catalog
-switch, build it from source as below.
+The marketplace catalog `.github/plugin/marketplace.json` pins the published build to its commit
+SHA. Updating the catalog requires review and merge of the proposed change. A direct install
+`copilot plugin install gsemet/markdown-okf-schema-studio` instead takes the default branch, which
+does not carry the build.
 
 If you installed an older build of the canvas (from source or from a previous release), reinstall
-the plugin or run `copilot plugin update markdown-okf-schema-studio` to get the published build,
-once the catalog serves it (see above: until the catalog switch, a reinstall still gives the
-repository root without a build).
+the plugin or update the marketplace and plugin to get the published build:
+
+```sh
+copilot plugin marketplace update markdown-okf-schema-studio
+copilot plugin update markdown-okf-schema-studio@markdown-okf-schema-studio
+```
 
 ### Build from source
 

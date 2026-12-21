@@ -1,5 +1,14 @@
 # Update Log
 
+## 2026-12-21
+
+### The Copilot marketplace pins the published canvas build
+
+- SwRS-MDOKFSTUDIO-DELIV-003: the Copilot catalog names the published commit rather than the source root, while the repository retains one source tree for each skill.
+- SwRS-MDOKFSTUDIO-DELIV-004: a catalog entry without an explicit version remains unversioned on a release bump, so it cannot claim a newer version than its pinned build.
+- SwRS-MDOKFSTUDIO-DELIV-042: after a successful release the plugin is published and a draft PR proposes its verified commit; S4 covers idempotency, stale releases, provenance and denied PR creation.
+- Verification: focused manifest and release-version tests passed; the published commit was installed and a same-version installation updated in isolated Copilot CLI profiles.
+
 ## 2026-12-19
 
 ### The host waits 30 seconds for the page's thread update: SwRS-MDOKFSTUDIO-REVIEW-076 S6 changed, S13 added

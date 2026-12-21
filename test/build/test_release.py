@@ -306,6 +306,27 @@ def test_explicit_version(repository: Path) -> None:
     assert_version(repository, ["2.3.4"], "2.3.4")
 
 
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-004#S1
+def test_version_does_not_add_a_catalog_version_when_absent(repository: Path) -> None:
+    catalog = repository / PLUGIN_CATALOGS[0]
+    data = json.loads(catalog.read_text())
+    del data["plugins"][0]["version"]
+    data["plugins"][0]["source"] = {
+        "source": "github", "repo": "gsemet/markdown-okf-schema-studio", "ref": "a" * 40,
+    }
+    catalog.write_text(json.dumps(data, indent=2) + "\n")
+    original = catalog.read_text()
+    git(repository, "add", PLUGIN_CATALOGS[0])
+    git(repository, "commit", "--quiet", "-m", "chore: omit catalog version")
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/version.py"), "0.3.0"],
+        cwd=repository, text=True, capture_output=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert catalog.read_text() == original
+    assert json.loads((repository / "package.json").read_text())["version"] == "0.3.0"
+
+
 @pytest.mark.parametrize("arguments, expected", [([], "0.2.1"), (["2.3.4"], "2.3.4")])
 def test_version_preserves_unrelated_work(
     repository: Path, arguments: list[str], expected: str

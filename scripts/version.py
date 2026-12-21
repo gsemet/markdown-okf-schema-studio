@@ -17,7 +17,7 @@ from commitizen.providers.npm_provider import NpmProvider
 # @implements_req SwRS-MDOKFSTUDIO-DELIV-004
 # Plugin manifests whose "version" always equals package.json (Agent Plugins, Claude Code, Codex).
 PLUGIN_MANIFESTS = ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json")
-# Marketplace catalogs whose plugin entries carry a "version" equal to package.json (GitHub Copilot).
+# Marketplace catalogs whose explicit plugin versions are updated alongside package.json.
 PLUGIN_CATALOGS = (".github/plugin/marketplace.json",)
 VERSIONED_PATHS = (
     "package.json",
@@ -46,10 +46,11 @@ def set_manifest_version(path: Path, version: str) -> None:
 
 
 def set_catalog_version(path: Path, version: str) -> None:
-    """Rewrite the "version" of every plugin entry of a marketplace catalog, keeping key order."""
+    """Update explicit catalog versions without adding a version to an unversioned entry."""
     catalog = json.loads(path.read_text())
     for entry in catalog["plugins"]:
-        entry["version"] = version
+        if "version" in entry:
+            entry["version"] = version
     path.write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n")
 
 

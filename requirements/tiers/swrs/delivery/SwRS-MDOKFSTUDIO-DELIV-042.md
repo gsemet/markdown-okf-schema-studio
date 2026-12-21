@@ -4,10 +4,9 @@ id: SwRS-MDOKFSTUDIO-DELIV-042
 uuid: 5417709c-b4a0-4565-bad1-748b6d46de8d
 title: The Copilot plugin packages the Studio canvas extension
 description: When the Copilot plugin is built or checked, Markdown OKF Studio
-  SHALL bundle the canvas extension manifest, runtime entry and browser assets
-  under the Copilot extension folder, keep them out of the VSIX, and pass plugin
-  checks, and put a published release's build on an append-only branch outside
-  the history of the default branch.
+  SHALL bundle its canvas manifest, runtime and browser assets, keep them out of
+  the VSIX, pass plugin checks, publish release builds on an append-only branch
+  outside the default branch, and propose their commits for the marketplace.
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -25,14 +24,18 @@ scenarios:
 - id: S3
   title: Publishing a release tag puts its plugin build on the append-only
     copilot-plugin branch
+- id: S4
+  title: The published commit is proposed for the marketplace
 annotation_exemption: false
 exemption_reason:
 default_owner_email: gaetan@xeberon.net
 derived_by: []
 implemented_in_files:
 - scripts/copilot-canvas.mjs
+- scripts/copilot-plugin-catalog.py
 - scripts/copilot-plugin-publish.mjs
 tested_in_files:
+- test/build/test_copilot_plugin_catalog.py
 - test/build/test_copilot_plugin_publish.py
 - test/build/test_plugin_manifests.py
 - test/build/test_release_copilot_plugin_job.py
@@ -42,7 +45,9 @@ tested_in_files:
 
 ### Normative behavior
 
-When the Copilot plugin is built or checked, Markdown OKF Studio SHALL bundle the canvas extension manifest, runtime entry and browser assets under the Copilot extension folder, keep them out of the VSIX, and pass plugin checks, and put a published release's build on an append-only branch outside the history of the default branch.
+When the Copilot plugin is built or checked, Markdown OKF Studio SHALL bundle its canvas manifest,
+runtime and browser assets, keep them out of the VSIX, pass plugin checks, publish release builds on
+an append-only branch outside the default branch, and propose their commits for the marketplace.
 
 ### Scenario S1 (nominal): Plugin build bundles the canvas manifest, runtime entry and browser assets
 
@@ -59,13 +64,20 @@ When the Copilot plugin is built or checked, Markdown OKF Studio SHALL bundle th
 ### Scenario S3 (boundary): Publishing a release tag puts its plugin build on the append-only copilot-plugin branch
 
 - GIVEN a built plugin folder whose version is the release tag's version, and a remote that has the `copilot-plugin` branch or not
-- WHEN the owner publishes the tag with the publication script (locally as a dry run, or through the release workflow dispatch `publish=copilot-plugin`)
+- WHEN the release workflow publishes the tag, or the owner runs the publication script as a dry run
 - THEN the first publication is an orphan commit and each later one a child of the previous tip, so the branch only moves forward and `main` never holds the build; the commit's tree is the plugin folder byte for byte, with the canvas manifest, the runtime entry and the built assets; the commit is tagged `copilot-plugin-vX.Y.Z`; a dry run changes no branch or tag and pushes nothing; the same tree twice changes nothing; and a tag already published with another tree, a version that is not the tag's, a missing runtime file or a Git LFS pointer is refused
+
+### Scenario S4 (nominal): The published commit is proposed for the marketplace
+
+- GIVEN a published plugin tag whose commit records the source release tag and commit, and a default branch at that release version
+- WHEN the release workflow proposes the catalog update
+- THEN a draft pull request pins the unversioned marketplace entry to that exact published commit; a rerun reuses an identical proposal, and a stale release, unexpected provenance, moved default branch or conflicting proposal branch is refused without overwriting it
+- AND a denied pull request creation reports that publication succeeded and leaves the proposal branch for a later rerun; the workflow needs GitHub Actions permission to create pull requests
 
 ### Verification notes
 
 - Method: test
-- Criteria: plugin manifest and packaging tests verify the generated canvas manifest, bundled assets and VSIX exclusion; the publication tests run the script against a temporary repository and a bare remote and check the parents, the tree, the tag and the refusals; the workflow tests check that only the owner's dispatch runs the publication job, with write access to contents
+- Criteria: plugin manifest and packaging tests verify the generated canvas manifest, bundled assets and VSIX exclusion; publication tests check the parents, tree, tag and refusals; catalog proposal tests check the pin, provenance, retries and refusals; workflow tests check publication after a successful release and the recovery dispatch.
 
 <!-- okf:links:start -->
 ### Links
