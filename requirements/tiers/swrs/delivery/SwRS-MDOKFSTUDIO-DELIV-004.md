@@ -4,9 +4,9 @@ id: SwRS-MDOKFSTUDIO-DELIV-004
 uuid: e6ca9a20-ca0d-448d-adaf-4f9e3f1e208b
 title: Plugin manifest versions equal the package version
 description: "When a release version is set, Markdown OKF Studio SHALL write the same
-  version to package.json, package-lock.json, every plugin manifest and the Copilot
-  marketplace entry in one commit with no Signed-off-by trailer, and fail its check
-  when any of them differs."
+  version to package.json, package-lock.json, every plugin manifest and any explicit
+  Copilot marketplace entry version in one commit with no Signed-off-by trailer, and
+  fail its check when an explicit version differs."
 project: MDOKFSTUDIO
 scope: delivery
 req_lifecycle: proposed
@@ -36,14 +36,14 @@ default_owner_email: gaetan@xeberon.net
 ### Normative behavior
 
 When a release version is set, Markdown OKF Studio SHALL write the same version to package.json,
-package-lock.json, every plugin manifest and the Copilot marketplace entry in one commit with no
-Signed-off-by trailer, and fail its check when any of them differs.
+package-lock.json, every plugin manifest and any explicit Copilot marketplace entry version in one
+commit with no Signed-off-by trailer, and fail its check when an explicit version differs.
 
 ### Scenario S1 (nominal): The version commit updates every manifest
 
-- GIVEN a repository whose `package.json`, `package-lock.json`, `plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` and the plugin entry of `.github/plugin/marketplace.json` hold the same version and have no uncommitted edit
+- GIVEN a repository whose `package.json`, `package-lock.json`, `plugin.json`, `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` hold the same version, and whose Copilot catalog has either that version or no version, with no uncommitted edit in those files
 - WHEN `scripts/version.py` sets or computes the next version
-- THEN the six files hold the new version with LF line endings, on Windows too, and one commit `chore: version X.Y.Z` with no `Signed-off-by` trailer contains exactly those six files, without a tag
+- THEN the package and plugin manifests and any explicitly versioned marketplace entry hold the new version with LF line endings, on Windows too; an entry without a version stays without one, and one commit `chore: version X.Y.Z` with no `Signed-off-by` trailer contains the changed version files, without a tag
 
 ### Scenario S2 (boundary): Drift and dirty manifests
 
@@ -56,7 +56,7 @@ Signed-off-by trailer, and fail its check when any of them differs.
 ### Verification notes
 
 - Method: test/build/test_release.py runs the script in an isolated repository; test/build/test_plugin_manifests.py compares the manifests of the repository with `package.json`; both run in `just release-tests` and `just check`.
-- Criteria: All six files change in one commit; any drift or dirty manifest fails.
+- Criteria: Versioned files change in one commit; absent catalog versions stay absent, and any explicit drift or dirty manifest fails.
 
 <!-- okf:links:start -->
 ### Links

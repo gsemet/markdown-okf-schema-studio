@@ -1,8 +1,4 @@
-"""Check the release workflow's Copilot plugin publication job (CR-644).
-
-The job publishes the built plugin to the append-only ``copilot-plugin`` branch, on the owner's
-dispatch only. The supply-chain rules of every workflow stay in ``test_workflows.py``.
-"""
+"""Check the release workflow's Copilot plugin publication job."""
 
 from __future__ import annotations
 
@@ -63,19 +59,24 @@ def test_the_vsix_job_is_skipped_on_the_copilot_plugin_dispatch_and_runs_on_ever
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-042#S3
-def test_the_copilot_plugin_job_runs_only_on_the_owners_dispatch_and_pushes_with_contents_write() -> None:
+def test_the_copilot_plugin_job_publishes_and_proposes_on_release() -> None:
     job = _plugin_job()
-    assert str(job["if"]) == f"{DISPATCH} && inputs.publish == 'copilot-plugin'"
-    assert job["permissions"] == {"contents": "write"}, "no id-token, nothing else"
+    assert job["needs"] == "package"
+    assert "needs.package.result == 'success'" in job["if"]
+    assert "inputs.publish == 'copilot-plugin'" in job["if"]
+    assert "needs.package.result == 'skipped'" in job["if"]
+    assert "!cancelled()" in job["if"]
+    assert job["permissions"] == {"contents": "write", "pull-requests": "write"}
     assert isinstance(job["timeout-minutes"], int) and job["timeout-minutes"] <= 15
     assert "environment" not in job, "the release environment holds the store publication"
     text = json.dumps(job)
     for store in ("vsce", "ovsx", "action-gh-release", "package:embed"):
         assert store not in text, f"the plugin job must not publish a release or a store ({store})"
     runs = [str(step.get("run", "")) for step in job["steps"]]
-    assert runs[-1].strip() == 'node scripts/copilot-plugin-publish.mjs "$RELEASE_TAG" --push'
+    publish = runs.index('node scripts/copilot-plugin-publish.mjs "$RELEASE_TAG" --push')
+    assert runs[-1].strip() == 'python3 scripts/copilot-plugin-catalog.py "$RELEASE_TAG" "$DEFAULT_BRANCH"'
     build = [index for index, run in enumerate(runs) if run.strip() == "npm run package:copilot"]
-    assert len(build) == 1 and build[0] < len(runs) - 1, "the plugin is built before it is published"
+    assert len(build) == 1 and build[0] < publish < len(runs) - 1
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-042#S3
@@ -84,17 +85,20 @@ def test_the_copilot_plugin_job_verifies_the_tag_like_the_vsix_job_and_keeps_the
     steps = job["steps"]
     verify = [s for s in steps if s.get("name") == "Verify release tag"]
     assert len(verify) == 1 and verify[0]["run"] == _step("Verify release tag")["run"]
-    assert job["env"]["RELEASE_TAG"] == "${{ inputs.tag }}"
+    assert job["env"]["RELEASE_TAG"] == "${{ inputs.tag || github.ref_name }}"
     checkout = [s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@")][0]
-    assert checkout["with"]["ref"] == "${{ inputs.tag }}" and checkout["with"]["fetch-depth"] == 0
+    assert checkout["with"]["ref"] == "${{ inputs.tag || github.ref_name }}" and checkout["with"]["fetch-depth"] == 0
     names = [s.get("name") for s in steps]
     assert names.index("Verify release tag") < names.index("Package the Copilot plugin")
     carriers = [s for s in steps if "GITHUB_TOKEN" in json.dumps(s.get("env", {}))]
     assert [s["name"] for s in carriers] == ["Publish the Copilot plugin"]
     assert carriers[0]["env"] == {"GITHUB_TOKEN": "${{ github.token }}"}
+    proposal = [s for s in steps if s.get("name") == "Propose the published catalog pin"][0]
+    assert proposal["env"]["GH_TOKEN"] == "${{ github.token }}"
+    assert names.index("Publish the Copilot plugin") < names.index("Check out the current catalog") < names.index(proposal["name"])
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-042#S3
-def test_the_version_push_of_ci_dispatches_the_vsix_release_without_a_publish_input() -> None:
+def test_the_version_push_of_ci_dispatches_the_full_release_without_a_publish_input() -> None:
     step = [s for s in _ci_jobs()["release"]["steps"] if s.get("name") == "Dispatch Release VSIX with the tag"][0]
-    assert "publish" not in step["run"], "CI never publishes the Copilot plugin by itself"
+    assert "publish" not in step["run"], "CI selects the full release by default"

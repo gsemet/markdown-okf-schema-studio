@@ -1132,9 +1132,11 @@ release guideline).
 	```
 
 	Both commands update the npm manifest and lockfile, the three plugin manifests
-	(`plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`) and the plugin entry
-	of the GitHub Copilot catalog (`.github/plugin/marketplace.json`), and create a commit with subject
-	`chore: version X.Y.Z`. Neither creates a local tag.
+	(`plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`) and any explicit
+	plugin entry version in the GitHub Copilot catalog (`.github/plugin/marketplace.json`), and
+	create a commit with subject `chore: version X.Y.Z`. An unversioned catalog entry stays
+	unversioned; its build pin is updated separately after publication. Neither command creates a
+	local tag.
 	Only these files are committed; unrelated staged work stays staged.
 	Commit or stash existing edits to these version files before running the command.
 	Explicit versions must be stable `X.Y.Z`, newer than the baseline, and not already tagged.
@@ -1200,31 +1202,35 @@ release guideline).
 	suite again. A later manual Pages dispatch of the tag finds that run as well
 	(`scripts/select_e2e_run.py` accepts a manual heavy run or the release push of the commit).
 
-7. **Publish the Copilot plugin build** (owner only, after the release, and only when the release
-	changes the plugin). The built plugin of the Copilot canvas (about 32 MB) is never committed to
+7. **Check the Copilot plugin publication.** The built plugin of the Copilot canvas (about 32 MB) is never committed to
 	`main`: it is published to the append-only branch `copilot-plugin`, one commit per release (the
 	first an orphan commit, each later one a child of the previous tip) tagged
 	`copilot-plugin-vX.Y.Z`, so that the Copilot marketplace installs it without a build.
-	First check what would be published, with no push (it builds the plugin of the checkout and
-	prints the file list, the tree and the commit it would create):
+	After the VSIX release succeeds, the release workflow publishes the plugin and opens a draft
+	pull request pinning the catalog to the published commit. The repository must allow GitHub Actions
+	to create pull requests; the job reports a failure if this permission is absent. The owner reviews
+	and merges the catalog proposal. Publication is append-only: a tag already published with another
+	tree is refused, and publishing the same tree twice changes nothing.
+
+	To check what would be published without a push:
 
 	```bash
 	just copilot-plugin-publish vX.Y.Z
 	```
 
-	Then publish, from the default branch, with the release tag:
+	For recovery, the owner can rerun only the plugin publication from the default branch:
 
 	```bash
 	gh workflow run release.yml --ref main -f tag=vX.Y.Z -f publish=copilot-plugin
 	gh run list --workflow release.yml --limit 3
 	```
 
-	The run builds from the tag, checks the versions, and pushes the branch and the tag in one
-	atomic push with `GITHUB_TOKEN` (`contents: write`). It runs on the owner's dispatch only, never
-	on a push. A publication cannot be undone: the history of the branch is never rewritten, a tag
-	already published with another tree is refused, and the same tree twice changes nothing. An
-	installed older build is updated by `copilot plugin update markdown-okf-schema-studio` or by
-	reinstalling the plugin.
+	The run builds from the tag, checks the versions, pushes the branch and tag atomically, and
+	proposes the commit using `GITHUB_TOKEN` (`contents: write`, `pull-requests: write`). If creating
+	the PR fails after publication, the proposal branch is retained for a rerun. A changed default
+	branch version or a conflicting proposal branch is refused rather than overwritten. Update an
+	installed build by updating the marketplace and the plugin as shown in
+	[the canvas guide](docs/copilot-canvas.md).
 
 ### Recovering from a red heavy job
 

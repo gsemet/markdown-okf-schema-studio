@@ -34,7 +34,6 @@ COPILOT_CATALOG = Path(".github/plugin/marketplace.json")
 CODEX_MANIFEST = Path(".codex-plugin/plugin.json")
 KEBAB = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 REPOSITORY = "gsemet/markdown-okf-schema-studio"
-PLUGIN_BRANCH = "copilot-plugin"
 CANVAS_BUILD = "com.github.copilot/extensions/markdown-studio/build"
 VSIX_EXCLUDED = ("plugin.json", ".claude-plugin/**", ".codex-plugin/**", ".agents/**", "com.github.copilot/**")
 # The fields of the Codex `interface` object, by what each one holds.
@@ -48,7 +47,6 @@ VERSIONED = [
     (Path("plugin.json"), ()),
     (Path(".claude-plugin/plugin.json"), ()),
     (CODEX_MANIFEST, ()),
-    (COPILOT_CATALOG, ("plugins", 0)),
 ]
 
 
@@ -84,19 +82,15 @@ def asset_problem(value: object, tracked: set[str]) -> str | None:
 def copilot_source_problem(source: object) -> str | None:
     """Why a Copilot catalog `source` is not one the CLI reference documents for this plugin, or None.
 
-    The source tree (`./`, the Copilot CLI reads the repository's own files) or the object
-    `{"source": "github", "repo": ..., "ref": ...}` that names the branch `copilot-plugin`, where
-    the built plugin (with its canvas build) is published.
+    The GitHub source names an immutable commit containing the published plugin build.
     """
-    if source == "./":
-        return None
     if not isinstance(source, dict) or source.get("source") != "github":
-        return f"is neither ./ nor a github source object: {source!r}"
+        return f"is not a github source object: {source!r}"
     if source.get("repo") != REPOSITORY:
         return f"names another repository: {source.get('repo')!r}"
-    if source.get("ref") != PLUGIN_BRANCH:
-        return f"names another ref than {PLUGIN_BRANCH}: {source.get('ref')!r}"
-    if not set(source) <= {"source", "repo", "ref", "path", "sha"}:
+    if not isinstance(source.get("ref"), str) or not re.fullmatch(r"[0-9a-f]{40}", source["ref"]):
+        return f"does not name a full commit SHA: {source.get('ref')!r}"
+    if set(source) != {"source", "repo", "ref"}:
         return f"has an undocumented key: {sorted(source)}"
     return None
 
@@ -181,12 +175,12 @@ def test_copilot_catalog_follows_the_copilot_cli_reference() -> None:
 @pytest.mark.parametrize(
     ("source", "reason"),
     [
-        ("./plugin", "neither ./ nor a github source object"),
-        ({"source": "url", "url": "https://example.com/plugin.git"}, "neither ./ nor a github source object"),
-        ({"source": "github", "repo": "someone/else", "ref": PLUGIN_BRANCH}, "another repository"),
-        ({"source": "github", "repo": REPOSITORY, "ref": "main"}, "another ref"),
-        ({"source": "github", "repo": REPOSITORY}, "another ref"),
-        ({"source": "github", "repo": REPOSITORY, "ref": PLUGIN_BRANCH, "branch": "x"}, "undocumented key"),
+        ("./", "not a github source object"),
+        ({"source": "url", "url": "https://example.com/plugin.git"}, "not a github source object"),
+        ({"source": "github", "repo": "someone/else", "ref": "0" * 40}, "another repository"),
+        ({"source": "github", "repo": REPOSITORY, "ref": "copilot-plugin"}, "full commit SHA"),
+        ({"source": "github", "repo": REPOSITORY}, "full commit SHA"),
+        ({"source": "github", "repo": REPOSITORY, "ref": "0" * 40, "branch": "x"}, "undocumented key"),
     ],
 )
 def test_a_copilot_catalog_source_that_is_not_ours_is_refused(source: object, reason: str) -> None:
@@ -194,11 +188,10 @@ def test_a_copilot_catalog_source_that_is_not_ours_is_refused(source: object, re
     assert reason in str(copilot_source_problem(source))
 
 
-def test_a_github_source_on_the_plugin_branch_is_accepted() -> None:
-    """The form of the Copilot catalog once it points at the published plugin, optionally pinned."""
-    source = {"source": "github", "repo": REPOSITORY, "ref": PLUGIN_BRANCH}
+def test_a_github_source_pinned_to_a_commit_is_accepted() -> None:
+    """Accept an immutable GitHub source."""
+    source = {"source": "github", "repo": REPOSITORY, "ref": "0" * 40}
     assert copilot_source_problem(source) is None
-    assert copilot_source_problem({**source, "sha": "0" * 40}) is None
 
 
 def test_agent_plugins_manifest_matches_published_schema() -> None:
@@ -225,7 +218,9 @@ def test_hosts_share_one_names_and_one_skill_tree() -> None:
     copilot = load(COPILOT_CATALOG)
     assert copilot["name"] == claude["name"] == PLUGIN
     assert [(p["name"], p["source"]) for p in claude["plugins"]] == [(PLUGIN, "./")]
-    assert [(p["name"], p["source"]) for p in copilot["plugins"]] == [(PLUGIN, "./")]
+    assert [p["name"] for p in copilot["plugins"]] == [PLUGIN]
+    assert copilot_source_problem(copilot["plugins"][0]["source"]) is None
+    assert "version" not in copilot["plugins"][0]
     assert [(p["name"], p["source"]["path"]) for p in codex["plugins"]] == [(PLUGIN, "./")]
     assert (ROOT / "skills" / SKILL / "SKILL.md").is_file()
     found = [p.relative_to(ROOT) for p in ROOT.rglob("SKILL.md")]

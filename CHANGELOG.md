@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- fix: marketplace installations of the Copilot plugin include the prebuilt Studio canvas; existing installations can update without changing the plugin version. Future releases propose a catalog update after publishing the build.
+
 ## 1.18.0 - 2026-12-18
 
 - perf: saving a comment on a large document with review threads no longer reloads the page, and Save and the comment box are faster (2 MB: Save to highlight median 1671 ms, was 2950 ms; comment box median 215 ms, was 487 ms; 500 kB: Save 303 ms, was 369 ms; comment box 57 ms, was 113 ms) (CR-649 comment-on-a-large-document-no-reload-cheaper-save-and-compose-box, PR #755)
