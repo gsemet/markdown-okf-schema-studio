@@ -1,14 +1,23 @@
 // The logic of `just perf-campaign` with a stub in place of the VS Code launches: which launches it
 // makes, what its reports hold, and what its exit code says.
 import * as assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { test, type TestContext } from "node:test";
 
-import { parseCampaignArgs, runPerfCampaign, type CampaignIo, type LaunchRun } from "../integration/perfCampaign";
-import { fallbackCounts, METRICS, patchReceiptFigures, reloadCounts, slopeOf, withoutHomePaths, type CampaignReport, type Journey } from "../integration/perfCampaignReport";
+import {
+  cutByBudget, launchEnvironment, launchTimeout, parseCampaignArgs, runPerfCampaign, type CampaignIo, type LaunchRun,
+} from "../integration/perfCampaign";
+import {
+  fallbackCounts, kpiResults, KPIS, METRICS, patchReceiptFigures, reloadCounts, slopeOf, withoutHomePaths, type CampaignReport,
+  type Journey,
+} from "../integration/perfCampaignReport";
+import { PERF_COMPLEX_DOCUMENTS } from "../probe/perfComplexDocument";
 import { series } from "../probe/perfComplexMeasure";
+import { BUDGET_DEADLINE_VARIABLE } from "../shared/hangWatchdog";
+import { watchLaunch } from "../shared/launchWatchdog";
 
 // Built at run time so that no scanner reads the stub commit hash as a credential.
 const STUB_SHA = ["01234567", "89abcdef", "01234567", "89abcdef", "01234567"].join("");
@@ -19,6 +28,14 @@ interface Stub {
   /** Changes the launch report; null leaves none. */
   alter?: (name: string, report: Record<string, any>) => Record<string, any> | null;
   exit?: (name: string) => number;
+  /** What the launch writes in its log; `timeLeftMs` is the time the budget leaves it. */
+  logText?: (name: string, timeLeftMs: number | undefined) => string;
+  /** How long a launch takes (0 by default). */
+  minutes?: (name: string) => number;
+  /** The load read once `launched` launches have been made (3 % by default). */
+  load?: (launched: number) => number;
+  /** The machine never gets quiet: every wait lasts as long as it may. */
+  neverQuiet?: boolean;
 }
 
 const memory = (heap: number) => ({
@@ -63,19 +80,30 @@ async function campaign(context: TestContext, args: string[], stub: Stub = {}) {
   context.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const launches: { name: string; run: LaunchRun }[] = [];
   const logs: string[] = [];
+  /** The longest wait each launch allowed, and the budget left to each launch made, in minutes. */
+  const waits: number[] = [];
+  const lefts: (number | undefined)[] = [];
   let clock = Date.UTC(2026, 0, 2, 3, 4, 5);
   const io: CampaignIo = {
     root,
-    now: () => new Date(clock += 1_000),
+    now: () => new Date(clock),
     commit: () => ({ sha: STUB_SHA, dirty: false }),
     machine: () => ({ cpu: "stub", logicalCores: 8, totalMemoryGB: 16, os: "stub OS", build: "1" }),
-    waitQuiet: async () => 0,
-    load: async () => 3,
-    launch: (name, run) => {
+    waitQuiet: async (maxMinutes) => {
+      waits.push(maxMinutes);
+      const waited = stub.neverQuiet ? maxMinutes * 60 : 0;
+      clock += waited * 1_000;
+      return Math.round(waited);
+    },
+    load: async () => stub.load?.(launches.length) ?? 3,
+    launch: (name, run, logFile, timeLeftMs) => {
       launches.push({ name, run });
+      lefts.push(timeLeftMs === undefined ? undefined : timeLeftMs / 60_000);
+      clock += (stub.minutes?.(name) ?? 0) * 60_000;
       const plain = launchReport(run, stub);
       const written = stub.alter ? stub.alter(name, plain) : plain;
       if (written) fs.writeFileSync(run.output, JSON.stringify(written));
+      fs.writeFileSync(logFile, stub.logText?.(name, timeLeftMs) ?? "");
       return stub.exit?.(name) ?? 0;
     },
     log: (line) => logs.push(line),
@@ -84,28 +112,32 @@ async function campaign(context: TestContext, args: string[], stub: Stub = {}) {
   const [folder] = fs.readdirSync(root);
   const read = (file: string): string => fs.readFileSync(path.join(root, folder!, file), "utf8");
   return {
-    code, launches, logs, folder: folder!, names: launches.map((item) => item.name),
+    code, launches, logs, waits, lefts, folder: folder!, names: launches.map((item) => item.name),
     report: JSON.parse(read("report.json")) as CampaignReport, summary: read("summary.md"),
   };
 }
 
 const ALL = ["open", "scroll", "select", "comment", "type", "live", "thread"];
+const KPI_JOURNEYS = ["open", "comment", "type", "live", "thread"];
 
-test("with no argument the campaign launches both mixed documents three times, then the session", async (context) => {
-  const result = await campaign(context, []);
+test("with no argument the campaign launches only what the KPIs need, even with a figure over its limit", async (context) => {
+  const result = await campaign(context, [], { figure: (_run, journey) => (journey === "comment" ? 900 : undefined) });
   assert.equal(result.code, 0, result.logs.join("\n"));
-  assert.deepEqual(result.names, ["500k-1", "500k-2", "500k-3", "2m-1", "2m-2", "2m-3", "session"]);
-  for (const { run } of result.launches.slice(0, 6)) {
-    assert.deepEqual(run.journeys, ALL);
+  assert.deepEqual(result.names, ["2m-1", "2m-2", "2m-3"], "no other document, no variant, no session");
+  assert.deepEqual([...new Set(KPIS.map((kpi) => kpi.document))], ["2m"]);
+  assert.deepEqual(ALL.filter((journey) => KPIS.some((kpi) => kpi.journey === journey)), KPI_JOURNEYS);
+  for (const { run } of result.launches) {
+    assert.deepEqual([run.size, run.journeys], ["2m", KPI_JOURNEYS]);
     assert.equal(run.profile, undefined, "no CPU profile unless asked");
     assert.equal(run.noQuietWait, undefined, "the journeys wait for the page at rest unless asked");
   }
-  const session = result.launches.at(-1)!.run;
-  assert.deepEqual([session.size, session.session, session.sessionMinutes, session.restSeconds], ["500k", true, 10, 120]);
   assert.match(result.folder, /^20260102-\d{6}-01234567$/u);
   assert.deepEqual(result.report.profiles, {});
+  assert.equal(result.report.session, undefined);
+  assert.equal(result.report.schema, 2);
   assert.equal(result.report.commit.sha, STUB_SHA);
   assert.equal(result.report.versions["VS Code"], "1.0.0");
+  assert.deepEqual(result.report.kpis.map((kpi) => `${kpi.journey}.${kpi.key}`), KPIS.map((kpi) => `${kpi.journey}.${kpi.key}`));
   const [document] = result.report.documents;
   const open = document!.figures.find((figure) => figure.key === "firstContent")!;
   assert.deepEqual([open.median, open.p95, open.count, open.limitMs, open.overThreshold], [10, 10, 9, 2000, false]);
@@ -113,35 +145,256 @@ test("with no argument the campaign launches both mixed documents three times, t
   assert.equal(document!.resources.memoryAfterOpen!.rendererWorkingSetMB, 100);
   assert.deepEqual(document!.resources.childProcesses, ["java.exe"]);
   assert.deepEqual(document!.resources.cpu.comment, [{ role: "extensionHost", percent: 20 }]);
-  const heap = result.report.session!.memory[0]!;
-  assert.deepEqual([heap.start, heap.slopePerCycle, heap.restClosed], [90, 10, 95]);
   for (const text of [
     /Commit `0123456789abcdef/u, /stub \(8 logical processors\), 16 GB/u, /\| open, first readable content \| 2000 \| 10 \| 10 \| 9 \| {2}\|/u,
-    /extension host heap \(MB\) \| 90 \| 100 \| 130 \| 10 \| 95/u, /VS Code 1\.0\.0/u,
+    /\| Comment button to compose box \| 100 \| 900 \| 900 \| 9 \| yes \|/u, /VS Code 1\.0\.0/u,
+    /Total time: 0 min 0 s of a 38 min budget\. Waiting for a quiet machine: 0 min 0 s\./u, /Launches not run: none\./u,
   ]) assert.match(result.summary, text);
+  assert.ok(result.summary.indexOf("Total time:") < result.summary.indexOf("## KPIs"));
+  assert.ok(result.summary.indexOf("## KPIs") < result.summary.indexOf("## Document 2m"));
 });
 
-test("a figure over its threshold keeps exit 0 and sends its journey to the variants", async (context) => {
-  const result = await campaign(context, ["--launches", "1"], {
-    figure: (_run, journey) => (journey === "comment" ? 900 : undefined),
-  });
-  assert.equal(result.code, 0, result.logs.join("\n"));
-  assert.deepEqual(result.names, ["500k-1", "2m-1", "diagrams-1", "nesting-1", "comments-1", "session"]);
-  assert.deepEqual(result.launches[2]!.run.journeys, ["comment"]);
-  assert.deepEqual([result.launches[3]!.run.size, result.launches[3]!.run.variant], ["2m", "nesting"]);
-  assert.match(result.summary, /\| Comment button to compose box \| 100 \| 900 \| 900 \| 3 \| yes \|/u);
-});
-
-test("a named document and journey run alone, and the session runs when named", async (context) => {
+test("a named document or journey runs alone, without a budget, and the session runs when named", async (context) => {
   const one = await campaign(context, ["--document", "500k", "--journey", "comment", "--launches", "1"]);
+  assert.equal(one.code, 0, one.logs.join("\n"));
   assert.deepEqual(one.names, ["500k-1"]);
   assert.deepEqual(one.launches[0]!.run.journeys, ["comment"]);
+  assert.deepEqual([one.lefts, one.report.options.budgetMinutes, one.report.kpis], [[undefined], undefined, []]);
+  assert.match(one.summary, /This run measures no KPI\./u);
   const variant = await campaign(context, ["--document", "nesting,diagrams", "--launches", "1"]);
   assert.deepEqual(variant.names, ["nesting-1", "diagrams-1"]);
+  assert.deepEqual(variant.launches[0]!.run.journeys, ALL);
+  const scroll = await campaign(context, ["--journey", "scroll", "--launches", "1"], { figure: () => 900 });
+  assert.deepEqual(scroll.names, ["500k-1", "2m-1"], "no variant, even over the limit");
+  assert.deepEqual(scroll.launches[0]!.run.journeys, ["scroll"]);
   const session = await campaign(context, ["--journey", "session", "--session-minutes", "2", "--rest-seconds", "20"]);
   assert.equal(session.code, 0, session.logs.join("\n"));
   assert.deepEqual(session.names, ["session"]);
-  assert.deepEqual([session.launches[0]!.run.sessionMinutes, session.launches[0]!.run.restSeconds], [2, 20]);
+  const { run } = session.launches[0]!;
+  assert.deepEqual([run.size, run.session, run.sessionMinutes, run.restSeconds], ["500k", true, 2, 20]);
+  const heap = session.report.session!.memory[0]!;
+  assert.deepEqual([heap.start, heap.slopePerCycle, heap.restClosed], [90, 10, 95]);
+  assert.match(session.summary, /extension host heap \(MB\) \| 90 \| 100 \| 130 \| 10 \| 95/u);
+});
+
+test("long waits and slow launches never push the run past its budget, and the reports are written", async (context) => {
+  const slow = { neverQuiet: true, minutes: () => 15, load: () => 60 };
+  const result = await campaign(context, [], slow);
+  assert.equal(result.code, 0, result.logs.join("\n"));
+  assert.deepEqual(result.names, ["2m-1", "2m-2"]);
+  const message = "perf-campaign: 2m-3 not run, 4 min left of the 38 min budget";
+  assert.deepEqual(result.report.notRun, [{ name: "2m-3", message }]);
+  assert.ok(result.logs.includes(message));
+  assert.ok(result.summary.includes(`- ${message}`));
+  assert.deepEqual([result.report.totalSeconds, result.report.waitedSeconds], [34 * 60, 4 * 60]);
+  assert.match(result.summary, /Total time: 34 min 0 s of a 38 min budget\. Waiting for a quiet machine: 4 min 0 s\./u);
+  assert.equal(result.report.kpis[0]!.samples, 6);
+  // 33 minutes: the second wait is cut to what the longest launch leaves, with a quarter of a minute to spare.
+  const tight = await campaign(context, ["--budget-minutes", "33"], slow);
+  assert.deepEqual(tight.names, ["2m-1", "2m-2"]);
+  assert.deepEqual(tight.waits, [2, 0.75]);
+  assert.deepEqual(tight.lefts, [31, 15.25], "the time left of each launch, what its timeout is cut to");
+  assert.equal(tight.report.totalSeconds, 32 * 60 + 45);
+  assert.match(tight.report.notRun[0]!.message, /2m-3 not run, 0 min left of the 33 min budget/u);
+});
+
+/** The line of the launch watchdog for a launch past its deadline. */
+const pastDeadline = (ms: number | undefined): string =>
+  `LAUNCH TIMEOUT: trusted-suite.js exceeded its ${ms} ms deadline (STUDIO_LAUNCH_TIMEOUT_MS); no heartbeat\n`;
+
+/** A launch report as the kill leaves it: the journeys finished so far, and no completion. */
+const cutAfter = (report: Record<string, any>, ...done: string[]): Record<string, any> => Object.fromEntries(
+  Object.entries(report).filter(([key]) => key !== "completedAt" && (!ALL.includes(key) || done.includes(key))));
+
+/** The third launch of 12 min ones starts with 14 min left, and its watchdog ends it there. */
+const thirdCut: Stub = {
+  minutes: (name) => (name === "2m-3" ? 14 : 12),
+  exit: (name) => (name === "2m-3" ? 1 : 0),
+  logText: (name, left) => (name === "2m-3" ? pastDeadline(left) : ""),
+  alter: (name, report) => (name === "2m-3" ? cutAfter(report, "open", "comment", "type") : report),
+};
+
+test("a launch the budget cuts does not fail the run: its finished journeys count, and the reports say it was cut", async (context) => {
+  const result = await campaign(context, [], thirdCut);
+  assert.equal(result.code, 0, result.logs.join("\n"));
+  assert.deepEqual(result.report.failures, []);
+  assert.deepEqual(result.lefts, [38, 26, 14]);
+  const message = "perf-campaign: 2m-3 cut at the end of the 38 min budget, journeys finished: open, comment, type";
+  assert.deepEqual(result.report.cut, [{ name: "2m-3", message }]);
+  assert.ok(result.logs.includes(message));
+  assert.deepEqual(result.report.launches.map((launch) => [launch.exit, launch.cut]), [[0, false], [0, false], [1, true]]);
+  const [document] = result.report.documents;
+  assert.deepEqual([document!.launches, document!.cutLaunches], [3, 1]);
+  assert.deepEqual(result.report.kpis.map((kpi) => kpi.samples), [9, 9, 9, 9, 9, 9, 6, 6], "live and thread were cut");
+  assert.ok(result.summary.indexOf(`- ${message}`) < result.summary.indexOf("## KPIs"));
+  assert.match(result.summary, /3 launch\(es\), 1 of them cut by the budget;/u);
+  assert.match(result.summary, /\| 2m-3 \| 1 \| 840 \| 0 \| 3 \| 3 \| no \| yes \|/u);
+});
+
+test("a run the budget ends exits 1 only when a KPI has no sample", async (context) => {
+  const only: Stub = { ...thirdCut, minutes: () => 5, exit: () => 1, logText: (_name, left) => pastDeadline(left) };
+  const open = await campaign(context, ["--budget-minutes", "5"], { ...only, alter: (_name, report) => cutAfter(report, "open") });
+  assert.equal(open.code, 1);
+  assert.deepEqual(open.names, ["2m-1"]);
+  assert.deepEqual(open.report.failures, KPIS.filter((kpi) => kpi.journey !== "open")
+    .map((kpi) => `KPI 2m ${kpi.journey}.${kpi.key}: no sample`));
+  const none = await campaign(context, ["--budget-minutes", "5"], { ...only, alter: () => null });
+  assert.equal(none.code, 1);
+  assert.match(none.report.cut[0]!.message, /journeys finished: none/u);
+  assert.deepEqual(none.report.failures, KPIS.map((kpi) => `KPI 2m ${kpi.journey}.${kpi.key}: no sample`));
+  // A session or a profile the budget cuts is no failure either.
+  const session = await campaign(context, ["--journey", "session", "--budget-minutes", "5"],
+    { ...only, alter: (_name, report) => ({ ...report, completedAt: undefined, session: { cycles: [] } }) });
+  assert.equal(session.code, 0, session.logs.join("\n"));
+  assert.deepEqual(session.report.cut.map((launch) => launch.message),
+    ["perf-campaign: session cut at the end of the 5 min budget"]);
+  const profile = await campaign(context,
+    ["--document", "500k", "--journey", "select", "--launches", "1", "--profile", "--budget-minutes", "5"], {
+      figure: () => 900, minutes: (name) => (name === "profile-500k" ? 5 : 0),
+      exit: (name) => (name === "profile-500k" ? 1 : 0),
+      logText: (name, left) => (name === "profile-500k" ? pastDeadline(left) : ""),
+      alter: (name, report) => (name === "profile-500k" ? { ...report, profiles: {} } : report),
+    });
+  assert.equal(profile.code, 0, profile.logs.join("\n"));
+  assert.deepEqual(profile.report.cut.map((launch) => launch.name), ["profile-500k"]);
+});
+
+test("a launch that fails for another reason than the budget still gives exit 1", async (context) => {
+  const cases: [Stub, RegExp][] = [
+    [{ ...thirdCut, logText: () => "LAUNCH HANG: trusted-suite.js: no extension host heartbeat for 90 s\n" },
+      /2m-3: the launch failed with exit code 1/u],
+    [{ ...thirdCut, logText: () => "" }, /2m-3: the launch failed with exit code 1/u],
+    // Its own deadline, not the time the budget left.
+    [{ ...thirdCut, logText: () => pastDeadline(45 * 60_000) }, /2m-3: the launch failed with exit code 1/u],
+    // A journey that failed before the cut.
+    [{ ...thirdCut, alter: (name, report) => (name === "2m-3" ? { ...cutAfter(report, "open"), comment: { failed: "no button" } } : report) },
+      /2m-3: comment failed: no button/u],
+  ];
+  for (const [stub, message] of cases) {
+    const result = await campaign(context, [], stub);
+    assert.equal(result.code, 1, String(message));
+    assert.match(result.report.failures.join("\n"), message);
+  }
+});
+
+test("a deadline cut by the budget is said to the launcher, which then takes no hang dump", async (context) => {
+  const run: LaunchRun = { size: "2m", variant: "mix", journeys: ["open"], output: "x" };
+  const inherited = { [BUDGET_DEADLINE_VARIABLE]: "1", STUDIO_REAL_INPUT_SCENARIO: "stress" };
+  const free = launchEnvironment(run, inherited, 100 * 60_000);
+  assert.deepEqual([free[BUDGET_DEADLINE_VARIABLE], free.STUDIO_REAL_INPUT_SCENARIO], [undefined, undefined]);
+  const capped = launchEnvironment(run, {}, 30);
+  assert.deepEqual([capped[BUDGET_DEADLINE_VARIABLE], capped.STUDIO_LAUNCH_TIMEOUT_MS], ["1", "30"]);
+  // The real watchdog: its log line is what the campaign reads.
+  const dumpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "perf-campaign-dumps-"));
+  context.after(() => fs.rmSync(dumpRoot, { recursive: true, force: true }));
+  const lines: string[] = [];
+  await assert.rejects(watchLaunch({
+    name: "trusted-suite.js", deadlineMs: 30, pollMs: 5, dumpOnDeadline: false, dumpRoot, listProcesses: async () => [],
+    log: (line) => lines.push(line),
+  }, new Promise<void>((resolve) => setTimeout(resolve, 5_000).unref())), /LAUNCH TIMEOUT: .*dump: none \(the deadline was the end/u);
+  assert.deepEqual(fs.readdirSync(dumpRoot), []);
+  const log = lines.join("\n");
+  assert.deepEqual([cutByBudget(log, 30), cutByBudget(log, 31), cutByBudget(log, undefined)], [true, false, false]);
+});
+
+test("the timeout of a launch is never more than the time left", () => {
+  const run: LaunchRun = { size: "2m", variant: "mix", journeys: ["open"], output: "x" };
+  const minute = 60_000;
+  assert.equal(launchTimeout(run, undefined), String(45 * minute));
+  assert.equal(launchTimeout(run, undefined, 100 * minute), String(45 * minute));
+  assert.equal(launchTimeout(run, undefined, 31 * minute), String(31 * minute));
+  assert.equal(launchTimeout(run, "", 31 * minute), String(31 * minute));
+  assert.equal(launchTimeout(run, "5000", minute), "5000");
+  assert.equal(launchTimeout(run, "900000", minute), String(minute));
+});
+
+test("--budget-minutes sets the budget, of any run, and a bad value is refused", async (context) => {
+  assert.equal(parseCampaignArgs([]).budgetMinutes, 38);
+  assert.equal(parseCampaignArgs(["--launches", "1"]).budgetMinutes, 38);
+  assert.equal(parseCampaignArgs(["--document", "2m"]).budgetMinutes, undefined);
+  assert.equal(parseCampaignArgs(["--journey", "open"]).budgetMinutes, undefined);
+  for (const value of ["0", "0.5", "soon"]) {
+    assert.throws(() => parseCampaignArgs(["--budget-minutes", value]), /--budget-minutes needs a number of at least 1/u, value);
+  }
+  const command = spawnSync(process.execPath, [path.join(__dirname, "../integration/perfCampaign.js"), "--budget-minutes", "0"],
+    { encoding: "utf8", timeout: 60_000 });
+  assert.equal(command.status, 2, command.stderr);
+  const short = await campaign(context, ["--budget-minutes", "10"], { minutes: () => 4 });
+  assert.equal(short.code, 0, short.logs.join("\n"));
+  assert.deepEqual(short.names, ["2m-1", "2m-2"]);
+  assert.match(short.summary, /of a 10 min budget/u);
+  const named = await campaign(context, ["--document", "500k", "--journey", "comment", "--budget-minutes", "5"], { minutes: () => 4 });
+  assert.equal(named.code, 0, "no KPI of this run is left without a sample");
+  assert.deepEqual([named.names, named.report.notRun.map((launch) => launch.name)], [["500k-1"], ["500k-2", "500k-3"]]);
+});
+
+test("a KPI the budget leaves without any launch gives exit 1", async (context) => {
+  const result = await campaign(context, ["--document", "500k,2m", "--journey", "open", "--budget-minutes", "10"],
+    { minutes: () => 11 });
+  assert.deepEqual(result.names, ["500k-1"]);
+  assert.equal(result.code, 1);
+  assert.deepEqual(result.report.failures, ["KPI 2m open.firstContent: no sample", "KPI 2m open.complete: no sample"]);
+  assert.match(result.summary, /2m-1 not run, 0 min left/u);
+});
+
+test("a KPI without a sample gives exit 1, and its row says so", async (context) => {
+  const result = await campaign(context, [], {
+    alter: (_name, report) => ({ ...report, thread: { ...report.thread, firstAction: series([]) } }),
+  });
+  assert.equal(result.code, 1);
+  assert.match(result.report.failures.join("\n"), /KPI 2m thread\.firstAction: no sample/u);
+  assert.match(result.summary, /\| 2m, thread first action [^|]*\| - \| 500 \| - \| - \| - \| 15 % \| 0 \| no \|/u);
+});
+
+test("the KPI table gives the median, the limit, the range of the launch medians and the margin", async (context) => {
+  const saves: Record<string, number[]> = { "2m-1": [400, 410, 420], "2m-2": [600, 610, 620], "2m-3": [500, 505, 700] };
+  const result = await campaign(context, [], {
+    alter: (name, report) => ({ ...report, comment: { ...report.comment, saveToHighlight: series(saves[name]!) } }),
+  });
+  assert.equal(result.code, 0, "a KPI over its limit never fails the command");
+  const save = result.report.kpis.find((kpi) => kpi.key === "saveToHighlight")!;
+  assert.deepEqual([save.median, save.limitMs, save.overLimit, save.lowest, save.highest, save.marginPercent, save.samples, save.noisy],
+    [505, 500, true, 410, 610, 15, 9, false]);
+  for (const text of [
+    /\| KPI \| median \(ms\) \| limit \(ms\) \| over the limit \| lowest launch median \| highest launch median \| repeat margin \| samples \| noisy \|/u,
+    /\| 2m, Save to highlight \(comment creation\) \| 505 \| 500 \| yes \| 410 \| 610 \| 15 % \| 9 \| no \|/u,
+    /\| 2m, open, complete with every diagram \| 10 \| none \| - \| 10 \| 10 \| 15 % \| 9 \| no \|/u,
+    /A difference smaller than the repeat margin is noise \(margins set by /u,
+  ]) assert.match(result.summary, text);
+});
+
+test("a launch that begins at 25 % of load or more marks itself and the KPIs it gives samples to noisy", async (context) => {
+  const result = await campaign(context, [], { load: (launched) => (launched === 1 ? 25 : 24) });
+  assert.deepEqual(result.report.launches.map((launch) => launch.noisy), [false, true, false]);
+  assert.ok(result.report.kpis.every((kpi) => kpi.noisy));
+  assert.match(result.summary, /\| 2m-2 \| 0 \| 0 \| 0 \| 25 \| 24 \| yes \|/u);
+  assert.match(result.logs[0]!, /load 24 %, the machine is quiet/u);
+  assert.deepEqual(result.waits, [2, 2, 2]);
+  const busy = await campaign(context, ["--max-wait-minutes", "0"], { load: () => 60 });
+  assert.match(busy.logs[0]!, /load 60 %, the machine is not quiet/u);
+  assert.deepEqual(busy.waits, [0, 0, 0]);
+  const quiet = await campaign(context, []);
+  assert.ok(quiet.report.kpis.every((kpi) => !kpi.noisy) && quiet.report.launches.every((launch) => !launch.noisy));
+  // A noisy launch that gave a KPI no sample does not mark it.
+  const open = KPIS.filter((kpi) => kpi.journey === "open");
+  const reports = { "2m": [{ name: "a", report: { open: { complete: series([5]) } } }, { name: "b", report: { open: { firstContent: series([7]) } } }] };
+  assert.deepEqual(kpiResults(open, reports, new Set(["b"])).map((kpi) => [kpi.key, kpi.noisy]),
+    [["firstContent", true], ["complete", false]]);
+});
+
+test("every KPI names a document and a figure of the campaign, and has a margin", () => {
+  assert.equal(KPIS.length, 8);
+  for (const kpi of KPIS) {
+    const name = `${kpi.document} ${kpi.journey}.${kpi.key}`;
+    assert.ok(kpi.document in PERF_COMPLEX_DOCUMENTS, name);
+    const metric = METRICS.find((item) => item.journey === kpi.journey && item.key === kpi.key);
+    assert.deepEqual([metric?.label, metric?.limitMs], [kpi.label, kpi.limitMs], name);
+    assert.ok(kpi.marginPercent > 0, name);
+    if (kpi.setBy) {
+      assert.match(kpi.setBy.commit, /^[0-9a-f]{8}$/u, name);
+      assert.ok(kpi.setBy.dates.length >= 2, name);
+    }
+  }
 });
 
 test("--no-quiet-wait makes every journey launch issue its edits without waiting for the page at rest", async (context) => {
@@ -175,12 +428,10 @@ test("the thread journey has five figures (the first action, a move, apart from 
   assert.match(missing.report.failures.join("\n"), /no sample of thread\.delete/u);
 });
 
-test("references is measured when it is named, never as a variant of a mixed document over its limit", async (context) => {
+test("references is measured when it is named", async (context) => {
   const named = await campaign(context, ["--document", "references", "--journey", "open,type,live", "--launches", "1"]);
   assert.deepEqual(named.names, ["references-1"]);
   assert.deepEqual([named.launches[0]!.run.size, named.launches[0]!.run.variant], ["500k", "references"]);
-  const over = await campaign(context, ["--launches", "1"], { figure: (_run, journey) => (journey === "comment" ? 900 : undefined) });
-  assert.ok(!over.names.includes("references-1"), over.names.join(", "));
 });
 
 test("--profile-commits sets the commits of the type journey of a profile launch, 1 by default", async (context) => {

@@ -833,7 +833,7 @@ same three runs, from the slowest healthy job and step.
 before and after. It replays the campaign of the
 [performance analysis of 2026-12-11](docs/performance/2026-12-11-performance-analysis.md). It is
 manual, in no CI job, and not in `check` or `preflight`. A figure over its threshold never fails it:
-the exit code is 1 only when a launch or a measure fails.
+the exit code is 1 when a launch or a measure fails, or when a KPI the run asked for has no sample.
 
 The documents are generated, with a fixed seed, by `test/probe/perfComplexDocument.ts`: two mixed
 documents of about 500 kB and 2 MB (chapters of prose, tables, nested admonitions, grids and
@@ -846,26 +846,80 @@ the five other documents keep their bytes (the unit test pins their SHA-256). Pl
 built-in engine.
 
 It opens real VS Code windows and drives them with real input: run it on an unlocked screen, and
-leave the machine idle. Before each launch it waits, 30 minutes at most, until the machine's load is
-under 20 %.
+leave the machine idle.
 
 ```bash
-just perf-campaign                                      # the whole campaign, about 1 h
+just perf-campaign                                      # the KPIs, 38 minutes at most
 just perf-campaign --document 500k --journey comment --launches 1   # one journey, a few minutes
 ```
 
-With no argument, it makes three launches of each mixed document with every journey, then of each
-variant for the journeys whose figure on a mixed document is over its threshold, then a work session
-of 10 minutes on the 500 kB document followed by 2 minutes of rest.
+With neither `--document` nor `--journey`, it measures the KPIs only: three launches of the 2 MB mix
+with the journeys `open`, `comment`, `type`, `live` and `thread`. Every other case runs when it is
+named (see "Cases out of the default run").
+
+**Time budget.** `just perf-campaign` and `just perf-kpi` are to take 45 minutes at most together. The
+run with neither `--document` nor `--journey` therefore has a budget of 38 minutes for its waits and
+launches, the compilation before it not counted; a run that names a document or a journey has none
+unless `--budget-minutes` is given. The time left caps each wait and each launch's deadline. A launch
+is not started when the time left is shorter than the longest launch of the same document so far: it
+is reported as not run, which fails nothing by itself. A launch that this deadline cuts short does not
+fail the run by itself either: the journeys it had finished count, and both reports mark it cut. It is
+killed with no hang dump, which could take 3 minutes past the budget; the kill itself takes a few
+seconds. When the budget ends a run, the exit code is 0 if every KPI the run covers has a sample, and 1
+if one has none; a launch that fails for another reason, a hang included, still gives 1. The reports
+are written in every case.
+
+**Quiet machine.** The console says at the start whether the machine is quiet: a processor load under
+25 %. Before each launch the campaign waits, 2 minutes at most, for three loads in a row under 25 %,
+10 s apart. A launch that begins at 25 % or more still runs, and it and the KPIs it gives samples to
+are marked `noisy` in the reports.
+
+**KPIs.** All are medians on the 2 MB mix, listed once as `KPIS` in
+`test/integration/perfCampaignReport.ts`. The limit is information: a figure over it never fails the
+command. The repeat margin is the most that two campaigns on one commit may differ,
+`|a - b| / min(a, b)`: a smaller difference is noise. The margins are **not yet measured**: no two
+campaigns of one commit have been run with this list.
+
+| KPI (2 MB mix) | Limit (ms) | Repeat margin |
+|---|---|---|
+| open, first readable content | 2000 | 15 % |
+| open, complete with every diagram | none | 15 % |
+| Comment button to compose box | 100 | 15 % |
+| Save to highlight (comment creation) | 500 | 15 % |
+| block open (click to editor) | 100 | 15 % |
+| block commit to re-rendered | 500 | 15 % |
+| keystroke in source editor to preview | 100 | 15 % |
+| thread first action to the reply shown | 500 | 15 % |
+
+`just perf-kpi` adds its two on a medium document: comment selection and comment creation.
+
+**Cases out of the default run.** Nothing is deleted: each still runs by name. `--journey` alone runs
+both mixed documents; add `--document 2m` to keep to one.
+
+| Case | Why it left | Command that runs it |
+|---|---|---|
+| 500 kB mix | its editing figures vary more; `just perf-kpi` covers a medium document | `just perf-campaign --document 500k` |
+| `diagrams`, `nesting`, `comments` | they mostly repeat the 2 MB mix | `just perf-campaign --document diagrams,nesting,comments` |
+| wheel scroll | far under its limit; no known product change moved it | `just perf-campaign --journey scroll` |
+| preview-editor keystroke | far under its limit; no known product change moved it | `just perf-campaign --journey type` |
+| selection to Comment button | far under its limit, and `just perf-kpi` measures it | `just perf-campaign --journey select` |
+| edit-mode toggle and leave | few samples per launch; block open covers entering an edit | `just perf-campaign --journey type` |
+| thread Reply, Resolve, Reopen, Delete | the first thread action is the slowest of the five | `just perf-campaign --journey thread` |
+| work session (memory) | more than 14 minutes for one launch | `just perf-campaign --journey session` |
+
+The `type` and `thread` journeys of the default run still give the preview-editor keystroke, the
+edit-mode toggle and leave, and the four other thread actions in the detailed tables; they are not
+KPIs. Without `--journey session`, no run measures memory growth, so a leak does not show.
 
 | Argument | Meaning | Default |
 |---|---|---|
-| `--document <names>` | `500k`, `2m`, `diagrams`, `nesting`, `comments`, `references`, comma-separated | both mixed, then the variants (`references` never) |
-| `--journey <names>` | `open`, `scroll`, `select`, `comment`, `type`, `live`, `thread`, `session` | all |
+| `--document <names>` | `500k`, `2m`, `diagrams`, `nesting`, `comments`, `references`, comma-separated | `2m`; both mixed when `--journey` is given |
+| `--journey <names>` | `open`, `scroll`, `select`, `comment`, `type`, `live`, `thread`, `session` | those of the KPIs; all but `session` when `--document` is given |
 | `--launches <n>` | launches of each document | 3 |
+| `--budget-minutes <n>` | total time of the waits and launches, at least 1 | 38 with neither `--document` nor `--journey`, else none |
 | `--session-minutes <n>` | length of the work session | 10 |
 | `--rest-seconds <n>` | rest measured after the session | 120 |
-| `--max-wait-minutes <n>` | longest wait for a quiet machine before a launch; 0 does not wait | 30 |
+| `--max-wait-minutes <n>` | longest wait for a quiet machine before a launch; 0 does not wait | 2 |
 | `--no-quiet-wait` | issue each edit of the journeys as soon as the previous one has shown, without waiting 8 s for the page at rest (one condition of the study's first 2 MB launches) | off |
 | `--profile` | one more launch per document with figures over their thresholds, recording CPU profiles of those journeys | off |
 | `--profile-commits <n>` | block commits the `type` journey makes in a profile launch; one commit cannot reproduce the long edit-mode toggle, which comes after several | 1 |
@@ -879,15 +933,18 @@ reports its last edit-mode toggle, the leaving one after the commits, on its own
 `editModeLeave` (limit 100 ms): `editModeToggle` keeps every toggle, so the long one is lost in its
 median.
 
-With `--document`, only the named documents run. The work session runs when neither `--document` nor
-`--journey` is given, or when `--journey session` names it.
+With `--document`, only the named documents run. The work session, 10 minutes on the 500 kB document
+followed by 2 minutes of rest, runs only when `--journey session` names it.
 
 Each run writes a new folder `out/reports/perf-campaign/<date>-<commit>/`: `report.json` and
-`summary.md` (commit, machine, versions, median, p95 and sample count of each figure next to its
-threshold, memory, CPU, the memory slope of the session) and the launch reports and logs. With
-`--profile`, `report.json` also holds the hottest functions of each profiled journey. To compare a
-change, run the same arguments on the commit before it and on the commit with it, on the same idle
-machine, and compare the two `summary.md`.
+`summary.md`, and the launch reports and logs. `summary.md` starts with the total time, the time spent
+waiting and the launches not run, then the table of the KPIs of the run (median, limit, lowest and
+highest launch median, repeat margin, samples, `noisy`); then commit, machine, versions, median, p95
+and sample count of each figure next to its threshold, memory, CPU, and the memory slope of the
+session when it ran. `report.json` (`schema` 2) has the KPIs under `kpis`. With `--profile`, it also
+holds the hottest functions of each profiled journey. To compare a change, run the same arguments on
+the commit before it and on the commit with it, on the same idle machine, and compare the two
+`summary.md`.
 
 `summary.md` and `report.json` also give, for the journeys that edit the page, the number of full
 page document assignments during the journey, per launch (information, never a failure), and, for

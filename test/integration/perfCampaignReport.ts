@@ -1,8 +1,9 @@
 /**
  * The figures of the performance campaign (`just perf-campaign`): the thresholds, the pooling of the
- * launch reports of the scenario `perf-complex` (perfComplex.ts) and the Markdown summary. Pure: no
- * vscode, no playwright, no file system, so unit tests feed it launch reports.
+ * launch reports of the scenario `perf-complex` (perfComplex.ts), the campaign's KPIs and the Markdown
+ * summary. Pure: no vscode, no playwright, no file system, so unit tests feed it launch reports.
  */
+import type { PERF_COMPLEX_DOCUMENTS } from "../probe/perfComplexDocument";
 import { series } from "../probe/perfComplexMeasure";
 
 export type Journey = "open" | "scroll" | "select" | "comment" | "type" | "live" | "thread";
@@ -38,6 +39,59 @@ export const METRICS: readonly Metric[] = [
   { journey: "thread", key: "delete", label: "thread Delete to the thread gone", limitMs: 500 },
 ];
 
+// ---------------------------------------------------------------------------------------- KPIs
+
+/** The two campaigns that set a repeat margin: the commit they measured (8 characters) and their dates. */
+export interface MarginCampaigns {
+  readonly commit: string;
+  readonly dates: readonly string[];
+}
+
+/** Null: not yet measured. Data only: filled after two campaigns of one commit, with what they measured. */
+const MARGIN_CAMPAIGNS: MarginCampaigns | null = null;
+
+export interface Kpi {
+  readonly document: keyof typeof PERF_COMPLEX_DOCUMENTS;
+  readonly journey: Journey;
+  readonly key: string;
+  readonly label: string;
+  readonly limitMs?: number;
+  /** Two campaigns on one commit repeat the medians `a` and `b` when |a - b| / min(a, b) is at most this. */
+  readonly marginPercent: number;
+  /** The campaigns that set the margin; null while they are not measured. */
+  readonly setBy: MarginCampaigns | null;
+}
+
+/** A KPI on the 2 MB mix: its label and limit are those of its figure in `METRICS`. */
+function kpi(journey: Journey, key: string): Kpi {
+  const metric = METRICS.find((item) => item.journey === journey && item.key === key);
+  if (!metric) throw new Error(`no figure ${journey}.${key}`);
+  return { ...metric, document: "2m", marginPercent: 15, setBy: MARGIN_CAMPAIGNS };
+}
+
+/** The campaign's KPIs. The run with no `--document` and no `--journey` measures these cases only. */
+export const KPIS: readonly Kpi[] = [
+  kpi("open", "firstContent"),
+  kpi("open", "complete"),
+  kpi("comment", "buttonToBox"),
+  kpi("comment", "saveToHighlight"),
+  kpi("type", "blockOpen"),
+  kpi("type", "commitToRender"),
+  kpi("live", "keyToPreview"),
+  kpi("thread", "firstAction"),
+];
+
+/** One KPI of a run: the median of the pooled samples, and the range of the launch medians. */
+export interface KpiResult extends Kpi {
+  readonly median: number | null;
+  readonly overLimit: boolean;
+  readonly lowest: number | null;
+  readonly highest: number | null;
+  readonly samples: number;
+  /** A launch that gave samples began on a machine that was not quiet. */
+  readonly noisy: boolean;
+}
+
 /** A launch report of perfComplex.ts, as parsed JSON: only the parts read here are checked. */
 export type LaunchReport = Record<string, any>;
 
@@ -55,6 +109,8 @@ export interface Figure {
 export interface NamedReport {
   readonly name: string;
   readonly report: LaunchReport;
+  /** The end of the time budget cut the launch: its report holds only what it had finished. */
+  readonly cut?: boolean;
 }
 
 const valuesOf = (value: unknown): number[] => {
@@ -78,17 +134,45 @@ export function pooledFigures(reports: readonly NamedReport[], journeys: readonl
   return figures;
 }
 
+/** The KPIs from the launch reports of each document; `noisy` names the launches begun under load. */
+export function kpiResults(kpis: readonly Kpi[], reports: Readonly<Record<string, readonly NamedReport[]>>,
+  noisy: ReadonlySet<string>): KpiResult[] {
+  return kpis.map((item) => {
+    const figureOf = (list: readonly NamedReport[]): Figure | undefined =>
+      pooledFigures(list, [item.journey]).find((figure) => figure.key === item.key);
+    const pooled = figureOf(reports[item.document] ?? []);
+    const launches = (reports[item.document] ?? []).flatMap((report) => {
+      const figure = figureOf([report]);
+      return figure ? [{ name: report.name, median: figure.median }] : [];
+    });
+    const medians = launches.map((launch) => launch.median);
+    return {
+      ...item,
+      median: pooled?.median ?? null,
+      overLimit: pooled?.overThreshold ?? false,
+      lowest: medians.length > 0 ? Math.min(...medians) : null,
+      highest: medians.length > 0 ? Math.max(...medians) : null,
+      samples: pooled?.count ?? 0,
+      noisy: launches.some((launch) => noisy.has(launch.name)),
+    };
+  });
+}
+
 /** The journeys with a figure over its threshold. */
 export function journeysOver(figures: readonly Figure[]): Journey[] {
   return JOURNEYS.filter((journey) => figures.some((figure) => figure.journey === journey && figure.overThreshold));
 }
 
-/** What a launch report says went wrong with the measure: a missing, failed or unfinished journey. */
-export function measureFailures({ name, report }: NamedReport, journeys: readonly Journey[]): string[] {
+/**
+ * What a launch report says went wrong with the measure: a missing, failed or unfinished journey. Of a
+ * launch the budget cut, only the journeys it finished are judged.
+ */
+export function measureFailures({ name, report, cut }: NamedReport, journeys: readonly Journey[]): string[] {
   const failures: string[] = [];
-  if (!report.completedAt) failures.push(`${name}: the scenario did not complete`);
+  if (!cut && !report.completedAt) failures.push(`${name}: the scenario did not complete`);
   for (const journey of journeys) {
     const result = report[journey];
+    if (cut && result === undefined) continue;
     if (result?.failed) {
       failures.push(`${name}: ${journey} failed: ${String(result.failed)}`);
       continue;
@@ -391,6 +475,8 @@ export interface DocumentResult {
   readonly name: string;
   readonly journeys: Journey[];
   readonly launches: number;
+  /** Those of `launches` that the budget cut: they gave samples to the journeys they finished only. */
+  readonly cutLaunches: number;
   readonly counts: Record<string, number>;
   readonly sha256: string;
   readonly figures: Figure[];
@@ -404,14 +490,29 @@ export interface DocumentResult {
 }
 
 export interface CampaignReport {
-  readonly schema: 1;
+  readonly schema: 2;
   readonly startedAt: string;
   completedAt?: string;
   readonly commit: { sha: string; dirty: boolean };
   readonly machine: { cpu: string; logicalCores: number; totalMemoryGB: number; os: string; build: string };
   versions: Record<string, unknown>;
   readonly options: Record<string, unknown>;
-  launches: { name: string; exit: number | null; seconds: number; waitedSeconds: number; loadBefore: number; loadAfter: number }[];
+  totalSeconds: number;
+  /** The time spent waiting for a quiet machine, the waits before launches that did not run included. */
+  waitedSeconds: number;
+  /** Launches the time budget left no room for. */
+  notRun: { name: string; message: string }[];
+  /** Launches the end of the time budget cut: not failures, and not full launches. */
+  cut: { name: string; message: string }[];
+  /** The KPIs whose document and journey this run asked for. */
+  kpis: KpiResult[];
+  launches: {
+    name: string; exit: number | null; seconds: number; waitedSeconds: number; loadBefore: number; loadAfter: number;
+    /** It began on a machine that was not quiet. */
+    noisy: boolean;
+    /** The end of the time budget cut it. */
+    cut: boolean;
+  }[];
   documents: DocumentResult[];
   session?: SessionSummary;
   profiles: Record<string, Record<string, unknown>>;
@@ -461,7 +562,7 @@ function receiptLines({ receipts }: DocumentResult): string[] {
 function documentSection(document: DocumentResult): string[] {
   const lines = [`## Document ${document.name}`, ""];
   lines.push(`${document.counts.bytes} bytes, ${document.counts.lines} lines, ${document.counts.threads} threads; `
-    + `${document.launches} launch(es); SHA-256 ${document.sha256.slice(0, 16)}.`, "");
+    + `${document.launches} launch(es)${document.cutLaunches ? `, ${document.cutLaunches} of them cut by the budget` : ""}; SHA-256 ${document.sha256.slice(0, 16)}.`, "");
   lines.push(...table(["figure (ms)", "threshold", "median", "p95", "samples", "over"],
     document.figures.map((figure) => [figure.label, figure.limitMs ?? "none", figure.median, figure.p95, figure.count,
       figure.overThreshold ? "yes" : ""])));
@@ -509,12 +610,41 @@ function profileSection(profiles: CampaignReport["profiles"]): string[] {
   return lines;
 }
 
+const duration = (seconds: number): string => `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+
+function timingLines({ totalSeconds, waitedSeconds, notRun, cut, options }: CampaignReport): string[] {
+  const budget = options.budgetMinutes === undefined ? "" : ` of a ${String(options.budgetMinutes)} min budget`;
+  return [
+    `Total time: ${duration(totalSeconds)}${budget}. Waiting for a quiet machine: ${duration(waitedSeconds)}.`, "",
+    ...(notRun.length === 0 ? ["Launches not run: none.", ""]
+      : ["Launches not run:", "", ...notRun.map((launch) => `- ${launch.message}`), ""]),
+    ...(cut.length === 0 ? [] : ["Launches cut by the budget:", "", ...cut.map((launch) => `- ${launch.message}`), ""]),
+  ];
+}
+
+function kpiLines({ kpis }: CampaignReport): string[] {
+  const lines = ["## KPIs", ""];
+  if (kpis.length === 0) return [...lines, "This run measures no KPI.", ""];
+  const setBy = kpis[0]!.setBy;
+  return [...lines,
+    ...table(["KPI", "median (ms)", "limit (ms)", "over the limit", "lowest launch median", "highest launch median",
+      "repeat margin", "samples", "noisy"],
+    kpis.map((item) => [`${item.document}, ${item.label}`, orDash(item.median), item.limitMs ?? "none",
+      item.limitMs === undefined || item.median === null ? "-" : item.overLimit ? "yes" : "no", orDash(item.lowest),
+      orDash(item.highest), `${item.marginPercent} %`, item.samples, item.noisy ? "yes" : "no"])),
+    "A difference smaller than the repeat margin is noise (margins set by "
+      + `${setBy ? `the campaigns of ${setBy.dates.join(" and ")} at ${setBy.commit}` : "campaigns not yet measured"}).`, "",
+  ];
+}
+
 /** The Markdown summary of the same figures as the JSON report. */
 export function campaignMarkdown(report: CampaignReport): string {
   const { commit, machine, versions } = report;
   const lines = [
     "# Performance campaign", "",
     `Commit \`${commit.sha}\`${commit.dirty ? " (with uncommitted changes)" : ""}, started ${report.startedAt}.`, "",
+    ...timingLines(report),
+    ...kpiLines(report),
     `Machine: ${machine.cpu} (${machine.logicalCores} logical processors), ${machine.totalMemoryGB} GB, ${machine.os} (${machine.build}).`, "",
     `Versions: ${Object.entries(versions).map(([name, value]) => `${name} ${String(value)}`).join(", ") || "not read"}.`, "",
     "Thresholds are information: a figure over one never fails the command.", "",
@@ -526,8 +656,9 @@ export function campaignMarkdown(report: CampaignReport): string {
   if (report.session) lines.push(...sessionSection(report.session));
   lines.push(...profileSection(report.profiles));
   lines.push("## Launches", "",
-    ...table(["launch", "exit", "seconds", "waited for a quiet machine (s)", "load before (%)", "load after (%)"],
-      report.launches.map((launch) => [launch.name, launch.exit ?? "-", launch.seconds, launch.waitedSeconds,
-        launch.loadBefore, launch.loadAfter])));
+    ...table(["launch", "exit", "seconds", "waited for a quiet machine (s)", "load before (%)", "load after (%)", "noisy",
+      "cut by the budget"],
+    report.launches.map((launch) => [launch.name, launch.exit ?? "-", launch.seconds, launch.waitedSeconds,
+      launch.loadBefore, launch.loadAfter, launch.noisy ? "yes" : "no", launch.cut ? "yes" : "no"])));
   return `${lines.join("\n").trimEnd()}\n`;
 }

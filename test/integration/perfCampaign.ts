@@ -5,12 +5,14 @@
  * `summary.md` under `out/reports/perf-campaign/<date>-<commit>/`.
  *
  *   node out/test/integration/perfCampaign.js [--document <names>] [--journey <names>]
- *     [--launches <n>] [--session-minutes <n>] [--rest-seconds <n>] [--max-wait-minutes <n>] [--profile] [--profile-commits <n>] [--no-quiet-wait]
+ *     [--launches <n>] [--budget-minutes <n>] [--session-minutes <n>] [--rest-seconds <n>]
+ *     [--max-wait-minutes <n>] [--profile] [--profile-commits <n>] [--no-quiet-wait]
  *
- * With no argument it is the whole campaign: three launches of each mixed document, then of each
- * one-factor variant for the journeys whose figure on a mixed document is over its threshold, then
- * the work session. A figure over its threshold never fails it; a launch or a measure that fails
- * gives exit code 1.
+ * With neither `--document` nor `--journey` it measures the KPIs only (`KPIS` of
+ * perfCampaignReport.ts) within a time budget; every other case runs when it is named. A figure over
+ * its threshold never fails it; a launch or a measure that fails, or a KPI the run asked for left
+ * without a sample, gives exit code 1. A launch that the end of the budget cuts is not a failed launch:
+ * what it had finished counts, and the reports mark it cut.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import * as fs from "node:fs";
@@ -19,27 +21,39 @@ import * as path from "node:path";
 
 import { EXTENSION_ROOT, REPORTS_ROOT } from "../reportPaths";
 import { PERF_COMPLEX_DOCUMENTS, type PerfComplexSize, type PerfComplexVariant } from "../probe/perfComplexDocument";
+import { BUDGET_DEADLINE_VARIABLE } from "../shared/hangWatchdog";
 import {
-  campaignMarkdown, fallbackCounts, JOURNEYS, journeysOver, measureFailures, pooledFigures, receiptFigures, reloadCounts, resourcesOf,
-  sessionSummary,
+  campaignMarkdown, fallbackCounts, JOURNEYS, journeysOver, kpiResults, KPIS, measureFailures, pooledFigures, receiptFigures,
+  reloadCounts, resourcesOf, sessionSummary,
   withoutHomePaths, type CampaignReport, type DocumentResult, type Journey, type NamedReport,
 } from "./perfCampaignReport";
 
 type DocumentName = keyof typeof PERF_COMPLEX_DOCUMENTS;
 const DOCUMENTS = Object.keys(PERF_COMPLEX_DOCUMENTS) as DocumentName[];
+/** The documents of a run that names journeys and no document. */
 const MIXED: readonly DocumentName[] = ["500k", "2m"];
-/** Measured only when named: the variants that no figure of a mixed document asks for. */
-const ASKED_BY_NAME: readonly DocumentName[] = ["references"];
+/** What the KPIs need: the run that names neither a document nor a journey measures these. */
+const KPI_DOCUMENTS: readonly DocumentName[] = [...new Set(KPIS.map((kpi) => kpi.document))];
+const KPI_JOURNEYS: readonly Journey[] = JOURNEYS.filter((journey) => KPIS.some((kpi) => kpi.journey === journey));
+
+/** The budget of the run that names nothing, waits and launches together; `just perf-kpi` has the rest of 45 min. */
+const DEFAULT_BUDGET_MINUTES = 38;
+/** Processor load in percent from which the machine is not quiet. */
+const QUIET_LOAD_PERCENT = 25;
+/** What a wait the budget cuts leaves beyond the longest launch: the wait and the load samples take seconds. */
+const WAIT_OVERRUN_MS = 15_000;
 
 export interface CampaignOptions {
-  /** Absent: both mixed documents, then the variants the figures ask for. */
+  /** Absent: the KPI documents, or both mixed documents when journeys are named. */
   readonly documents?: DocumentName[];
-  /** Absent: every journey, and the session when no document is named either. */
+  /** Absent: the KPI journeys, or every journey when documents are named. The session runs only when named. */
   readonly journeys?: (Journey | "session")[];
   readonly launches: number;
   readonly sessionMinutes: number;
   readonly restSeconds: number;
   readonly maxWaitMinutes: number;
+  /** Absent: no budget. */
+  readonly budgetMinutes?: number;
   readonly profile: boolean;
   /** Block commits of the `type` journey in a profile launch (default 1): more of them reproduce the long edit-mode toggle. */
   readonly profileCommits: number;
@@ -52,6 +66,7 @@ const NUMBERS = {
   "--session-minutes": ["sessionMinutes", 0.1],
   "--rest-seconds": ["restSeconds", 1],
   "--max-wait-minutes": ["maxWaitMinutes", 0],
+  "--budget-minutes": ["budgetMinutes", 1],
   "--profile-commits": ["profileCommits", 1],
 } as const;
 const INTEGERS: readonly string[] = ["launches", "profileCommits"];
@@ -64,7 +79,7 @@ function listArgument<T extends string>(flag: string, value: string, allowed: re
 }
 
 export function parseCampaignArgs(args: readonly string[]): CampaignOptions {
-  const options: Record<string, unknown> = { launches: 3, sessionMinutes: 10, restSeconds: 120, maxWaitMinutes: 30, profile: false, profileCommits: 1, noQuietWait: false };
+  const options: Record<string, unknown> = { launches: 3, sessionMinutes: 10, restSeconds: 120, maxWaitMinutes: 2, profile: false, profileCommits: 1, noQuietWait: false };
   for (let index = 0; index < args.length; index += 1) {
     const flag = args[index]!;
     if (flag === "--profile") {
@@ -93,6 +108,7 @@ export function parseCampaignArgs(args: readonly string[]): CampaignOptions {
         + `${Object.keys(NUMBERS).join(", ")}.`);
     }
   }
+  if (options.documents === undefined && options.journeys === undefined) options.budgetMinutes ??= DEFAULT_BUDGET_MINUTES;
   return options as unknown as CampaignOptions;
 }
 
@@ -123,8 +139,8 @@ export interface CampaignIo {
   readonly waitQuiet: (maxMinutes: number) => Promise<number>;
   /** Processor load in percent. */
   readonly load: () => Promise<number>;
-  /** One VS Code launch; its log goes to `logFile`. Returns the exit code. */
-  readonly launch: (name: string, run: LaunchRun, logFile: string) => number | null;
+  /** One VS Code launch; its log goes to `logFile`. `timeLeftMs` caps it under a budget. Returns the exit code. */
+  readonly launch: (name: string, run: LaunchRun, logFile: string, timeLeftMs?: number) => number | null;
   readonly log: (line: string) => void;
 }
 
@@ -137,33 +153,91 @@ export async function runPerfCampaign(options: CampaignOptions, io: CampaignIo):
   const folder = path.join(io.root, `${stamp(started)}-${commit.sha.slice(0, 8)}`);
   fs.mkdirSync(path.join(folder, "launches"), { recursive: true });
   const report: CampaignReport = {
-    schema: 1, startedAt: started.toISOString(), commit, machine: io.machine(),
-    versions: {}, options: { ...options }, launches: [], documents: [], profiles: {}, failures: [],
+    schema: 2, startedAt: started.toISOString(), commit, machine: io.machine(),
+    versions: {}, options: { ...options }, totalSeconds: 0, waitedSeconds: 0, notRun: [], cut: [], kpis: [],
+    launches: [], documents: [], profiles: {}, failures: [],
   };
+
+  /** A run that names neither documents nor journeys measures the KPIs only. */
+  const kpiRun = options.documents === undefined && options.journeys === undefined;
+  const asked = options.journeys?.filter((journey): journey is Journey => journey !== "session");
+  const documents = options.documents ?? (kpiRun ? KPI_DOCUMENTS : MIXED);
+  const journeys = asked ? JOURNEYS.filter((journey) => asked.includes(journey)) : kpiRun ? KPI_JOURNEYS : JOURNEYS;
+  const withSession = options.journeys?.includes("session") ?? false;
+  const coveredKpis = KPIS.filter((kpi) => documents.includes(kpi.document) && journeys.includes(kpi.journey));
+  /** The launch reports of each document, for the KPIs. */
+  const measured: Record<string, NamedReport[]> = {};
+
   const home = os.homedir();
   const save = (): void => {
+    report.totalSeconds = Math.round((io.now().getTime() - started.getTime()) / 1000);
+    const noisy = new Set(report.launches.filter((item) => item.noisy).map((item) => item.name));
+    report.kpis = kpiResults(coveredKpis, measured, noisy);
     const clean = withoutHomePaths(report, home);
     fs.writeFileSync(path.join(folder, "report.json"), `${JSON.stringify(clean, null, 2)}\n`);
     fs.writeFileSync(path.join(folder, "summary.md"), campaignMarkdown(clean));
   };
 
-  /** One launch: its report, or undefined when it left none (recorded as a failure). */
-  const launch = async (name: string, run: Omit<LaunchRun, "output">): Promise<NamedReport | undefined> => {
+  const deadline = options.budgetMinutes === undefined ? undefined : started.getTime() + options.budgetMinutes * 60_000;
+  const timeLeft = (): number | undefined => (deadline === undefined ? undefined : Math.floor(deadline - io.now().getTime()));
+  /** The longest launch so far of each document (and of the session), in ms. */
+  const longest = new Map<string, number>();
+
+  const startLoad = await io.load();
+  io.log(startLoad < QUIET_LOAD_PERCENT
+    ? `perf-campaign: load ${startLoad} %, the machine is quiet (under ${QUIET_LOAD_PERCENT} %)`
+    : `perf-campaign: load ${startLoad} %, the machine is not quiet (${QUIET_LOAD_PERCENT} % or more): a launch waits `
+      + `${options.maxWaitMinutes} min at most, then starts and is marked noisy`);
+
+  /**
+   * One launch of a document (or of the session): its report, or undefined when it did not run for lack
+   * of time, or left none (recorded as a failure, unless the budget cut it).
+   */
+  const launch = async (name: string, of: string, run: Omit<LaunchRun, "output">): Promise<NamedReport | undefined> => {
     const output = path.join(folder, "launches", `${name}.json`);
-    const waitedSeconds = await io.waitQuiet(options.maxWaitMinutes);
+    const needed = longest.get(of) ?? 0;
+    const fits = (left: number | undefined): boolean => left === undefined || (left > 0 && left >= needed);
+    const skip = (left: number): undefined => {
+      const message = `perf-campaign: ${name} not run, ${Math.max(0, Math.floor(left / 60_000))} min left of the `
+        + `${options.budgetMinutes} min budget`;
+      report.notRun.push({ name, message });
+      io.log(message);
+      return undefined;
+    };
+    let left = timeLeft();
+    if (!fits(left)) return skip(left!);
+    const maxWait = left === undefined ? options.maxWaitMinutes
+      : Math.min(options.maxWaitMinutes, Math.max(0, left - needed - WAIT_OVERRUN_MS) / 60_000);
+    const waitedSeconds = await io.waitQuiet(maxWait);
+    report.waitedSeconds += waitedSeconds;
     const loadBefore = await io.load();
+    left = timeLeft();
+    if (!fits(left)) return skip(left!);
     const from = io.now().getTime();
     io.log(`perf-campaign: ${name}, load ${loadBefore} % after ${waitedSeconds} s of wait`);
-    const exit = io.launch(name, { ...run, output }, path.join(folder, "launches", `${name}.log`));
-    const seconds = Math.round((io.now().getTime() - from) / 1000);
-    report.launches.push({ name, exit, seconds, waitedSeconds, loadBefore, loadAfter: await io.load() });
+    const logFile = path.join(folder, "launches", `${name}.log`);
+    const exit = io.launch(name, { ...run, output }, logFile, left);
+    const milliseconds = io.now().getTime() - from;
+    longest.set(of, Math.max(needed, milliseconds));
+    const seconds = Math.round(milliseconds / 1000);
+    const noisy = loadBefore >= QUIET_LOAD_PERCENT;
+    const cut = exit !== 0 && fs.existsSync(logFile) && cutByBudget(fs.readFileSync(logFile, "utf8"), left);
+    report.launches.push({ name, exit, seconds, waitedSeconds, loadBefore, loadAfter: await io.load(), noisy, cut });
     io.log(`perf-campaign: ${name} exit ${exit} in ${seconds} s`);
-    if (exit !== 0) report.failures.push(`${name}: the launch failed with exit code ${exit} (see launches/${name}.log)`);
-    if (!fs.existsSync(output)) {
-      report.failures.push(`${name}: the launch left no report`);
+    if (exit !== 0 && !cut) report.failures.push(`${name}: the launch failed with exit code ${exit} (see launches/${name}.log)`);
+    const parsed = fs.existsSync(output) ? JSON.parse(fs.readFileSync(output, "utf8")) as NamedReport["report"] : undefined;
+    if (cut) {
+      // The scenario saves its report after each journey: what it holds was measured in full.
+      const done = run.journeys.filter((journey) => (run.profile ? parsed?.profiles : parsed)?.[journey] !== undefined);
+      const message = `perf-campaign: ${name} cut at the end of the ${options.budgetMinutes} min budget`
+        + (run.session ? "" : `, journeys finished: ${done.join(", ") || "none"}`);
+      report.cut.push({ name, message });
+      io.log(message);
+    }
+    if (!parsed) {
+      if (!cut) report.failures.push(`${name}: the launch left no report`);
       return undefined;
     }
-    const parsed = JSON.parse(fs.readFileSync(output, "utf8")) as NamedReport["report"];
     const { vscode, electron, node, extension, plantumlUseJar } = parsed.environment ?? {};
     if (vscode) {
       report.versions = {
@@ -171,19 +245,16 @@ export async function runPerfCampaign(options: CampaignOptions, io: CampaignIo):
         extension, "PlantUML JAR": plantumlUseJar,
       };
     }
-    return { name, report: parsed };
+    return { name, report: parsed, cut };
   };
 
-  const asked = options.journeys?.filter((journey): journey is Journey => journey !== "session");
-  const journeys = JOURNEYS.filter((journey) => asked?.includes(journey) ?? true);
-  const withSession = options.journeys ? options.journeys.includes("session") : options.documents === undefined;
-
   /** The launches of one document, then its pooled figures. */
-  const measure = async (name: DocumentName, wanted: Journey[]): Promise<void> => {
+  const measure = async (name: DocumentName, wanted: readonly Journey[]): Promise<void> => {
     const reports: NamedReport[] = [];
+    measured[name] = reports;
     for (let index = 1; index <= options.launches; index += 1) {
-      const result = await launch(`${name}-${index}`, {
-        ...PERF_COMPLEX_DOCUMENTS[name], journeys: wanted, ...(options.noQuietWait ? { noQuietWait: true } : {}),
+      const result = await launch(`${name}-${index}`, name, {
+        ...PERF_COMPLEX_DOCUMENTS[name], journeys: [...wanted], ...(options.noQuietWait ? { noQuietWait: true } : {}),
       });
       if (!result) continue;
       reports.push(result);
@@ -192,7 +263,8 @@ export async function runPerfCampaign(options: CampaignOptions, io: CampaignIo):
     if (reports.length === 0) return;
     const { sha256, ...counts } = reports[0]!.report.document ?? {};
     const document: DocumentResult = {
-      name, journeys: wanted, launches: reports.length, counts, sha256: String(sha256 ?? ""),
+      name, journeys: [...wanted], launches: reports.length, cutLaunches: reports.filter((item) => item.cut).length,
+      counts, sha256: String(sha256 ?? ""),
       figures: pooledFigures(reports, wanted), resources: resourcesOf(reports),
       reloads: reloadCounts(reports, wanted), fallbacks: fallbackCounts(reports, wanted), receipts: receiptFigures(reports, wanted),
     };
@@ -201,22 +273,18 @@ export async function runPerfCampaign(options: CampaignOptions, io: CampaignIo):
   };
 
   if (journeys.length > 0) {
-    for (const name of options.documents ?? MIXED) await measure(name, journeys);
-    if (options.documents === undefined) {
-      const over = journeysOver(report.documents.flatMap((document) => document.figures));
-      if (over.length > 0) {
-        for (const name of DOCUMENTS.filter((item) => !MIXED.includes(item) && !ASKED_BY_NAME.includes(item))) await measure(name, over);
-      }
-    }
+    for (const name of documents) await measure(name, journeys);
   }
   if (withSession) {
-    const result = await launch("session", {
+    const result = await launch("session", "session", {
       ...PERF_COMPLEX_DOCUMENTS["500k"], journeys: [], session: true,
       sessionMinutes: options.sessionMinutes, restSeconds: options.restSeconds,
     });
     if (result) {
       report.session = sessionSummary(result.report);
-      if (!result.report.completedAt || !report.session) report.failures.push("session: no complete cycle and rest were measured");
+      if (!result.cut && (!result.report.completedAt || !report.session)) {
+        report.failures.push("session: no complete cycle and rest were measured");
+      }
       save();
     }
   }
@@ -225,17 +293,22 @@ export async function runPerfCampaign(options: CampaignOptions, io: CampaignIo):
       const over = journeysOver(document.figures);
       if (over.length === 0) continue;
       const name = `profile-${document.name}`;
-      const result = await launch(name, {
+      const result = await launch(name, document.name, {
         ...PERF_COMPLEX_DOCUMENTS[document.name as DocumentName], journeys: over, profile: true,
         profileCommits: options.profileCommits,
       });
       if (!result) continue;
       const profiles = result.report.profiles ?? {};
       const missing = over.filter((journey) => !profiles[journey]);
-      if (missing.length > 0) report.failures.push(`${name}: no profile of ${missing.join(", ")}`);
+      if (missing.length > 0 && !result.cut) report.failures.push(`${name}: no profile of ${missing.join(", ")}`);
       report.profiles[document.name] = profiles;
       save();
     }
+  }
+  // `save` computes the KPIs: one the run asked for and left without a sample is a measure failure.
+  save();
+  for (const kpi of report.kpis.filter((item) => item.samples === 0)) {
+    report.failures.push(`KPI ${kpi.document} ${kpi.journey}.${kpi.key}: no sample`);
   }
   report.completedAt = io.now().toISOString();
   save();
@@ -260,12 +333,13 @@ async function processorLoad(): Promise<number> {
   return Math.round(100 * (1 - (after.idle - before.idle) / Math.max(1, after.total - before.total)));
 }
 
-/** Waits for three samples in a row, 10 s apart, under 20 % of load. */
+/** Waits for three samples in a row, 10 s apart, under the quiet load, `maxMinutes` at most. */
 async function waitQuiet(maxMinutes: number): Promise<number> {
   const started = Date.now();
-  for (let calm = 0; calm < 3 && Date.now() - started < maxMinutes * 60_000;) {
-    calm = await processorLoad() < 20 ? calm + 1 : 0;
-    if (calm < 3) await pause(9_000);
+  const until = started + maxMinutes * 60_000;
+  for (let calm = 0; calm < 3 && Date.now() < until;) {
+    calm = await processorLoad() < QUIET_LOAD_PERCENT ? calm + 1 : 0;
+    if (calm < 3) await pause(Math.max(0, Math.min(9_000, until - Date.now())));
   }
   return Math.round((Date.now() - started) / 1000);
 }
@@ -274,13 +348,37 @@ async function waitQuiet(maxMinutes: number): Promise<number> {
 const launchTimeoutMs = (run: LaunchRun): number =>
   Math.max(45, (run.sessionMinutes ?? 0) + (2 * (run.restSeconds ?? 0)) / 60 + 20) * 60_000;
 
-function launchVsCode(name: string, run: LaunchRun, logFile: string): number | null {
-  const environment: NodeJS.ProcessEnv = {
-    ...process.env,
-    STUDIO_PERF_COMPLEX: JSON.stringify(run),
-    STUDIO_LAUNCH_TIMEOUT_MS: process.env.STUDIO_LAUNCH_TIMEOUT_MS ?? String(launchTimeoutMs(run)),
-  };
+/**
+ * The `STUDIO_LAUNCH_TIMEOUT_MS` of one launch: the one already set, else its own, and never more than
+ * the time left of the budget.
+ */
+export function launchTimeout(run: LaunchRun, set: string | undefined, timeLeftMs?: number): string {
+  const own = set?.trim() ? set : String(launchTimeoutMs(run));
+  return timeLeftMs !== undefined && Number(own) > timeLeftMs ? String(Math.floor(timeLeftMs)) : own;
+}
+
+/** The environment of one launch; a deadline that is the time left of the budget says so (no hang dump). */
+export function launchEnvironment(run: LaunchRun, base: NodeJS.ProcessEnv, timeLeftMs?: number): NodeJS.ProcessEnv {
+  const timeout = launchTimeout(run, base.STUDIO_LAUNCH_TIMEOUT_MS, timeLeftMs);
+  const environment: NodeJS.ProcessEnv = { ...base, STUDIO_PERF_COMPLEX: JSON.stringify(run), STUDIO_LAUNCH_TIMEOUT_MS: timeout };
   delete environment.STUDIO_REAL_INPUT_SCENARIO;
+  delete environment[BUDGET_DEADLINE_VARIABLE];
+  if (timeLeftMs !== undefined && Number(timeout) === Math.floor(timeLeftMs)) environment[BUDGET_DEADLINE_VARIABLE] = "1";
+  return environment;
+}
+
+/**
+ * Whether the log of a launch says that its watchdog (launchWatchdog.ts) ended it at the deadline the
+ * budget had cut to `timeLeftMs`. A hang, a lost window or a failed measure says something else.
+ */
+export function cutByBudget(log: string, timeLeftMs: number | undefined): boolean {
+  if (timeLeftMs === undefined) return false;
+  // Not anchored to a line start: the window's own output shares the log and may not end its line.
+  return new RegExp(`LAUNCH TIMEOUT: .* exceeded its ${Math.floor(timeLeftMs)} ms deadline`, "u").test(log);
+}
+
+function launchVsCode(name: string, run: LaunchRun, logFile: string, timeLeftMs?: number): number | null {
+  const environment = launchEnvironment(run, process.env, timeLeftMs);
   const log = fs.openSync(logFile, "w");
   try {
     return spawnSync(process.execPath, [path.join(__dirname, "run-tests.js"), "--campaign-only", "--run", name],
