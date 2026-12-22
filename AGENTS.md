@@ -76,7 +76,7 @@ this repository.
 - Build: `just compile`; format the justfile: `just format`; package a VSIX, which is also scanned for leaked credentials: `just package`
 - Embeddable Studio (experimental, for web applications): `just package-embed` packs it as `out/reports/package/markdown-okf-schema-studio-embed-<version>.tgz`; `just embed-api-check` checks its public API; `just ci-embed` (job `embed`) builds the sample application `examples/embed-vite/` against the packed file and drives it in Chromium
 - Formatting, TypeScript, the browser build (`just check-browser`), import boundaries, file size, unused exports, settings schema, the feature clip
-  kit's storyboard tests (`just clip-kit-test`), unit, contract and security checks: `just check`
+  kit's storyboard tests (`just clip-kit-test`), detect-secrets on the working tree (`just check-secrets`, not in the static CI jobs), unit, contract and security checks: `just check`
   (formats first, then runs its steps in parallel through `scripts/run-steps.sh`: one log per step
   under `out/reports/check/`, one line per finished step, the whole log of a failed step, a summary
   and the total time)

@@ -27,6 +27,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-032
 - SwRS-MDOKFSTUDIO-DELIV-033
 - SwRS-MDOKFSTUDIO-DELIV-034
+- SwRS-MDOKFSTUDIO-DELIV-046
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -83,4 +84,5 @@ flowchart LR
   - [SwRS-MDOKFSTUDIO-DELIV-032](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-032.md): The package step refuses a VSIX that holds a secret
   - [SwRS-MDOKFSTUDIO-DELIV-033](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-033.md): The security scan runs the pinned gitleaks on the files and the VSIX
   - [SwRS-MDOKFSTUDIO-DELIV-034](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-034.md): The package step refuses a VSIX entry that is not on the allowlist
+  - [SwRS-MDOKFSTUDIO-DELIV-046](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-046.md): The repository check refuses an unallowed detect-secrets finding
 <!-- okf:links:end -->

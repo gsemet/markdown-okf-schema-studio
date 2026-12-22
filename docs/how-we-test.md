@@ -118,7 +118,9 @@ scan of the committed files. The folder `test/release` holds a lockfile audit sc
 - Command: `just security`, after `just compile`; `just audit`; `just ci-security`.
 - CI job: `static` and `static-windows`, through `just ci-static` and `just ci-static windows`, for
   the tests; the audit in `static` only; `security` (Linux), through `just ci-security`, for the scan; all on every pull request.
-  `just check` runs `just security` but neither `just audit` nor the scan.
+  `just check` runs `just security` and detect-secrets on the working tree (`just check-secrets`, not in
+  the static CI jobs: the `security` job runs it), but neither `just audit` nor the full scan, which
+  stays `just security-scan`.
 - Marker: `@tests_req <SwRS-ID>#S<n>`; a TRUST-006 path may take `@accepts_req <StRS-ID>#S<n>`. The
   scan itself carries no marker; the tests of its gitleaks step do.
 

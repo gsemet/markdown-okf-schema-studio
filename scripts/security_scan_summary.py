@@ -13,6 +13,11 @@ environment.
 `--vsix-only` judges the gitleaks scan of a VSIX alone (`just release-check`): the allowances then
 come from the checkout, and an unused one is not judged, since those of the committed files have no
 scope there.
+
+`--detect-secrets-only` judges the detect-secrets scan of the working tree alone (`just check-secrets`,
+a step of `just check`) with the same judgment as the full scan: the reports it names (one for the
+tracked files, others for the untracked ones) against the committed baseline. It prints the same
+summary, stale allowance and BLOCKING lines, then `check-secrets: passed` or `check-secrets: FAILED`.
 """
 
 from __future__ import annotations
@@ -93,10 +98,26 @@ def secret_entries(report: dict) -> list[tuple[tuple[str, str, str], dict]]:
     ]
 
 
-def detect_secrets(root: Path) -> Check:
+def merged_secrets(reports: Sequence[Path]) -> dict:
+    """One detect-secrets report out of several: the version of the first, the results of all."""
+    merged: dict = {"results": {}}
+    for path in reports:
+        report = load_json(path)
+        merged.setdefault("version", report["version"])
+        for name, entries in report["results"].items():
+            merged["results"].setdefault(name, []).extend(entries)
+    return merged
+
+
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-046
+def detect_secrets(
+    root: Path,
+    reports: Sequence[Path] = (REPORTS / "detect-secrets.json",),
+    allowed_file: Path = REPORTS / "detect-secrets-allowed.json",
+) -> Check:
     """Every found secret blocks, unless the committed baseline lists it as `"is_secret": false`."""
-    report = load_json(root / REPORTS / "detect-secrets.json")
-    committed = load_json(root / REPORTS / "detect-secrets-allowed.json")
+    report = merged_secrets([root / path for path in reports])
+    committed = load_json(root / allowed_file)
     found = secret_entries(report)
     listed = secret_entries(committed)
     secrets = {key: entry for key, entry in [*listed, *found] if entry.get("is_secret") is True}
@@ -342,6 +363,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
     """Print the summary of the scan; 0 when nothing blocks and nothing failed, else 1."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--vsix-only", action="store_true", help="judge the gitleaks scan of a VSIX alone")
+    parser.add_argument(
+        "--detect-secrets-only", action="store_true", help="judge the detect-secrets scan of the working tree alone"
+    )
+    parser.add_argument("--detect-secrets-report", action="append", type=Path, help="a detect-secrets report (repeatable)")
+    parser.add_argument("--detect-secrets-allowed", type=Path, help="the committed baseline, as it was before the scan")
     parser.add_argument("--commit", help="the commit that was exported")
     full = (
         "detect-secrets", "semgrep", "plugin-scanner", "manifest", "gitleaks-tree", "gitleaks-embed", "gitleaks-tests", "package",
@@ -349,15 +375,36 @@ def main(arguments: Sequence[str] | None = None) -> int:
     for name in (*full, "gitleaks-vsix"):
         parser.add_argument(f"--{name}-status", type=int, help=f"exit status of the {name} run")
     options = parser.parse_args(arguments)
-    required = ["gitleaks-vsix"] if options.vsix_only else ["gitleaks-vsix", *full]
+    if options.vsix_only and options.detect_secrets_only:
+        parser.error("--vsix-only and --detect-secrets-only exclude each other")
+    if options.vsix_only:
+        required = ["gitleaks-vsix"]
+    elif options.detect_secrets_only:
+        required = ["detect-secrets"]
+    else:
+        required = ["gitleaks-vsix", *full]
     missing = [f"--{name}-status" for name in required if getattr(options, f"{name}-status".replace("-", "_")) is None]
-    if not options.vsix_only and options.commit is None:
+    if options.detect_secrets_only:
+        if not options.detect_secrets_report:
+            missing.append("--detect-secrets-report")
+        if options.detect_secrets_allowed is None:
+            missing.append("--detect-secrets-allowed")
+    elif not options.vsix_only and options.commit is None:
         missing.append("--commit")
     if missing:
         parser.error(f"the following arguments are required: {', '.join(missing)}")
     root = Path()
     if options.vsix_only:
         checks = gitleaks(root, {"vsix": options.gitleaks_vsix_status}, root / GITLEAKS_CONFIG, judge_unused=False)
+    elif options.detect_secrets_only:
+        checks = [
+            judged(
+                "detect-secrets",
+                lambda base: detect_secrets(base, options.detect_secrets_report, options.detect_secrets_allowed),
+                root,
+                options.detect_secrets_status,
+            )
+        ]
     else:
         scopes = {
             "tree": options.gitleaks_tree_status,
@@ -389,8 +436,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
     blocking = sum(len(check.blocking) for check in checks)
     failures = sum(len(check.failures) for check in checks)
     verdict = "FAILED" if blocking or failures else "passed"
-    scanned = "gitleaks VSIX scan: " if options.vsix_only else "security-scan: "
-    of_commit = "" if options.vsix_only else f" for commit {options.commit}"
+    if options.vsix_only:
+        scanned, of_commit = "gitleaks VSIX scan: ", ""
+    elif options.detect_secrets_only:
+        scanned, of_commit = "check-secrets: ", ""
+    else:
+        scanned, of_commit = "security-scan: ", f" for commit {options.commit}"
     print(f"{scanned}{verdict}{of_commit} (blocking findings {blocking}, failures {failures})")
     return 1 if blocking or failures else 0
 
