@@ -125,7 +125,7 @@ Result: a picture of the settings page, 80 pixels wide, without the event handle
 
 | Written | GFM | CFM 0.1 |
 | --- | --- | --- |
-| `react@19.0.0-rc`, `pkg@1.x` or `lodash@4.17.21` | GitHub links the first two, and the wording of the GFM specification links all three | Text: an address is a link only if its last character is a letter and the part after the `@` does not start with a digit |
+| `react@19.0.0-rc`, `pkg@1.x`, `lodash@4.17.21`, `ana@163.com` or `x@1password.com` | GitHub links all but `lodash@4.17.21`, and the wording of the GFM specification links all five | Text: an address is a link only if its last character is a letter and the part after the `@` does not start with a digit, even for a real address |
 | `5~10 and 20~30` | "10 and 20" is struck through | As written: a single tilde between two letters or digits neither opens nor closes a strikethrough |
 | An unclosed `<strong>` or `<em>` | The formatting runs on into the next block | The formatting ends with its paragraph |
 

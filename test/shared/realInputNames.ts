@@ -2,7 +2,7 @@
  * The names of the scenarios of the default real-input run (`STUDIO_REAL_INPUT_SCENARIO` unset), in
  * run order: the trusted step `real-input` of part 2 logs one `passed: real-input/<name>` line for
  * each (scenarioLog.ts). `realInput/run.ts` builds its list from them and refuses a list that differs,
- * so a log of a healthy run holds exactly 101 such lines. A name that is a key of the stress or
+ * so a log of a healthy run holds exactly 102 such lines. A name that is a key of the stress or
  * single-scenario tables of `run.ts` is that key; every other name is the scenario's name in
  * kebab case. No vscode: the unit tests read this list.
  */
@@ -10,7 +10,7 @@ export const QA210_REPLAY_NAMES = ["card-header-enter-commits", "alert-lazy-cont
 
 export const DEFAULT_RUN_NAMES = [
   "paragraph-blur-commit", "comment-block-edit", "ctrl-enter-commit", "review-comments",
-  "hidden-review-marks", "todo-toggle", "arrow-navigation", "table-cell-enter", "table-cell-bold",
+  "hidden-review-marks", "todo-toggle", "arrow-navigation", "table-cell-enter", "table-cell-bold", "table-cell-inline-code",
   "table-insert-slash", "table-minimal-diff", "open-with-editor", "frontmatter-value-minimal-patch",
   "frontmatter-rename", "frontmatter-title", "escape-cancels", "typing-undo-grouping",
   "undo-stays-in-editor-side", "undo-stays-in-editor-open-with", "enter-continues-list", "tab-indents",

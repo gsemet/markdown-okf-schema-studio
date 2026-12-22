@@ -54,7 +54,7 @@ import { setWorkbenchPage, takeFailureFocusDump } from "./common";
 import { scenarioAlertTypePickProbe } from "./alertPickProbe";
 import { scenarioTableInsertFromSlash } from "./tableInsertSlash";
 import { installWorkbenchFocusTrace, withFocusDumpOnFailure, workbenchFocusDump } from "../../shared/workbenchFocusDump";
-import { scenarioArrowNavigation, scenarioBlockMoveKeys, scenarioBlockMoveSelection, scenarioBlockSelection, scenarioCtrlEnterCommit, scenarioHiddenReviewMarks, scenarioOpenWithEditor, scenarioParagraphBlurCommit, scenarioReviewComments, scenarioTableCellBold, scenarioTableCellEnter, scenarioTableMinimalDiff, scenarioTodoToggle } from "./blockKeys";
+import { scenarioArrowNavigation, scenarioBlockMoveKeys, scenarioBlockMoveSelection, scenarioBlockSelection, scenarioCtrlEnterCommit, scenarioHiddenReviewMarks, scenarioOpenWithEditor, scenarioParagraphBlurCommit, scenarioReviewComments, scenarioTableCellBold, scenarioTableCellEnter, scenarioTableCellInlineCode, scenarioTableMinimalDiff, scenarioTodoToggle } from "./blockKeys";
 import { scenarioEnterCommitsTextField, scenarioEscapeCancels, scenarioFrontmatterStructuralMinimalPatch, scenarioFrontmatterValueMinimalPatch, scenarioLinkPanel, scenarioLinkPanelPrefill, scenarioPalette, scenarioShortcuts, scenarioSlashMenu, scenarioTypingUndoGrouping, scenarioUndoStaysInEditor } from "./textEditing";
 import { scenarioAlertDropdown, scenarioCaretAtClick, scenarioEditAffordances, scenarioEditModeNoReflow, scenarioEnterContinuesList, scenarioFigureEditor, scenarioPreviewKeepsMarkdown, scenarioSaveKeepsBlockInPlace, scenarioTabIndents, scenarioTableTab, scenarioTableToolbar } from "./editorWidgets";
 import { scenarioAddFieldPositionAndEscape, scenarioBooleanOneClick, scenarioCommentBlockEdit, scenarioCustomKeyAndOpenNewField, scenarioFrontmatterActionsLayout, scenarioListEditorClickAndKeys, scenarioListLinkCompletion, scenarioReadableLinkDiagnostics, scenarioRefusedValueKeepsEditorUsable, scenarioRequiredAndPositionedAdd } from "./frontmatterFields";
@@ -242,6 +242,7 @@ export async function run(): Promise<void> {
       "perf-547": () => scenarioPerf547(browser, page),
       "perf-complex": () => scenarioPerfComplex(browser, page),
       "link-prefill": () => scenarioLinkPanelPrefill(page, evidence),
+      "table-cell-inline-code": () => scenarioTableCellInlineCode(page, evidence),
       "table-moves": () => scenarioTableMoves(page),
       "list-item-moves": () => scenarioListItemMoves(page),
       "line-ending-leave": () => scenarioLineEndingLeave(page),
@@ -298,6 +299,7 @@ export async function run(): Promise<void> {
       ["arrow-navigation", () => scenarioArrowNavigation(page, evidence)],
       ["table-cell-enter", () => scenarioTableCellEnter(page, evidence)],
       ["table-cell-bold", () => scenarioTableCellBold(page, evidence)],
+      ["table-cell-inline-code", () => scenarioTableCellInlineCode(page, evidence)],
       ["table-insert-slash", () => scenarioTableInsertFromSlash(page)],
       ["table-minimal-diff", () => scenarioTableMinimalDiff(page, evidence)],
       ["open-with-editor", () => scenarioOpenWithEditor(page, evidence)],

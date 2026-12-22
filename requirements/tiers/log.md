@@ -17,6 +17,16 @@ Reason: CR-657. A test that pinned a hex digest turned the `security` job red af
 
 - SwRS-MDOKFSTUDIO-DELIV-046 (new, derives from StRS-MDOKFSTUDIO-TRUST-006): the step `check-secrets` of `just check` runs detect-secrets on the tracked files of the working tree and on the untracked files that git does not ignore, and fails with the `BLOCKING detect-secrets` line on a finding that `.secrets.baseline` does not allow; S1 to S4 cover the pass, the refusal, the allowed finding and the stale allowance.
 - Verification: `test/build/test_security_scan_summary.py` (the working-tree mode of the summary) and `test/build/test_check_runner.py` (placement in `check`, exclusion pattern, absence from the static CI jobs); red cases in a tracked and in an untracked file.
+### GFM gaps leftovers: Strikethrough on glued tildes, the container limit and Ctrl+E in a cell
+
+Reason: CR-656. Owner answers of 2026-12-18 ("Paires : 5~~10~~20", "Garder, déclarer") and 2026-12-21 ("a press always strikes"), and the spec-critic points of CR-639.
+
+- SwRS-MDOKFSTUDIO-EDIT-129 (S4 rows added): the Strikethrough button turns two single tildes around the text, at least one of them glued between two letters or digits (`5~10~20`, `~x~y`, `a~x~ b`), into pairs, so the text is struck; the second press removes the pair as usual.
+- SwRS-MDOKFSTUDIO-GFM-014 (S3 rows added, criteria and verification note rewritten): a tilde glued on one side of a pair (`~x~y`, `a~x~ b`, `x~y~`) stays literal; `~x~ b` still strikes (critic c, met by the renderer, now tested).
+- SwRS-MDOKFSTUDIO-PREVIEW-012 (S7 rows added, limit note replaced): the nine tags inside a removed container written in a sentence or cut by a blank line are shown as text, with the svg blank-line outcome (owner answer 3).
+- SwRS-MDOKFSTUDIO-TABLE-012 (verification note): the Inline code row has a real-window scenario (critic b); macOS is proven by simulation only.
+- Met, nothing changed: owner answer 1 (digit after the `@`, in GFM-013, code and tests; the CFM page row now has `ana@163.com` and `x@1password.com`, version stays 0.1), critic a (`BLOCKED_HTML_TABLE_TAGS`, GFM-017) and critic d (TABLE-012 S3 title).
+- Verification: test/page/modules/toggleStrikethrough.test.ts, test/core/render/strikethrough.test.ts, test/core/render/disallowedHtml.test.ts and the scenario table-cell-inline-code.
 
 ### The highlight follows the pointer at every move of a grip drag: SwRS-MDOKFSTUDIO-REVIEW-082 S9 added
 
