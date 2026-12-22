@@ -2,6 +2,15 @@
 
 ## 2026-12-22
 
+### A diagram near the viewport is drawn before the ones that waited, a failed preparation does not repeat: SwRS-MDOKFSTUDIO-DIAG-003 S8 extended, S9 added
+
+Reason: CR-661. The diagram queue chose the next diagram only inside the oldest request, so a diagram the writer had just edited, on screen, waited behind every offscreen diagram already queued, and a request given as a function was not even observed while it waited. A `beforeTurn` that threw or rejected also made the queue start again in a microtask, without end.
+
+- SwRS-MDOKFSTUDIO-DIAG-003 (proposed): S8 has a row for the edited diagram near the viewport; S4 and S5 speak of the drawing in progress (no drawing starts before it finishes; the requests are drawn in order, except the diagrams near the viewport); new scenario S9, a failed preparation drops the waiting requests, is reported once and a later request is tried again; the Verification notes name the new tests and the Criteria say "drawings never overlap".
+- Known issue added: a function given to the queue that throws when it is read still makes the queue try again without end.
+- Checked, no text change: SwRS-MDOKFSTUDIO-DIAG-009 (its order is the PlantUML renderer's own queue), DIAG-022 and DIAG-031 (redraw on a theme change).
+- Verification: test/page/modules/diagramQueue.test.ts (nine new tests), test/page/modules/mermaidPreviewEntry.test.ts unchanged.
+
 ### A MyST comment can no longer let markup into the preview: SwRS-MDOKFSTUDIO-PREVIEW-012 S8 added
 
 Reason: CR-655. The fast HTML writer wrote a `% text` comment as `<!--` + text + `-->` with no escaping, so a text that held `-->` closed the comment and let its markup out. The attack test found the escape real: through the sanitizer, a textarea, an image and the text of the comment reached the page, and a textarea or plaintext element swallowed the paragraphs after it (in Chromium, in the web host and in the webview page); no script ran and no dialog opened. The fix is a security fix.

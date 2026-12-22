@@ -32,6 +32,8 @@ scenarios:
   title: A late error for a replaced key is not shown
 - id: S8
   title: Diagrams near the viewport are drawn first
+- id: S9
+  title: A failed preparation does not repeat
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -86,14 +88,14 @@ The page draws the diagrams that have no render state and leaves the diagrams th
 
 | Situation | Outcome |
 | --- | --- |
-| A content patch and a theme change are requested while a pass is running | The next pass starts only when the running pass finishes, in the order requested |
+| A content patch and a theme change are requested while a drawing is running | No drawing starts before the one in progress finishes; the requests are drawn in the order requested, except the diagrams near the viewport, which go first (S8) |
 | A pass is requested before the Mermaid module has loaded | The pass starts after the load and not before |
 
 ### Scenario S5 (refusal): A late picture for a replaced key is not shown
 
 | Situation | Outcome |
 | --- | --- |
-| A Mermaid diagram is being drawn for the dark theme and the theme changes to cream | The cream pass starts only after the dark pass ends (passes run one at a time, so no Mermaid result arrives for a replaced key); the dark drawing is stored in the cache and shown, then the cream drawing replaces it |
+| A Mermaid diagram is being drawn for the dark theme and the theme changes to cream | The cream drawing starts only after the dark drawing ends (drawings run one at a time, so no Mermaid result arrives for a replaced key); the dark drawing is stored in the cache and shown, then the cream drawing replaces it |
 | A Mermaid drawing finishes while its key is still the node's key | It is shown |
 | A PlantUML diagram is drawn, a theme switch starts a second render of the element, and the first finishes after the second | Only the second render's picture is shown; the first result is dropped and the element is unchanged |
 | A chart is drawn, a newer theme replaces it while it runs | The result is cached and not shown |
@@ -112,6 +114,13 @@ The page draws the diagrams that have no render state and leaves the diagrams th
 | A document with many diagrams is opened | The first paint is not held by the diagrams; those inside or near the viewport are drawn first, the others in turn in time slices that leave scrolling and input responsive |
 | The reader scrolls to a diagram still waiting | It moves to the front of the queue |
 | The page is exported or printed | Every waiting diagram is drawn at once before the snapshot |
+| The writer edits a diagram near the viewport while other diagrams wait | It is drawn before the waiting diagrams that are not near the viewport, once the drawing in progress ends |
+
+### Scenario S9 (refusal): A failed preparation does not repeat
+
+- GIVEN diagrams waiting to be drawn
+- WHEN reading the theme or loading the engine before a drawing fails
+- THEN the waiting requests are dropped, the failure is reported once, the page stays responsive, and a later request is tried again
 
 ### Verification notes
 
@@ -127,7 +136,10 @@ The page draws the diagrams that have no render state and leaves the diagrams th
 - Method: test/page/modules/mermaidPreviewEntry.test.ts `a failed Mermaid drawing shows one error for the current key and sets the error state` (a late error, the row of the current key)
 - Method: test/page/modules/diagReq.pageDiagrams.requirements.test.ts `a PlantUML drawing that fails after a newer render took the element shows no error` (a late error, the PlantUML row of the replaced key: no error message and no error state, then the newer picture is shown)
 - Method: test/page/modules/diagReq.pageDiagrams.requirements.test.ts `a theme attribute change that leaves the Mermaid colours as they were draws nothing` (changed source or theme: an attribute change with the same colours draws nothing)
-- Criteria: Same source and theme give no second run; a different source or theme gives a new run; only diagrams without a render state are drawn after a patch; passes never overlap; a later Mermaid theme is drawn only after the running pass ends; for PlantUML and charts only the current key's result reaches the node.
+- Method: test/page/modules/diagramQueue.test.ts `diagramQueue draws an edited visible diagram queued as an array before the offscreen diagrams that waited`, `diagramQueue observes the diagrams of a request given as a function before the older request ends, then draws the visible one next` and `diagramQueue draws first the visible diagram of the most recent request when two requests have one` (S8: the diagram near the viewport of the most recent request goes next, a request given as a function is observed while older ones wait)
+- Method: test/page/modules/diagramQueue.test.ts `diagramQueue runs beforeTurn again before it draws a visible diagram of a request queued after a theme change`, `diagramQueue keeps a diagram observed and visible until the last request holding it has drawn it`, `diagramQueue skips a diagram detached before its turn and stops observing it` and `diagramQueue lets beforeTurn enqueue a request that is drawn by the same drain` (S8: the preparation before a drawing, a diagram held by two requests, a detached diagram)
+- Method: test/page/modules/diagramQueue.test.ts `diagramQueue drops the waiting requests when beforeTurn throws, reports once, and draws a later request` and `diagramQueue drops the waiting requests when beforeTurn rejects, with no unhandled rejection` (S9: one call, one report, timers still run, a later request draws)
+- Criteria: Same source and theme give no second run; a different source or theme gives a new run; only diagrams without a render state are drawn after a patch; drawings never overlap; the diagrams near the viewport are drawn before the others, the most recent request first; a failed preparation drops the waiting requests and is reported once; a later Mermaid theme is drawn only after the running drawing ends; for PlantUML and charts only the current key's result reaches the node.
 - Detail: a chart keeps at most 16 detached views and finalizes an evicted or replaced view only when it is detached; a chart shows an earlier detached view of the same source and theme, never one that is on the page. The JAR pipeline reuse is SwRS-MDOKFSTUDIO-DIAG-047.
 
 ### Known issues
@@ -135,6 +147,7 @@ The page draws the diagrams that have no render state and leaves the diagrams th
 - Known issue: The plan actions keep, reuse and render are wired in mermaidPreview.ts, which has no unit test.
 - Known issue: The listener in mermaidPreview.ts that draws after a content patch is covered only by the real VS Code scenario.
 - Known issue: Diagrams inside one pass are started together and document order only fixes their element ids.
+- Known issue: A function given to the queue that throws when it is read makes the queue try again without end; only a failing preparation before a drawing is dropped (S9).
 
 ### Related requirements
 
