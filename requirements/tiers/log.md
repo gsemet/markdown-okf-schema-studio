@@ -10,6 +10,7 @@ Reason: CR-655. The fast HTML writer wrote a `% text` comment as `<!--` + text +
 - SwRS-MDOKFSTUDIO-TRUST-022 (text untouched): S1 is now also tested on documents holding hostile `%` comments, cold and warm.
 - SwRS-MDOKFSTUDIO-WORK-015 (text untouched): checked, the writer change moves no line and changes no patch rule.
 - Verification: test/security/mystCommentEscape.test.ts, test/page/commentEscapeInChromium.test.ts, test/host-web/commentEscapeInChromium.test.ts, and a comment document in test/core/render/fastMystToHtml.test.ts.
+
 ### The release comments on the issues it closes: SwRS-MDOKFSTUDIO-DELIV-047 added
 
 Reason: CR-659. The "Released in" comments on the issues of a release were drafted, approved and posted by hand after each release; the owner approved the fixed text once for every release, so the release workflow posts it.
