@@ -77,8 +77,19 @@ case and with or without leading zeros, and open the first on Enter.
 
 ### Verification notes
 
-- Method: Unit tests in test/site/requirementsViewer/searchMatch.test.ts, which run the shipped viewer.js against the index of a fixture, and "search index entries" in search.test.ts for the full ID of each entry.
-- Criteria: The order of the links of the result list, the kind headings and the target of Enter match the scenarios.
+- Method: the tests that carry the markers of the scenarios, by scenario. S1: "the search finds a requirement
+  by its full ID, its short ID and its number, the use case first, and Enter opens the first" in
+  test/site/siteLayout.browser.test.ts; "the header holds the History box and button and the Search button,
+  and the page the search box and its controls" in test/site/requirementsSite/frame.test.ts. S2: "the search
+  lists the requirements numbered like the typed short ID or bare number before any text hit, and never a
+  longer number" in test/site/siteLayout.browser.test.ts. S3: "the search finds a requirement by its full ID,
+  its short ID and its number, the use case first, and Enter opens the first" in
+  test/site/siteLayout.browser.test.ts. S4: "the search lists the requirements numbered like the typed short
+  ID or bare number before any text hit, and never a longer number" in test/site/siteLayout.browser.test.ts.
+  S5: "History shows the retired requirements and the search lists a retired ID only then" in
+  test/site/siteLayout.browser.test.ts.
+- Criteria: The order of the links of the result list, the kind headings and the target of Enter match the
+  scenarios.
 - Statement before the rewrite, kept for its details: When a reader types the full ID, the short ID or the bare number of a use case or a behaviour in the search of the site requirements viewer, in any case and with or without the leading zeros of its number, the page SHALL list the requirements that ID names before any other hit, and Enter SHALL open the first.
 
 <!-- okf:links:start -->

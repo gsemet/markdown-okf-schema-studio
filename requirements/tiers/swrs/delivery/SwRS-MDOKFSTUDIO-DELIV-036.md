@@ -5,7 +5,8 @@ uuid: 63d1a383-b629-4ebc-9fc5-b9e9397ec097
 title: The site viewer lists the paths of a use case with their tests
 description: When a maintainer builds the Pages site, Markdown OKF Studio SHALL
   list on the page of a use case each declared path with the files that test it
-  and accept it, or its acceptance waiver and the reason.
+  and accept it, or, in the acceptance-paths coverage mode only, its acceptance
+  waiver and the reason.
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -28,6 +29,7 @@ implemented_in_files:
 - test/site/requirementsSite/manifest.ts
 tested_in_files:
 - test/site/requirementsSite/chunks.test.ts
+- test/site/requirementsSite/okfreqChunks.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -35,30 +37,37 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a maintainer builds the Pages site, Markdown OKF Studio SHALL list on the page of a use case each declared path with the files that test it and accept it, or its acceptance waiver and the reason.
+When a maintainer builds the Pages site, Markdown OKF Studio SHALL list on the page of a use case each declared path with the files that test it and accept it, or, in the acceptance-paths coverage mode only, its acceptance waiver and the reason.
 
 ### Scenario S1 (nominal): Paths with their tests and acceptances
 
-- GIVEN an active use case that declares paths S1 and S2, a trace that names a test file for S1 and S2 and an
-  acceptance file for S1
+- GIVEN an active use case that declares paths S1 and S2, a `@tests_req` marker that names S1 and a
+  `@tests_req` marker that names S2 of the use case, and an `@accepts_req` marker that names S1
 - WHEN the site is built
 - THEN the use case page lists "S1" and "S2" with their titles, each with its tested files and its accepted files,
-  and S2 shows no accepted file; with no trace file the paths are listed without files and the page
-  says that the trace file was not generated
+  and S2 shows no accepted file; when no marker names a path, the paths are listed with no tested and no
+  accepted file
 
 ### Scenario S2 (boundary): A waived path
 
-- GIVEN an active use case with `acceptance_exemption: true` and a reason
+- GIVEN an active use case with `acceptance_exemption: true` and a reason, in the coverage mode
+  `linked-swrs-and-acceptance-paths`
 - WHEN the site is built
 - THEN each path of its page carries a "waived" badge and the reason, in place of the accepted files,
-  with or without a trace file
+  whether or not a marker names its paths; in the coverage mode `linked-swrs-and-validation-test`, which
+  this project uses (`strs_test_coverage_mode` of `requirements/config.yml`), okfreq ignores the exemption and
+  the page shows "Accepted by 0", no badge and no reason; no use case of the project uses an exemption today
 
 ### Verification notes
 
-  Paths (S3): "a use case page lists each path with its tested and accepted files" in pages.test.ts
-  model.test.ts. Waiver (S4): "a waived StRS shows the waiver and its reason on each path" and "a
-  waived StRS shows the waiver and its reason on each path without a trace file" in pages.test.ts,
-  the files of the trace fixture, and a waived path shows the badge and the reason.
+- Method: S1, on the real requirements of the project: "each path of a use case page has its tested and its
+  accepted files, and the real use cases list files with a link to the repository" in
+  test/site/requirementsSite/chunks.test.ts. S1 and S2, on scratch bundles run through okfreq with the
+  arguments of the `requirements-chunks` recipe: the tests of test/site/requirementsSite/okfreqChunks.test.ts
+  for the paths a marker names, the paths no marker names, a waived path in the acceptance-paths coverage
+  mode with and without a marker, and the same use case in the validation-test coverage mode.
+- Criteria: The path rows list their files and their titles as the markers name them, the waiver and its reason
+  show in place of the accepted files only in the acceptance-paths coverage mode.
 
 ### Related requirements
 

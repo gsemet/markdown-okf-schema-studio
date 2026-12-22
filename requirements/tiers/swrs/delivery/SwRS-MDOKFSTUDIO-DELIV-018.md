@@ -61,8 +61,19 @@ accessible name and links of the pager.
 
 ### Verification notes
 
-- Method: Unit tests "a full ID names a requirement on its page" in test/site/requirementsViewer/pages.test.ts and the share titles in cards.test.ts, and a Chromium check in test/site/requirementsViewer/idLayout.browser.test.ts, skipped without Chromium unless STUDIO_REQUIRE_CHROMIUM=1.
-- Criteria: The texts equal the expected strings; no element ends past the right edge of the page.
+- Method: the tests that carry the markers of the scenarios, by scenario. S1: "every page has its own share
+  title, one picture of its category and its full ID as eyebrow and last crumb" in
+  test/site/requirementsSite/chunks.test.ts; "every page of a level has its own tab title: the level and the
+  full ID, a colon and the title" in test/site/requirementsSite/frame.test.ts. S2: "every page has its own
+  share title, one picture of its category and its full ID as eyebrow and last crumb" in
+  test/site/requirementsSite/chunks.test.ts; "every page of a level has its own tab title: the level and the
+  full ID, a colon and the title" in test/site/requirementsSite/frame.test.ts; "the breadcrumb of the manifest
+  links every crumb but the current page, relative to the page" in test/site/requirementsSite/frame.test.ts.
+  S3: "a use case page draws its map and its diagram, the map is never wider than its natural width above a
+  phone, and no page of the requirements scrolls sideways at 1280, 800 or 390 px" in
+  test/site/siteLayout.browser.test.ts.
+- Criteria: The tab title, the eyebrow and the last crumb of each page carry its full ID; no page of the
+  requirements scrolls sideways at 1280 px, 800 px or 390 px.
 
 <!-- okf:links:start -->
 ### Links

@@ -30,6 +30,8 @@ derived_by: []
 implemented_in_files:
 - test/site/requirementsSite/theme.ts
 tested_in_files:
+- test/site/requirementsSite/chunks.test.ts
+- test/site/requirementsSite/okfreqChunks.test.ts
 - test/site/siteLayout.browser.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -52,7 +54,7 @@ sentence comparing the paths with the behaviours tested.
 
 - GIVEN a use case with two paths that share their last two states and one step, and a behaviour with a full ID such as SwRS-MDOKFSTUDIO-GFM-102
 - WHEN the use case page is written
-- THEN each shared state is one circle drawn once (the class join) with both paths through it, the shared step is one group with one stroke per path in that path's colour and the step index of each path, the pill shows the full ID on its first line and the test count on its second, the line above the map says "2 paths" and "Where paths meet, they share the circle or the step", and the legend names "path 2" with its title
+- THEN each shared state is one circle drawn once (the class join) with both paths through it, the shared step is one group with one stroke per path in that path's colour and the step index of each path, the pill shows the full ID on its first line and the test count on its second, the line above the map says "2 paths" and "Where paths meet, they share the circle or the step", and the legend names "path S2" with its title
 
 ### Scenario S3 (boundary): Use case without Main paths
 
@@ -64,12 +66,28 @@ sentence comparing the paths with the behaviours tested.
 
 - GIVEN a use case with three paths whose map is wider than an 800 px window
 - WHEN the page is shown at 1280 px and at 800 px
-- THEN the SVG is never wider than its natural width and at least 85 % of it, the box of the map scrolls sideways at 800 px, and no text box (widened by 5 % on each side) overlaps another text or a pill, nor runs past the SVG
+- THEN the SVG is never wider than its natural width and at least 85 % of it, rounded to the pixel, the box of the map scrolls sideways at 800 px, and no text box (widened by 5 % on each side) overlaps another text or a pill, nor runs past the SVG
 
 ### Verification notes
 
-- Method: Unit tests "a use case with paths draws the map, the phone list and the walk count", "the line above the map names the paths and what they share" and "a full ID is the text of every link to a requirement" in test/site/requirementsViewer/pages.test.ts, the tests of buildMetroMap and metroSvg in test/site/requirementsViewer/metroMap.test.ts, and the parser tests in mainPaths.test.ts; Chromium tests in test/site/requirementsViewer/metroMap.browser.test.ts (run by `just ci-viewer-graph`, in pinned fonts) on six frozen use cases and on every use case of the requirements report, with a capture of each frozen map at 1280 px and 800 px in out/reports/requirements-viewer-graph/.
-- Criteria: The states, the transitions and the walk count match the hand-computed fixtures; one node per shared state and one stroke per path on a shared step; no text or pill overlaps another in any real use case at both widths.
+- Method: the tests that carry the markers of the scenarios, by scenario. S1: "a use case page draws its map
+  and its diagram, the map is never wider than its natural width above a phone, and no page of the
+  requirements scrolls sideways at 1280, 800 or 390 px" in test/site/siteLayout.browser.test.ts. S2: "on every
+  use case page, each state shared by two paths is drawn once and each shared step is one group with one
+  stroke and one step index per path" in test/site/requirementsSite/chunks.test.ts; "two paths that share
+  states draw each shared state once and the shared step as one group with one stroke per path, with the line
+  above the map and the legend" in test/site/requirementsSite/okfreqChunks.test.ts. S3: "a use case with no
+  Main paths says the paths are not written yet and lists its behaviours, without a map" in
+  test/site/requirementsSite/okfreqChunks.test.ts. S4: "every use case map is at most its natural width and at
+  least 85 % of it, rounded to the pixel, with no text overlapping another text or a pill nor running past the
+  SVG, at 1280 px and at 800 px" in test/site/siteLayout.browser.test.ts. Where they run: the job
+  `viewer-graph` (`just ci-viewer-graph`) runs chunks.test.ts on the real chunks, okfreqChunks.test.ts on
+  scratch bundles and siteLayout.browser.test.ts, none of them skipped; `just check` skips chunks.test.ts,
+  where no chunks are written.
+- Criteria: One node per shared state and one stroke per path on a shared step; a use case without Main paths
+  shows no map and says the paths are not written yet; on every use case page the map is at most its natural
+  width and at least 85 % of it, rounded to the pixel, at 1280 px and 800 px, with no text overlapping another
+  text or a pill and none running past the SVG.
 - Statement before the rewrite, kept for its details: When a use case has a Main paths section, the viewer SHALL draw its page as a joined map in SVG at its natural size, with each state shared by several paths drawn once, one stroke per path on a shared step, a pill showing the full ID and the test count of each behaviour, a line above the map saying what a path, a situation and a step are, a legend naming each path, a phone list of the same states and behaviours, and a sentence comparing the ways through the map with the behaviours tested one by one, with no text or pill overlapping another, and when it has no Main paths the page SHALL say the paths are not written yet.
 
 <!-- okf:links:start -->

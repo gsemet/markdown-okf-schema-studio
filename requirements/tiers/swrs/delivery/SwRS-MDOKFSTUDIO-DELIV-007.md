@@ -58,10 +58,20 @@ that lists its use cases with their full IDs, and none for a retired requirement
 
 ### Verification notes
 
-- Method: Unit tests "one page per active area, use case and behaviour, none for retired", "links resolve from every depth", "a full ID is the text of every link to a requirement" and "home: layers, areas, sections, figures" in test/site/requirementsViewer/pages.test.ts and home.test.ts.
-  and "paths and scenarios are read from the frontmatter and joined with the trace markers" in
-  and "the acceptance waiver of a StRS is read with its reason" in model.test.ts.
-- Criteria: The folders written, the relative links and the counts match the fixture; each path lists
+- Method: the tests that carry the markers of the scenarios, by scenario. S1: "every active requirement has
+  its page, a retired one has none, and the home, the areas and the pages are all written" in
+  test/site/requirementsSite/chunks.test.ts; "every relative link of a page resolves to a page of the site,
+  from every depth" in test/site/requirementsSite/chunks.test.ts; "the stylesheets and scripts are linked
+  relative to the page, the chunks' stylesheet first, from every depth" in
+  test/site/requirementsSite/frame.test.ts; "the breadcrumb of the manifest links every crumb but the current
+  page, relative to the page" in test/site/requirementsSite/frame.test.ts; "the chunks of a folder are read:
+  the manifest, the body of a page and the page of a requirement" in
+  test/site/requirementsSite/manifest.test.ts; "a page is written at the folder of its address, the retired
+  requirement has none, and the assets sit next to the home" in test/site/requirementsSite/write.test.ts. S2:
+  "History shows the retired requirements and the search lists a retired ID only then" in
+  test/site/siteLayout.browser.test.ts.
+- Criteria: The folders written, the relative links and the counts match the fixture; a retired requirement
+  has no page and shows behind the History button.
 - Statement before the rewrite, kept for its details: When a maintainer builds the Pages site from the okfreq report, the build SHALL write the Requirements home with the three layers, the areas and the figures, and one page per active area that lists the use cases of the area, each use case shown with its full ID, without a page for a retired requirement. The page of a use case SHALL list each declared path with the files that test it and accept it, or its acceptance waiver and the reason.
 
 ### Related requirements

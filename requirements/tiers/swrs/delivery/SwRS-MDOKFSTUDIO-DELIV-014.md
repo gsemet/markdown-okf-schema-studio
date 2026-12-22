@@ -28,6 +28,7 @@ derived_by: []
 implemented_in_files:
 - test/site/requirementsSite/theme.ts
 tested_in_files:
+- test/site/requirementsSite/okfreqChunks.test.ts
 - test/site/siteLayout.browser.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -60,8 +61,21 @@ the build naming the use case when a fence cannot be drawn.
 
 ### Verification notes
 
-- Method: Unit tests in test/site/requirementsViewer/useCaseDiagram.test.ts (extraction, drawing with Chromium, a broken fence) and test/site/requirementsViewer/pages.test.ts (place of the figure, page unchanged without a diagram).
-- Criteria: The SVG carries the cream ink colour and no script; the figure sits after the user need and before the map; the error names the id and Mermaid's message.
+- Method: the tests that carry the markers of the scenarios, by scenario. S1: "a use case page draws its map
+  and its diagram, the map is never wider than its natural width above a phone, and no page of the
+  requirements scrolls sideways at 1280, 800 or 390 px" in test/site/siteLayout.browser.test.ts. S2: "a use
+  case with no diagram section, or a section with no fence, has the page it has without this behaviour" in
+  test/site/requirementsSite/okfreqChunks.test.ts. S3: "the recipe that writes the chunks has the flags this
+  file runs okfreq with" in test/site/requirementsSite/okfreqChunks.test.ts; "a use case diagram that Mermaid
+  cannot draw stops okfreq, naming the use case, its file and Mermaid's message, and nothing is written" in
+  test/site/requirementsSite/okfreqChunks.test.ts. Where they run: the job `viewer-graph` (`just
+  ci-viewer-graph`) runs chunks.test.ts on the real chunks, okfreqChunks.test.ts on scratch bundles and
+  siteLayout.browser.test.ts, none of them skipped; `just check` skips chunks.test.ts, where no chunks are
+  written.
+- Criteria: The use case page draws its diagram; a use case without a diagram section has the page it has
+  without this behaviour; a diagram Mermaid cannot draw stops okfreq with a message that names the use case
+  id, its file and Mermaid's message, and nothing is written; the recipe the test runs okfreq with is the
+  shipped one.
 
 <!-- okf:links:start -->
 ### Links
