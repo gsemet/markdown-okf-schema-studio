@@ -89,3 +89,11 @@ test("a single tilde glued between two letters or digits stays text, ~x~ still s
   assert.equal(render("(~x~) **~y~**"), "(<del>x</del>) <strong><del>y</del></strong>");
   assert.equal(render("a~~b~~c"), "a<del>b</del>c");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-GFM-014#S3
+test("a single tilde glued on one side of a pair stays text, a pair with no glued tilde strikes", () => {
+  assert.equal(render("~x~y"), "~x~y");
+  assert.equal(render("a~x~ b"), "a~x~ b");
+  assert.equal(render("x~y~"), "x~y~");
+  assert.equal(render("~x~ b"), "<del>x</del> b");
+});

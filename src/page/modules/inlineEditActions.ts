@@ -341,13 +341,47 @@ function tildesAfter(value: string, start: number): number {
   return count;
 }
 
+/**
+ * The text `start`..`end` between two single tildes (the tildes outside it, or at its two ends when the
+ * selection holds them), at least one glued (`isGluedSingleTilde`): one tilde is added to each, so both
+ * are pairs and the text is struck. The caret or selection stays on the same text.
+ */
+function singleTildesToPairs(
+  value: string,
+  start: number,
+  end: number,
+  caretAt: number,
+  collapsed: boolean,
+): TextEdit | undefined {
+  let open = -1;
+  let close = -1;
+  if (tildesBefore(value, start) === 1 && tildesAfter(value, end) === 1 && start < end) {
+    open = start - 1;
+    close = end;
+  } else if (!collapsed && end - start >= 3 && value.charAt(start) === "~" && value.charAt(end - 1) === "~"
+    && tildesAfter(value, start) === 1 && tildesBefore(value, end) === 1
+    && tildesBefore(value, start) === 0 && tildesAfter(value, end) === 0) {
+    open = start;
+    close = end - 1;
+  } else {
+    return undefined;
+  }
+  if (!isGluedSingleTilde(value, open) && !isGluedSingleTilde(value, close)) return undefined;
+  const content = value.slice(open + 1, close);
+  if (collapsed) {
+    return { start: open, end: close + 1, text: `~~${content}~~`, selectionStart: caretAt + 1, selectionEnd: caretAt + 1 };
+  }
+  return { start: open, end: close + 1, text: `~~${content}~~`, selectionStart: open + 2, selectionEnd: open + 2 + content.length };
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-129
 // @implements_req SwRS-MDOKFSTUDIO-GFM-014
 /**
  * Toggles a `~~` pair around the selection or the word at the caret. A text already struck with a
  * single `~` pair (GFM strikes one or two tildes) loses its single tildes instead of getting two more.
- * Single tildes glued between two letters or digits (`5~10~20`) do not strike, so the range between
- * them gets its `~~` like any other text.
+ * A text between two single tildes of which at least one is glued between two letters or digits
+ * (`5~10~20`, `~x~y`, `a~x~ b`) does not strike as written: one tilde is added to each, so both become
+ * pairs and the text is struck. A press always strikes.
  */
 export function toggleStrikethrough(ctx: EditActionContext): TextEdit | undefined {
   const { value, selectionStart, selectionEnd } = ctx;
@@ -396,6 +430,8 @@ export function toggleStrikethrough(ctx: EditActionContext): TextEdit | undefine
       selectionEnd: start - around + content.length,
     };
   }
+  const pairs = singleTildesToPairs(value, start, end, selectionStart, collapsed);
+  if (pairs) return pairs;
   if (collapsed) {
     return {
       start: selectionStart,

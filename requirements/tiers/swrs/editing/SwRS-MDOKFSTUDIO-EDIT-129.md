@@ -50,6 +50,7 @@ tested_in_files:
 - test/page/modules/editActions.test.ts
 - test/page/modules/editPalette.test.ts
 - test/page/modules/inlineCodeAction.test.ts
+- test/page/modules/toggleStrikethrough.test.ts
 - test/visual/gfmClosedGapsScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -131,6 +132,16 @@ When the writer presses Bold, Italic, Strikethrough, Inline code, Subscript, Sup
 | `say ~~fo\|o~~ now` | `say fo\|o now` |
 | `a[ foo ]b` (blanks at the selection edges are ignored) | `a ~~[foo]~~ b` |
 | `[a` newline `b]` (multi-line selection) | `~~[a` newline `b]~~` |
+| `5~1\|0~20` (caret in `10`, both single tildes glued between a digit and a digit) | `5~~1\|0~~20`: `10` is struck, the caret stays at the same place in the word |
+| `5~[10]~20` | `5~~[10]~~20`, `10` still selected |
+| `5[~10~]20` (the glued tildes selected with the text) | `5~~[10]~~20`, `10` selected |
+| `a~\|b~c`, `1~2~3\|~4` (letters, or a longer chain) | `a~~\|b~~c`, `1~2~~3\|~~4`: only the two tildes around the word become pairs |
+| `~x\|~y` (only the closing single tilde glued) | `~~x\|~~y`: `x` is struck |
+| `a~[x]~ b` (only the opening single tilde glued) | `a~~[x]~~ b`: `x` is struck, still selected |
+| `say ~fo\|o~ now` (a single pair that strikes, no tilde glued) | `say fo\|o now`: the press removes the pair |
+| `5~~1\|0~~20` (second press on the pairs the button made) | `51\|020`: the ordinary removal of a `~~` pair |
+
+A press always strikes: a word between two single tildes of which at least one is glued between two letters or digits gets one tilde more on each side, so both become pairs. When neither is glued the single pair already strikes and the press removes it. The same holds in a table cell editor.
 
 The Strikethrough button has no keyboard shortcut.
 
@@ -224,6 +235,7 @@ Inline code has the shortcut Cmd or Ctrl with E (see SwRS-MDOKFSTUDIO-EDIT-088) 
 ### Verification notes
 
 - Method: test/page/modules/editActions.test.ts (data-driven rows named editActions bold, editActions italic and editActions strikethrough for wrap, unwrap, empty pair, shared run and boundary; unit tests for sub and sup, roleKbd and kbd: wrap and refusal, sample, table cell)
+- Method: test/page/modules/toggleStrikethrough.test.ts (the rows of scenario Strikethrough wraps and unwraps a double tilde pair for glued single tildes, in block and cell scope, each struck result rendered to one `del` holding the word; the second press)
 - Method: test/page/modules/inlineCodeAction.test.ts (wrap, unwrap, caret word, empty pair, runs longer than one, padding, a bare backtick refusal, table cell scope)
 - Method: test/page/modules/editPalette.test.ts (Details, Footnote, Mermaid and Key are one-click actions; sample and table cell)
 - Untested: the Bold press on a selection that includes a whole run (`[*foo*]`) and Key (MyST) on text that already has markup have no test row.

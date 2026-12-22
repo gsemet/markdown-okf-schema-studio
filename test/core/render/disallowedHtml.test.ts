@@ -137,6 +137,31 @@ test("one of the nine tags inside a raw block removed with its content goes with
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S7
+test("one of the nine tags inside a removed container written in a sentence or cut by a blank line is shown as text: the limit", async () => {
+  const containers = ["object", "embed", "noscript", "template", "math", "frameset", "applet", "svg"];
+  for (const container of containers) {
+    for (const name of NAMES) {
+      const forms: Array<[string, string, RegExp]> = [
+        ["sentence", `a <${container}><${name}>T</${name}></${container}> b\n`, /a[\s\S]*b/u],
+      ];
+      // A raw block that starts with <svg> is an SVG picture: see the next test.
+      if (container !== "svg") {
+        forms.push(["blank line", `Before\n\n<${container}>\n\n<${name}>T</${name}>\n\n</${container}>\n\nAfter\n`, /Before[\s\S]*After/u]);
+      }
+      for (const [form, source, around] of forms) {
+        const context = `${name} in ${container}, ${form}`;
+        const page = await shown(source, context);
+        const document = parseHtml(page);
+        const text = textContent(document);
+        assert.ok(text.includes(`<${name}>T</${name}>`), `${context}: ${page}`);
+        assert.match(text, around, `${context}: ${page}`);
+        assert.deepEqual(findElements(document, (e) => e.tagName === container).map((e) => e.tagName), [], `${context}: a container element is left: ${page}`);
+      }
+    }
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S7
 test("one of the nine tags inside an SVG picture is removed from it, except the SVG title that names the picture", async () => {
   for (const name of NAMES) {
     const page = finalPage((await renderMyst(`Before\n\n<svg>\n<${name}>SECRET</${name}>\nINNER\n</svg>\n\nAfter\n`)).html);
@@ -147,6 +172,21 @@ test("one of the nine tags inside an SVG picture is removed from it, except the 
     assert.match(text, /Before[\s\S]*After/u, `${name} in svg: ${page}`);
     // The title of an SVG picture is an SVG element, not the HTML title tag; the others leave no text.
     assert.equal(/SECRET/u.test(text), name === "title", `${name} in svg: ${page}`);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S7
+test("one of the nine tags inside an SVG picture cut by a blank line is removed too, T stays only for the SVG title", async () => {
+  for (const name of NAMES) {
+    const page = finalPage((await renderMyst(`Before\n\n<svg>\n\n<${name}>T</${name}>\n\n</svg>\n\nAfter\n`)).html);
+    const document = parseHtml(page);
+    assert.ok(findElements(document, (e) => e.tagName === "svg").length >= 1, `${name}: no svg element: ${page}`);
+    const left = disallowedElements(page).filter((element) => !(element.tagName === "title" && element.parentNode?.nodeName === "svg"));
+    assert.deepEqual(left.map((element) => element.tagName), [], `${name} in svg, blank line: ${page}`);
+    const text = textContent(document);
+    assert.ok(!text.includes(`<${name}>`) && !text.includes(`</${name}>`), `${name} in svg, blank line: ${page}`);
+    assert.match(text, /Before[\s\S]*After/u, `${name} in svg, blank line: ${page}`);
+    assert.equal(/T/u.test(text.replace(/Before|After/gu, "")), name === "title", `${name} in svg, blank line: ${page}`);
   }
 });
 

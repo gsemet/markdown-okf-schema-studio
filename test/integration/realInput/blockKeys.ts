@@ -637,6 +637,49 @@ export async function scenarioTableCellBold(page: Page, evidence: Evidence): Pro
 }
 
 /**
+ * RI-T35b: Cmd/Ctrl+E in a table cell turns the selection into inline code, keeps the cell editor open
+ * and focused (Ctrl+E is Quick Open in VS Code on Windows and Linux), and Enter saves the cell.
+ * @tests_req SwRS-MDOKFSTUDIO-TABLE-012#S3
+ */
+export async function scenarioTableCellInlineCode(page: Page, evidence: Evidence): Promise<void> {
+  await withSmokeDocument("realinput-t35-code", async (document) => {
+    await openSidePreview(document);
+    await waitForRender(document);
+    await setEditMode(page, true);
+    await withCurrentFrame(page, (frame) => frame.locator("td").filter({ hasText: /^one$/u }).click());
+    await waitForEditor(page, "[data-sphinx-preview-table-cell-editor] textarea");
+    await press(page, "End");
+    for (let index = 0; index < "one".length; index += 1) await press(page, "Shift+ArrowLeft");
+    await press(page, `${MOD}+e`);
+    await waitFor("the inline code shortcut to reach the table cell", async () => {
+      const current = await findCurrentFrame(page);
+      if (current === undefined) return false;
+      return await current.locator("[data-sphinx-preview-table-cell-editor] textarea").inputValue() === "`one`";
+    });
+    assert.equal(await page.locator(".quick-input-widget:visible").count(), 0, "Quick Open did not open");
+    const current = await findCurrentFrame(page);
+    assert.ok(current !== undefined, "the preview frame is still there");
+    assert.equal(await current.locator("[data-sphinx-preview-table-cell-editor]").count(), 1, "the cell editor stays open");
+    assert.equal(
+      await current.evaluate(() => window.document.activeElement?.closest("[data-sphinx-preview-table-cell-editor]") !== null),
+      true,
+      "the cell editor keeps the focus",
+    );
+    await captureAfter(evidence, page, "table-editing/r09-cell-inline-code-shortcut",
+      "Edit mode on; the cell `one` was selected and Cmd/Ctrl+E turned it into inline code. The cell text "
+      + "box reads `one` in backticks, the cell editor is still open and focused and no Quick Open is shown.");
+    await press(page, "Enter");
+    await waitFor("the inline code table cell to reach the source buffer", () =>
+      bufferText(document).includes("| alpha | `one` |"));
+    await waitFor("the table cell editor to close after the re-render", async () => {
+      const closed = await findCurrentFrame(page);
+      if (closed === undefined) return false;
+      return await closed.locator("[data-sphinx-preview-table-cell-editor]").count() === 0;
+    });
+  });
+}
+
+/**
  * RI-T04: one cell edit changes exactly one source line, in a padded and in a compact table.
  * @accepts_req StRS-MDOKFSTUDIO-TABLE-006#S1
  * @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S1

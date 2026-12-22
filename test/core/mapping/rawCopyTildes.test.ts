@@ -18,3 +18,10 @@ test("a single tilde glued between two letters or digits is no strike: the copy 
   await assertCopy("5~10 and 20~30 and *new*", at("10", 1), at("new", 1), "0 and 20~30 and *n", "0 and 20~30 and *n*");
   await assertCopy("a~b~c and *new*", at("b", 0), at("new", 1), "b~c and *n", "b~c and *n*");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-GFM-014#S3
+test("a single tilde glued on one side of a pair is no strike: the copy is the text as written", async () => {
+  await assertCopy("~x~y and *new*", at("x", 0), at("new", 1), "x~y and *n", "x~y and *n*");
+  await assertCopy("a~x~ b and *new*", at("x", 0), at("new", 1), "x~ b and *n", "x~ b and *n*");
+  await assertCopy("x~y~ and *new*", at("y", 0), at("new", 1), "y~ and *n", "y~ and *n*");
+});

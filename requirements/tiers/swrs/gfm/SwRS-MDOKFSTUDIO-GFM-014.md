@@ -77,6 +77,9 @@ When prose, a list item or a table cell holds text between one or two matching t
 | `~x~~` and `~~x~` | not a pair: the runs differ in length, the text stays literal |
 | `~~~` on a line of its own, followed by text and `~~~` | a code fence, unchanged |
 | `5~10 and 20~30`, `a~b~c` and `é~ß` (a single tilde with a letter or a digit right before and right after it) | not a pair: every tilde stays literal; this differs from GFM, which strikes "10 and 20" |
+| `~x~y` and `a~x~ b` (a tilde of the pair glued between two letters or digits) | not a pair: the glued tilde opens and closes nothing, the text stays literal |
+| `x~y~` | not a pair: the same |
+| `~x~ b` (no tilde glued) | struck through |
 | `(~x~)`, `5~10 and ~x~` and `a~~b~~c` | struck through: the single tildes of `~x~` have no letter or digit on both sides, and a double tilde is not a single one |
 
 ### Verification notes
@@ -84,8 +87,8 @@ When prose, a list item or a table cell holds text between one or two matching t
 - Method: test/core/render/mystFeatures.test.ts (both scenarios: unit tests on the render pipeline output).
 - Method: test/core/render/gfmSpecExamples.test.ts (examples of the GFM spec 0.29-gfm strikethrough section rendered and compared by structure: scenarios S1 and S2; the known deviations are listed in test/core/render/gfm-spec-examples/deviations.json).
 - Method: test/core/render/strikethrough.test.ts (scenarios S1 to S3 on both parser paths, the one with and the one without a brace) and test/build/mystStrikethroughPatch.test.ts (the patch of the markdown-it rule, which holds the glued-tilde test of scenario S3).
-- Method: test/page/cellInlineMarkdown.test.ts (the rendering of a cell being edited), test/core/mapping/rawCopyTildes.test.ts (the copy as Markdown) and test/page/modules/toggleStrikethrough.test.ts (the Strikethrough button), each with a glued single tilde (scenario S3): the three agree with the renderer.
-- Criteria: Strikethrough elements exist only for prose pairs of one or two tildes of the same length; a single tilde with a letter or a digit on both sides opens and closes nothing, on the page, in a cell being edited, in the copy and for the button.
+- Method: test/page/cellInlineMarkdown.test.ts (the rendering of a cell being edited), test/core/mapping/rawCopyTildes.test.ts (the copy as Markdown) and test/page/modules/toggleStrikethrough.test.ts (the Strikethrough button), each with a glued single tilde (scenario S3): the three agree with the renderer on the glued single tilde and on a tilde glued on one side of a pair (`~x~y`, `a~x~ b`, `x~y~`, with `~x~ b` still struck); the button's rows turn such tildes into pairs and render to one `del` holding the word.
+- Criteria: Strikethrough elements exist only for prose pairs of one or two tildes of the same length; a single tilde with a letter or a digit on both sides opens and closes nothing, on the page, in a cell being edited and in the copy, so `~x~y` and `a~x~ b`, with one glued tilde, stay literal; the Strikethrough button turns two single tildes around the text, at least one of them glued, into pairs, so the text is struck (SwRS-MDOKFSTUDIO-EDIT-129, scenario S4).
 
 ### Related requirements
 
