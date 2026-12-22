@@ -38,6 +38,7 @@ implemented_in_files:
 - src/page/modules/commentPlanMemory.ts
 tested_in_files:
 - test/page/editCostInChromium.test.ts
+- test/page/modules/commentPlanMemory.test.ts
 - test/page/modules/commentThreadsUpdate.test.ts
 default_owner_email: gaetan@xeberon.net
 ---

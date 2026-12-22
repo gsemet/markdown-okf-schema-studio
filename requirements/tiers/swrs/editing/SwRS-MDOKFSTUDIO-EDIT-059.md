@@ -27,6 +27,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/mapping/rawCopy.test.ts
 - test/core/mapping/rawCopyTreeCost.test.ts
+- test/core/mapping/rawCopyTreeEquality.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

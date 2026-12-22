@@ -242,8 +242,37 @@ export function createPlanMemory(document: Document, connected: (node: Node) => 
   };
 
   const overlap = (a: Span, b: Span): boolean => precedes(a.from, b.to) && precedes(b.from, a.to);
-  const touches = (entry: Entry, others: readonly Span[], everywhere: boolean): boolean =>
-    entry.everywhere || everywhere || entry.spans.some((span) => others.some((other) => overlap(span, other)));
+  /** A span with a place in the document: the order of a removed node is arbitrary. */
+  const placed = (span: Span): boolean => connected(span.from) && connected(span.to) && precedes(span.from, span.to);
+
+  /**
+   * Whether a span overlaps one of `others`. The placed ones are sorted and merged once, then searched:
+   * a plan asks for every thread it has not selected yet. The others are compared one by one.
+   */
+  const overlapping = (others: readonly Span[]): ((span: Span) => boolean) => {
+    const loose: Span[] = [];
+    const sorted: Span[] = [];
+    for (const other of others) (placed(other) ? sorted : loose).push(other);
+    sorted.sort((a, b) => a.from === b.from ? 0 : precedes(a.from, b.from) ? -1 : 1);
+    const merged: Span[] = [];
+    for (const { from, to } of sorted) {
+      const last = merged[merged.length - 1];
+      if (!last || !precedes(from, last.to)) merged.push({ from, to });
+      else if (!precedes(to, last.to)) last.to = to;
+    }
+    return (span) => {
+      if (!placed(span)) return others.some((other) => overlap(span, other));
+      // The first merged span that does not end before this one starts.
+      let low = 0;
+      let high = merged.length;
+      while (low < high) {
+        const middle = (low + high) >> 1;
+        if (precedes(span.from, merged[middle]!.to)) high = middle;
+        else low = middle + 1;
+      }
+      return (low < merged.length && precedes(merged[low]!.from, span.to)) || loose.some((other) => overlap(span, other));
+    };
+  };
 
   // What a change did, read once per plan.
   interface Seen {
@@ -337,9 +366,10 @@ export function createPlanMemory(document: Document, connected: (node: Node) => 
         spans.push(...next.spans);
         everywhere ||= next.everywhere;
       }
+      const overlaps = overlapping(everywhere ? [] : spans);
       for (const thread of threads) {
         const entry = entries.get(thread.id);
-        if (entry && !seeds.has(thread.id) && touches(entry, spans, everywhere)) seeds.add(thread.id);
+        if (entry && !seeds.has(thread.id) && (everywhere || entry.everywhere || entry.spans.some(overlaps))) seeds.add(thread.id);
       }
       return seeds;
     },
