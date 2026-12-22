@@ -32,6 +32,7 @@ def test_candidate_workflow_updates_the_existing_release_branch_without_store_de
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-042#S3
 def test_vsix_release_has_no_plugin_publication_job_or_recovery_switch() -> None:
     release = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
-    assert set(release["jobs"]) == {"package"}
+    # comment-issues posts the "Released in" comments (SwRS-MDOKFSTUDIO-DELIV-047); it publishes no plugin.
+    assert set(release["jobs"]) == {"package", "comment-issues"}
     assert "publish" not in release[True]["workflow_dispatch"]["inputs"]
     assert "if" not in release["jobs"]["package"]

@@ -214,9 +214,9 @@ development: the stack of the release reaches `main` first, other merges wait un
 published, and no new change request starts meanwhile. The release driver asks the owner nothing
 between the notes review and the publication, except a real blocker (round limit reached, a product
 decision), merges only what the release guideline allows, and never enables auto-merge. The
-"Released in" comments on the tracker issues are drafted after the publication, with one owner
-approval for the whole list; only the Chief of Staff posts on a tracker issue, and only text the
-owner approved.
+"Released in" comments on the tracker issues are posted by the release workflow, with the text the
+owner approved once for every release; only the Chief of Staff posts any other text on a tracker
+issue, and only text the owner approved.
 
 ## Constraints
 

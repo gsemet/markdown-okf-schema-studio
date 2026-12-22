@@ -812,10 +812,9 @@ def test_release_generates_no_notes() -> None:
     assert not (ROOT / ".github/workflows/release-notes.yml").exists()
 
 
-def test_release_checkout_does_not_persist_credentials() -> None:
-    for step in _release_steps():
-        if str(step.get("uses", "")).startswith("actions/checkout@"):
-            assert step["with"].get("persist-credentials") is False, "checkout must not persist the token"
+def test_release_checkout_does_not_persist_credentials() -> None:  # every job of release.yml, comment-issues included
+    steps = [s for job in _release()["jobs"].values() for s in job["steps"] if str(s.get("uses", "")).startswith("actions/checkout@")]
+    assert steps and all(s["with"].get("persist-credentials") is False for s in steps), "checkout must not persist the token"
 
 
 # The Pages site reuses the end-to-end reports of the latest green heavy run of the tagged commit

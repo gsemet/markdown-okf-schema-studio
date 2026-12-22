@@ -105,7 +105,7 @@ named by the date of the pull request (the date may differ from the tag's; nothi
    package, `markdown-okf-schema-studio-embed-X.Y.Z.tgz`) and Pages, recovering a red heavy job as in "After
    the merge" above. The version push dispatches a separate **Release VSIX** run (event
    `workflow_dispatch`, branch `main`, found with `gh run list --workflow release.yml --limit 3`);
-   watch it with `gh run watch <run-id>`. Its Open VSX step must be green without a recovery
+   watch it with `gh run watch <run-id>`. Its `comment-issues` job runs after `package` (step 9). Its Open VSX step must be green without a recovery
    dispatch; a recovery dispatch is still allowed, and its use is reported as a failure of the
    version-push path. After the release run, watch **both** registries for 10 to 15 minutes (poll
    about once a minute) until each serves the new version, and report each one's state (served,
@@ -144,17 +144,39 @@ named by the date of the pull request (the date may differ from the tag's; nothi
 8. The release is archived with a `04-report.md` in the release CR's folder, next to `01-intent.md`,
    `02-answers.md` and `03-change-spec.md` (a subagent cannot write some Markdown names, such as
    `report.md`, but a numbered name works): tag, release URL, CI runs (heavy run on `main`,
-   version push), and the issues the release closed (from the PRs' closing references,
-   `gh pr view <n> --json closingIssuesReferences`, and the `issue:` lines of the changes). A
+   version push), and the issues the release closed, copied from the run summary of the
+   `comment-issues` job of the **Release VSIX** run (see step 9): the issues commented, the issues
+   skipped with their reason, the failed posts, or the line "No issue was closed by this release."
+   It is no longer gathered by hand from `gh pr view` and the `issue:` lines. A
    `retro.md` next to it lists what cost time in the release, its root cause and the process fix.
    For a release with a clip, `04-report.md` also records the clip's name and whether step 7 was
    done (the release body plays the MP4, post 1 carries it), as the owner reports it.
-9. The agent that talks to the owner drafts "Released in
-   https://github.com/gsemet/markdown-okf-schema-studio/releases/tag/vX.Y.Z" for each listed issue,
-   gets one owner approval for the whole list, posts each with `gh issue comment`, and reads the
-   comments back. This comes after the publication, so it does not break the rule that nothing is
-   asked of the owner between the notes review and the publication. No issue closed by this
-   release: write that line in `04-report.md`; the step ends, no approval is asked.
+9. The release comments on the issues it closes by itself: the `comment-issues` job of **Release VSIX**
+   runs `scripts/release_comments.py` once the `package` job succeeded, and posts one fixed comment on
+   each issue that a pull request of the release range closes:
+   `Released in X.Y.Z: https://github.com/gsemet/markdown-okf-schema-studio/releases/tag/vX.Y.Z`, then
+   the marker `<!-- release-comment:X.Y.Z -->` (the version written without the `v`). The owner
+   approved this text once, for every release: no list is drafted and no approval is asked, so
+   the rule that nothing is asked of the owner between the notes review and the publication holds.
+   The agent that talks to the owner:
+   1. reads the run summary of the `comment-issues` job (`gh run view <run-id>`, or the job's
+      summary on the run page) and reads back one posted comment with `gh issue view <n> --comments`;
+   2. posts each failed comment by hand with `gh issue comment`, with the same fixed text and marker
+      (the run summary gives the exact text);
+   3. when the run summary says that the list could not be read (the job stays green, with a
+      warning), runs the script by hand, first with
+      `uv run --no-sync python scripts/release_comments.py vX.Y.Z --dry-run` to check the list, then
+      without `--dry-run`;
+   4. writes the closed issues in `04-report.md` (step 8).
+
+   `--dry-run` is the way to check the list before any post: it reads and reports, and sends no write
+   request (the tag must exist). Only the
+   current version of `package.json` on `main` posts: a dispatch on an older tag, and a run with
+   `--dry-run`, report and post nothing. A recovery dispatch of **Release VSIX** with the existing
+   tag re-runs `package`, then `comment-issues`, which posts the comments itself and none twice
+   (the marker). Only when the publication was finished outside the workflow does the agent that
+   talks to the owner run `uv run --no-sync python scripts/release_comments.py vX.Y.Z` by hand.
+   Any other text on a tracker issue still needs the owner's approval.
 
 Between the notes review (step 5) and the publication, the owner is asked nothing, except a real
 blocker: a product decision is needed, or a fix cannot be completed.

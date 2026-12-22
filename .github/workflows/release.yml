@@ -118,3 +118,29 @@ jobs:
       # VSX failure leaves the Marketplace publication and the GitHub release done.
       - name: Publish to Open VSX
         run: npx --no-install ovsx publish --trusted-publishing --skip-duplicate --packagePath out/reports/package/markdown-okf-schema-studio.vsix
+
+  # The fixed "Released in" comment on each issue the release closes, once the publication succeeded
+  # (needs: package; a re-run or a recovery dispatch of this workflow runs it again, and the marker
+  # keeps a comment from being posted twice). It runs outside the release environment: it holds no
+  # publish secret, only the token of the run with issues: write, which no other job has. It runs the
+  # script of the workflow ref; only the current version of main posts, any other tag is a dry run.
+  comment-issues:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # The script reads gh and git and imports nothing: no project environment.
+      - name: Comment on the issues the release closes
+        run: uv run --no-project python scripts/release_comments.py "$RELEASE_TAG"
