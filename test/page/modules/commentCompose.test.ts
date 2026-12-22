@@ -2,7 +2,7 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { installCommentCompose } from "../../../src/page/modules/commentCompose";
-import { FakeDocument, FakeElement, FakeText, provideGlobalElement } from "./fakeDom";
+import { FakeDocument, FakeElement, FakeNode, FakeText, provideGlobalElement } from "./fakeDom";
 
 interface Posted { type: string; fields: Record<string, any> }
 
@@ -107,6 +107,26 @@ test("T43: a selection inside one block shows the Comment button near the range 
   assert.equal((box()!.querySelector("textarea") as any).value, "  Is this right?  ", "the text is kept");
   compose.result({ kind: "create", ok: true });
   assert.equal(box(), null, "the box closes when the host says ok");
+});
+
+/** The node a MyST `% text` line leaves in the page: a DOM comment, which has no tag name. */
+class FakeComment extends FakeNode {
+  override get nodeType(): number { return 8; }
+  get childNodes(): FakeNode[] { return []; }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-014#S2
+test("a selection in a paragraph is read although a % comment line stands between two other blocks", () => {
+  const { document, select, button, click, box, posted } = setup();
+  const first = document.add("p", mapped(1), document.content, "one");
+  document.add("p", mapped(3), document.content, "two");
+  document.content.appendChild(new FakeComment());
+  document.add("p", mapped(7), document.content, "three");
+  select([textOf(first), 0], [textOf(first), 3], "one");
+  saveComment(button, box, click);
+  assert.deepEqual(posted[0].fields.selection, {
+    kind: "range", start: { line: 1, endLine: 1, text: "one", offset: 0 }, end: { line: 1, endLine: 1, text: "one", offset: 3 },
+  });
 });
 
 /** Opens the box on the current selection, writes `body` and presses Save. */

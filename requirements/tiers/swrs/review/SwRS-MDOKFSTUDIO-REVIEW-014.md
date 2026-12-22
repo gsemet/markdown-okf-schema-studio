@@ -113,6 +113,10 @@ of the end in it, and the lines of the blocks where it cannot read an end this w
 - Detail: A selection inside one code block sends the lines of that block and the exact passage.
 - Detail: A comment on frames of a picture sends the lines of the picture's element, the picture and the frames.
 
+### Known issues
+
+- Known issue: A MyST `% text` comment line can stay in the page as a comment node, which the reading of a selection cannot read: the Comment button shows, and the box does not open when the reading reaches that node. It does so for every selection on a page ending in such a line, and for a triple click on a list item or a definition that ends in one (checked in headless Chromium). A selection whose reading does not reach the node is read (test/page/modules/commentCompose.test.ts, `a selection in a paragraph is read although a % comment line stands between two other blocks`).
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-013: the comment box that sends the selection.

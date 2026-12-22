@@ -24,9 +24,10 @@ Reason: CR-661. The diagram queue chose the next diagram only inside the oldest 
 - Verification: test/page/modules/diagramQueue.test.ts (nine new tests), test/page/modules/mermaidPreviewEntry.test.ts unchanged.
 ### The comment box and Save read less of a large page: no SwRS added or reworded
 
-Reason: CR-663. A selection is now read from its two ends instead of a numbering of the whole page, and a Save finds the threads whose blocks overlap by a sorted search instead of comparing every pair; the results are unchanged.
+Reason: CR-663. A selection is now read from its two ends instead of a numbering of the whole page, and a Save finds the threads whose blocks overlap by a sorted search instead of comparing every pair. The results are unchanged but for one difference, on a page that keeps the comment node of a MyST `% text` line: the comment box now opens when the reading of the selection does not reach that node, where the numbering, which visited every node, stopped on it.
 
-- SwRS-MDOKFSTUDIO-EDIT-059 and SwRS-MDOKFSTUDIO-REVIEW-014 (text untouched): tested equal to the full numbering at every selection point of the sample pages (test/core/mapping/rawCopyTreeEquality.test.ts), and the nodes read do not grow with the other blocks of the page (test/core/mapping/rawCopyTreeCost.test.ts).
+- SwRS-MDOKFSTUDIO-REVIEW-014 (normative text untouched): a Known issue line states when the box still does not open on such a page; the difference is tested in test/page/modules/commentCompose.test.ts.
+- SwRS-MDOKFSTUDIO-EDIT-059 (text untouched) and SwRS-MDOKFSTUDIO-REVIEW-014: tested equal to the full numbering at every selection point of the sample pages (test/core/mapping/rawCopyTreeEquality.test.ts), and the nodes read do not grow with the other blocks of the page (test/core/mapping/rawCopyTreeCost.test.ts).
 - SwRS-MDOKFSTUDIO-REVIEW-044 (text untouched): the threads a content patch concerns are tested equal to the pair by pair comparison, and the positions compared grow with the number of threads (test/page/modules/commentPlanMemory.test.ts).
 
 ### A hostile comment thread or SVG style is read in bounded time: SwRS-MDOKFSTUDIO-DIAG-024, REVIEW-029, 031, 045 and EDIT-049 widened
