@@ -52,8 +52,12 @@ do nothing when the reader asked for reduced motion.
 
 ### Verification notes
 
-- Method: Browser test "Play path 2 on the frozen BLOCK-014 map lights its three steps and four states, and nothing with reduced motion" in test/site/requirementsViewer/metroMap.browser.test.ts, on the frozen use case BLOCK-014 at 1280 px, in Chromium.
-- Criteria: With motion allowed the lit steps are exactly the three of path 2 and the lit states its four; with reduced motion nothing is lit.
+- Method: the tests that carry the markers of the scenarios, by scenario. S1: "Play path 1 lights the steps of
+  the path and walks a token; reduced motion lights nothing" in test/site/siteLayout.browser.test.ts. S2:
+  "Play path 1 lights the steps of the path and walks a token; reduced motion lights nothing" in
+  test/site/siteLayout.browser.test.ts.
+- Criteria: With motion allowed the steps of path 1 are lit and a token walks them; with reduced motion
+  nothing is lit.
 - Statement before the rewrite, kept for its details: When the reader presses Play path N on a use case map, the viewer SHALL light, in path order, every step of path N and every state at their ends, the steps and states that path N shares with other paths included, with a token in the colour of path N, and when the reader has asked for reduced motion it SHALL do nothing.
 
 <!-- okf:links:start -->

@@ -33,6 +33,7 @@ implemented_in_files:
 - test/site/requirementsSite/write.ts
 tested_in_files:
 - test/site/requirementsSite/chunks.test.ts
+- test/site/requirementsSite/okfreqChunks.test.ts
 - test/site/siteLayout.browser.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -71,17 +72,33 @@ implement and test it, listing the tests of each scenario and marking an unteste
 
 ### Scenario S5 (nominal): Each scenario lists its tests
 
-- GIVEN a behaviour that declares scenarios S1 and S2, and a trace that names a test file for S1 only
+- GIVEN a behaviour that declares scenarios S1 and S2, a `@tests_req` marker `<ID>#S1` in a test file and no
+  marker for S2
 - WHEN the site is built
-- THEN the behaviour page lists the test files under S1, and S2 is marked "missing"; with no trace file, no
-  scenario is marked "missing" and no test is listed per scenario; the Tested by list keeps the side margin of
-  the GIVEN, WHEN and THEN columns inside the card
+- THEN the behaviour page lists the test files under S1, and S2 is marked "missing"; when no marker names any
+  scenario of a behaviour that needs markers, every scenario is marked "missing" and no test is listed per
+  scenario; the Tested by list keeps the side margin of the GIVEN, WHEN and THEN columns inside the card
 
 ### Verification notes
 
-- Method: Unit tests "behaviour page: files at the commit, kinds, retired rows" and "a full ID is the text of every link to a requirement" in test/site/requirementsViewer/pages.test.ts and "the model reads scenarios, files and known issues" in model.test.ts. Table and mixed scenarios: "the model reads table scenarios, notes and mixed scenarios in source order" in model.test.ts and "a table scenario shows its table and a mixed scenario shows steps, note and table in order" in pages.test.ts. The guard "no scenario card of the requirements bundle is empty" in bundle.test.ts renders every scenario of the real requirements bundle. Tests per scenario (S5): "a behaviour page lists the tests of each scenario and marks the untested one missing" in pages.test.ts, and the margin of the Tested by list in a real browser in test/site/siteLayout.browser.test.ts.
-- Criteria: The links, the kinds and the scenarios match the fixture; no card of the bundle is empty;
-  the tests under each scenario and the "missing" mark match the trace fixture.
+- Method: the tests that carry the markers of the scenarios, by scenario. S1: "every active requirement has
+  its page, a retired one has none, and the home, the areas and the pages are all written" in
+  test/site/requirementsSite/chunks.test.ts. S3: "no scenario card of the requirements is empty and a table
+  card holds its table with its headers" in test/site/requirementsSite/chunks.test.ts; "a scenario written as
+  a table shows its table with its own headers and no Given, When, Then columns; steps, a note and a table
+  keep their source order" in test/site/requirementsSite/okfreqChunks.test.ts. S4: "a scenario written as a
+  table shows its table with its own headers and no Given, When, Then columns; steps, a note and a table keep
+  their source order" in test/site/requirementsSite/okfreqChunks.test.ts. S5: "a behaviour page: the Tested by
+  list has the side margin of the scenario columns" in test/site/siteLayout.browser.test.ts; "a behaviour
+  lists the test files under the scenario a marker names, marks the other scenario missing, and marks every
+  scenario missing when no marker names one" in test/site/requirementsSite/okfreqChunks.test.ts. Where they
+  run: the job `viewer-graph` (`just ci-viewer-graph`) runs chunks.test.ts on the real chunks,
+  okfreqChunks.test.ts on scratch bundles and siteLayout.browser.test.ts, none of them skipped; `just check`
+  skips chunks.test.ts, where no chunks are written.
+- Criteria: The links, the kinds and the scenarios match the fixture; no scenario card is empty; a table
+  scenario shows its table and no Given, When, Then columns; steps, a note and a table keep their source
+  order; each scenario lists the files of the markers that name it and a scenario no marker names is marked
+  missing; the Tested by list keeps the side margin of the columns.
 - Statement before the rewrite, kept for its details: When a maintainer builds the Pages site, the viewer SHALL write one page per active SwRS that shows its rule, where it sits in the paths of its use case (naming the use case by its full ID), its scenarios, and the files that implement and test it at the commit of the build. With the trace file, the page SHALL list the tests of each declared scenario and mark an untested one missing.
 
 <!-- okf:links:start -->

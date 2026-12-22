@@ -5,8 +5,9 @@ uuid: a2e9421c-c951-4722-8aae-bfe2f5528234
 title: "The site Requirements home shows the chain and the report figures"
 description: "When a maintainer builds the Pages site, Markdown OKF Studio SHALL write
   a Requirements home that draws the chain from use case to test with the place of
-  each marker, and shows the figures of active requirements from the okfreq report
-  or states that the report was not generated."
+  each marker and shows the figures of active requirements, and stop the build,
+  naming what is missing, when the requirements chunks are missing or are not an
+  okfreq report manifest."
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -21,13 +22,13 @@ scenarios:
 - id: S2
   title: Old address
 - id: S3
-  title: Report missing or unreadable
+  title: Chunks missing or not a manifest
 - id: S4
   title: Nothing to measure
 - id: S5
   title: Paths and scenarios counted
 - id: S6
-  title: Trace file missing
+  title: No marker names a path or a scenario
 - id: S7
   title: Where each marker sits
 annotation_exemption: false
@@ -36,8 +37,10 @@ derived_by: []
 implemented_in_files:
 - test/site/requirementsSite/frame.ts
 tested_in_files:
+- test/site/requirementsSite/chunks.test.ts
 - test/site/requirementsSite/frame.test.ts
 - test/site/requirementsSite/manifest.test.ts
+- test/site/requirementsSite/okfreqChunks.test.ts
 - test/site/requirementsSite/write.test.ts
 - test/site/siteLayout.browser.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -48,8 +51,9 @@ default_owner_email: gaetan@xeberon.net
 ### Normative behavior
 
 When a maintainer builds the Pages site, Markdown OKF Studio SHALL write a Requirements home that
-draws the chain from use case to test with the place of each marker, and shows the figures of active
-requirements from the okfreq report or states that the report was not generated.
+draws the chain from use case to test with the place of each marker and shows the figures of active
+requirements, and stop the build, naming what is missing, when the requirements chunks are missing or are
+not an okfreq report manifest.
 
 ### Scenario S1 (nominal): Report present
 
@@ -59,8 +63,8 @@ requirements from the okfreq report or states that the report was not generated.
 - THEN requirements/ shows the three layers and the areas, explains what the requirements are and
   why they are kept, holds the chain diagram, the statement and a scenario of one real requirement
   with the marker comment of its code and the marker comment of its test, each read from a source
-  file and shown in coloured code with the line numbers of the file and the marker line
-  highlighted (a marker that names a scenario counts), and the CI checks that keep them in sync,
+  file, captioned with its file and line (`<file>:<line>`) and shown as a plain code block (a marker
+  that names a scenario counts), and the CI checks that keep them in sync,
   shows 50% of the 2 marker targets implemented and 100% tested, counts the retired SwRS apart
   under "Retired requirements", and the Requirements link of every page of the site points to
   requirements/
@@ -72,14 +76,14 @@ requirements from the okfreq report or states that the report was not generated.
 - THEN the page redirects to requirements/ with a meta refresh and holds a link and a canonical
   link to it
 
-### Scenario S3 (refusal): Report missing or unreadable
+### Scenario S3 (refusal): Chunks missing or not a manifest
 
-- GIVEN no report file, or a file that is not a requirements report
+- GIVEN no chunks manifest (`out/requirements-chunks/manifest.json`), or a file that is not an okfreq
+  report manifest
 - WHEN the site is built
-- THEN the build still succeeds and requirements/ holds the diagram and the text "The
-  requirements report was not generated", with no figures and no area page; a marker file that
-  cannot be read, or that holds no marker of the requirement, is left out with its caption, and no
-  sentence takes its place, and the statement and the scenario stay
+- THEN the build stops (exit 1) with the message "The requirements chunks are missing:
+  <path>/manifest.json does not exist (run `just requirements-chunks`)." or "okfreq report manifest:
+  this file is not an okfreq report manifest.", and writes no `requirements/`
 
 ### Scenario S4 (boundary): Nothing to measure
 
@@ -89,76 +93,76 @@ requirements from the okfreq report or states that the report was not generated.
 
 ### Scenario S5 (nominal): Paths and scenarios counted
 
-- GIVEN a report and a `requirements-trace.json` (`okfreq trace requirements --json`) for 2 active StRS
-  that declare 3 paths (2 tested, 1 accepted) and 1 covered, and 3 SwRS that declare 5 scenarios (4 tested)
+- GIVEN a report built from requirements and markers for 2 active StRS that declare 3 paths (2 tested,
+  1 accepted) and 1 covered, and 3 SwRS that declare 5 scenarios (4 tested)
 - WHEN the site is built
 - THEN the figures show the cards "StRS paths tested 2/3", "StRS paths accepted 1/3", "StRS covered 1/2" and
-  "SwRS scenarios tested 4/5", the "Paths tested" card says a path counts as tested only where a simulated
-  walk exists, the "StRS covered" card says it follows okfreq's current coverage mode, the area table has the
-  columns "Paths tested" and "Paths accepted" after "Tested", and the card "StRS with a stakeholder validation
-  test" is gone, the figures hold ten cards and none counts the known issues; the counts do not depend on the
-  coverage mode
+  "SwRS scenarios tested 4/5", the "StRS covered" card says it follows the coverage mode, the area table has
+  the columns "Paths tested" and "Paths accepted" after "Tested", the card "StRS with a stakeholder
+  validation test" is gone, and the figures hold ten cards
 
-### Scenario S6 (refusal): Trace file missing
+### Scenario S6 (boundary): No marker names a path or a scenario
 
-- GIVEN a report and no `requirements-trace.json` next to it
+- GIVEN a report built from requirements that declare paths and scenarios, and no marker that names one
 - WHEN the site is built
 - THEN the build succeeds, the declared paths and scenarios are still counted from the `scenarios:` of each
-  requirement (the "/N" of the cards), the tested and accepted counts read "n/a", and the page says that the
-  trace file was not generated
+  requirement (the "/N" of the cards), the tested and accepted counts read 0, and no page says that a report
+  was not generated
 
 ### Scenario S7 (nominal): Where each marker sits
 
-- GIVEN the site built, with or without a report
+- GIVEN the site built
 - WHEN a reader reads "How it works" on requirements/
-- THEN the diagram has three labelled rows, Requirements, Code and Tests, with the boxes of a row
-  sharing the same top and no arrow crossing a box, a label or another arrow, and shows the StRS, the
-  SwRS derived from it, the cross-cutting rules, the code with
-  `@implements_req` pointing at the SwRS, a `@tests_req` box at the SwRS saying a test of any level (unit,
-  contract, simulated VS Code host or integration) checks one scenario, a `@tests_req` box at the StRS saying a
-  test walks a path on the simulated VS Code host, and an `@accepts_req` box at the StRS saying a test walks
-  the path end to end in real VS Code; no arrow leads from the code to a test; the hint above the diagram and
-  the diagram's description name the three markers
+- THEN the diagram, titled "How a requirement is anchored to the code and to its tests", shows the StRS,
+  the SwRS derived from it, the cross-cutting rules, the code with `@implements_req` pointing at the SwRS,
+  a `@tests_req` box at the SwRS saying a test of any level checks one scenario of the behaviour, a
+  `@tests_req` box at the StRS saying a test walks a path of the use case through its behaviours, and an
+  `@accepts_req` box at the StRS saying a test walks a path of the use case end to end in the real product,
+  with the boxes of a row sharing the same top and no arrow crossing a box, a text or another arrow; no
+  arrow leads from the code to a test; the hint above the diagram names the three markers and the
+  description of the diagram says that three markers say where a requirement is anchored
 
 ### Verification notes
 
-- Method: Unit tests "home: layers, areas, sections and figures", "home degrades without a report"
-  and "an empty report shows n/a" in test/site/requirementsViewer/home.test.ts, and "the site
-  navigation links requirements/", "requirements.html redirects to requirements/" and "a missing
-  report writes the home and the redirect only" in test/site/requirementsViewer/write.test.ts.
-  Paths and scenarios (S5, S6): "home: the cards of paths, StRS covered and scenarios, and the area
-  columns" and "home: without the trace file the path and scenario counts read n/a" in home.test.ts,
-  "paths and scenarios are read from the frontmatter and joined with the trace markers" and "without
-  the trace the declared counts stay and no file is listed" in model.test.ts, and "the trace file
-  next to the report feeds the path and scenario counts; without it the build still passes" in
-  write.test.ts. Markers (S7): "home: the diagram shows where each marker sits" and "home: the diagram
-  has three labelled rows, straight arrows that cross nothing and heads on their targets" in
-  home.test.ts. The example (S1, S3): the code excerpt comes from the file the page prefers
-  (src/core/render/radioGroups.ts, the constant EXAMPLE_CODE_FILE in model.ts) and, when that file
-  holds no marker, from the first listed file that holds one; the test excerpt comes from the first
-  listed test file that holds a marker. The tests "marker snippets: an id alone or with a fragment is a
-  marker, a longer id or a marker after code is not", "home: the example shows the code from the
-  preferred file and the test from the first listed file that holds a marker", "home: the shipped
-  example shows the radio list requirement with its two excerpts in coloured code", "home: every
-  colour of the excerpts reads on the code block and on the band", "home: a file of an unknown type
-  shows plain escaped code with the file's line numbers and the marker line highlighted", "home: an
-  excerpt that is missing, unreadable or without marker is left out and the rest of the example stays"
-  and "marker snippets come from the repository files and an excerpt that cannot be read is left
-  out" are in home.test.ts. In a real browser, at 1128 px and 600 px, "the requirements home shows the
-  radio example in coloured code with a numbered gutter and a full-width band" in
-  test/site/siteLayout.browser.test.ts checks the band, the gutter, the colour and the sideways scroll. The
-  ten cards in two rows of five at a 1128 px window (S5): "the requirements home shows ten cards in two rows
-  of five" in test/site/siteLayout.browser.test.ts.
-- Criteria: The counts, the percentages and the degraded text match the fixture; the navigation of
-  every page links requirements/ (it linked requirements.html before the viewer replaced the
-  page). The published look is cream only and is asserted by
-  the tests of SwRS-MDOKFSTUDIO-DELIV-013.
+- Method: the tests that carry the markers of the scenarios, by scenario. S1: "the requirements home carries
+  the title of the project, not the folder the chunks were generated in" in
+  test/site/siteLayout.browser.test.ts; "the home shows a real requirement with the marker of its code and the
+  marker of its test, each captioned with its file and line and shown as a plain code block" in
+  test/site/requirementsSite/chunks.test.ts; "the home takes the title of the project in place of the name of
+  the folder the chunks were written in" in test/site/requirementsSite/frame.test.ts; "the footer names the
+  commit and when the chunks were written, or only the commit" in test/site/requirementsSite/frame.test.ts; "a
+  manifest of the format this site reads is accepted" in test/site/requirementsSite/manifest.test.ts. S3: "a
+  manifest of another format version is refused with the message of the okfreq embedding guide" in
+  test/site/requirementsSite/manifest.test.ts; "a file that is not a manifest, or whose links are not folder
+  links, is refused" in test/site/requirementsSite/manifest.test.ts; "missing chunks stop the build and say
+  how to write them; the lenient reader returns nothing" in test/site/requirementsSite/manifest.test.ts; "a
+  manifest the site cannot read, or chunks that are missing, stop the writing before any page and any search
+  index" in test/site/requirementsSite/write.test.ts. S4: "with no SwRS that needs markers, the coverage
+  figures of the home read n/a instead of a percentage" in test/site/requirementsSite/okfreqChunks.test.ts.
+  S5: "the requirements home shows ten cards in two rows of five" in test/site/siteLayout.browser.test.ts;
+  "markers that name 2 of 3 paths, 1 accepted, 1 of 2 covered and 4 of 5 scenarios give the cards 2/3, 1/3,
+  1/2 and 4/5, ten of them, and two area columns" in test/site/requirementsSite/okfreqChunks.test.ts. S6:
+  "with no marker that names a path or a scenario, the declared counts stay, the tested and accepted counts
+  read 0, and no page says that a report was not generated" in test/site/requirementsSite/okfreqChunks.test.ts. S7: "the
+  diagram of How it works draws the StRS, the SwRS, the cross-cutting rules, the code and the three test and
+  acceptance markers, in rows of boxes with the same top and arrows that cross nothing" in
+  test/site/siteLayout.browser.test.ts. Where they run: the job `viewer-graph` (`just ci-viewer-graph`) runs
+  chunks.test.ts on the real chunks, okfreqChunks.test.ts on scratch bundles and siteLayout.browser.test.ts,
+  none of them skipped; `just check` skips chunks.test.ts, where no chunks are written.
+- Criteria: The home names the project and shows one real requirement with the excerpt of its code marker and
+  of its test marker, each captioned with its file and line, in a plain code block; the ten cards give the
+  counts the markers name, the figures read n/a when no SwRS needs markers, and the declared counts stay with
+  tested counts at 0 when no marker names a path or a scenario; the diagram of How it works has its three
+  labelled rows; the build stops with the messages of the manifest check when the chunks are missing, are not
+  an okfreq report manifest or are in another format or links.
 - Statement before the rewrite, kept for its details: When a maintainer builds the Pages site, the build SHALL write the Requirements home at requirements/ that draws the chain from use case to test and where each marker sits (@implements_req in the code, @tests_req with a SwRS scenario in a test of any level, @tests_req with a StRS path on the simulated VS Code host and @accepts_req with a StRS path in real VS Code) and shows the figures of active requirements from the okfreq report, or states that the report was not generated when it is missing or unreadable, without failing the build, and SHALL keep requirements.html as a redirect to it. The figures SHALL include the StRS paths tested and accepted, the StRS covered and the SwRS scenarios tested; without the trace file the tested and accepted counts of paths and scenarios SHALL read n/a.
 
 ### Known issues
 
 - Known issue: the page counts a lifecycle other than superseded, deprecated and archived as
   active, so a new lifecycle value is counted active until the page is updated.
+- Known issue: the okfreq chunks give the excerpts of the real example no line numbers of the file and
+  no highlighted marker line.
 
 <!-- okf:links:start -->
 ### Links

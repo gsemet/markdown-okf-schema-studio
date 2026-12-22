@@ -17,6 +17,17 @@ Reason: CR-659. The "Released in" comments on the issues of a release were draft
 
 - SwRS-MDOKFSTUDIO-DELIV-047 (new, derives from StRS-MDOKFSTUDIO-DELIV-002): the `comment-issues` job of **Release VSIX** runs `scripts/release_comments.py`, which posts `Released in <version>: <release URL>` and a hidden marker once on each issue closed by a pull request of the release range; S1 to S6 cover the nominal post, the skips and a second run, a failed post, a list that cannot be read, an empty release and a tag that is not the current version.
 - Verification: `test/build/test_release_comments.py` (recorded `gh` and `git` answers, nothing posted) and `test/build/test_release_comment_job.py` (the job in `release.yml`: needs `package`, no `environment:`, the only `issues: write`).
+### The delivery requirements say what the okf-schema 0.20 site does: SwRS-MDOKFSTUDIO-DELIV-001, 008, 009, 011, 036 reworded, nine markers restored
+
+Reason: CR-660. When the site switched to the okfreq chunks (okf-schema 0.20), six delivery scenarios stopped matching what the site does, three still described a trace file okfreq no longer reads, nine lost their test marker and the Verification notes of thirteen SwRS named viewer tests that were deleted. The wording follows the site; no product change, no change to `src/`.
+
+- SwRS-MDOKFSTUDIO-DELIV-001 (proposed): the statement, the `description:` and S3 say the build stops, naming what is missing, when the chunks are missing or are not an okfreq report manifest (they said the report was not generated); S1 describes the excerpts as plain code blocks captioned with their file and line, and a Known issue names the missing line numbers and highlighted marker line; S5 is built from markers, not from a trace file; S6 is now "No marker names a path or a scenario" (declared counts kept, tested and accepted counts at 0); the S7 GIVEN is "the site built" and its THEN matches the 0.20 diagram. The clause that a marker file that cannot be read is left out with no sentence in its place is removed: okf-schema 0.20.0 keeps the caption and adds a sentence.
+- SwRS-MDOKFSTUDIO-DELIV-008 S4: "rounded to the pixel" (the width is checked on every map at 1280 and 800 px); the legend of S2 says "path S2".
+- SwRS-MDOKFSTUDIO-DELIV-009 S5: built from markers; every scenario marked missing when no marker names one.
+- SwRS-MDOKFSTUDIO-DELIV-011 S2: the build stops with the manifest messages and writes no search index.
+- SwRS-MDOKFSTUDIO-DELIV-036: the statement, the `description:`, S1 and S2 are built from markers; the waiver and its reason show only in the acceptance-paths coverage mode, which this project does not use.
+- Markers restored: DELIV-001 S1, S3 (write.test.ts), S4, S5, S6, S7; DELIV-008 S2, S3, S4 (overlap and width on every map); DELIV-009 S3, S4, S5; DELIV-010 S1; DELIV-011 S2; DELIV-014 S2, S3; DELIV-036 S1, S2. Declared gaps: none. Removed scenarios: none.
+- Verification notes of DELIV-001, 007, 008, 009, 010, 011, 012, 013, 014, 016, 017, 018 and 036 name only the test files that exist and the tests that carry the markers. Tests: test/site/requirementsSite/okfreqChunks.test.ts (okfreq on scratch bundles), chunks.test.ts and siteLayout.browser.test.ts, run in the job `viewer-graph`.
 
 ### A block's line stays right after a comment change and a patch: SwRS-MDOKFSTUDIO-WORK-015 S16 widened
 

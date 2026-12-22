@@ -25,6 +25,7 @@ derived_by: []
 implemented_in_files:
 - test/site/requirementsSite/frame.ts
 tested_in_files:
+- test/site/requirementsSite/chunks.test.ts
 - test/site/requirementsSite/frame.test.ts
 - test/site/siteLayout.browser.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -52,8 +53,14 @@ no page for it.
 
 ### Verification notes
 
-- Method: Unit tests "the model separates active from retired by req_lifecycle" in model.test.ts and "behaviour page: files at the commit, kinds, retired rows" and "a full ID is the text of every link to a requirement" in pages.test.ts.
-- Criteria: The lifecycle is read from req_lifecycle, falling back to lifecycle; the hiding rule is not asserted visually.
+- Method: the tests that carry the markers of the scenarios, by scenario. S1: "a retired behaviour is a row of
+  its use case that says superseded by, links the full ID of its replacement and has no page of its own" in
+  test/site/requirementsSite/chunks.test.ts. S2: "History shows the retired requirements and the search lists
+  a retired ID only then" in test/site/siteLayout.browser.test.ts; "the header holds the History box and
+  button and the Search button, and the page the search box and its controls" in
+  test/site/requirementsSite/frame.test.ts.
+- Criteria: A retired behaviour has no page of its own, its row names the requirement that supersedes it with
+  a link to its full ID, and History shows the retired requirements, which the search lists only then.
 
 <!-- okf:links:start -->
 ### Links
