@@ -62,7 +62,7 @@ const SPLIT_BLOCK = serializeThreadBlock("t_1", false, MESSAGES, "\n");
 const line = (text: string, at: number, number = 1) => ({ line: number, endLine: number, text, offset: at });
 const range = (start: ReturnType<typeof line>, end: ReturnType<typeof line>) => ({ kind: "text", selection: { kind: "range", start, end } });
 
-/** A paragraph after a table inside a quote: only markers around the whole block hold its first character. */
+/** A paragraph after a table inside a quote: the catalogue writes its start marker alone on the line above it. */
 const QUOTE_TEXT = "Alpha beta gamma delta.";
 const QUOTED = `> | a | b |\n> | - | - |\n> | 1 | 2 |\n>\n> Alpha ${markerText("t_1", "start")}beta gamma${markerText("t_1", "end")} delta.\n\n${BLOCK}\n`;
 
@@ -86,7 +86,6 @@ test("each row of the refusal table refuses a move with its standing text and le
     { name: "read-only file", arrange: (s) => { s.store.applyEdits = async () => true; }, reason: "This file is read-only in VS Code." },
     { name: "untitled document", extra: { documentUri: "untitled:Untitled-1" }, reason: "save the document first." },
     // "The comment cannot be placed here".
-    { name: "passage only whole-block markers could hold", source: QUOTED, message: { target: range(line(QUOTE_TEXT, 0, 5), line(QUOTE_TEXT, QUOTE_TEXT.length, 5)) }, reason: CANNOT },
     { name: "passage in another block", source: SOURCE.replace("\n\n<!--", "\n\nOther words here.\n\n<!--"),
       message: { target: range(line("Other words here.", 0, 3), line("Other words here.", 5, 3)) }, reason: CANNOT },
     { name: "passage over two blocks (forged)", source: SOURCE.replace("\n\n<!--", "\n\nOther words here.\n\n<!--"),
@@ -102,6 +101,17 @@ test("each row of the refusal table refuses a move with its standing text and le
     assert.equal(s.store.applied.length, 0, value.name);
     s.controller.clear(preview);
   }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-083#S5
+test("a start dragged to the first character of a paragraph after a table in a quote is accepted: it was refused before CR-653", async () => {
+  const { s, document, preview } = await sent(QUOTED, { target: range(line(QUOTE_TEXT, 0, 5), line(QUOTE_TEXT, QUOTE_TEXT.length, 5)) });
+
+  assert.deepEqual(results(s), [[true, undefined]]);
+  assert.equal(document.getText(),
+    `> | a | b |\n> | - | - |\n> | 1 | 2 |\n>\n> ${markerText("t_1", "start")}\n> Alpha beta gamma delta.${markerText("t_1", "end")}\n\n${BLOCK}\n`);
+  assert.equal(s.store.applied.length, 1);
+  s.controller.clear(preview);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-083#S2

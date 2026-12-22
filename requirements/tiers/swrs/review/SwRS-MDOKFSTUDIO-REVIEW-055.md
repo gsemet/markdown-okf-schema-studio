@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-055
 uuid: bf743220-c326-46ea-9cb0-aed35a1fd05d
-title: A start marker before a heading moves after its marks on save
+title: A start marker written in an old form moves to its place on save
 description: When a Markdown document is saved while review comments are on,
-  Markdown OKF Studio SHALL move each thread start marker that ends a text line
-  just before an ATX heading, whose end marker is inside that heading, to the
-  first character of the heading text, changing nothing else.
+  Markdown OKF Studio SHALL move each thread start marker written in an old form
+  to the place a new comment on the same word would write it, and make a title
+  passage that ends in the body a whole-container passage, changing nothing else.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -17,9 +17,9 @@ derives_from:
 - StRS-MDOKFSTUDIO-REVIEW-005
 scenarios:
 - id: S1
-  title: A misplaced start marker moves after the heading marks
+  title: A start marker in an old form moves to its place
 - id: S2
-  title: Only a misplaced marker moves
+  title: Only a marker out of its place moves
 - id: S3
   title: The repair follows the settings and the trust of comment writes
 annotation_exemption: false
@@ -36,36 +36,40 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A start marker before a heading moves after its marks on save
+## A start marker written in an old form moves to its place on save
 
 ### Normative behavior
 
 When a Markdown document is saved while review comments are on, Markdown OKF Studio SHALL move each
-thread start marker that ends a text line just before an ATX heading, whose end marker is inside
-that heading, to the first character of the heading text, changing nothing else.
+thread start marker written in an old form to the place a new comment on the same word would write it
+(SwRS-MDOKFSTUDIO-REVIEW-046, S1), and make a title passage that ends in the body a whole-container passage,
+changing nothing else. A document opened is read right at once (SwRS-MDOKFSTUDIO-REVIEW-045, S8) and is not written by opening.
 
-### Scenario S1 (nominal): A misplaced start marker moves after the heading marks
+### Scenario S1 (nominal): A start marker in an old form moves to its place
 
-A start marker is misplaced when all of these hold (the old planner wrote it so for a comment on a heading):
+The old planner wrote a start marker at the end of the text line before the word, glued before the word of a line that opens with a
+sign, or alone before a titled container whose title the passage starts in. The repair handles each form:
 
-| Condition | Detail |
+| Old form | Where it moves |
 | --- | --- |
-| It ends a text line | After it on its line there are only spaces, tabs, at most one backslash and the markers of other threads (a start or an end marker) |
-| An ATX heading follows with nothing shown in between | Only blank lines (a quote's `>` alone included) and the opening lines of the containers that hold the heading (a fence or directive line, its option lines, an alert title line) |
-| The heading is where the passage begins | The same thread's end marker is after the first character of that heading's text |
+| The marker ends a text line and the word the passage starts on opens a later block: a paragraph, a list item, a footnote, a body line of a container, a quote or an alert paragraph, a table row | To the place a new comment on that word writes: alone on the line above the word with the prefix of that line (R2), or alone after the mark of an item or a footnote with the text moved to the next line (R3) |
+| The marker ends a text line and an ATX heading follows with nothing shown in between | Right after the `#` marks and the space (R1) |
+| The marker is glued before the first word of a task item or of the first cell of a row without its outer pipe | After the box, behind two spaces; after the pipe, the rows of the table taking their outer pipes (R1) |
+| The marker is before a titled container and the thread's end marker is in its body (the passage starts in the title) | The thread becomes a whole-container passage: the start alone on a line before the container, the end alone on a line after it (R4, Q11) |
 
 - GIVEN a source with such a start marker, for example `...scanner output.<!-- COMMENT:t_x:start -->`, a blank line, then `## Title<!-- COMMENT:t_x:end -->`
 - WHEN the document is saved, with Ctrl+S, Save All, auto-save or the Studio save command, with or without an open preview
-- THEN the saved file holds the same marker text, unchanged, right after the `#` marks and the space of the heading (`## <!-- COMMENT:t_x:start -->Title<!-- COMMENT:t_x:end -->`), and the line that held it is what it was before the thread
-- AND the thread keeps its id, its block and its comments, so it stays attached, its highlight covering the heading text alone
+- THEN the saved file holds the same marker text, unchanged, in the place of its row (here right after the `#` marks and the space of the heading: `## <!-- COMMENT:t_x:start -->Title<!-- COMMENT:t_x:end -->`), and the line that held it is what it was before the thread
+- AND the thread keeps its id, its block and its comments, so it stays attached, its highlight covering the selected word alone (the whole container for a title passage)
+- AND the passage, the highlight and the grips were right before the save, and the page the Studio shows is the same after it
 - AND the edit is applied before the file is written, so the editor is not left dirty, and it is one entry of the undo history
 
-### Scenario S2 (boundary): Only a misplaced marker moves
+### Scenario S2 (boundary): Only a marker out of its place moves
 
-- GIVEN a document whose start markers are correctly placed, or are before a paragraph, a list item or a setext heading, or are followed by shown text before the heading, or a document with no `COMMENT:` text
+- GIVEN a document whose start markers are where a new comment on the same word writes them, or are on a whole-block passage, or are followed by shown text on their line, or a document with no `COMMENT:` text
 - WHEN the document is saved
 - THEN no edit is made and the file is written as typed
-- AND where a marker moves, the spaces, tabs or backslash after it stay, no other marker, thread block, blank line or line ending (CRLF included) changes, and no other thread is touched
+- AND where a marker moves, the spaces, tabs or backslash after it stay, the end marker, the other markers, the thread blocks, the blank lines and the line endings (CRLF included) do not change, and no other thread is touched
 - AND the repair reads the source only (no render) and returns at once when the source holds no start marker
 - AND it is not run when a document is opened
 
@@ -79,14 +83,14 @@ A start marker is misplaced when all of these hold (the old planner wrote it so 
 ### Verification notes
 
 - Method: test/core/comments/inFileRepair.test.ts (sources written as the old planner wrote them, repaired and compared with the fixed planner's output, the cases that get no edit), test/session/commentRepairOnSave.test.ts (a save through the memory host, the setting off, the workspace untrusted) and test/integration/commentWrite.test.ts (a save in a real VS Code window: the file on disk, the editor not dirty, one undo).
-- Criteria: A misplaced start marker is moved to the first character of its heading's text and nothing else in the file changes; a document with none gets no edit.
-- Detail: Only blank lines and container opening lines may lie between the marker and the heading.
+- Criteria: A start marker in an old form is moved to the place of its row and nothing else in the file changes; a document with none gets no edit.
+- Detail: Only blank lines, the opening lines and option lines of containers, and the marks of a line may lie between the marker and the word.
 - Detail: Review comments are on while the setting preview.showComments is on.
 
 ### Related requirements
 
-- SwRS-MDOKFSTUDIO-REVIEW-045: the written form of the markers and the thread block.
-- SwRS-MDOKFSTUDIO-REVIEW-046: where a new thread's markers go (the placement that no longer writes this form).
+- SwRS-MDOKFSTUDIO-REVIEW-045: the written form of the markers and the thread block; S8, where a passage starts (read right before any rewrite).
+- SwRS-MDOKFSTUDIO-REVIEW-046: where a new thread's markers go (the places the repair writes).
 
 <!-- okf:links:start -->
 ### Links

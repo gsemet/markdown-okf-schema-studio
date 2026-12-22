@@ -137,7 +137,7 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-045](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-045.md): Review threads of a Markdown source are markers and a thread block
   - [SwRS-MDOKFSTUDIO-REVIEW-046](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-046.md): A new thread is written around its passage without changing the page
   - [SwRS-MDOKFSTUDIO-REVIEW-050](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-050.md): With review comments off, no review comment is created or changed
-  - [SwRS-MDOKFSTUDIO-REVIEW-055](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-055.md): A start marker before a heading moves after its marks on save
+  - [SwRS-MDOKFSTUDIO-REVIEW-055](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-055.md): A start marker written in an old form moves to its place on save
   - [SwRS-MDOKFSTUDIO-REVIEW-057](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-057.md): A thread block targets a passage of a code block
   - [SwRS-MDOKFSTUDIO-REVIEW-058](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-058.md): A code target is found at its stored start, else at the nearest copy
 - Depends on:

@@ -455,10 +455,10 @@ _gitleaks-vsix:
     uv run --no-sync python scripts/gitleaks_scan.py --vsix out/reports/package/markdown-okf-schema-studio.vsix || status=$?
     uv run --no-sync python scripts/security_scan_summary.py --vsix-only --gitleaks-vsix-status "$status"
 
-# Validate the Sphinx source-mapping contract.
+# Validate the Sphinx source-mapping contract and the placement matrix of the comment markers in the Python readers.
 sphinx-check:
     mkdir -p out/reports/contract
-    uv run --no-sync --group docs pytest sphinx/tests/test_sphinx_preview_mapping.py --junitxml=out/reports/contract/tests-sphinx.xml
+    uv run --no-sync --group docs pytest sphinx/tests/test_sphinx_preview_mapping.py sphinx/tests/test_comment_placement_matrix.py --junitxml=out/reports/contract/tests-sphinx.xml
 
 # Private: stop with exit code 3 when the screen is locked (the real VS Code window cannot become active).
 # STUDIO_SCREEN_LOCKED=1 forces it on every OS (tests); the real probe runs on macOS only. DISPATCH is

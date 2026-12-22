@@ -65,14 +65,27 @@ async function studio(source: string): Promise<string> {
 /** A plain CommonMark reader with GitHub tables (markdown-it's default preset) and HTML on. */
 const plainReader = new MarkdownIt({ html: true });
 
+/**
+ * A footnote's first word under its start marker (R3) is the text of the footnote to a reader that has no footnotes:
+ * the indented line under a definition it does not know would be a code block, so it is read glued.
+ */
+const glued = (source: string): string =>
+  source.replace(/(\[\^[^\]\s]+\]:[ \t]*<!-- COMMENT:[^\s:]+:start -->)[ \t]*\r?\n[ \t>]* {4}/gu, "$1");
+
 /** What the plain reader shows. */
 const visible = (source: string): string =>
-  textContent(parseHtml(plainReader.render(source))).replace(/\s+/gu, " ").trim();
+  textContent(parseHtml(plainReader.render(glued(source)))).replace(/\s+/gu, " ").trim();
 
 /** The plain reader's page without the thread markers and blocks and the space between tags. */
-const plain = (source: string): string => plainReader.render(source)
+const plain = (source: string): string => plainReader.render(glued(source))
   .replace(/<!--\s*COMMENT:[^\s:]+:(?:start|end|thread)\b[\s\S]*?-->/gu, "")
+  // The line break a marker alone on its line leaves at the start of a paragraph or an item, and the space before it.
+  .replace(/[ \t]+\n/gu, "\n")
   .replace(/>\s+</gu, "><")
+  .replace(/(<(?:p|li|dd|dt|td|th)>)\s+/gu, "$1")
+  // A plain reader shows `:::{note}`, `[!NOTE]` and `[^1]:` as text, and a start marker alone on the line under
+  // them splits that paragraph: the accepted cost of the marker on a line of its own (R2, R3).
+  .replace(/(:{3,}\{[^}\n]*\}[^<\n]*|\[!NOTE\]|\[\^[^\]\s]+\]:)(?:<\/p>\s*<p>|\n)/gu, "$1 ")
   .trim();
 
 async function assertUnchanged(before: string, after: string): Promise<void> {
@@ -129,21 +142,21 @@ test("a table cell, a list item and an admonition line take inline markers, thei
     [PIPE, around(PIPE, "Time", "Backend"), `| Step | ${S}Time |\n| --- | --- |\n| Backend${E} |`],
     // A table without outer pipes: a body row starts after the header row, never after the delimiter row.
     ...((bare: string): Array<[string, SourceRange, string]> => [
-      [bare, around(bare, "Backend"), `Step | Time${S}\n--- | ---\nBackend${E} | 120 ms`],
+      [bare, around(bare, "Backend"), `| --- | --- |\n| ${S}Backend${E} | 120 ms |`],
     ])("Intro.\n\nStep | Time\n--- | ---\nBackend | 120 ms\n"),
     ...((directive: string): Array<[string, SourceRange, string]> => [
       [directive, around(directive, "120"), `| Backend | ${S}120${E} ms |`],
     ])("Intro.\n\n:::{table} Timings\n| Step | Time |\n| --- | --- |\n| Backend | 120 ms |\n:::\n"),
     [LIST_TABLE, around(LIST_TABLE, "ms"), `  - 120 ${S}ms${E}`],
-    [LIST_TABLE, around(LIST_TABLE, "120 ms"), `* - Backend${S}\n  - 120 ms${E}`],
+    [LIST_TABLE, around(LIST_TABLE, "120 ms"), `  - ${S}\n    120 ms${E}`],
     ...((list: string): Array<[string, SourceRange, string]> => [
-      [list, around(list, "Second"), `- First item${S}\n- Second${E} item text`],
+      [list, around(list, "Second"), `- ${S}\n  Second${E} item text`],
     ])("Intro.\n\n- First item\n- Second item text\n- Third\n"),
     ...((nested: string): Array<[string, SourceRange, string]> => [
-      [nested, around(nested, "nested"), `- Outer${S}\n  - nested${E} item`],
+      [nested, around(nested, "nested"), `  - ${S}\n    nested${E} item`],
     ])("Intro.\n\n- Outer\n  - nested item\n"),
     ...((cell: string): Array<[string, SourceRange, string]> => [
-      [cell, around(cell, "inner two"), `- inner one${S}\n    - inner two${E}`],
+      [cell, around(cell, "inner two"), `    - ${S}\n      inner two${E}`],
     ])("Intro.\n\n:::{list-table}\n* - Cell\n    - inner one\n    - inner two\n  - Other\n:::\n"),
     ...((inNote: string): Array<[string, SourceRange, string]> => [
       [inNote, around(inNote, "two"), `- item ${S}two${E}`],
@@ -154,40 +167,40 @@ test("a table cell, a list item and an admonition line take inline markers, thei
     ...((nestedNote: string): Array<[string, SourceRange, string]> => [
       [nestedNote, around(nestedNote, "text", "text", 1), `Inner ${S}text${E}.`],
       // The first line of an untitled admonition: the end of the text line before it.
-      [nestedNote, around(nestedNote, "Inner"), `Outer text.${S}\n:::{tip}\nInner${E} text.`],
+      [nestedNote, around(nestedNote, "Inner"), `:::{tip}\n${S}\nInner${E} text.`],
     ])("Intro.\n\n::::{note}\nOuter text.\n:::{tip}\nInner text.\n:::\n::::\n"),
     [ALERT, around(ALERT, "body"), `> Alert ${S}body${E} text.`],
-    [ALERT, around(ALERT, "Alert"), `Intro.${S}\n\n> [!NOTE]\n> Alert${E} body`],
+    [ALERT, around(ALERT, "Alert"), `> [!NOTE]\n> ${S}\n> Alert${E} body`],
     ...((titled: string): Array<[string, SourceRange, string]> => [
-      [titled, around(titled, "First"), `:::{note} My title${S}\nFirst${E} line.`],
+      [titled, around(titled, "First"), `:::{note} My title\n${S}\nFirst${E} line.`],
     ])("Intro.\n\n:::{note} My title\nFirst line.\n:::\n"),
-    [NOTE, around(NOTE, "First"), `Intro.${S}\n\n:::{note}\nFirst${E} line`],
-    [NOTE, around(NOTE, "Next"), `Second line.${S}\n\nNext${E} paragraph.`],
+    [NOTE, around(NOTE, "First"), `:::{note}\n${S}\nFirst${E} line`],
+    [NOTE, around(NOTE, "Next"), `Second line.\n\n${S}\nNext${E} paragraph.`],
     // The first block of the document: a start marker line before it.
-    ["- Only item text\n", around("- Only item text\n", "Only"), `${S}\n- Only${E} item text`],
-    [":::{note}\nFirst line.\n:::\n", around(":::{note}\nFirst line.\n:::\n", "First"), `${S}\n:::{note}\nFirst${E} line.`],
+    ["- Only item text\n", around("- Only item text\n", "Only"), `- ${S}\n  Only${E} item text`],
+    [":::{note}\nFirst line.\n:::\n", around(":::{note}\nFirst line.\n:::\n", "First"), `:::{note}\n${S}\nFirst${E} line.`],
     // A line before the start that ends in a hard break (two spaces or a backslash): the start marker
     // goes before the break, which a marker after it would turn into text or escape.
     ["Intro.\n\n- first line  \n- Second item\n", around("Intro.\n\n- first line  \n- Second item\n", "Second"),
-      `- first line${S}  \n- Second${E} item`],
-    ["Intro.\n\n- one\\\n- Two words\n", around("Intro.\n\n- one\\\n- Two words\n", "Two"), `- one${S}\\\n- Two${E} words`],
-    ["Intro.\n\n- one\\\\\n- Two words\n", around("Intro.\n\n- one\\\\\n- Two words\n", "Two"), `- one\\\\${S}\n- Two${E} words`],
+      `- first line  \n- ${S}\n  Second${E} item`],
+    ["Intro.\n\n- one\\\n- Two words\n", around("Intro.\n\n- one\\\n- Two words\n", "Two"), `- one\\\n- ${S}\n  Two${E} words`],
+    ["Intro.\n\n- one\\\\\n- Two words\n", around("Intro.\n\n- one\\\\\n- Two words\n", "Two"), `- one\\\\\n- ${S}\n  Two${E} words`],
     ["Intro.\n\nFirst line  \nSecond line.\n", around("Intro.\n\nFirst line  \nSecond line.\n", "Second"),
       `First line${S}  \nSecond${E} line.`],
     ["Intro.\n\nFirst line\\\nSecond line.\n", around("Intro.\n\nFirst line\\\nSecond line.\n", "Second"),
       `First line${S}\\\nSecond${E} line.`],
     ...((bare: string): Array<[string, SourceRange, string]> => [
-      [bare, around(bare, "Frontend"), `Backend | 120 ms${S}  \nFrontend${E} | 80 ms`],
+      [bare, around(bare, "Frontend"), `| ${S}Frontend${E} | 80 ms |`],
     ])("Intro.\n\nStep | Time\n--- | ---\nBackend | 120 ms  \nFrontend | 80 ms\n"),
     ...((cells: string): Array<[string, SourceRange, string]> => [
-      [cells, around(cells, "120 ms"), `* - Backend${S}  \n  - 120 ms${E}`],
+      [cells, around(cells, "120 ms"), `  - ${S}\n    120 ms${E}`],
     ])("Intro.\n\n:::{list-table}\n* - Backend  \n  - 120 ms\n:::\n"),
     ...((noted: string): Array<[string, SourceRange, string]> => [
       [noted, around(noted, "Second"), `First line.${S}\\\nSecond${E} line.`],
     ])("Intro.\n\n:::{note} T\nFirst line.\\\nSecond line.\n:::\n"),
     // An item after an item that ends in a fence: an indented marker line inside the previous item.
     ...((fenced: string): Array<[string, SourceRange, string]> => [
-      [fenced, around(fenced, "two"), `  \`\`\`\n  ${S}\n- two${E} words`],
+      [fenced, around(fenced, "two"), `- ${S}\n  two${E} words`],
     ])("Intro.\n\n- one\n\n  ```\n  code\n  ```\n- two words\n"),
   ];
   for (const [source, selection, expected] of rows) {
@@ -369,10 +382,10 @@ test("an image or a link that opens a line, a cell or a link, or fills its block
   const rows: Array<[string, string, string]> = [
     [cell("![alt](a.png)"), "![alt](a.png)", `| ${S}![alt](a.png)${E} |`],
     [cell("<https://example.com/x> y"), "<https://example.com/x>", `| ${S}<https://example.com/x>${E} y |`],
-    ["- one\n- ![alt](a.png)\n", "![alt](a.png)", `- one${S}\n- ![alt](a.png)${E}`],
-    ["Intro.\n\n![alt](a.png)\n\nAfter.\n", "![alt](a.png)", `Intro.${S}\n\n![alt](a.png)${E}`],
-    ["Intro.\n\n> ![alt](a.png)\n", "![alt](a.png)", `Intro.${S}\n\n> ![alt](a.png)${E}`],
-    ["Intro.\n\n:::{note}\n![alt](a.png)\n:::\n", "![alt](a.png)", `Intro.${S}\n\n:::{note}\n![alt](a.png)${E}`],
+    ["- one\n- ![alt](a.png)\n", "![alt](a.png)", `- one\n- ${S}\n  ![alt](a.png)${E}`],
+    ["Intro.\n\n![alt](a.png)\n\nAfter.\n", "![alt](a.png)", `${S}\n![alt](a.png)${E}`],
+    ["Intro.\n\n> ![alt](a.png)\n", "![alt](a.png)", `> ${S}\n> ![alt](a.png)${E}`],
+    ["Intro.\n\n:::{note}\n![alt](a.png)\n:::\n", "![alt](a.png)", `:::{note}\n${S}\n![alt](a.png)${E}`],
     ["Intro.\n\nSee [![alt](a.png)](b.md) now.\n", "![alt](a.png)", `See [${S}![alt](a.png)${E}](b.md) now.`],
     ["See [go https://example.com/x](b.md) now.\n", "https://example.com/x", `go ${S}https://example.com/x${E}](b.md)`],
   ];
@@ -567,7 +580,7 @@ test("an end on an img block that closes a directive or an alert stays right aft
   }
   // A selection of the image alone, in a note, an alert and a card: [source, the image's line, written].
   const alone: Array<[string, number, string]> = [
-    [`Intro.\n\n:::{note}\n${IMG}\n:::\n`, 4, `:::{note}\n${IMG}${E}\n:::`],
+    [`Intro.\n\n:::{note}\n${IMG}\n:::\n`, 4, `:::{note}\n${S}\n${IMG}${E}\n:::`],
     [`Intro.\n\n> [!NOTE]\n> ${IMG}\n`, 4, `> ${IMG}${E}\n`],
     [`Intro.\n\n> [!NOTE]\n> words\n>\n> ${IMG}\n`, 6, `> ${S}${IMG}${E}\n`],
     [`Intro.\n\n::::{card}\n${IMG}\n::::\n`, 4, `${IMG}${E}\n::::`],
@@ -605,9 +618,9 @@ test("an end on an img tag that a footnote or raw HTML holds widens out of the d
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S4
 test("a footnote definition right under body text takes a comment on its first words", async () => {
   const rows: Array<[string, string, string]> = [
-    ["x[^1] body\n[^1]: The note.", "The note", `x[^1] body${S}\n[^1]: The note${E}.`],
-    ["x[^1] body\n[^1]: The note.", "The", `x[^1] body${S}\n[^1]: The${E} note.`],
-    ["x[^1] y[^2] body\n[^1]: The note.\n[^2]: Another one.", "The note", `body${S}\n[^1]: The note${E}.\n[^2]:`],
+    ["x[^1] body\n[^1]: The note.", "The note", `[^1]: ${S}\n    The note${E}.`],
+    ["x[^1] body\n[^1]: The note.", "The", `[^1]: ${S}\n    The${E} note.`],
+    ["x[^1] y[^2] body\n[^1]: The note.\n[^2]: Another one.", "The note", `[^1]: ${S}\n    The note${E}.\n[^2]:`],
   ];
   for (const [block, passage, expected] of rows) {
     const source = `Intro.\n\n${block}\n\nAfter.\n`;
@@ -667,7 +680,7 @@ test("footnote words, tight items, tables, math, headings, backslashes and short
     [body(`- ${backslash}\n- two`), posted(3, 3, backslash, 5, 10), `- some ${S}plain${E} words`],
     [body(`${backslash}\n---`), posted(3, 4, backslash, 5, 10), `some ${S}plain${E} words`],
     [body("a | b\n--- | --- | ---"), posted(3, 4, "a | b\n--- | --- | ---", 4, 5), `a | ${S}b${E}`],
-    [body(":::{list-table}\n* - x\n  - y\\\n:::"), posted(3, 6, "\nx\ny\\\n", 1, 2), `* - x${E}`],
+    [body(":::{list-table}\n* - x\n  - y\\\n:::"), posted(3, 6, "\nx\ny\\\n", 1, 2), `* - ${S}\n    x${E}`],
     [body(`See [${url}] now\n\n[${url}]: b.md`), posted(3, 3, `See ${url} now`, 18, 22), `See ${S}[${url}]${E} now`],
   ];
   for (const [source, selection, expected] of rows) {
@@ -684,14 +697,15 @@ test("footnote words, tight items, tables, math, headings, backslashes and short
   assert.ok(widened.includes(`some ${S}body words[^1]\n\n[^1]: Word.\n${E}`), JSON.stringify(widened));
   await assertUnchanged(into, widened);
   // A marker right after the `: ` of a definition would break it: a passage from its first character
-  // widens, around the quote that holds the definition when there is one.
+  // starts on a line of its own after the mark, and the text goes under it (R3), in a quote too.
   const starts: Array<[string, number, string]> = [
-    [body("x[^1]\n\n[^1]: The first note."), 5, `${S}\n[^1]: The first note.\n${E}`],
-    [body("> x[^1]\n>\n> [^1]: The first note."), 5, `${S}\n> x[^1]\n>\n> [^1]: The first note.\n${E}`],
+    [body("x[^1]\n\n[^1]: The first note."), 5, `[^1]: ${S}\n    The first${E} note.`],
+    [body("> x[^1]\n>\n> [^1]: The first note."), 5, `> [^1]: ${S}\n>     The first${E} note.`],
   ];
   for (const [source, line, expected] of starts) {
     const after = await place(source, posted(line, line, "The first note. ", 0, 9));
     assert.ok(after.includes(expected), JSON.stringify(after));
+    await assertUnchanged(source, after);
   }
 });
 
@@ -757,7 +771,7 @@ test("an img tag alone in a list-table cell takes its markers just outside it, n
   const IMG = '<img src="a.png">';
   const source = `Intro.\n\n:::{list-table}\n* - words here\n  - B\n* - D\n  - ${IMG}\n:::\n\nAfter.\n`;
   const after = await place(source, around(source, "words", IMG));
-  assert.ok(after.includes(`Intro.${S}\n\n:::{list-table}`), after);
+  assert.ok(after.includes(`* - ${S}\n    words here`), after);
   assert.ok(after.includes(`  - ${IMG}\n    ${E}\n:::`), after);
   await assertUnchanged(source, after);
   assert.equal(await highlighted(after), "words here B D {img}");

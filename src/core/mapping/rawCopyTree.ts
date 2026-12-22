@@ -150,7 +150,7 @@ export class RawCopyTree<N> {
         text += this.tree.data(node);
         return;
       }
-      if (this.isChrome(node) || isContainerTitle(this.probe(node))) return;
+      if (this.isChrome(node) || (node !== frame && isContainerTitle(this.probe(node)))) return;
       if (node !== frame && isAtomicInline(this.probe(node))) {
         const inside = node === point.node || this.contains(node, point.node);
         offset = inside && side === "start" ? text.length : offset;
@@ -194,7 +194,10 @@ export class RawCopyTree<N> {
     // A real Select all ends in the first and last text nodes, not in the container: it is the document's own side.
     const extreme = this.atExtreme(point, side) ? { extreme: true } : {};
     if (frames.some((frame) => frame.atomic)) return { frames, ...extreme, text: "", offset: 0 };
-    if (this.inTitle(point.node, innermost)) return { frames, opening: true, ...extreme, text: "", offset: 0 };
+    const title = this.titleOf(point.node, innermost);
+    if (title !== undefined) {
+      return { frames, opening: true, ...extreme, ...this.titleEdge(title, point, side), text: "", offset: 0 };
+    }
     return { frames, ...extreme, ...this.textOf(innermost, point, side) };
   }
 
@@ -212,10 +215,17 @@ export class RawCopyTree<N> {
       : this.order.get(node)! > this.last.get(edgeText)!;
   }
 
-  private inTitle(node: N, frame: N): boolean {
+  /** The title element that holds a node inside a frame, if any. */
+  private titleOf(node: N, frame: N): N | undefined {
     for (let current: N | undefined = node; current !== undefined && current !== frame; current = this.tree.parent(current)) {
-      if (!this.tree.isText(current) && isContainerTitle(this.probe(current))) return true;
+      if (!this.tree.isText(current) && isContainerTitle(this.probe(current))) return current;
     }
-    return false;
+    return undefined;
+  }
+
+  /** The rendered text of a title and the point's offset in it, for a comment that selects a word of the title. */
+  private titleEdge(title: N, point: RawCopyPoint<N>, side: Side): { title?: { text: string; offset: number } } {
+    const { text, offset } = this.textOf(title, point, side);
+    return text.trim() === "" ? {} : { title: { text, offset } };
   }
 }

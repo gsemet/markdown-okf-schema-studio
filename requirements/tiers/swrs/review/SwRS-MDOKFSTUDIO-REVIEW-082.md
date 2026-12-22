@@ -45,6 +45,7 @@ implemented_in_files:
 - src/page/modules/textUnits.ts
 tested_in_files:
 - test/integration/realInput/codeRetarget.ts
+- test/page/commentInContainerInChromium.test.ts
 - test/page/textGripDragInChromium.test.ts
 - test/page/textGripDragSmoothInChromium.test.ts
 - test/page/textGripsInChromium.test.ts
@@ -72,9 +73,9 @@ While the popover of a writable thread on text is open or the pointer is over it
 
 ### Scenario S3 (boundary): Only a thread on text has grips
 
-- GIVEN threads written on text, on a code block and on a picture
+- GIVEN threads written on text (the first word of a nested body, of an item, of a footnote, and a word of an admonition or card title included), on a code block and on a picture
 - WHEN the pointer is over each highlight
-- THEN only the thread on text shows the two text grips
+- THEN only the thread on text shows the two text grips, wherever its start marker stands (SwRS-MDOKFSTUDIO-REVIEW-046, S1), a word of a title selected on the page included
 
 ### Scenario S4 (boundary): An edge stops at the limit of its block and moves by whole characters
 

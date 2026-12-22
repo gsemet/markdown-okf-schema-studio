@@ -24,11 +24,14 @@ scenarios:
   title: The move updates the page in place with no document render
 - id: S4
   title: A read-only session refuses the move
+- id: S5
+  title: An edge reaches the first and the last character of its block
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/comments/inFileSource.ts
+- src/core/comments/inFileStart.ts
 - src/core/comments/inFileTextMove.ts
 - src/core/comments/textRetarget.ts
 - src/core/comments/threadMoveChange.ts
@@ -39,6 +42,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/protocol/pageToHost.test.ts
 - test/integration/realInput/codeRetarget.ts
+- test/page/textGripDragInChromium.test.ts
 - test/page/threadChangeInChromium.test.ts
 - test/session/modeGate.test.ts
 - test/session/textRetargetComments.test.ts
@@ -76,9 +80,17 @@ When the page sends a new passage for a thread written on text, the host SHALL m
 - WHEN the page sends a new passage
 - THEN the move is refused and the document is as it was; a limited session moves it
 
+### Scenario S5 (boundary): An edge reaches the first and the last character of its block
+
+- GIVEN a thread on text in a paragraph, a list item, a task item, a footnote, an untitled admonition, an alert, a tab, a table cell, the second paragraph of a quote or a word of a container's title
+- WHEN the start edge is moved to the first character of the block and the end edge to its last character
+- THEN the move is accepted, the passage starts on that character, the thread keeps both grips, the thread block and the other threads are unchanged, and one undo restores the file
+- AND in a container's title, the passage stays in the title and keeps its grips
+
 ### Verification notes
 
 - Method: test. The core test plans the move and classifies it without a full render; the session test drives the retarget message.
+- Method: test/core/comments/inFileTextMoveStart.test.ts (S5: each block of the list, both edges, LF and CRLF, undo; a word of a container's title) and test/page/textGripDragInChromium.test.ts (the grips of a thread on the first word of a nested block).
 - Criteria: the scenarios above pass.
 
 <!-- okf:links:start -->

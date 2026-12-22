@@ -1,0 +1,1450 @@
+{
+ "thread": "<!-- COMMENT:t_1:thread\n<comment id=\"c_1\" name=\"Ada\" date=\"2026-12-03T13:00:00.000Z\">\nwhy?\n</comment>\n-->",
+ "cases": [
+  {
+   "id": "a-paragraph",
+   "name": "a paragraph",
+   "source": "Il faut installer le serveur proprement.\n",
+   "target": "Il faut installer le serveur proprement",
+   "passes": [
+    {
+     "word": "Il",
+     "place": "R2",
+     "written": "<!-- COMMENT:t_1:start -->\nIl<!-- COMMENT:t_1:end --> faut installer le serveur proprement.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "installer",
+     "place": "R0",
+     "written": "Il faut <!-- COMMENT:t_1:start -->installer<!-- COMMENT:t_1:end --> le serveur proprement.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "proprement",
+     "place": "R0",
+     "written": "Il faut installer le serveur <!-- COMMENT:t_1:start -->proprement<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-paragraph-after-another",
+   "name": "a paragraph after another",
+   "source": "Intro.\n\nIl faut installer le serveur proprement.\n",
+   "target": "Il faut installer le serveur proprement",
+   "passes": [
+    {
+     "word": "Il",
+     "place": "R2",
+     "written": "Intro.\n\n<!-- COMMENT:t_1:start -->\nIl<!-- COMMENT:t_1:end --> faut installer le serveur proprement.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "installer",
+     "place": "R0",
+     "written": "Intro.\n\nIl faut <!-- COMMENT:t_1:start -->installer<!-- COMMENT:t_1:end --> le serveur proprement.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "proprement",
+     "place": "R0",
+     "written": "Intro.\n\nIl faut installer le serveur <!-- COMMENT:t_1:start -->proprement<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "an-atx-heading",
+   "name": "an ATX heading",
+   "source": "## Installation du serveur\n",
+   "target": "Installation du serveur",
+   "passes": [
+    {
+     "word": "Installation",
+     "place": "R1",
+     "written": "## <!-- COMMENT:t_1:start -->Installation<!-- COMMENT:t_1:end --> du serveur\n",
+     "rest": "\n"
+    },
+    {
+     "word": "du",
+     "place": "R0",
+     "written": "## Installation <!-- COMMENT:t_1:start -->du<!-- COMMENT:t_1:end --> serveur\n",
+     "rest": "\n"
+    },
+    {
+     "word": "serveur",
+     "place": "R0",
+     "written": "## Installation du <!-- COMMENT:t_1:start -->serveur<!-- COMMENT:t_1:end -->\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-task-item",
+   "name": "a task item",
+   "source": "- [x] Installer le serveur ici\n",
+   "target": "Installer le serveur ici",
+   "passes": [
+    {
+     "word": "Installer",
+     "place": "R1",
+     "written": "- [x]  <!-- COMMENT:t_1:start -->Installer<!-- COMMENT:t_1:end --> le serveur ici\n",
+     "rest": "\n"
+    },
+    {
+     "word": "serveur",
+     "place": "R0",
+     "written": "- [x] Installer le <!-- COMMENT:t_1:start -->serveur<!-- COMMENT:t_1:end --> ici\n",
+     "rest": "\n"
+    },
+    {
+     "word": "ici",
+     "place": "R0",
+     "written": "- [x] Installer le serveur <!-- COMMENT:t_1:start -->ici<!-- COMMENT:t_1:end -->\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-table-with-outer-pipes",
+   "name": "a table with outer pipes",
+   "source": "| Nom du rôle | Rôle |\n| --- | --- |\n| web server | front end |\n",
+   "target": "web server",
+   "passes": [
+    {
+     "word": "web",
+     "place": "R1",
+     "written": "| Nom du rôle | Rôle |\n| --- | --- |\n| <!-- COMMENT:t_1:start -->web<!-- COMMENT:t_1:end --> server | front end |\n",
+     "rest": "\n"
+    },
+    {
+     "word": "server",
+     "place": "R0",
+     "written": "| Nom du rôle | Rôle |\n| --- | --- |\n| web <!-- COMMENT:t_1:start -->server<!-- COMMENT:t_1:end --> | front end |\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-table-without-outer-pipes",
+   "name": "a table without outer pipes",
+   "source": "Nom | Rôle\n--- | ---\nweb server | front end\n",
+   "target": "web server",
+   "allowed": {
+    "markdown-it commonmark": "Accepted cost (R1 table pipes): a reader without tables shows the raw text with the pipes Studio added."
+   },
+   "passes": [
+    {
+     "word": "web",
+     "place": "R1",
+     "written": "| Nom | Rôle |\n| --- | --- |\n| <!-- COMMENT:t_1:start -->web<!-- COMMENT:t_1:end --> server | front end |\n",
+     "rest": "\n"
+    },
+    {
+     "word": "server",
+     "place": "R0",
+     "written": "Nom | Rôle\n--- | ---\nweb <!-- COMMENT:t_1:start -->server<!-- COMMENT:t_1:end --> | front end\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-word-of-an-admonition-title",
+   "name": "a word of an admonition title",
+   "source": "Intro.\n\n:::{admonition} Title of two\nInner text here.\n:::\n",
+   "target": "Title of two",
+   "passes": [
+    {
+     "word": "Title",
+     "place": "R1",
+     "written": "Intro.\n\n:::{admonition} <!-- COMMENT:t_1:start -->Title<!-- COMMENT:t_1:end --> of two\nInner text here.\n:::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "of",
+     "place": "R0",
+     "written": "Intro.\n\n:::{admonition} Title <!-- COMMENT:t_1:start -->of<!-- COMMENT:t_1:end --> two\nInner text here.\n:::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "two",
+     "place": "R0",
+     "written": "Intro.\n\n:::{admonition} Title of <!-- COMMENT:t_1:start -->two<!-- COMMENT:t_1:end -->\nInner text here.\n:::\n",
+     "rest": "\n"
+    }
+   ],
+   "allowed": {
+    "docutils": "A class name Sphinx and docutils derive from the title text, which holds the marker comments; no style is attached to it and the page shows the same title and body."
+   }
+  },
+  {
+   "id": "a-word-of-a-card-title",
+   "name": "a word of a card title",
+   "source": "::::{grid} 2\n:::{grid-item-card} Card of one\nInner text here.\n:::\n::::\n",
+   "target": "Card of one",
+   "passes": [
+    {
+     "word": "Card",
+     "place": "R1",
+     "written": "::::{grid} 2\n:::{grid-item-card} <!-- COMMENT:t_1:start -->Card<!-- COMMENT:t_1:end --> of one\nInner text here.\n:::\n::::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "of",
+     "place": "R0",
+     "written": "::::{grid} 2\n:::{grid-item-card} Card <!-- COMMENT:t_1:start -->of<!-- COMMENT:t_1:end --> one\nInner text here.\n:::\n::::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "one",
+     "place": "R0",
+     "written": "::::{grid} 2\n:::{grid-item-card} Card of <!-- COMMENT:t_1:start -->one<!-- COMMENT:t_1:end -->\nInner text here.\n:::\n::::\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-word-of-a-tab-title",
+   "name": "a word of a tab title",
+   "source": "::::{tab-set}\n:::{tab-item} Tab of one\nInner text here.\n:::\n::::\n",
+   "target": "Tab of one",
+   "passes": [
+    {
+     "word": "Tab",
+     "place": "R1",
+     "written": "::::{tab-set}\n:::{tab-item} <!-- COMMENT:t_1:start -->Tab<!-- COMMENT:t_1:end --> of one\nInner text here.\n:::\n::::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "of",
+     "place": "R0",
+     "written": "::::{tab-set}\n:::{tab-item} Tab <!-- COMMENT:t_1:start -->of<!-- COMMENT:t_1:end --> one\nInner text here.\n:::\n::::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "one",
+     "place": "R0",
+     "written": "::::{tab-set}\n:::{tab-item} Tab of <!-- COMMENT:t_1:start -->one<!-- COMMENT:t_1:end -->\nInner text here.\n:::\n::::\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-paragraph-after-a-paragraph",
+   "name": "a paragraph after a paragraph",
+   "source": "Intro.\n\nInner text here.\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "Intro.\n\n<!-- COMMENT:t_1:start -->\nInner<!-- COMMENT:t_1:end --> text here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "Intro.\n\nInner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "Intro.\n\nInner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-paragraph-of-a-quote",
+   "name": "a paragraph of a quote",
+   "source": "> One.\n>\n> Inner text here.\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "> One.\n>\n> <!-- COMMENT:t_1:start -->\n> Inner<!-- COMMENT:t_1:end --> text here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "> One.\n>\n> Inner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "> One.\n>\n> Inner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-github-alert-body",
+   "name": "a GitHub alert body",
+   "source": "> [!NOTE]\n> Inner text here.\n",
+   "target": "Inner text here",
+   "allowed": {
+    "raw": "Accepted cost (R2 in an alert body): a reader with no alerts shows one more paragraph break in the quote.",
+    "myst-parser": "Accepted cost (R2 in an alert body): the MyST tree has no alert, only a quote, which shows one more paragraph break; Studio renders the alert.",
+    "docutils": "Accepted cost (R2 under an alert's opening line): a reader that knows no GitHub alert (the MyST extensions of the Sphinx configuration have none) shows `[!NOTE]` as text and the marker splits its paragraph."
+   },
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "> [!NOTE]\n> <!-- COMMENT:t_1:start -->\n> Inner<!-- COMMENT:t_1:end --> text here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "> [!NOTE]\n> Inner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "> [!NOTE]\n> Inner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "an-untitled-admonition",
+   "name": "an untitled admonition",
+   "source": "Intro.\n\n:::{note}\nInner text here.\n:::\n",
+   "target": "Inner text here",
+   "allowed": {
+    "raw": "Accepted cost (R2 in a ::: body): a reader that shows ::: as raw text shows one more paragraph break."
+   },
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "Intro.\n\n:::{note}\n<!-- COMMENT:t_1:start -->\nInner<!-- COMMENT:t_1:end --> text here.\n:::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "Intro.\n\n:::{note}\nInner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n:::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "Intro.\n\n:::{note}\nInner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n:::\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-nested-untitled-admonition",
+   "name": "a nested untitled admonition",
+   "source": "Intro.\n\n::::{note}\n:::{tip}\nInner text here.\n:::\n::::\n",
+   "target": "Inner text here",
+   "allowed": {
+    "raw": "Accepted cost (R2 in a ::: body): a reader that shows ::: as raw text shows one more paragraph break."
+   },
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "Intro.\n\n::::{note}\n:::{tip}\n<!-- COMMENT:t_1:start -->\nInner<!-- COMMENT:t_1:end --> text here.\n:::\n::::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "Intro.\n\n::::{note}\n:::{tip}\nInner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n:::\n::::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "Intro.\n\n::::{note}\n:::{tip}\nInner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n:::\n::::\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-titled-admonition-body",
+   "name": "a titled admonition body",
+   "source": "Intro.\n\n:::{admonition} Title two\nInner text here.\n:::\n",
+   "target": "Inner text here",
+   "allowed": {
+    "raw": "Accepted cost (R2 in a ::: body): a reader that shows ::: as raw text shows one more paragraph break."
+   },
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "Intro.\n\n:::{admonition} Title two\n<!-- COMMENT:t_1:start -->\nInner<!-- COMMENT:t_1:end --> text here.\n:::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "Intro.\n\n:::{admonition} Title two\nInner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n:::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "Intro.\n\n:::{admonition} Title two\nInner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n:::\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-card-body",
+   "name": "a card body",
+   "source": "::::{grid} 2\n:::{grid-item-card} Card\nInner text here.\n:::\n::::\n",
+   "target": "Inner text here",
+   "allowed": {
+    "raw": "Accepted cost (R2 in a ::: body): a reader that shows ::: as raw text shows one more paragraph break."
+   },
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "::::{grid} 2\n:::{grid-item-card} Card\n<!-- COMMENT:t_1:start -->\nInner<!-- COMMENT:t_1:end --> text here.\n:::\n::::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "::::{grid} 2\n:::{grid-item-card} Card\nInner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n:::\n::::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "::::{grid} 2\n:::{grid-item-card} Card\nInner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n:::\n::::\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-second-card-with-an-option-line",
+   "name": "a second card with an option line",
+   "source": "::::{grid} 2\n:::{grid-item-card}\nOne.\n:::\n:::{grid-item-card}\n:class: tip\nInner text here.\n:::\n::::\n",
+   "target": "Inner text here",
+   "allowed": {
+    "raw": "Accepted cost (R2 in a ::: body): a reader that shows ::: as raw text shows one more paragraph break."
+   },
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "::::{grid} 2\n:::{grid-item-card}\nOne.\n:::\n:::{grid-item-card}\n:class: tip\n<!-- COMMENT:t_1:start -->\nInner<!-- COMMENT:t_1:end --> text here.\n:::\n::::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "::::{grid} 2\n:::{grid-item-card}\nOne.\n:::\n:::{grid-item-card}\n:class: tip\nInner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n:::\n::::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "::::{grid} 2\n:::{grid-item-card}\nOne.\n:::\n:::{grid-item-card}\n:class: tip\nInner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n:::\n::::\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-tab-body",
+   "name": "a tab body",
+   "source": "::::{tab-set}\n:::{tab-item} One\nInner text here.\n:::\n::::\n",
+   "target": "Inner text here",
+   "allowed": {
+    "raw": "Accepted cost (R2 in a ::: body): a reader that shows ::: as raw text shows one more paragraph break."
+   },
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "::::{tab-set}\n:::{tab-item} One\n<!-- COMMENT:t_1:start -->\nInner<!-- COMMENT:t_1:end --> text here.\n:::\n::::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "::::{tab-set}\n:::{tab-item} One\nInner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n:::\n::::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "::::{tab-set}\n:::{tab-item} One\nInner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n:::\n::::\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-paragraph-right-after-a-closing-fence",
+   "name": "a paragraph right after a closing fence",
+   "source": "Intro.\n\n:::{note}\nA.\n:::\nInner text here.\n",
+   "target": "Inner text here",
+   "allowed": {
+    "raw": "Accepted cost (R2 in a ::: body): a reader that shows ::: as raw text shows one more paragraph break."
+   },
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "Intro.\n\n:::{note}\nA.\n:::\n<!-- COMMENT:t_1:start -->\nInner<!-- COMMENT:t_1:end --> text here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "Intro.\n\n:::{note}\nA.\n:::\nInner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "Intro.\n\n:::{note}\nA.\n:::\nInner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-later-paragraph-of-a-list-item",
+   "name": "a later paragraph of a list item",
+   "source": "- Prepare it.\n\n  Inner text here.\n",
+   "target": "Inner text here",
+   "allowed": {
+    "myst-parser": "The marker alone on its line is a comment node, an empty paragraph in the tree inside a list item; it shows nothing."
+   },
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "- Prepare it.\n\n  <!-- COMMENT:t_1:start -->\n  Inner<!-- COMMENT:t_1:end --> text here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "- Prepare it.\n\n  Inner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "- Prepare it.\n\n  Inner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-bullet-item",
+   "name": "a bullet item",
+   "source": "- one\n- Inner text here\n- three\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R3",
+     "written": "- one\n- <!-- COMMENT:t_1:start -->\n  Inner<!-- COMMENT:t_1:end --> text here\n- three\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "- one\n- Inner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here\n- three\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "- one\n- Inner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->\n- three\n",
+     "rest": "\n"
+    }
+   ],
+   "allowed": {
+    "docutils": "Accepted cost (R3, a start alone after a list mark): docutils drops the class `simple` of the list, which Sphinx's basic and alabaster themes use to tighten the space between items (measured, CR 653 trial); the page shows the same items."
+   }
+  },
+  {
+   "id": "a-numbered-item",
+   "name": "a numbered item",
+   "source": "1. one\n2. Inner text here\n3. three\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R3",
+     "written": "1. one\n2. <!-- COMMENT:t_1:start -->\n   Inner<!-- COMMENT:t_1:end --> text here\n3. three\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "1. one\n2. Inner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here\n3. three\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "1. one\n2. Inner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->\n3. three\n",
+     "rest": "\n"
+    }
+   ],
+   "allowed": {
+    "docutils": "Accepted cost (R3, a start alone after a list mark): docutils drops the class `simple` of the list, which Sphinx's basic and alabaster themes use to tighten the space between items (measured, CR 653 trial); the page shows the same items."
+   }
+  },
+  {
+   "id": "a-footnote",
+   "name": "a footnote",
+   "source": "Text[^1].\n\n[^1]: Inner text here.\n",
+   "target": "Inner text here",
+   "allowed": {
+    "raw": "Accepted cost (R3): a reader without footnote support reads the marker as the destination of a link reference definition and shows one more break in the footnote's raw text."
+   },
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R3",
+     "written": "Text[^1].\n\n[^1]: <!-- COMMENT:t_1:start -->\n    Inner<!-- COMMENT:t_1:end --> text here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "Text[^1].\n\n[^1]: Inner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "Text[^1].\n\n[^1]: Inner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-code-block",
+   "name": "a code block",
+   "source": "Intro.\n\n```py\nprint(1)\n```\n",
+   "target": "print(1)",
+   "passes": [
+    {
+     "word": "print(1)",
+     "place": "R4",
+     "written": "Intro.\n\n<!-- COMMENT:t_1:start -->\n```py\nprint(1)\n```\n<!-- COMMENT:t_1:end -->\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-continuation-line",
+   "name": "a continuation line",
+   "source": "Line one\nInner text here.\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "exception",
+     "written": "Line one<!-- COMMENT:t_1:start -->\nInner<!-- COMMENT:t_1:end --> text here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "Line one\nInner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "Line one\nInner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-setext-heading",
+   "name": "a setext heading",
+   "source": "Installation du serveur\n=======================\n",
+   "target": "Installation du serveur",
+   "passes": [
+    {
+     "word": "Installation",
+     "place": "R2",
+     "written": "<!-- COMMENT:t_1:start -->\nInstallation<!-- COMMENT:t_1:end --> du serveur\n=======================\n",
+     "rest": "\n"
+    },
+    {
+     "word": "du",
+     "place": "R0",
+     "written": "Installation <!-- COMMENT:t_1:start -->du<!-- COMMENT:t_1:end --> serveur\n=======================\n",
+     "rest": "\n"
+    },
+    {
+     "word": "serveur",
+     "place": "R0",
+     "written": "Installation du <!-- COMMENT:t_1:start -->serveur<!-- COMMENT:t_1:end -->\n=======================\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-definition-and-its-term",
+   "name": "a word of a definition",
+   "source": "Intro.\n\nTerm\n: Definition here is long\n",
+   "target": "Definition here is long",
+   "passes": [
+    {
+     "word": "Definition",
+     "place": "R3",
+     "written": "Intro.\n\nTerm\n: <!-- COMMENT:t_1:start -->\n  Definition<!-- COMMENT:t_1:end --> here is long\n",
+     "rest": "\n"
+    },
+    {
+     "word": "is",
+     "place": "R0",
+     "written": "Intro.\n\nTerm\n: Definition here <!-- COMMENT:t_1:start -->is<!-- COMMENT:t_1:end --> long\n",
+     "rest": "\n"
+    },
+    {
+     "word": "long",
+     "place": "R0",
+     "written": "Intro.\n\nTerm\n: Definition here is <!-- COMMENT:t_1:start -->long<!-- COMMENT:t_1:end -->\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-term",
+   "name": "a term of a definition list",
+   "source": "Intro.\n\nTerm of two\n: Definition here\n",
+   "target": "Term of two",
+   "passes": [
+    {
+     "word": "Term",
+     "place": "R2",
+     "written": "Intro.\n\n<!-- COMMENT:t_1:start -->\nTerm<!-- COMMENT:t_1:end --> of two\n: Definition here\n",
+     "rest": "\n"
+    },
+    {
+     "word": "of",
+     "place": "R0",
+     "written": "Intro.\n\nTerm <!-- COMMENT:t_1:start -->of<!-- COMMENT:t_1:end --> two\n: Definition here\n",
+     "rest": "\n"
+    },
+    {
+     "word": "two",
+     "place": "R0",
+     "written": "Intro.\n\nTerm of <!-- COMMENT:t_1:start -->two<!-- COMMENT:t_1:end -->\n: Definition here\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-paragraph-in-a-div",
+   "name": "a paragraph in a div",
+   "source": "<div>\n\nInner text here.\n\n</div>\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "<div>\n\n<!-- COMMENT:t_1:start -->\nInner<!-- COMMENT:t_1:end --> text here.\n",
+     "rest": "\n\n</div>\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "<div>\n\nInner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n",
+     "rest": "\n\n</div>\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "<div>\n\nInner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n\n</div>\n"
+    }
+   ]
+  },
+  {
+   "id": "a-paragraph-in-details",
+   "name": "a paragraph in details",
+   "source": "<details>\n<summary>More</summary>\n\nInner text here.\n\n</details>\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "<details>\n<summary>More</summary>\n\n<!-- COMMENT:t_1:start -->\nInner<!-- COMMENT:t_1:end --> text here.\n",
+     "rest": "\n\n</details>\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "<details>\n<summary>More</summary>\n\nInner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n",
+     "rest": "\n\n</details>\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "<details>\n<summary>More</summary>\n\nInner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n\n</details>\n"
+    }
+   ]
+  },
+  {
+   "id": "a-dropdown-body",
+   "name": "a dropdown body",
+   "source": "Intro.\n\n:::{dropdown} Title two\nInner text here.\n:::\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "Intro.\n\n:::{dropdown} Title two\n<!-- COMMENT:t_1:start -->\nInner<!-- COMMENT:t_1:end --> text here.\n:::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "Intro.\n\n:::{dropdown} Title two\nInner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n:::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "Intro.\n\n:::{dropdown} Title two\nInner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n:::\n",
+     "rest": "\n"
+    }
+   ],
+   "allowed": {
+    "raw": "Accepted cost (R2 in a ::: body): a reader that shows ::: as raw text shows one more paragraph break."
+   }
+  },
+  {
+   "id": "a-dropdown-title",
+   "name": "a word of a dropdown title",
+   "source": "Intro.\n\n:::{dropdown} Title of two\nInner text here.\n:::\n",
+   "target": "Title of two",
+   "passes": [
+    {
+     "word": "Title",
+     "place": "R1",
+     "written": "Intro.\n\n:::{dropdown} <!-- COMMENT:t_1:start -->Title<!-- COMMENT:t_1:end --> of two\nInner text here.\n:::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "of",
+     "place": "R0",
+     "written": "Intro.\n\n:::{dropdown} Title <!-- COMMENT:t_1:start -->of<!-- COMMENT:t_1:end --> two\nInner text here.\n:::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "two",
+     "place": "R0",
+     "written": "Intro.\n\n:::{dropdown} Title of <!-- COMMENT:t_1:start -->two<!-- COMMENT:t_1:end -->\nInner text here.\n:::\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-grid-item",
+   "name": "a grid-item body",
+   "source": "::::{grid} 2\n:::{grid-item}\nInner text here.\n:::\n::::\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "::::{grid} 2\n:::{grid-item}\n<!-- COMMENT:t_1:start -->\nInner<!-- COMMENT:t_1:end --> text here.\n:::\n::::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "::::{grid} 2\n:::{grid-item}\nInner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n:::\n::::\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "::::{grid} 2\n:::{grid-item}\nInner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n:::\n::::\n",
+     "rest": "\n"
+    }
+   ],
+   "allowed": {
+    "raw": "Accepted cost (R2 in a ::: body): a reader that shows ::: as raw text shows one more paragraph break."
+   }
+  },
+  {
+   "id": "a-loose-item",
+   "name": "a later item of a loose list",
+   "source": "- one\n\n- Inner text here\n\n- three\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R3",
+     "written": "- one\n\n- <!-- COMMENT:t_1:start -->\n  Inner<!-- COMMENT:t_1:end --> text here\n\n- three\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "- one\n\n- Inner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here\n\n- three\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "- one\n\n- Inner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->\n\n- three\n",
+     "rest": "\n"
+    }
+   ],
+   "allowed": {
+    "myst-parser": "Accepted cost (R3): mystmd adds an empty paragraph to a loose list item; it shows nothing.",
+    "docutils": "Accepted cost (R3, a start alone after a list mark): docutils drops the class `simple` of the list, which Sphinx's basic and alabaster themes use to tighten the space between items (measured, CR 653 trial); the page shows the same items."
+   }
+  },
+  {
+   "id": "a-nested-item",
+   "name": "a nested list item",
+   "source": "- one\n  - Inner text here\n  - three\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R3",
+     "written": "- one\n  - <!-- COMMENT:t_1:start -->\n    Inner<!-- COMMENT:t_1:end --> text here\n  - three\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "- one\n  - Inner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here\n  - three\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "- one\n  - Inner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->\n  - three\n",
+     "rest": "\n"
+    }
+   ],
+   "allowed": {
+    "docutils": "Accepted cost (R3, a start alone after a list mark): docutils drops the class `simple` of the list, which Sphinx's basic and alabaster themes use to tighten the space between items (measured, CR 653 trial); the page shows the same items."
+   }
+  },
+  {
+   "id": "an-item-with-emphasis",
+   "name": "an item that starts with emphasis",
+   "source": "- one\n- **Inner** text here\n",
+   "target": "Inner",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R0",
+     "written": "- one\n- **<!-- COMMENT:t_1:start -->Inner<!-- COMMENT:t_1:end -->** text here\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-first-item",
+   "name": "the first item of a list",
+   "source": "- Inner text here\n- two\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R3",
+     "written": "- <!-- COMMENT:t_1:start -->\n  Inner<!-- COMMENT:t_1:end --> text here\n- two\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "- Inner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here\n- two\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "- Inner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->\n- two\n",
+     "rest": "\n"
+    }
+   ],
+   "allowed": {
+    "docutils": "Accepted cost (R3, a start alone after a list mark): docutils drops the class `simple` of the list, which Sphinx's basic and alabaster themes use to tighten the space between items (measured, CR 653 trial); the page shows the same items."
+   }
+  },
+  {
+   "id": "a-numbered-nested-item",
+   "name": "a nested numbered item",
+   "source": "1. one\n   1. Inner text here\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R3",
+     "written": "1. one\n   1. <!-- COMMENT:t_1:start -->\n      Inner<!-- COMMENT:t_1:end --> text here\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "1. one\n   1. Inner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "1. one\n   1. Inner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->\n",
+     "rest": "\n"
+    }
+   ],
+   "allowed": {
+    "docutils": "Accepted cost (R3, a start alone after a list mark): docutils drops the class `simple` of the list, which Sphinx's basic and alabaster themes use to tighten the space between items (measured, CR 653 trial); the page shows the same items."
+   }
+  },
+  {
+   "id": "a-paragraph-after-a-rule",
+   "name": "a paragraph after a rule",
+   "source": "Intro.\n\n---\n\nInner text here.\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "Intro.\n\n---\n\n<!-- COMMENT:t_1:start -->\nInner<!-- COMMENT:t_1:end --> text here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "Intro.\n\n---\n\nInner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "Intro.\n\n---\n\nInner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-paragraph-touching-a-rule",
+   "name": "a paragraph right after a rule",
+   "source": "Intro.\n\n---\nInner text here.\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "Intro.\n\n---\n<!-- COMMENT:t_1:start -->\nInner<!-- COMMENT:t_1:end --> text here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "Intro.\n\n---\nInner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "Intro.\n\n---\nInner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-paragraph-after-a-table",
+   "name": "a paragraph after a table",
+   "source": "| a | b |\n| --- | --- |\n| c | d |\n\nInner text here.\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "| a | b |\n| --- | --- |\n| c | d |\n\n<!-- COMMENT:t_1:start -->\nInner<!-- COMMENT:t_1:end --> text here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "| a | b |\n| --- | --- |\n| c | d |\n\nInner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "| a | b |\n| --- | --- |\n| c | d |\n\nInner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-paragraph-after-a-list",
+   "name": "a paragraph after a list",
+   "source": "- a\n- b\n\nInner text here.\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "- a\n- b\n\n<!-- COMMENT:t_1:start -->\nInner<!-- COMMENT:t_1:end --> text here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "- a\n- b\n\nInner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "- a\n- b\n\nInner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-paragraph-after-an-html-block",
+   "name": "a paragraph after an HTML block",
+   "source": "<div>raw</div>\n\nInner text here.\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "<div>raw</div>\n\n<!-- COMMENT:t_1:start -->\nInner<!-- COMMENT:t_1:end --> text here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "<div>raw</div>\n\nInner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "<div>raw</div>\n\nInner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-tip-body",
+   "name": "a GitHub TIP body",
+   "source": "> [!TIP]\n> Inner text here.\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "> [!TIP]\n> <!-- COMMENT:t_1:start -->\n> Inner<!-- COMMENT:t_1:end --> text here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "> [!TIP]\n> Inner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "> [!TIP]\n> Inner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ],
+   "allowed": {
+    "raw": "Accepted cost (R2 in an alert body): a reader with no alerts shows one more paragraph break in the quote.",
+    "myst-parser": "Accepted cost (R2 in an alert body): the MyST tree has no alert, only a quote, which shows one more paragraph break; Studio renders the alert.",
+    "docutils": "Accepted cost (R2 under an alert's opening line): a reader that knows no GitHub alert (the MyST extensions of the Sphinx configuration have none) shows `[!NOTE]` as text and the marker splits its paragraph."
+   }
+  },
+  {
+   "id": "an-important-body",
+   "name": "a GitHub IMPORTANT body",
+   "source": "> [!IMPORTANT]\n> Inner text here.\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "> [!IMPORTANT]\n> <!-- COMMENT:t_1:start -->\n> Inner<!-- COMMENT:t_1:end --> text here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "> [!IMPORTANT]\n> Inner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "> [!IMPORTANT]\n> Inner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ],
+   "allowed": {
+    "raw": "Accepted cost (R2 in an alert body): a reader with no alerts shows one more paragraph break in the quote.",
+    "myst-parser": "Accepted cost (R2 in an alert body): the MyST tree has no alert, only a quote, which shows one more paragraph break; Studio renders the alert.",
+    "docutils": "Accepted cost (R2 under an alert's opening line): a reader that knows no GitHub alert (the MyST extensions of the Sphinx configuration have none) shows `[!NOTE]` as text and the marker splits its paragraph."
+   }
+  },
+  {
+   "id": "a-warning-body",
+   "name": "a GitHub WARNING body",
+   "source": "> [!WARNING]\n> Inner text here.\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "> [!WARNING]\n> <!-- COMMENT:t_1:start -->\n> Inner<!-- COMMENT:t_1:end --> text here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "> [!WARNING]\n> Inner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "> [!WARNING]\n> Inner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ],
+   "allowed": {
+    "raw": "Accepted cost (R2 in an alert body): a reader with no alerts shows one more paragraph break in the quote.",
+    "myst-parser": "Accepted cost (R2 in an alert body): the MyST tree has no alert, only a quote, which shows one more paragraph break; Studio renders the alert.",
+    "docutils": "Accepted cost (R2 under an alert's opening line): a reader that knows no GitHub alert (the MyST extensions of the Sphinx configuration have none) shows `[!NOTE]` as text and the marker splits its paragraph."
+   }
+  },
+  {
+   "id": "a-caution-body",
+   "name": "a GitHub CAUTION body",
+   "source": "> [!CAUTION]\n> Inner text here.\n",
+   "target": "Inner text here",
+   "passes": [
+    {
+     "word": "Inner",
+     "place": "R2",
+     "written": "> [!CAUTION]\n> <!-- COMMENT:t_1:start -->\n> Inner<!-- COMMENT:t_1:end --> text here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "text",
+     "place": "R0",
+     "written": "> [!CAUTION]\n> Inner <!-- COMMENT:t_1:start -->text<!-- COMMENT:t_1:end --> here.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "here",
+     "place": "R0",
+     "written": "> [!CAUTION]\n> Inner text <!-- COMMENT:t_1:start -->here<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ],
+   "allowed": {
+    "raw": "Accepted cost (R2 in an alert body): a reader with no alerts shows one more paragraph break in the quote.",
+    "myst-parser": "Accepted cost (R2 in an alert body): the MyST tree has no alert, only a quote, which shows one more paragraph break; Studio renders the alert.",
+    "docutils": "Accepted cost (R2 under an alert's opening line): a reader that knows no GitHub alert (the MyST extensions of the Sphinx configuration have none) shows `[!NOTE]` as text and the marker splits its paragraph."
+   }
+  },
+  {
+   "id": "a-math-block",
+   "name": "a math block",
+   "source": "Intro.\n\n$$\na^2 + b^2\n$$\n",
+   "target": "a^2 + b^2",
+   "passes": [
+    {
+     "word": "a^2 + b^2",
+     "place": "R4",
+     "written": "Intro.\n\n<!-- COMMENT:t_1:start -->\n$$\na^2 + b^2\n$$\n<!-- COMMENT:t_1:end -->\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-raw-html-block",
+   "name": "a raw HTML block",
+   "source": "Intro.\n\n<div>raw html here</div>\n",
+   "target": "raw html here",
+   "passes": [
+    {
+     "word": "raw html here",
+     "place": "R4",
+     "written": "Intro.\n\n<!-- COMMENT:t_1:start -->\n<div>raw html here</div>\n<!-- COMMENT:t_1:end -->\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "an-image-alone",
+   "name": "an image alone",
+   "source": "Intro.\n\n![An image](pic.png)\n",
+   "target": "![An image](pic.png)",
+   "passes": [
+    {
+     "word": "![An image](pic.png)",
+     "place": "R4",
+     "written": "Intro.\n\n<!-- COMMENT:t_1:start -->\n![An image](pic.png)<!-- COMMENT:t_1:end -->\n",
+     "rest": "\n"
+    }
+   ],
+   "allowed": {
+    "myst-parser": "The end marker after the image keeps a paragraph around it, where the MyST tree lifts an image alone out of its paragraph (written so before this change)."
+   }
+  },
+  {
+   "id": "q11-admonition-title-into-body",
+   "name": "a selection from an admonition title into its body (Q11)",
+   "source": "Intro.\n\n:::{admonition} Title two\nInner text here.\n:::\n",
+   "target": "Title two\nInner text",
+   "passes": [
+    {
+     "word": "Title two\nInner text",
+     "place": "R4",
+     "written": "Intro.\n\n<!-- COMMENT:t_1:start -->\n:::{admonition} Title two\nInner text here.\n:::\n<!-- COMMENT:t_1:end -->\n",
+     "rest": "\n"
+    }
+   ],
+   "allowed": {
+    "myst-parser": "A directive that touches a marker line is `tight: true` in the MyST tree, an attribute that changes nothing of what the directive shows."
+   }
+  },
+  {
+   "id": "q11-card-title-into-body",
+   "name": "a selection from a card title into its body (Q11)",
+   "source": "::::{grid} 2\n:::{grid-item-card} Card one\nInner text here.\n:::\n::::\n",
+   "target": "Card one\nInner text",
+   "passes": [
+    {
+     "word": "Card one\nInner text",
+     "place": "R4",
+     "written": "::::{grid} 2\n<!-- COMMENT:t_1:start -->\n:::{grid-item-card} Card one\nInner text here.\n:::\n<!-- COMMENT:t_1:end -->\n::::\n",
+     "rest": "\n"
+    }
+   ],
+   "allowed": {
+    "raw": "Accepted cost (whole-block markers in a ::: body): a reader that shows ::: as raw text shows one more paragraph break.",
+    "myst-parser": "A directive that touches a marker line is `tight: true` in the MyST tree, an attribute that changes nothing of what the directive shows."
+   }
+  },
+  {
+   "id": "q11-nested-admonition-title-into-body",
+   "name": "a selection from a nested admonition title into its body (Q11)",
+   "source": "::::{note}\nOuter text.\n:::{admonition} Title two\nInner text here.\n:::\nAfter.\n::::\n",
+   "target": "Title two\nInner text",
+   "passes": [
+    {
+     "word": "Title two\nInner text",
+     "place": "R4",
+     "written": "::::{note}\nOuter text.\n<!-- COMMENT:t_1:start -->\n:::{admonition} Title two\nInner text here.\n:::\n<!-- COMMENT:t_1:end -->\nAfter.\n::::\n",
+     "rest": "\n"
+    }
+   ],
+   "allowed": {
+    "raw": "Accepted cost (whole-block markers in a ::: body): a reader that shows ::: as raw text shows one more paragraph break.",
+    "myst-parser": "A directive that touches a marker line is `tight: true` in the MyST tree, an attribute that changes nothing of what the directive shows."
+   }
+  },
+  {
+   "id": "a-paragraph-under-a-heading",
+   "name": "a paragraph under a heading",
+   "source": "## Installation\n\nIl faut installer le serveur proprement.\n",
+   "target": "Il faut installer le serveur proprement",
+   "passes": [
+    {
+     "word": "Il",
+     "place": "R2",
+     "written": "## Installation\n\n<!-- COMMENT:t_1:start -->\nIl<!-- COMMENT:t_1:end --> faut installer le serveur proprement.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "installer",
+     "place": "R0",
+     "written": "## Installation\n\nIl faut <!-- COMMENT:t_1:start -->installer<!-- COMMENT:t_1:end --> le serveur proprement.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "proprement",
+     "place": "R0",
+     "written": "## Installation\n\nIl faut installer le serveur <!-- COMMENT:t_1:start -->proprement<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-paragraph-after-a-code-block",
+   "name": "a paragraph after a code block",
+   "source": "```sh\nnpm ci\n```\n\nIl faut installer le serveur proprement.\n",
+   "target": "Il faut installer le serveur proprement",
+   "passes": [
+    {
+     "word": "Il",
+     "place": "R2",
+     "written": "```sh\nnpm ci\n```\n\n<!-- COMMENT:t_1:start -->\nIl<!-- COMMENT:t_1:end --> faut installer le serveur proprement.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "installer",
+     "place": "R0",
+     "written": "```sh\nnpm ci\n```\n\nIl faut <!-- COMMENT:t_1:start -->installer<!-- COMMENT:t_1:end --> le serveur proprement.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "proprement",
+     "place": "R0",
+     "written": "```sh\nnpm ci\n```\n\nIl faut installer le serveur <!-- COMMENT:t_1:start -->proprement<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ]
+  },
+  {
+   "id": "a-paragraph-after-an-image",
+   "name": "a paragraph after an image",
+   "source": "![Schema](schema.png)\n\nIl faut installer le serveur proprement.\n",
+   "target": "Il faut installer le serveur proprement",
+   "passes": [
+    {
+     "word": "Il",
+     "place": "R2",
+     "written": "![Schema](schema.png)\n\n<!-- COMMENT:t_1:start -->\nIl<!-- COMMENT:t_1:end --> faut installer le serveur proprement.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "installer",
+     "place": "R0",
+     "written": "![Schema](schema.png)\n\nIl faut <!-- COMMENT:t_1:start -->installer<!-- COMMENT:t_1:end --> le serveur proprement.\n",
+     "rest": "\n"
+    },
+    {
+     "word": "proprement",
+     "place": "R0",
+     "written": "![Schema](schema.png)\n\nIl faut installer le serveur <!-- COMMENT:t_1:start -->proprement<!-- COMMENT:t_1:end -->.\n",
+     "rest": "\n"
+    }
+   ]
+  }
+ ]
+}

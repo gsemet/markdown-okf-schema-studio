@@ -5,9 +5,9 @@ uuid: e6a42904-be7e-4b17-a3b5-0de8e8cf6ec1
 title: Review threads of a Markdown source are markers and a thread block
 description: When Markdown OKF Studio reads or writes a review thread of a
   Markdown source, Markdown OKF Studio SHALL take as the thread each thread
-  comment the parser sees as HTML, with its resolved word, its comment elements
-  and its start and end markers, and write texts that can end neither the
-  comment nor the message.
+  comment the parser sees as HTML, with the word its passage starts on, its
+  comment elements and its start and end markers, and write texts that can end
+  neither the comment nor the message.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -32,6 +32,8 @@ scenarios:
   title: Messages typed in the editor are escaped on save
 - id: S7
   title: A block that shares its line with comment markers
+- id: S8
+  title: Where a passage starts
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -44,6 +46,7 @@ tested_in_files:
 - test/core/comments/imageTarget.test.ts
 - test/core/comments/inFileThreads.test.ts
 - test/integration/consecutiveComments.test.ts
+- test/page/commentInContainerInChromium.test.ts
 - test/page/modules/editActions.test.ts
 - test/session/commentRepairOnSave.test.ts
 - test/session/documentComments.requirements.test.ts
@@ -119,8 +122,27 @@ its start and end markers, and write texts that can end neither the comment nor 
 | The same text where the node holds anything but comments, or the block is in a list item, a quote or a paragraph | The thread is not valid (S5) |
 | A document read this way | It is not changed by reading |
 
+### Scenario S8 (nominal): Where a passage starts
+
+- GIVEN a thread whose end marker stands in text and whose start marker is followed on its line by nothing but white space
+- WHEN the thread is read
+- THEN the passage starts at the next visible content after the start marker: blank lines, the prefixes and marks of a line (quote, list, task, footnote, definition and alert marks), container opening lines with no title, option lines, closing `:::` lines, the `---` row of a table, other threads' markers and thread blocks are skipped
+- AND a title is visible content: a passage that starts above a titled container starts in its title
+- AND a start marker followed by text on its line, and a whole-block thread (the end marker alone on its line), start where the marker is
+- AND every use of the start (the highlight, the passage and the grips, the move of an edge, the check of a new comment, the rewrite of an old form) reads it the same way
+
+| Source | Passage starts at |
+| --- | --- |
+| `[S]` alone on a line, then `Inner[E] text.` (R2) | `Inner` |
+| `[S]` under the opening line and the option line of a card, then `Inner[E] ...` | `Inner` |
+| `2. [S]`, then `   Inner[E] ...` (R3) | `Inner` |
+| An old form: `Intro.[S]`, a blank line, then `Inner[E] text.` | `Inner` |
+| An old form: `Intro.[S]`, a blank line, `:::{note}`, `:::{tip}`, then `Inner[E] ...` | `Inner` |
+| An old form: `Intro.[S]`, a blank line, `:::{admonition} Title two`, then `Inner[E] ...` | `Title` |
+
 ### Verification notes
 
+- Method: test/core/comments/inFileStart.test.ts (S8: every row of the table, LF and CRLF) and test/core/comments/placementMatrix.test.ts (the passage read back for every case of the matrix).
 - Method: test/core/comments/consecutiveThreads.test.ts (S5 and S7: the shapes the format never writes stay refused, a block sharing its line with a marker is valid, the orphan reason is kept, reading changes nothing).
 - Method: test/core/comments/inFileThreads.test.ts and test/core/comments/imageTarget.test.ts (the picture target that cannot be read).
 - Criteria: Reading what was written gives the same thread, and each broken or foreign input gives the result of its row.
@@ -130,6 +152,7 @@ its start and end markers, and write texts that can end neither the comment nor 
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-046: where a new thread is written.
+- SwRS-MDOKFSTUDIO-REVIEW-055: the rewrite on save of a thread written in an old form.
 - SwRS-MDOKFSTUDIO-REVIEW-047: the states of a thread that is read.
 - SwRS-MDOKFSTUDIO-REVIEW-057: the target element of a thread on a passage of a code block.
 - SwRS-MDOKFSTUDIO-REVIEW-065: the target element of a thread on frames of a picture.

@@ -296,6 +296,12 @@ export function planResolve(source: string, thread: DocumentThread, resolved: bo
   return [{ start: thread.block.start, end, text: headerLine(thread.id, resolved) }];
 }
 
+/** What stands before a marker that is alone after a list or footnote mark: the prefix, then the mark and its space. */
+const LEADING_MARK = /^(?:[ \t>]*(?:[-+*]|\d{1,9}[.)]|\[\^[^\]\s]+\]:|:))+[ \t]+$/u;
+
+/** The lead of a task item whose text starts behind two spaces or more after its box (the space a start marker adds). */
+const TASK_PADDED = /(?:^|[ \t>])(?:[-+*]|\d{1,9}[.)])[ \t]+\[[ xX]\][ \t]{2,}$/u;
+
 const lineIndexAt = (lines: SourceLines, offset: number): number => {
   let low = 0;
   let high = lines.count - 1;
@@ -320,11 +326,16 @@ export function planDelete(source: string, thread: DocumentThread, keepBlock = f
   for (const marker of [...thread.starts, ...thread.ends]) {
     const index = lineIndexAt(lines, marker.start);
     const before = source.slice(lines.start(index), marker.start);
-    // The end marker of a quoted `<img>` stands on a line of its own behind the quote prefix.
-    const quoted = /^[ \t>]*$/u.test(before) && index > 0 && /<img(?=[\s/>])/iu.test(lines.text(index - 1));
-    const own = (quoted || before.trim() === "") && source.slice(marker.end, lines.end(index)).trim() === "";
-    if (own && lineIndexAt(lines, marker.end) === index) removed.add(index);
-    else inline.push({ start: marker.start, end: marker.end, text: "" });
+    // A marker alone on its line, behind its quote prefix and indentation, goes with its line.
+    const alone = lineIndexAt(lines, marker.end) === index && source.slice(marker.end, lines.end(index)).trim() === "";
+    const own = alone && /^[ \t>]*$/u.test(before);
+    // A marker alone after a list, footnote or definition mark (R3): the text under it joins the mark again.
+    const next = index + 1 < lines.count ? lines.text(index + 1) : "";
+    const joined = alone && !own && LEADING_MARK.test(before) && next.trim() !== "";
+    if (own) removed.add(index);
+    else if (joined) inline.push({ start: marker.start, end: lines.start(index + 1) + /^[ \t>]*/u.exec(next)![0].length, text: "" });
+    // A marker after a task box and two spaces or more (R1) goes with the space that was added for it.
+    else inline.push({ start: thread.starts.includes(marker) && TASK_PADDED.test(before) ? marker.start - 1 : marker.start, end: marker.end, text: "" });
   }
   // The empty line after the last line break is the end of the file, not a blank line.
   const end = lines.text(lines.count - 1) === "" ? lines.count - 1 : lines.count;
@@ -379,13 +390,17 @@ export function planDelete(source: string, thread: DocumentThread, keepBlock = f
 }
 
 /**
- * Where one marker goes: an offset inside a line (after `lead`, a line break and indentation that
- * put it on a line of its own inside a container), or a line of its own before the line `line`
- * (start marker) or after it (end marker), 0-based, with a blank line between when `spaced`.
+ * Where one marker goes: an offset inside a line (after `lead`, and before `tail`: a line break and
+ * the prefix that put the text after it on a line under the marker), or a line of its own before the
+ * line `line` (start marker) or after it (end marker), 0-based, with a blank line between when
+ * `spaced`, and after the `prefix` of a line nested in a quote or a list item.
+ *
+ * An inline place may hold the offset of the first selected character it is meant for (`word`) and
+ * the edits it brings (`extra`: the outer pipes of a table).
  */
 export type MarkerPlace =
-  | { kind: "inline"; offset: number; lead?: string }
-  | { kind: "block"; line: number; spaced: boolean };
+  | { kind: "inline"; offset: number; lead?: string; tail?: string; word?: number; extra?: TextEdit[] }
+  | { kind: "block"; line: number; spaced: boolean; prefix?: string };
 
 /**
  * The offset the thread block is written at: the end of the line `line`, after the thread blocks that
@@ -418,9 +433,32 @@ function blockEdit(source: string, line: number, seen: readonly SeenComment[], b
   return { start: offset, end: offset, text: eol + eol + block + trailing };
 }
 
+/**
+ * The edit that writes the start marker of thread `id` at `place`: the marker, with its lead and tail,
+ * at an offset; or alone on a line before the line of a block place. `text` is the marker as written
+ * when it is a marker that moves.
+ */
+export function startMarkerEdit(source: string, place: MarkerPlace, id: string, text = markerText(id, "start")): TextEdit {
+  if (place.kind === "inline") return { start: place.offset, end: place.offset, text: (place.lead ?? "") + text + (place.tail ?? "") };
+  const eol = lineEnding(source);
+  const prefix = place.prefix ?? "";
+  const offset = sourceLines(source).start(place.line) + prefix.length;
+  const blank = prefix.replace(/[^ \t>]/gu, " ").trimEnd();
+  return { start: offset, end: offset, text: text + eol + (place.spaced ? blank + eol : "") + prefix.replace(/[^ \t>]/gu, " ") };
+}
+
+/** The edit that writes the end marker of thread `id` at `place`: after an offset, or alone on a line after a block. */
+export function endMarkerEdit(source: string, place: MarkerPlace, id: string, text = markerText(id, "end")): TextEdit {
+  if (place.kind === "inline") return { start: place.offset, end: place.offset, text: (place.lead ?? "") + text };
+  const eol = lineEnding(source);
+  const offset = sourceLines(source).end(place.line);
+  const prefix = (place.prefix ?? "").replace(/[^ \t>]/gu, " ");
+  return { start: offset, end: offset, text: eol + (place.spaced ? prefix.trimEnd() + eol : "") + prefix + text };
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
 /**
- * The two markers and the thread block of a new thread, in one edit list. `after` is the 0-based
+ * The two markers, the table pipes the start place adds and the thread block of a new thread (the last edit), in one edit list. `after` is the 0-based
  * last line of the top-level block that holds the end marker.
  */
 export function planCreate(
@@ -430,28 +468,21 @@ export function planCreate(
   thread: { id: string; resolved: boolean; comments: readonly ThreadComment[]; target?: CodeTarget | ImageTarget },
 ): TextEdit[] {
   const eol = lineEnding(source);
-  const lines = sourceLines(source);
   const edits: TextEdit[] = [];
   const { start, end } = places;
-  if (start.kind === "inline") {
-    edits.push({ start: start.offset, end: start.offset, text: (start.lead ?? "") + markerText(thread.id, "start") });
-  } else {
-    const offset = lines.start(start.line);
-    edits.push({ start: offset, end: offset, text: markerText(thread.id, "start") + eol + (start.spaced ? eol : "") });
-  }
+  edits.push(startMarkerEdit(source, start, thread.id));
   let after = places.after;
-  let marker: TextEdit;
-  if (end.kind === "inline") {
-    marker = { start: end.offset, end: end.offset, text: (end.lead ?? "") + markerText(thread.id, "end") };
-  } else {
-    const offset = lines.end(end.line);
-    marker = { start: offset, end: offset, text: eol + (end.spaced ? eol : "") + markerText(thread.id, "end") };
-    after = Math.max(after, end.line);
-  }
+  let marker = endMarkerEdit(source, end, thread.id);
+  if (end.kind === "block") after = Math.max(after, end.line);
   const text = serializeThreadBlock(thread.id, thread.resolved, thread.comments, eol, thread.target);
   const block = blockEdit(source, after, seen, text);
+  // An edit of the start place at the offset of the end marker (a table's trailing pipe) follows it.
+  const extras = (start.kind === "inline" ? start.extra ?? [] : []);
+  const joined = extras.filter((extra) => extra.start === marker.start);
+  if (joined.length > 0) marker = { ...marker, text: marker.text + joined.map((extra) => extra.text).join("") };
   edits.push(marker);
-  // Two insertions at one offset keep this order: the marker, then the block.
+  edits.push(...extras.filter((extra) => !joined.includes(extra)));
+  // Two insertions at one offset keep this order: the marker, the pipes, then the block (the last edit).
   edits.push(block);
   return edits;
 }

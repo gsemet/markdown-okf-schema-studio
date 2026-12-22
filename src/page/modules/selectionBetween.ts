@@ -9,6 +9,11 @@ const CONTENT_ID = "sphinx-myst-preview-content";
 const edgeOf = (edge: RawCopyEdge): SelectionEdge | undefined => {
   const frame = edge.frames[edge.frames.length - 1];
   if (!frame || edge.clamp !== undefined) return undefined;
+  // A word of a title the source writes: the opening line of the container and the title's own text, so
+  // that the selection is placed in the title and the thread gets its grips (CR-653).
+  if (edge.opening && edge.title && edge.title.text.length <= MAX_SELECTION_TEXT) {
+    return { line: frame.line, endLine: frame.line, text: edge.title.text, offset: Math.max(0, Math.min(edge.title.offset, edge.title.text.length)) };
+  }
   const readable = edge.text.length <= MAX_SELECTION_TEXT;
   return {
     line: frame.line,

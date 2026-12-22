@@ -95,13 +95,37 @@ test("the repair runs with the workspace untrusted", async () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S7
-test("a save leaves a document with a thread block that shares its line with a marker unchanged", async () => {
+test("a save moves a start marker that shares the line of a thread block, and both threads stay valid", async () => {
   const { store, written } = memorySession();
   const block = (id: string): string => `<!-- COMMENT:t_${id}:thread\n<comment id="c_${id}" name="Ada" date="2026-12-03T13:00:00.000Z">\nwhy?\n</comment>\n-->`;
   const shared = `First <!-- COMMENT:t_1:start -->words<!-- COMMENT:t_1:end -->.\n\n${block("1")}<!-- COMMENT:t_2:start -->\n\n> Quoted<!-- COMMENT:t_2:end --> words.\n\n${block("2")}\n`;
+  const fixed = `First <!-- COMMENT:t_1:start -->words<!-- COMMENT:t_1:end -->.\n\n${block("1")}\n\n> <!-- COMMENT:t_2:start -->\n> Quoted<!-- COMMENT:t_2:end --> words.\n\n${block("2")}\n`;
   const document = store.add("file:///ws/shared.md", shared, "/ws/shared.md");
-  assert.equal(await store.save(document), true);
   assert.equal(document.getText(), shared);
-  assert.deepEqual(written, [shared]);
-  assert.equal(store.applied.length, 0);
+  assert.equal(await store.save(document), true);
+  assert.equal(document.getText(), fixed);
+  assert.deepEqual(written, [fixed]);
+  assert.equal(store.applied.length, 1);
+  // Nothing more to repair.
+  await store.save(document);
+  assert.equal(store.applied.length, 1);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-055#S1
+test("opening writes nothing; the next save writes the old forms of a body word in the catalogue's place", async () => {
+  const { store, written } = memorySession();
+  const end = "<!-- COMMENT:t_1:end -->";
+  const old = `Intro.\n\n:::{note}\n- one${START}\n- Inner${end} two\n:::\n\n${BLOCK}\n`;
+  const fixed = `Intro.\n\n:::{note}\n- one\n- ${START}\n  Inner${end} two\n:::\n\n${BLOCK}\n`;
+  const document = store.add("file:///ws/body.md", old, "/ws/body.md");
+  // Opened, it is as it was written: no edit, no write.
+  assert.equal(document.getText(), old);
+  assert.deepEqual(store.applied, []);
+  assert.deepEqual(written, []);
+  assert.equal(await store.save(document), true);
+  assert.equal(document.getText(), fixed);
+  assert.deepEqual(written, [fixed]);
+  assert.equal(store.applied.length, 1);
+  await store.save(document);
+  assert.equal(store.applied.length, 1);
 });

@@ -16,6 +16,7 @@ import { planNewThread } from "../../src/core/comments/inFilePlacement";
 import { applyTextEdits } from "../../src/core/edits/textEdit";
 import { postedDocumentThreads } from "../../src/session/features/documentComments";
 import { buildPage, drawn, launch, openPage, TIMEOUT_MS } from "./chromiumPage";
+import { grips, highlighted, postThreads } from "./textGripsPage";
 
 const THREAD = {
   id: "t_1",
@@ -171,8 +172,8 @@ test("a comment on the first word of an untitled note highlights that word, not 
     const source = "Intro.\n\n:::{note}\nFirst line of note.\n:::\n";
     const result = await commentOn(t, source, (page) => selectIn(page, "p", "First line of note.", 0, 5));
     if (!result) return;
-    // The start of a line takes no marker: the start marker ends the line of text before the note.
-    assert.ok(result.written.includes(`Intro.${S}\n\n:::{note}\nFirst${E} line`), result.written);
+    // The start marker stands alone on the line above the word (CR 653): the line never starts with it followed by text.
+    assert.ok(result.written.includes(`:::{note}\n${S}\nFirst${E} line`), result.written);
     assert.deepEqual(result.marks.map((mark) => mark.text), ["First"]);
   });
 
@@ -181,7 +182,8 @@ test("a comment on the first word of a list item highlights that word only", { t
   const source = "Intro.\n\n- First item\n- Second item text\n";
   const result = await commentOn(t, source, (page) => selectIn(page, "li", "Second item text", 0, 6));
   if (!result) return;
-  assert.ok(result.written.includes(`- First item${S}\n- Second${E} item text`), result.written);
+  // The start marker stands alone after the item mark; the text moves to the next line, indented (CR 653).
+  assert.ok(result.written.includes(`- First item\n- ${S}\n  Second${E} item text`), result.written);
   assert.deepEqual(result.marks.map((mark) => mark.text), ["Second"]);
 });
 
@@ -229,8 +231,8 @@ test("a comment on the first word of a list item after a hard break highlights t
   const source = "Intro.\n\n- first line  \n- Second item\n";
   const result = await commentOn(t, source, (page) => selectIn(page, "li", "Second item", 0, 6));
   if (!result) return;
-  // The start marker goes before the two spaces: after them, the spaces would become text.
-  assert.ok(result.written.includes(`- first line${S}  \n- Second${E} item`), result.written);
+  // The hard break stays on its line: the start marker stands alone after the next item's mark (CR 653).
+  assert.ok(result.written.includes(`- first line  \n- ${S}\n  Second${E} item`), result.written);
   assert.deepEqual(result.marks.map((mark) => mark.text), ["Second"]);
 });
 
@@ -255,15 +257,15 @@ test("a comment on a line after a backslash hard break highlights the selected w
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
-test("after an item ending in a literal backslash, the highlight also takes that backslash (known limit)",
+test("after an item ending in a literal backslash, the highlight is the selected word only",
   { timeout: 120_000 }, async (t) => {
     const source = "Intro.\n\n- one\\\n- Two words\n";
     const result = await commentOn(t, source, (page) => selectIn(page, "li", "Two words", 0, 3));
     if (!result) return;
-    // A marker after the backslash would escape its `<`: it goes before it, and the backslash, shown
-    // as text at the end of the item, is highlighted with the selection.
-    assert.ok(result.written.includes(`- one${S}\\\n- Two${E} words`), result.written);
-    assert.deepEqual(result.marks.map((mark) => mark.text), ["\\", "Two"]);
+    // The start marker stands alone after the next item's mark (CR 653): no marker follows the backslash, so
+    // the backslash is no longer in the highlight.
+    assert.ok(result.written.includes(`- one\\\n- ${S}\n  Two${E} words`), result.written);
+    assert.deepEqual(result.marks.map((mark) => mark.text), ["Two"]);
   });
 
 /** A 40 by 24 grey picture: the images of these documents are drawn, so a highlight can frame them. */
@@ -437,7 +439,7 @@ test("an img tag that is its own block is written and highlighted exactly",
     const image = "<img src=\"a.png\" alt=\"alt text\">";
     const rows: Array<[source: string, from: Point, to: Point, written: string, marks: string[]]> = [
       [`Intro.\n\n> ${image}\n\nAfter.\n`, ["blockquote img", "before"], ["blockquote + p", 5],
-        `Intro.${S}\n\n> ${image}\n\nAfter${E}.`, [IMAGE, "After"]],
+        `> ${S}\n> ${image}\n\nAfter${E}.`, [IMAGE, "After"]],
       [`Intro.\n\n> ${image}\n\nAfter.\n`, ["p", 0], ["blockquote img", "after"], `> ${image}\n> ${E}`, ["Intro.", IMAGE]],
       // Two tags the page shows in one paragraph: the end marker is between them.
       [`Intro.\n\n${image}\n\n${image}\n`, ["p", 0], ["p + p img", "after"], `${image}\n${E}\n\n`, ["Intro.", IMAGE]],
@@ -531,3 +533,85 @@ test("a passage that ends on an img closing a note is framed there and adds no s
       await browser.close();
     }
   });
+
+// The first word of a body, a title or an item, in the places of the catalogue (CR 653): the selected word only is
+// highlighted, and both grips show when the pointer is on it.
+/**
+ * The element and the text of the title a row selects a word in (a real selection of the page, not offsets). A tab title is
+ * the label button of the page (chrome a reader cannot select): its word is covered by the planner rows of placementCatalogue.
+ */
+const TITLE_ELEMENTS: Record<string, [string, string]> = {
+  "a word of a card title": [".myst-grid-card-title", "Card one"],
+  "a word of an admonition title": ["p.admonition-title", "Heads up now"],
+};
+
+const FIRST_WORD_ROWS: Array<[string, string, string]> = [
+  ["a nested admonition body", "Intro.\n\n::::{note}\nOuter line.\n\n:::{tip}\nInner words here.\n:::\n::::\n", "Inner"],
+  ["the body of a titled admonition", "Intro.\n\n:::{note} Heads up\nBody words here.\n:::\n", "Body"],
+  ["the second card of a grid", "Intro.\n\n::::{grid} 2\n\n:::{grid-item-card} One\nFirst card text.\n:::\n\n:::{grid-item-card} Two\nSecond card text.\n:::\n\n::::\n", "Second"],
+  ["the body of the first tab", "Intro.\n\n::::{tab-set}\n:::{tab-item} Alpha\nAlpha tab text.\n:::\n:::{tab-item} Beta\nBeta tab text.\n:::\n::::\n", "Alpha"],
+  ["a list item", "Intro.\n\n- First item\n- Second item text\n", "Second"],
+  ["a GitHub alert", "Intro.\n\n> [!NOTE]\n> Alert words here.\n", "Alert"],
+  ["a footnote", "Intro.\n\nx[^1]\n\n[^1]: The first note.\n", "The"],
+  ["a word of a card title", "Intro.\n\n::::{grid} 2\n\n:::{grid-item-card} Card one\nFirst card text.\n:::\n\n::::\n", "Card"],
+  ["a word of an admonition title", "Intro.\n\n:::{admonition} Heads up now\nBody words here.\n:::\n", "Heads"],
+];
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-082#S4
+test("the first word of a nested body, a card, a tab, an item, an alert, a footnote or a title is highlighted alone with both grips",
+  { timeout: 480_000 }, async (t) => {
+    for (const [name, source, word] of FIRST_WORD_ROWS) {
+      const pagePath = await buildPage(source);
+      const browser = await launch(t);
+      if (!browser) return;
+      try {
+        const page = await openPage(browser, pagePath);
+        // The word of a tab body is the first of its paragraph, not the label of the tab (the other tab is hidden).
+        // A word of a title is selected in the title element itself: the page posts it as an edge of the opening line.
+        const title = TITLE_ELEMENTS[name];
+        if (title) await selectIn(page, title[0], title[1], title[1].indexOf(word), title[1].indexOf(word) + word.length);
+        else if (name.includes("tab")) await selectIn(page, "p", `${word} tab text.`, 0, word.length);
+        else await selectWord(page, word);
+        const selection: CommentSelection = await saveComment(page);
+        const placed = await planNewThread(source, selection, THREAD);
+        assert.ok("edits" in placed, `${name}: ${JSON.stringify(placed)}`);
+        const written = applyTextEdits(source, placed.edits);
+        const shown = await openPage(browser, await buildPage(written, undefined, pagePath));
+        await postThreads(shown, written);
+        assert.equal(await highlighted(shown, "t_1"), word, `${name}: ${JSON.stringify(written)} from ${JSON.stringify(selection)}`);
+        await shown.hover("mark[data-okf-comment-thread=t_1]");
+        await drawn(shown);
+        assert.deepEqual((await grips(shown)).map((grip) => grip.end).sort(), ["end", "start"], `${name}: both grips show`);
+      } finally {
+        await browser.close();
+      }
+    }
+  });
+
+// An old form (CR 652 and before: the start marker glued to the end of the text above the word) is read right at once:
+// the highlight is the selected word, whatever the place of the start marker, and nothing is written by opening.
+const OLD_FORMS: Array<[string, string, string]> = [
+  ["a nested note", `Intro.${S}\n\n::::{note}\n:::{tip}\nInner${E} words here.\n:::\n::::\n`, "Inner"],
+  // The title is visible content: the passage starts in it, as the reading rule says (Q11 makes it the whole note at the next save).
+  ["a titled admonition body", `Intro.${S}\n\n:::{admonition} Heads up\nBody${E} words here.\n:::\n`, "Heads upBody"],
+  ["a second card", `::::{grid} 2\n\n:::{grid-item-card}\nOne.${S}\n:::\n\n:::{grid-item-card}\nInner${E} text.\n:::\n\n::::\n`, "Inner"],
+  ["a later list item", `- one${S}\n- Inner${E} two\n`, "Inner"],
+];
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S1
+test("an old form of a first-word comment highlights what the reading rule resolves, on a page opened as it is", { timeout: 480_000 }, async (t) => {
+  const thread = `\n<!-- COMMENT:t_1:thread\n<comment id="c_1" name="Ada" date="2026-12-04T00:00:00.000Z">\nAbout this.\n</comment>\n-->\n`;
+  for (const [name, text, word] of OLD_FORMS) {
+    const source = text + thread;
+    const browser = await launch(t);
+    if (!browser) return;
+    try {
+      const page = await openPage(browser, await buildPage(source));
+      await postThreads(page, source);
+      assert.equal(await highlighted(page, "t_1"), word, name);
+    } finally {
+      await browser.close();
+    }
+  }
+});

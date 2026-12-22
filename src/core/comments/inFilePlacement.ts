@@ -1,30 +1,33 @@
 /**
  * Where the markers of a new thread go. The rule they all serve: the rendered page of the document
  * with the markers and the thread block is the page without them, except for the hidden elements of
- * the markers, in Studio and in a plain CommonMark reader with GitHub tables. A boundary takes an
- * inline marker at its source offset, in a paragraph, a heading, a list item, a table cell or an
- * admonition line. A start at the beginning of a line's content (where `<!--` would open an HTML
- * block) moves to the end of the previous text line (before its hard break, if any), or to a line of
- * its own before the block. The exception is the first character of an ATX heading's text: the
- * content of the heading is inline, so the start stays right after the `#` marks.
- * Where no such place keeps both pages, the range widens to the whole top-level block that holds
- * that boundary; code, math, diagrams, figures and raw tables always do. Every placement is checked
- * by reading and rendering the result before it is returned.
+ * the markers, in Studio and in a plain CommonMark reader with GitHub tables. The end marker goes
+ * inline right after the last selected character. The start marker goes where the catalogue of
+ * `inFileCatalogue.ts` says: inline before the word or after a sign that keeps inline content
+ * (heading marks, table pipe, task box, container title), alone on a line above the word inside its
+ * block, alone after a list or footnote mark, or around a whole block. A line never starts with the
+ * start marker followed by text. Where no such place keeps both pages, the range widens to the whole
+ * top-level block that holds that boundary; code, math, diagrams, figures and raw tables always do,
+ * and a selection from a container's title into its body takes the whole container. Every placement
+ * is checked by reading and rendering the result before it is returned, and the passage it reads
+ * back must start on the first selected character.
  */
 
 import MarkdownIt from "markdown-it";
 import { applyTextEdits, sourceLines, type TextEdit } from "../edits/textEdit";
-import { alignElement, buildLineTable, entityAt, renderedCharacters, type LineTable } from "../mapping/rawCopyAlignment";
+import { alignElement, buildLineTable, entityAt, renderedCharacters, type LineTable, type SourceSpan } from "../mapping/rawCopyAlignment";
 import { regionAt } from "../mapping/rawCopyBalance";
 import { definedReferences, imageOrAutolinkEnd, parseInline } from "../mapping/rawCopyInline";
 import { RAW_COPY_PLACEHOLDER } from "../mapping/rawCopyKinds";
-import { enclosingNodes, RAW_DIRECTIVES, scanSource, type RawNode, type RawScan } from "../mapping/rawCopyScan";
+import { enclosingNodes, lineOf, RAW_DIRECTIVES, scanSource, type RawNode, type RawScan } from "../mapping/rawCopyScan";
 import { diagramKindOfDirective } from "../render/diagramKinds";
 import { renderMyst, type MystRenderContext } from "../render/mystRenderer";
 import type { CodeTarget } from "./codeTarget";
 import type { ImageTarget } from "./imageTarget";
 import type { CommentSelection, SelectionEdge, ThreadComment } from "./inFileFormat";
 import { readThreadSource, shownUrls, topLevelBlocks, type TopBlock } from "./inFileSource";
+import { containerPlaces, imgAlone, LINE_LEAD, markerLines, startPlaces, titleContainer } from "./inFileCatalogue";
+import { resolveStart, titleOffset } from "./inFileStart";
 import { lineEnding, planCreate, type MarkerPlace } from "./inFileThreads";
 import { sameOtherThreads } from "./inFileSameThreads";
 
@@ -73,11 +76,33 @@ export function selectionOffsets(source: string, selection: Extract<CommentSelec
   return start === undefined || end === undefined ? undefined : { kind: "offsets", start, end };
 }
 
+/**
+ * The spans of the rendered characters of an edge's element: the element on its lines, or, for an edge
+ * the page reads in the title of a container (one line, the opening line), the title the opening line writes.
+ */
+function alignEdge(
+  source: string,
+  table: LineTable,
+  edge: SelectionEdge,
+  rendered: readonly string[],
+  furtherImages = true,
+  line = edge.line,
+): SourceSpan[] | undefined {
+  const spans = alignElement(source, table, line, line + Math.max(edge.line, edge.endLine) - edge.line, edge.text, rendered, furtherImages);
+  if (spans || edge.endLine > edge.line) return spans;
+  const info = scanSource(source).lines[line - 1];
+  const from = info?.kind === "fence" ? titleOffset(source, info) : undefined;
+  if (!info || from === undefined) return undefined;
+  const title = source.slice(from, info.end).trimEnd();
+  return alignElement(title, buildLineTable(title), 1, 1, edge.text, rendered, furtherImages)
+    ?.map((span) => ({ start: span.start + from, end: span.end + from }));
+}
+
 /** The source offset of the first character of the selection (`start`) or just after its last one. */
 function edgeOffset(source: string, table: LineTable, edge: SelectionEdge, side: "start" | "end", furtherImages = true): number | undefined {
   const rendered = renderedCharacters(edge.text);
   if (rendered.length === 0) return undefined;
-  const spans = alignElement(source, table, edge.line, Math.max(edge.line, edge.endLine), edge.text, rendered, furtherImages);
+  const spans = alignEdge(source, table, edge, rendered, furtherImages);
   if (!spans) return undefined;
   const before = renderedCharacters(edge.text.slice(0, edge.offset)).length;
   return side === "start" ? spans[before]?.start : spans[before - 1]?.end;
@@ -96,51 +121,11 @@ export function onlyPassage(source: string, selection: CommentSelection): boolea
     const span = Math.max(edge.line, edge.endLine) - edge.line;
     const found = new Set<number>();
     for (let line = 1; line + span <= table.starts.length && found.size < 2; line += 1) {
-      const first = alignElement(source, table, line, line + span, edge.text, rendered)?.[0];
+      const first = alignEdge(source, table, edge, rendered, true, line)?.[0];
       if (first) found.add(first.start);
     }
     return found.size === 1;
   });
-}
-
-/** The 0-based line of `offset`. */
-function lineOf(scan: RawScan, offset: number): number {
-  let low = 0;
-  let high = scan.lines.length - 1;
-  while (low < high) {
-    const middle = (low + high + 1) >> 1;
-    if (scan.lines[middle]!.start <= offset) low = middle;
-    else high = middle - 1;
-  }
-  return low;
-}
-
-/**
- * Only indentation and block markers before the offset: a comment there starts an HTML block. The
- * `#` marks of an ATX heading are listed for a start in a line's lead, but `inlinePlaces()` keeps a
- * start at the first character of a heading's text after them (the heading content is inline).
- */
-const LINE_LEAD = /^[ \t]*(?:(?:>|[-+*](?=[ \t])|\d{1,9}[.)](?=[ \t])|#{1,6}(?=[ \t])|:(?=[ \t])|\[[ xX]\](?=[ \t])|\[\^[^\]\s]+\]:)[ \t]*)*$/u;
-
-/** The 0-based index of the last non-blank line before `index`, or -1. */
-function previousText(scan: RawScan, index: number): number {
-  let at = index - 1;
-  while (at >= 0 && scan.lines[at]!.kind === "blank") at -= 1;
-  return at;
-}
-
-/**
- * The end of the text of a 0-based line: before its trailing spaces and tabs, and before a trailing
- * backslash (a hard break, or a literal backslash at the end of a block). A marker after either
- * would turn the spaces into text or escape the marker's `<`.
- */
-function textEnd(source: string, scan: RawScan, index: number): number {
-  const { start } = scan.lines[index]!;
-  let end = scan.lines[index]!.end;
-  while (end > start && (source[end - 1] === " " || source[end - 1] === "\t")) end -= 1;
-  let slashes = 0;
-  while (end - slashes > start && source[end - 1 - slashes] === "\\") slashes += 1;
-  return slashes % 2 === 1 ? end - 1 : end;
 }
 
 /** Whether a text can hold a bare address: a web address, an e-mail, a `mailto:` or an `xmpp:` address. */
@@ -293,25 +278,6 @@ function atImageOrAddress(scan: RawScan, offset: number, side: "start" | "end", 
   });
 }
 
-/** The fence, code block or alert whose opening lines (fence line, option lines, alert title) hold `line`. */
-function openingAt(scan: RawScan, line: number): RawNode | undefined {
-  return scan.nodes.find((node) => (node.kind === "fence" || node.kind === "code" || node.kind === "alert")
-    && node.firstLine <= line && line < node.firstLine + node.openLines);
-}
-
-/**
- * The span of the `<img>` tag that is all the content of its line, and the prefix a following line
- * needs to stay in the same quote or list item.
- */
-function imgAlone(source: string, line: { start: number; end: number }): { from: number; to: number; indent: string } | undefined {
-  const text = source.slice(line.start, line.end);
-  const at = text.search(/<img(?=[\s/>])/iu);
-  if (at < 0 || !LINE_LEAD.test(text.slice(0, at))) return undefined;
-  const to = imageOrAutolinkEnd(text, at);
-  if (to < 0 || text.slice(to).trim() !== "") return undefined;
-  return { from: line.start + at, to: line.start + to, indent: text.slice(0, at).replace(/[^ \t>]/gu, " ") };
-}
-
 /**
  * Whether `offset` is just after an image that is a paragraph (or a heading) of its own; an `<img>`
  * tag of a list item is not counted, which takes an inline marker without this module's image rules.
@@ -327,25 +293,10 @@ function endsImageLine(source: string, scan: RawScan, offset: number, page: Page
   return paragraph === undefined || paragraph.text.trim() === text.slice(at);
 }
 
-/** A web address at the very start of a text. */
-const ADDRESS_HERE = /^(?:https?:\/\/|www\.)/iu;
-
 /**
- * Where a start on a web address that is glued to the text before it (`ab_https://...`, which the
- * page shows as text and a marker would turn into a link) falls back to: before its underscores,
- * then before the whole word. The glued characters join the highlight.
- */
-function gluedAddressStarts(source: string, line: { start: number; end: number }, offset: number): number[] {
-  if (!ADDRESS_HERE.test(source.slice(offset, line.end))) return [];
-  const before = source.slice(line.start, offset);
-  const starts = [/_*$/u, /\S*$/u].map((glued) => offset - glued.exec(before)![0].length);
-  return [...new Set(starts)].filter((start) => start < offset);
-}
-
-/**
- * The inline places of a boundary, best first, or none when no inline marker fits: the offset itself,
- * or, for a start at the beginning of a line's content, the end of the previous text line. An `<img>`
- * alone on its line also takes a start on that line, and an end on the line after it.
+ * The inline places of a boundary, best first, or none when no inline marker fits. A start follows
+ * the catalogue; an end is the offset itself, and an `<img>` alone on its line also takes an end on
+ * the line after it.
  */
 function inlinePlaces(
   source: string,
@@ -353,59 +304,19 @@ function inlinePlaces(
   offset: number,
   side: "start" | "end",
   blockLines: ReadonlySet<number>,
+  lines: ReadonlySet<number>,
 ): MarkerPlace[] {
-  const index = lineOf(scan, offset);
-  const line = scan.lines[index]!;
+  if (side === "start") return startPlaces(source, scan, offset, blockLines, lines);
+  const line = scan.lines[lineOf(scan, offset)]!;
   // Text lines only (a paragraph, a list, quote or admonition line, a heading, a table row): code,
   // fences and HTML take no marker.
-  if (line.kind !== "para" && line.kind !== "atx" && line.kind !== "table") return [];
+  // A word of a container's title is text too: an end after it stays inside the title.
+  const title = line.kind === "fence" ? titleOffset(source, line) : undefined;
+  if (line.kind !== "para" && line.kind !== "atx" && line.kind !== "table" && (title === undefined || offset <= title)) return [];
   const image = imgAlone(source, line);
   const here: MarkerPlace = { kind: "inline", offset };
-  if (side === "end") {
-    if (!image || offset !== image.to) return [here];
-    return [here, { kind: "inline", offset: line.end, lead: lineEnding(source) + image.indent }];
-  }
-  // The content of an ATX heading is inline: a start at its first character stays after the `#` marks.
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-046
-  if (line.kind === "atx" && offset === line.start + line.textFrom) return [here];
-  if (!LINE_LEAD.test(source.slice(line.start, offset))) {
-    return [here, ...gluedAddressStarts(source, line, offset).flatMap((start) => inlinePlaces(source, scan, start, side, blockLines))];
-  }
-  const beside = image && offset === image.from ? [here] : [];
-  // A start at the first character of a footnote definition is first tried there, as in a heading.
-  const first = offset === line.start + line.textFrom
-    && line.chain.some((part) => part.node.kind === "footnote" && part.node.firstLine === index) ? [here] : [];
-  // The soft line break, the item marker or the cell border before the start joins the range.
-  let previous = previousText(scan, index);
-  // A body row of a table without outer pipes: after the header row, never after the delimiter row.
-  const table = scan.nodes.find((node) => node.kind === "table" && node.firstLine + 1 === previous);
-  if (table && line.kind === "table") previous = table.firstLine;
-  if (previous < 0) return beside;
-  const places: MarkerPlace[] = [];
-  const closed = scan.nodes.find((node) => node.closeLine === previous);
-  // A comment marker is never written on a line of a thread block (its closing `-->` included): the
-  // block would then share its line with the marker. Without an inline place, the start goes on a
-  // line of its own before the block.
-  if (blockLines.has(previous)) return [...first, ...beside];
-  if (closed) {
-    // After a fence close (an item after an item that ends in a fence): an indented line of its own.
-    const indent = /^[ \t]*/u.exec(source.slice(scan.lines[previous]!.start, scan.lines[previous]!.end))![0];
-    places.push({ kind: "inline", offset: scan.lines[previous]!.end, lead: lineEnding(source) + indent });
-  } else {
-    places.push({ kind: "inline", offset: textEnd(source, scan, previous) });
-  }
-  // An untitled admonition, an option line or an alert title: the end of the text line before the
-  // container (a generated title is not highlighted).
-  let opening = closed ? undefined : openingAt(scan, previous);
-  while (opening) {
-    const before = previousText(scan, opening.firstLine);
-    if (before < 0) break;
-    opening = openingAt(scan, before);
-    if (!opening && !scan.nodes.some((node) => node.closeLine === before) && !blockLines.has(before)) {
-      places.push({ kind: "inline", offset: textEnd(source, scan, before) });
-    }
-  }
-  return [...first, ...places, ...beside];
+  if (!image || offset !== image.to) return [here];
+  return [here, { kind: "inline", offset: line.end, lead: lineEnding(source) + image.indent }];
 }
 
 /** The top-level block that holds the 0-based line, if any. */
@@ -441,13 +352,22 @@ interface Attempt {
 /** The offset of an inline place. */
 const placeOffset = (place: MarkerPlace): number => place.kind === "inline" ? place.offset : -1;
 
-/** The marker places to try, from the narrowest range to the widest. */
-function attempts(first: Boundary, last: Boundary): Attempt[] {
+/**
+ * The marker places to try, from the narrowest range to the widest. `container`: the start is a word
+ * of a container's title and the selection goes on into its body (or beyond): the narrow places are
+ * not tried; the whole container (when the selection ends in it) comes first, then today's widening.
+ */
+function attempts(first: Boundary, last: Boundary, container?: { whole: Attempt[]; inside: boolean }): Attempt[] {
   const startBlocks: MarkerPlace[] = [false, true].map((spaced) => ({ kind: "block", line: first.block.line, spaced }));
   const endBlocks: MarkerPlace[] = [false, true].map((spaced) => ({ kind: "block", line: last.block.endLine, spaced }));
   const start = first.inline[0];
   const end = last.inline[0];
   const list: Attempt[] = [];
+  if (container) {
+    if (container.inside) list.push(...container.whole);
+    startBlocks.forEach((wide, index) => list.push({ start: wide, end: endBlocks[index]! }));
+    return list;
+  }
   // Only an `<img>` alone on its line gives a second place to an end.
   for (const to of last.inline) {
     for (const place of first.inline) if (placeOffset(place) < placeOffset(to)) list.push({ start: place, end: to });
@@ -468,6 +388,8 @@ function comparable(html: string): string {
     .replace(/\sdata-(?:[a-z]+-)*line="[^"]*"/gu, "")
     // The ids of tab sets and radio groups hold their source line.
     .replace(/\bmyst-(tab|tabpanel|radio-group|radio)-\d+/gu, "myst-$1")
+    // The space a start marker adds after the box of a task item (R1) shows as one.
+    .replace(/(<input\b[^>]*>)[ \t]{2,}/gu, "$1 ")
     .replace(/>\s+</gu, "><")
     .replace(/\n{2,}/gu, "\n")
     .trim();
@@ -525,13 +447,30 @@ const MARKERS = /<!--\s*COMMENT:[^\s:]+:(?:start|end|thread)\b[\s\S]*?-->/gu;
 /**
  * The page of a plain CommonMark reader with GitHub tables, without the thread markers and blocks.
  * `escaped` also removes the shown markers of that thread ID: those written inside a backtick-fenced
- * directive, which such a reader shows as a code block (a known limit).
+ * directive, which such a reader shows as a code block (a known limit). `joined` is a thread ID whose
+ * markers alone on their lines do not break a paragraph: where one stands between two paragraphs,
+ * they are one (the accepted cost of R2 in a `:::` body, an alert or a footnote, whose text a plain
+ * reader shows as one paragraph). The caller tries the page with and without it.
  */
-function plainPage(source: string, escaped?: string): string {
+function plainPage(source: string, escaped?: string, joined?: string): string {
   plainReader ??= new MarkdownIt({ html: true });
-  let html = plainReader.render(source).replace(MARKERS, "");
+  // The first word of a footnote or of a definition under its start marker (R3) is the text of that block to a reader that
+  // has no footnotes or definition lists: it reads the indented line under the mark as the same text (or, in a
+  // footnote, as a code block), so it is read as written glued.
+  const glued = source.replace(/((?:\[\^[^\]\s]+\]:|^[ \t>]*:)[ \t]*<!-- COMMENT:[^\s:]+:start -->)[ \t]*\r?\n[ \t>]* {2,4}/gmu, "$1");
+  let html = plainReader.render(glued);
+  if (joined) html = html.replace(new RegExp(`</p>\\s*<!-- COMMENT:${joined}:(?:start|end) -->\\s*<p>`, "gu"), "\n");
+  html = html.replace(MARKERS, "");
   if (escaped) html = html.split(`&lt;!-- COMMENT:${escaped}:start --&gt;`).join("").split(`&lt;!-- COMMENT:${escaped}:end --&gt;`).join("");
-  return html.replace(/>\s+</gu, "><").replace(/\n{2,}/gu, "\n").trim();
+  // The line break a marker alone on its line leaves at the start of a paragraph or an item, and the space before it, are not shown.
+  return html
+    // The space a start marker adds after the box of a task item (R1) is one space to a reader.
+    .replace(/(\[[ xX]\])[ \t]{2,}(?=\S)/gu, "$1 ")
+    .replace(/[ \t]+\n/gu, "\n")
+    .replace(/>\s+</gu, "><")
+    .replace(/(<(?:p|li|dd|dt|td|th)>)\s+/gu, "$1")
+    .replace(/\n{2,}/gu, "\n")
+    .trim();
 }
 
 /** Whether `offset` is inside a backtick-fenced directive (` ```{note} `), a code block to a plain reader. */
@@ -619,9 +558,15 @@ export async function planNewThread(
   for (const { block } of threads) {
     for (let line = lineOf(scan, block.start); line <= lineOf(scan, block.end - 1); line += 1) blockLines.add(line);
   }
+  const marks = markerLines(source, scan);
+  // A start in the title of a container: the selection takes the whole container when it ends inside it.
+  const titled = startOffset === undefined || wholeBlock(startBlock.type) ? undefined : titleContainer(source, scan, startOffset);
+  const container = titled && endLine > lineOf(scan, startOffset!)
+    ? { whole: containerPlaces(source, scan, titled.node), inside: endLine <= (titled.node.closeLine ?? titled.node.lastLine) }
+    : undefined;
   const boundary = (block: TopBlock, offset: number | undefined, side: "start" | "end"): Boundary => ({
     block,
-    inline: offset === undefined || wholeBlock(block.type) ? [] : inlinePlaces(source, scan, offset, side, blockLines),
+    inline: offset === undefined || wholeBlock(block.type) ? [] : inlinePlaces(source, scan, offset, side, blockLines, marks),
   });
   let before: string | undefined;
   let rawBefore = "";
@@ -642,10 +587,10 @@ export async function planNewThread(
   const endsImg = endOffset !== undefined && imgAlone(source, scan.lines[lineOf(scan, endOffset - 1)]!)?.to === endOffset;
   const endMarker = `data-okf-comment-end="${thread.id}"`;
   const lastChild = new RegExp(`<div[^>]*\\s${endMarker}[^>]*></div>\\s*</(?:div|aside|details)>`, "u");
-  const list = attempts(boundary(startBlock, startOffset, "start"), boundary(endBlock, endOffset, "end"));
+  const list = attempts(boundary(startBlock, startOffset, "start"), boundary(endBlock, endOffset, "end"), container);
   for (const attempt of list.sort((one, other) => farther(one) - farther(other))) {
     const created = planCreate(source, seen, { ...attempt, after: endBlock.endLine }, thread);
-    const edits = thread.markersOnly ? created.slice(0, 2) : created;
+    const edits = thread.markersOnly ? created.slice(0, -1) : created;
     const after = applyTextEdits(source, edits);
     // The plain reader first: it is the cheapest check.
     const inDirective = (place: MarkerPlace): boolean => place.kind === "inline" && inBacktickDirective(scan, place.offset);
@@ -654,10 +599,18 @@ export async function planNewThread(
     if (left.some((side) => inDirective(attempt[side]))) continue;
     const fenced = [attempt.start, attempt.end].some(inDirective);
     plainBefore ??= plainPage(source);
-    if (plainPage(after, fenced ? thread.id : undefined) !== plainBefore) continue;
+    const plain = plainPage(after, fenced ? thread.id : undefined);
+    if (plain !== plainBefore && plainPage(after, fenced ? thread.id : undefined, thread.id) !== plainBefore) continue;
     const read = await readThreadSource(after);
     const made = read.threads.find((found) => found.id === thread.id);
     if (!made || made.reason || read.threads.length !== threads.length + (thread.markersOnly ? 0 : 1)) continue;
+    // The passage the written source reads back starts on the first selected character.
+    if (attempt.start.kind === "inline" && attempt.start.word !== undefined) {
+      const word = attempt.start.word;
+      let wanted = word + edits.reduce((sum, edit) => edit.start <= word ? sum + edit.text.length : sum, 0);
+      while (wanted < after.length && /\s/u.test(after[wanted]!)) wanted += 1;
+      if (resolveStart(after, made) !== wanted) continue;
+    }
     // Every other thread is the same after the placement, or the next placement is tried.
     if (!sameOtherThreads(source, threads, after, read.threads, thread.id)) continue;
     if (before === undefined) {

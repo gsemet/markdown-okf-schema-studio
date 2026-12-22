@@ -24,6 +24,15 @@ Reason: CR-654. The edit that brings the blocks below a comment back to their fo
 
 - SwRS-MDOKFSTUDIO-WORK-015 (S16, second row): the input names a comment created or deleted in place, the delta and the whole content, and edit mode off and on; the outcome names the line, block and tab attributes of every element, and the blank-line blocks and insertion bars of edit mode. No code changed.
 - Verification: test/integration/staleRecordAfterThreadChange.test.ts (real window, six sequences, each equal to a preview opened on the same text) and two cases added to test/host-web/commentThenEditInChromium.test.ts (the whole content, and a deletion in place).
+### The start marker of a comment goes where the word the reader selected is: SwRS-MDOKFSTUDIO-REVIEW-045, 046, 049, 055, 082 and 083 changed
+
+Reason: CR-653. A comment on the first word of a nested paragraph, item, footnote or title started at the end of the text before it, so the highlight took more than the word and the thread had no grips. The start marker now goes in the place the word's line allows (inline, after a sign, alone above the word, alone after a list or footnote mark, or around a whole block), and the start is read by one function.
+
+- SwRS-MDOKFSTUDIO-REVIEW-045 (new S8): where a passage starts, read from the source for the highlight, the passage, the grips, the move and the check of a new comment.
+- SwRS-MDOKFSTUDIO-REVIEW-046 (S1 is the catalogue, S2 the accepted costs, S7 the new places): the rows that put the start at the end of the line before, and the known limits of a start at the first character of a line, are replaced; the footnote cost is stated as a plain reader's link reference definition.
+- SwRS-MDOKFSTUDIO-REVIEW-055 (title, description, S1, S2): the repair on save covers every old form, not only the heading; it never runs on open.
+- SwRS-MDOKFSTUDIO-REVIEW-049, 082 (sentences made false by the new places corrected) and 083 (S5 new): a start edge moved to the first character of a block, a word of a container's title included, is accepted and keeps both grips.
+- Verification: a permanent matrix of 56 cases (placementMatrix, JS and Python: Studio, markdown-it, marked, mystmd, markdown-it-py, MyST-Parser, Sphinx), the catalogue and move tests, and Chromium rows with a real selection.
 
 ## 2026-12-21
 

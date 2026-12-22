@@ -213,8 +213,9 @@ async function drawSaveAndShow(browser: Browser, source: string, count: number):
     assert.notEqual(await composeText(page), undefined, `no box for ${names[index]}`);
     requests.push(await save(page));
   }
-  // From the last line up: a thread written below does not move the lines of the requests above it.
-  const order = [...requests.entries()].sort(([, one], [, other]) => other.line - one.line);
+  // From the last line up, and on a line from its last picture: a thread written below, or after a later picture of
+  // its line, does not move the lines of the requests above it (a start at the head of a line takes a line of its own).
+  const order = [...requests.entries()].sort(([, one], [, other]) => other.line - one.line || other.image - one.image);
   let written = source;
   for (const [index, request] of order) {
     const planned = await planImageThread(addresses, written, request, {

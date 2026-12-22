@@ -25,6 +25,8 @@ export interface RawCopyEdge {
   clamp?: "start" | "end";
   /** The edge lies in the title of the innermost frame (written or default): the frame's opening line. */
   opening?: boolean;
+  /** For an `opening` edge in a title the source writes: the title's rendered text and the edge's offset in it (a comment's selection reads them; a raw copy takes the whole opening line). */
+  title?: { text: string; offset: number };
   /** The rendered text of the innermost non-atomic frame, chrome and titles left out, an inline construct copied whole as one placeholder. */
   text: string;
   /** The edge lies at the very start (start) or very end (end) of the mapped content, only chrome and whitespace beyond it. */
