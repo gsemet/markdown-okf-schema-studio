@@ -4,8 +4,8 @@ The mechanics of a release (version commit, changelog heading, CI tag, Marketpla
 are in "How to Release" in [CONTRIBUTING.md](../../CONTRIBUTING.md). This guideline covers the
 steps of a release and what the owner reviews in the version pull request: the release notes, the
 announcement thread and the hero image, in `docs/releases-notes/<date>-vX.Y.Z/`. The merge of
-that pull request publishes everything; after it the release is only monitored. The model is
-release 1.2.0.
+that pull request publishes everything; after it the release is only monitored. The model of a
+release is 1.2.0; the model of a release-notes item is the 1.18.0 example in "Release notes".
 
 The goal: the owner says "release X", and the release is almost guaranteed before the version
 commit exists. 1.3.0 and 1.3.1 were never tagged because the version push was the first real VS Code
@@ -264,13 +264,33 @@ Write like a maintainer telling a colleague what changed. Use short, complete se
 verbs, and "you". Write for the user: no ticket numbers, no requirement IDs, no internal terms
 (agent roles, change request numbers, rounds), no implementation.
 
+No internal identifier either: no commit hash, no requirement id or scenario number, no error code
+or internal name of a component, no change request number. This holds for every user section: the
+header, the highlights, the smaller changes, "All fixes" and "Details". Only the folded "For
+contributors" section may name scenario ids and internal names such as `studio_not_built`. A name
+the user types or sees on screen (a setting id, a command, a plugin name) is not an internal
+identifier.
+
 The references at the end of a changelog line (commit, change request, pull request, issue) are
 not copied into the notes.
 
-- Each highlight is a heading that says the change in its kind's words, then at most two sentences,
-  then the picture. Nothing comes under the picture, except the short Markdown example of a new
-  syntax. The heading, by kind:
-  - feature: what you can now do;
+- Every change of kind feature gets its own highlight, so that a reader who never used the feature
+  understands it from the item alone. Its shape, then the picture last:
+  1. **A plain title** that says what the feature is in a user's words: no project jargon, no
+     internal name ("Move the edges of a comment on text", not "Comment edge grips").
+  2. **Three to four sentences**, in this order: what the feature is; the old behaviour, in one
+     sentence (what the user had to do or could not do); the new behaviour; how to use it (the
+     gesture, command, setting or prompt that starts it).
+  3. **At most two sentences of limits**, in plain words: what it does not do, where it does not
+     apply, what is experimental. They do not count in the three to four.
+  4. **The picture, after the text**: the whole text comes first, limits included, then the picture,
+     under the rules of "Images". Nothing comes under the picture, except the short Markdown example
+     of a new syntax.
+
+  The model is the example of "Example: 1.18.0" below.
+- A fix, restore or breaking highlight is a heading that keeps its kind's words, then **two
+  sentences**: the old behaviour, then the new one, with no word budget; then the picture (and
+  nothing under it, except the short Markdown example of a new syntax). The heading, by kind:
   - fix: "Fixed: <what works again>";
   - restore: what works again and, in one clause, that the earlier release broke it;
   - breaking: what changed and what you must do.
@@ -280,12 +300,19 @@ not copied into the notes.
   for the user, not the mechanism.
 - **Bad news**: a removal, a change of behaviour the user relies on and a user-facing known issue
   each get a labelled line in the visible part, above the folded sections, starting `Removed:`,
-  `Changed:` or `Known issue:`, one sentence, with what the user should do. Never only in a folded
+  `Changed:` or `Known issue:`, one sentence (the figures of a known issue go in "Details"), with
+  what the user should do. Never only in a folded
   section, never inside a paragraph about something else, never softened ("streamlined",
   "simplified") when the truth is "removed".
-- **Performance**: a performance gain the user can see is a highlight with figures (a time, a size,
-  a count, before and after), estimated if need be and then said as an estimate; never only a
-  folded line.
+- **Performance**: all the performance gains of a release go into one performance block, never
+  only a folded line and never a second performance section. It is one highlight in the feature
+  shape (the old behaviour first, three to four sentences), then a table of at most five
+  before/after rows (columns: what you do, before, after) on the measures that matter most to a
+  user, then its picture. Figures measured elsewhere (a CI job, a test count, a second campaign)
+  are merged into that block. A figure that is estimated is said as an estimate. The method (the
+  machine, the runs, the load, the code measured) and the figures beyond the five rows go in the
+  folded "Details" section, which names the measured code by its version or date, never by a
+  commit hash.
 - Name a setting as a setting: "the setting `markdownOkfSchemaStudio.…`", with its default value and
   where to turn it on (the VS Code settings).
 - The pictures follow "Images" below.
@@ -320,9 +347,12 @@ In this order:
    · `[Install from Open VSX](https://open-vsx.org/extension/GaetanSemet/markdown-okf-schema-studio)`
    · Read the guide · Full changelog (`blob/vX.Y.Z/CHANGELOG.md`) · 1.0 showcase. Then a `---`
    rule.
-3. **Two to four highlight sections**, `## <emoji> <heading in the kind's words>`, each with at
-   most two sentences, then one picture cropped on the change, following "Writing". A new syntax may
-   add a short Markdown example under the picture.
+3. **The highlight sections**, `## <emoji> <heading in the kind's words>`: every feature has its
+   own highlight, and the performance gains of the release are one block (a single highlight). Each
+   takes the shape of its kind in "Writing" (a feature, a fix, restore or breaking highlight, the
+   performance block), then one picture cropped on the change. A new syntax may add a short Markdown
+   example under the picture. Above four highlights, the least important fixes move down to the
+   smaller changes.
 4. **Smaller changes**: the smaller visible changes, one line per bullet, with a bold lead. Their
    heading is `## 🛠 Smoother editing` in a feature release; in a fix, restore or internal release
    it takes the kind's tone (`## 🛠 Other fixes` for a fix release). The `Removed:`, `Changed:` and
@@ -330,7 +360,8 @@ In this order:
 5. **Folded sections**:
    - `<details><summary><b>🐞 All fixes</b></summary>` with the remaining fixes, one line each;
    - `<details><summary><b>🔎 Details</b></summary>` with how things work: keyboard, defaults,
-     limits;
+     limits, the method of the performance block (machine, runs, load) and the figures beyond its
+     five rows, the code measured named by its version or date;
    - `<details><summary><b>🛠 For contributors</b></summary>` with the tooling changes and a known
      issue that only contributors meet (a user-facing known issue goes in the visible part).
 
@@ -338,11 +369,13 @@ Keyboard keys use `<kbd>`. Every changelog line of the release appears once, in 
 the smaller changes or in a folded section.
 
 **Length**: a judgement, not a check. Subtitle at most 16 words; each smaller change or folded line
-at most 20; each highlight's text at most 40 (heading included, picture excluded). The visible part
-(above the first folded section, links and HTML tags not counted) at most 120 words for a fix,
-restore or internal release and 250 for a feature or breaking one; a release of several kinds takes
-the budget of the kind its subtitle names first. Over a budget, cut words, not facts: a fact that
-does not fit moves to a folded line.
+at most 20, one sentence. A highlight is limited in sentences, not in words: a feature highlight as
+in "Writing" (three to four sentences, then at most two of limits), a fix, restore or breaking
+highlight two sentences. The visible part (above the first folded section, links and HTML tags not
+counted) at most 120 words for a fix, restore or internal release and 250 for a feature or breaking
+one, counted without the highlights: their text, and the text and table of the performance block,
+are outside it. A release of several kinds takes the budget of the kind its subtitle names first.
+Over a budget, cut words, not facts: a fact that does not fit moves to a folded line.
 
 ### Images
 
@@ -353,10 +386,9 @@ does not fit moves to a folded line.
   blocks around it (the list and its handles, not the alerts below it).
 - Size of a still picture: **900 to 1200 px wide, at most 600 px high**.
 - When the change replaces a behaviour you can see, the picture puts the before and the after side
-  by side in one image, and the text does not describe the before again.
+  by side in one image, and the text still says the old behaviour first, in one sentence, then the
+  new one.
 - A joined before | after image crops both halves to the same region at the same scale.
-- When the picture shows the whole change, the highlight has no sentence: its heading, then the
-  picture.
 - The alt text is the caption: one plain phrase on what the picture shows, and no caption line.
 - No picture within these bounds: the notes say nothing about it (no "no screenshot" sentence), and
   the version PR's body names `no picture for <change>: <why>`.
@@ -389,11 +421,47 @@ agent answers each question yes or no and fixes each "no":
 5. Does every restore own, in one clause, the earlier release that broke it?
 6. Is every removal, behaviour change and user-facing known issue on a `Removed:`, `Changed:` or
    `Known issue:` line in the visible part?
-7. Is each smaller change and folded line one sentence, and is every budget of "Length" kept?
-8. Does every line say the consequence for the user, with none of the banned constructions?
+7. Is each smaller change and folded line one sentence, is every budget and sentence limit of
+   "Length" kept, and are all performance figures in one block of at most five rows?
+8. Does every line say the consequence for the user, with none of the banned constructions and no
+   internal identifier outside "For contributors"?
 9. Does every picture show only the changed element, within the sizes of "Images" (a clip GIF
    excepted), its alt text saying what it shows, with no sentence about a missing picture?
 10. Does the version match the kind, or does the version PR say it is probably wrong?
+11. For every highlight, fixes included (not the smaller changes or folded lines): could someone
+    who has never used this feature explain what it does after reading the item?
+
+### Example: 1.18.0
+
+Two examples from the notes of 1.18.0, copied here: what the owner rejected, and the item to follow.
+
+**What not to write.** Each item as first proposed, with the owner's review comment on it. The
+comments are the reasons, not text to copy.
+
+| Item as first proposed | Owner's comment |
+| --- | --- |
+| "## The Markdown that Studio renders has a specification" / "Collaborative Flavored Markdown 0.1 shows each example beside what Studio displays, with a Markdown copy to download: [read it on the project site]." | Title: "Markdown OKF Studio opens its Markdown customization as "CFM" specification". Text: "We are glad to open a specification on the adaption of CommonMark supported by Markdown OKF Schema studio Markdown for the Collaborative feature. This allows to declare WITHIN the markdown document threads, annotations. It supports annotating a word or a paragraph, even part of a picture or specific lines in source code." |
+| "## Move the edges of a comment on text" / "Drag the grip at either end of the highlight to move that edge to another character of the block, in one undo step." | "A thread related to a text can now be finely adapted by grabing one of it edge and moving to the exact word you need to emphasis in the comments." |
+| "## Fixed: a comment on a whole code block shows on the block", with a picture and no sentence | "You need to explain more what this feature is and what this change is about." |
+| "## Comments and edits do less work" (CI job and test figures) and "## Editing a very large document is faster" (campaign figures), two sections | "This is part of CI performance. Do a block about performance increase with before/after on the meaningful scores (5 max)." and "Merge into the performnce improvment block" |
+| "**Canvas in GitHub Copilot App**: the Copilot plugin opens workspace Markdown files in the Studio editor, and can ship with the canvas already built." (one line of the smaller changes) | "Add a section about the new feature: Github Copilot Canvas, what it is, what its look like, how to install it and its limitation (you need to ask to the agent to open a md into Markdown Studio canvas, you cannot do from the ui). Give a screenshot" |
+
+**The example to follow**, the edge-grip item as merged in 1.18.0:
+
+> ## ✋ Move the edges of a comment on text
+>
+> A comment thread on text is attached to a span of text, which Studio highlights. Previously, that
+> span was fixed when you created the comment, so a comment that covered one word too few had to be
+> deleted and written again. You can now adjust it finely: open the comment, then grab the grip at
+> either end of the highlight and move that edge to the exact word you want to emphasise. The grips
+> appear when the comment popover opens and while the pointer or the keyboard focus is on the
+> highlight. An edge moves within the same block of text, and one undo step restores the previous
+> span.
+>
+> `<img src="comment-edge-grips.png" alt="A comment on a sentence, with a grip at each end of its highlight and its popover open">`
+
+Its parts: what the feature is (sentence 1), the old behaviour (sentence 2), the new behaviour
+(sentence 3), how to use it (sentence 4), the limit (sentence 5), then the picture.
 
 ## Announcement thread
 
