@@ -17,6 +17,7 @@ Reason: CR-659. The "Released in" comments on the issues of a release were draft
 
 - SwRS-MDOKFSTUDIO-DELIV-047 (new, derives from StRS-MDOKFSTUDIO-DELIV-002): the `comment-issues` job of **Release VSIX** runs `scripts/release_comments.py`, which posts `Released in <version>: <release URL>` and a hidden marker once on each issue closed by a pull request of the release range; S1 to S6 cover the nominal post, the skips and a second run, a failed post, a list that cannot be read, an empty release and a tag that is not the current version.
 - Verification: `test/build/test_release_comments.py` (recorded `gh` and `git` answers, nothing posted) and `test/build/test_release_comment_job.py` (the job in `release.yml`: needs `package`, no `environment:`, the only `issues: write`).
+
 ### The delivery requirements say what the okf-schema 0.20 site does: SwRS-MDOKFSTUDIO-DELIV-001, 008, 009, 011, 036 reworded, nine markers restored
 
 Reason: CR-660. When the site switched to the okfreq chunks (okf-schema 0.20), six delivery scenarios stopped matching what the site does, three still described a trace file okfreq no longer reads, nine lost their test marker and the Verification notes of thirteen SwRS named viewer tests that were deleted. The wording follows the site; no product change, no change to `src/`.
