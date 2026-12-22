@@ -226,7 +226,7 @@ embed-api-check:
 generate-settings:
     {{ npm }} run generate:settings
 
-# Format the justfile, then run its independent steps at the same time (scripts/run-steps.sh): TypeScript, minimum-VS-Code type, browser build, boundary, size, unused-export, marker companion, settings schema, embed API snapshot, clip kit storyboard, release tests, release notes and requirements checks, and, as soon as `compile` passes, the unit, contract and security tests. One line per finished step, the whole log of a failed step, a summary and the total time; each step's log is out/reports/check/<step>.log. Every step is also a target of its own.
+# Format the justfile, then run its independent steps at the same time (scripts/run-steps.sh): TypeScript, minimum-VS-Code type, browser build, boundary, size, unused-export, marker companion, settings schema, embed API snapshot, clip kit storyboard, release tests, release notes, detect-secrets (`check-secrets`) and requirements checks, and, as soon as `compile` passes, the unit, contract and security tests. One line per finished step, the whole log of a failed step, a summary and the total time; each step's log is out/reports/check/<step>.log. Every step is also a target of its own.
 check:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -249,6 +249,7 @@ check:
         clip-kit-test:format \
         release-notes-check:format \
         embed-api-check:format \
+        check-secrets:format \
         unit:compile \
         contracts:compile \
         security:compile
@@ -307,6 +308,56 @@ release-notes-check:
 # Run security tests.
 security:
     {{ npm }} run test:security
+
+# Detect-secrets on the working tree (the tracked files as they are, uncommitted edits included, and the untracked files that git does not ignore), judged against the committed .secrets.baseline as `security-scan` does (scripts/security_scan_summary.py --detect-secrets-only): fails on a finding the baseline does not allow, with the same `BLOCKING detect-secrets:` line. The committed baseline is never rewritten: the scans read copies under out/reports/check/. Needs `just dev` (.venv/security); `ci-static` leaves it to the `security` job.
+check-secrets:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    root="{{ replace(justfile_directory(), '\', '/') }}"
+    cd "$root" || exit 1
+    # The same text encoding on every system: on Windows the tool would else read and print cp1252.
+    export PYTHONUTF8=1
+    if [[ ! -x .venv/security/bin/detect-secrets && ! -f .venv/security/Scripts/detect-secrets.exe ]]; then
+        echo "check-secrets: detect-secrets is missing from .venv/security; run 'just dev'" >&2
+        exit 1
+    fi
+    reports=out/reports/check
+    mkdir -p "$reports"
+    rm -f "$reports"/detect-secrets*.json
+    # `detect-secrets scan --baseline FILE` rewrites FILE: it is given copies, and the committed
+    # baseline is kept first, as the list of allowed findings.
+    cp .secrets.baseline "$reports/detect-secrets-allowed.json"
+    # `--exclude-files` replaces the exclusion of the baseline instead of adding to it: this pattern is
+    # the baseline's own (vendor/drawio/ and vendor/gitleaks/, see `filters_used` of .secrets.baseline)
+    # and the baseline file itself, which holds hashed secrets.
+    skip='^(?:vendor[/\\](?:drawio|gitleaks)[/\\]|\.secrets\.baseline$)'
+    scan() {
+        UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv run --no-sync --project "$root" detect-secrets scan --no-verify --exclude-files "$skip" --baseline "$@"
+    }
+    status=0
+    reports_args=()
+    # Tracked files: the directory form, which keeps the files of `git ls-files` (their list is too long
+    # for a command line on Windows).
+    cp .secrets.baseline "$reports/detect-secrets.json"
+    scan "$reports/detect-secrets.json" . || status=$?
+    reports_args+=(--detect-secrets-report "$reports/detect-secrets.json")
+    # Untracked files that git does not ignore: given as file paths, since a directory argument would
+    # keep only tracked files, in runs of 100 files for the length of the command line.
+    untracked=()
+    while IFS= read -r -d '' name; do
+        untracked+=("$name")
+    done < <(git ls-files --others --exclude-standard -z)
+    part=0
+    for ((first = 0; first < ${#untracked[@]}; first += 100)); do
+        part=$((part + 1))
+        report="$reports/detect-secrets-untracked-$part.json"
+        cp .secrets.baseline "$report"
+        scan "$report" "${untracked[@]:first:100}" || status=$?
+        reports_args+=(--detect-secrets-report "$report")
+    done
+    UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv run --no-sync --project "$root" python scripts/security_scan_summary.py \
+        --detect-secrets-only --detect-secrets-status "$status" \
+        --detect-secrets-allowed "$reports/detect-secrets-allowed.json" "${reports_args[@]}"
 
 # Security scan of the committed files of HEAD (detect-secrets, semgrep, plugin-scanner, gitleaks),
 # gitleaks on the unpacked VSIX and on the unpacked embed package, and the plugin manifest check: reports under out/reports/security/,
@@ -493,7 +544,7 @@ _merge-check-base:
     target="${GITHUB_BASE_REF:-${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-}}"
     echo "origin/${target:-main}"
 
-# CI jobs "static" (`just ci-static`, on Linux) and "static-windows" (`just ci-static windows`): no merge commit in the branch, no requirement id the branch adds that another branch adds too (`requirements-ids-check`), justfile format check, then the steps of `check` (TypeScript, minimum-VS-Code type, boundary, size, marker companion, settings schema, unit, contract, security and requirements checks), online npm audit, Sphinx contract, requirements report. The scope `windows` keeps the steps whose result can depend on the OS and leaves `requirements-lint` (a step of `check`), `audit` and `requirements-report` to the Linux job: okfreq and the npm audit read the same files and the same lock file on every OS, so they give the same verdict. Any other scope is refused.
+# CI jobs "static" (`just ci-static`, on Linux) and "static-windows" (`just ci-static windows`): no merge commit in the branch, no requirement id the branch adds that another branch adds too (`requirements-ids-check`), justfile format check, then the steps of `check` less `check-secrets` (TypeScript, minimum-VS-Code type, boundary, size, marker companion, settings schema, unit, contract, security and requirements checks), online npm audit, Sphinx contract, requirements report. The scope `windows` keeps the steps whose result can depend on the OS and leaves `requirements-lint` (a step of `check`), `audit` and `requirements-report` to the Linux job: okfreq and the npm audit read the same files and the same lock file on every OS, so they give the same verdict. Neither scope runs `check-secrets` (a step of `check`): `just dev-ci` does not fill .venv/security, and the `security` job runs detect-secrets on every pull request. Any other scope is refused.
 ci-static SCOPE="":
     #!/usr/bin/env bash
     set -uo pipefail
@@ -506,14 +557,15 @@ ci-static SCOPE="":
     esac
     base="$(just _merge-check-base)"
     if [[ -z "{{ SCOPE }}" ]]; then
-        if just check-no-merge-commits "$base" && just requirements-ids-check "$base" && just copilot-plugin-release-check "$base" && just --unstable --fmt --check && just check && just audit && just sphinx-check && just requirements-report; then
+        if just check-no-merge-commits "$base" && just requirements-ids-check "$base" && just copilot-plugin-release-check "$base" && just --unstable --fmt --check && STUDIO_STEPS_SKIP="check-secrets" just check && just audit && just sphinx-check && just requirements-report; then
             echo "ci-static: passed"
         else
             echo "ci-static: FAILED" >&2
             exit 1
         fi
     # The scope `windows`: the list of steps stays in `check`; the runner leaves `requirements-lint` out.
-    elif just check-no-merge-commits "$base" && just requirements-ids-check "$base" && just --unstable --fmt --check && STUDIO_STEPS_SKIP="requirements-lint" just check && just sphinx-check; then
+    # Both scopes leave `check-secrets` out: `just dev-ci` does not fill .venv/security, and the `security` job runs detect-secrets on every pull request.
+    elif just check-no-merge-commits "$base" && just requirements-ids-check "$base" && just --unstable --fmt --check && STUDIO_STEPS_SKIP="requirements-lint check-secrets" just check && just sphinx-check; then
         echo "ci-static: passed"
     else
         echo "ci-static: FAILED" >&2

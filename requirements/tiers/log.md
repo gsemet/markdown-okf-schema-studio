@@ -11,6 +11,13 @@ Reason: CR-654. The edit that brings the blocks below a comment back to their fo
 
 ## 2026-12-21
 
+### `just check` refuses a detect-secrets finding before the push: SwRS-MDOKFSTUDIO-DELIV-046 added
+
+Reason: CR-657. A test that pinned a hex digest turned the `security` job red after the push in four changes of batch 15, because `just check` ran no detect-secrets.
+
+- SwRS-MDOKFSTUDIO-DELIV-046 (new, derives from StRS-MDOKFSTUDIO-TRUST-006): the step `check-secrets` of `just check` runs detect-secrets on the tracked files of the working tree and on the untracked files that git does not ignore, and fails with the `BLOCKING detect-secrets` line on a finding that `.secrets.baseline` does not allow; S1 to S4 cover the pass, the refusal, the allowed finding and the stale allowance.
+- Verification: `test/build/test_security_scan_summary.py` (the working-tree mode of the summary) and `test/build/test_check_runner.py` (placement in `check`, exclusion pattern, absence from the static CI jobs); red cases in a tracked and in an untracked file.
+
 ### The highlight follows the pointer at every move of a grip drag: SwRS-MDOKFSTUDIO-REVIEW-082 S9 added
 
 Reason: CR-651. The grip of a comment on text, appended outside the block, was under the pointer, so each move read it as a pointer outside the block and the highlight jumped to the end of the block (end grip) or shrank to one character (start grip), and back.

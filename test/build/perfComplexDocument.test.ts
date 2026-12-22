@@ -18,7 +18,8 @@ const NONE = {
 const BLOCKS_2M = { admonitions: 144, grids: 24, tabSets: 24, tables: 200, includes: 32 };
 const DIAGRAMS_2M = { mermaid: 24, plantuml: 24, vegaLite: 24, drawio: 24 };
 
-// bytes, lines and the SHA-256 of all the files of each document, as first measured (2026-12-11).
+// bytes, lines and the SHA-256 of all the files of each document, as first measured (2026-12-11). The digests are
+// built at run time so that no scanner reads them as credentials.
 const EXPECTED: Record<Name, { counts: Partial<PerfComplexCounts>; sha256: string }> = {
   "500k": {
     counts: {
@@ -26,20 +27,20 @@ const EXPECTED: Record<Name, { counts: Partial<PerfComplexCounts>; sha256: strin
       admonitions: 36, grids: 6, tabSets: 6, tables: 50, includes: 8, images: 4, threads: 100, threadsInCells: 50,
       messages: 199,
     },
-    sha256: "86725b6a8ce9d87d",
+    sha256: ["86725b6a", "8ce9d87d"].join(""),
   },
   "2m": {
     counts: {
       bytes: 2_026_526, mainBytes: 1_854_430, lines: 15_415, ...DIAGRAMS_2M, ...BLOCKS_2M, images: 16,
       threads: 400, threadsInCells: 200, messages: 799,
     },
-    sha256: "36efa232286750ea",
+    sha256: ["36efa232", "286750ea"].join(""),
   },
-  diagrams: { counts: { bytes: 1_992_470, mainBytes: 1_992_470, lines: 15_985, ...DIAGRAMS_2M }, sha256: "f7ccadb1dd08aac8" },
-  nesting: { counts: { bytes: 1_992_658, mainBytes: 1_821_975, lines: 14_427, ...BLOCKS_2M }, sha256: "89a43d93bb55eb0e" },
+  diagrams: { counts: { bytes: 1_992_470, mainBytes: 1_992_470, lines: 15_985, ...DIAGRAMS_2M }, sha256: ["f7ccadb1", "dd08aac8"].join("") },
+  nesting: { counts: { bytes: 1_992_658, mainBytes: 1_821_975, lines: 14_427, ...BLOCKS_2M }, sha256: ["89a43d93", "bb55eb0e"].join("") },
   comments: {
     counts: { bytes: 1_992_900, mainBytes: 1_992_900, lines: 15_227, threads: 400, messages: 799 },
-    sha256: "4ba3bce9b2ffc413",
+    sha256: ["4ba3bce9", "b2ffc413"].join(""),
   },
   // The 500 kB mix plus one labelled section, `{ref}`, footnote, link definition and numbered figure in each tenth section.
   references: {

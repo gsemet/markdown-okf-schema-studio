@@ -4,6 +4,7 @@ the `check` and `release-tests` recipes of the justfile."""
 from __future__ import annotations
 
 import csv
+import json
 import os
 import re
 import subprocess
@@ -23,6 +24,7 @@ STEPS_OF_CHECK = {
     "format", "compile", "check-min-vscode", "check-boundaries", "check-limits", "check-exports",
     "check-markers", "check-settings", "clip-kit-test", "unit", "contracts", "security",
     "release-tests", "release-notes-check", "requirements-lint", "check-browser", "embed-api-check",
+    "check-secrets",
 }  # fmt: skip
 
 STUB_JUSTFILE = """\
@@ -311,7 +313,7 @@ def _check_steps() -> list[tuple[str, list[str]]]:
 def test_the_check_recipe_runs_the_steps_it_always_ran_with_format_alone_first() -> None:
     steps = _check_steps()
     names = [name for name, _ in steps]
-    assert len(names) == len(set(names)) == 17
+    assert len(names) == len(set(names)) == 18
     assert set(names) == STEPS_OF_CHECK
     assert names[0] == "format" and steps[0][1] == []
     for name, after in steps[1:]:
@@ -419,18 +421,22 @@ def _assert_sequence(calls: list[str], check_steps: set[str], after: list[str], 
     assert calls[len(before) + len(check_steps) :] == after, calls
 
 
-def test_ci_static_scopes_run_the_steps_of_check_and_leave_the_os_independent_ones_to_linux(tmp_path: Path) -> None:
+def test_ci_static_scopes_run_the_steps_of_check_and_leave_check_secrets_and_the_os_independent_ones_out(
+    tmp_path: Path,
+) -> None:
     _scratch_project(tmp_path)
     every_step = {name for name, _ in _check_steps()}
     assert every_step == STEPS_OF_CHECK
     result, calls = _ci_static(tmp_path)
     assert result.returncode == 0, result.stdout + result.stderr
-    _assert_sequence(calls, every_step, ["audit", "sphinx-check", "requirements-report"], release_check=True)
+    # `check-secrets` runs in neither scope: `just dev-ci` does not fill .venv/security, and the
+    # `security` job runs detect-secrets on every pull request.
+    _assert_sequence(calls, every_step - {"check-secrets"}, ["audit", "sphinx-check", "requirements-report"], release_check=True)
     assert _lines(result.stdout)[-1] == "ci-static: passed"
-    # The steps of `windows` are those of the `check` recipe under test, less requirements-lint.
+    # The steps of `windows` are those of the `check` recipe under test, less requirements-lint and check-secrets.
     result, calls = _ci_static(tmp_path, "windows")
     assert result.returncode == 0, result.stdout + result.stderr
-    _assert_sequence(calls, every_step - {"requirements-lint"}, ["sphinx-check"], release_check=False)
+    _assert_sequence(calls, every_step - {"requirements-lint", "check-secrets"}, ["sphinx-check"], release_check=False)
     assert _lines(result.stdout)[-1] == "ci-static: passed"
 
 
@@ -475,3 +481,32 @@ def test_static_jobs_run_their_scope_of_ci_static() -> None:
     jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))["jobs"]
     runs = {name: [s["run"] for s in jobs[name]["steps"] if "ci-static" in str(s.get("run", ""))] for name in ("static", "static-windows")}
     assert runs == {"static": ["just ci-static"], "static-windows": ["just ci-static windows"]}
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-046#S1
+def test_check_secrets_starts_after_format_and_changes_no_environment() -> None:
+    assert dict(_check_steps())["check-secrets"] == ["format"]
+    recipe = _recipe("check-secrets")
+    assert "export PYTHONUTF8=1" in recipe and "--no-verify" in recipe
+    assert "check-secrets: detect-secrets is missing from .venv/security; run 'just dev'" in recipe
+    # the committed baseline is only copied, never the file that detect-secrets rewrites
+    assert "--baseline \"$@\"" in recipe and 'cp .secrets.baseline "$reports/' in recipe
+    assert "--baseline .secrets.baseline" not in recipe
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-046#S3
+def test_the_exclusion_of_check_secrets_covers_the_one_of_the_committed_baseline() -> None:
+    """`--exclude-files` replaces the baseline's exclusion: the step's pattern must hold it, and the baseline itself."""
+    baseline = json.loads((ROOT / ".secrets.baseline").read_text(encoding="utf-8"))
+    excluded = next(f for f in baseline["filters_used"] if f["path"].endswith("should_exclude_file"))["pattern"]
+    recipe = _recipe("check-secrets")
+    step = re.search(r"^\s*skip='([^']+)'$", recipe, re.MULTILINE)
+    assert step, recipe
+    # the shell passes the text between single quotes unchanged
+    pattern = re.compile(step.group(1))
+    for own in excluded:
+        assert own.startswith("^") and own[1:] in step.group(1), (own, step.group(1))
+    for name in ("vendor/drawio/x.js", "vendor\\gitleaks\\bin\\x.exe"):
+        assert pattern.search(name) and all(re.search(own, name) for own in excluded)
+    assert pattern.search(".secrets.baseline") and not pattern.search("test/.secrets.baseline.ts")
+    assert not pattern.search("src/vendor/drawio.ts") and not pattern.search("scripts/a.py")

@@ -3,7 +3,8 @@ import test from "node:test";
 
 import { reviewIndexText, visualSummary } from "./reviewIndexText";
 
-const visual = { scenarioCount: 241, screenshotCount: 137, stepPngCount: 30, revision: "abcdef123456", completedAt: "2026-10-22T10:00:00Z" };
+// The stub revision is built at run time so that no scanner reads it as a credential.
+const visual = { scenarioCount: 241, screenshotCount: 137, stepPngCount: 30, revision: ["abcdef12", "3456"].join(""), completedAt: "2026-10-22T10:00:00Z" };
 
 test("the counts come from the manifest", () => {
   assert.equal(visualSummary(visual), "241 scenarios, 167 images (137 primary + 30 step), 104 assertion-only");
@@ -14,7 +15,7 @@ test("the PO gallery is item 0, ahead of the static cases, and no stale count re
   const text = reviewIndexText({
     status: "passed",
     campaign: { runId: "r", startedAt: "s", command: "npm run test:e2e" },
-    integration: { revision: "abcdef123456", dirty: false },
+    integration: { revision: visual.revision, dirty: false },
     visual,
     failures: [],
   });

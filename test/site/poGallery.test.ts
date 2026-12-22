@@ -30,11 +30,14 @@ const scenarios: GalleryScenario[] = [
   scenario("beta/v01-only-assertions-dark-900", { capture: false }),
 ];
 
+// Built at run time so that no scanner reads the stub revision as a credential.
+const REVISION = ["abcdef12", "34567"].join("");
+
 function manifest(extra: Partial<VisualManifest> = {}): VisualManifest {
   return {
     status: "passed",
     partial: false,
-    revision: "abcdef1234567",
+    revision: REVISION,
     completedAt: "2026-10-22T10:00:00Z",
     results: [
       { id: "alpha/v01-first-dark-900", status: "passed", captures: [{ file: "visual/alpha/v01-first-dark-900.png", step: null }] },
@@ -63,7 +66,7 @@ function build(extra: Partial<GalleryInput> = {}) {
     scenarios,
     integrationTests,
     manifest: manifest(),
-    headRevision: "abcdef1234567",
+    headRevision: REVISION,
     generatedAt: "2026-10-22T11:00:00Z",
     ...extra,
   });

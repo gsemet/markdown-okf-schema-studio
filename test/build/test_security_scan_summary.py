@@ -17,6 +17,7 @@ sys.modules[spec.name] = summary
 spec.loader.exec_module(summary)
 
 REPORTS = Path("out/reports/security")
+CHECK = Path("out/reports/check")
 EXPORT = Path("out/security/tree")
 POINTER = "version https://git-lfs.github.com/spec/v1\n"
 COMMIT = "the-exported-commit"
@@ -510,6 +511,108 @@ def test_the_vsix_alone_is_judged_with_the_checkout_allowances_and_no_stale_one(
 
 @pytest.mark.parametrize("arguments", [[], ["--vsix-only"], ["--gitleaks-vsix-status", "0"]])
 def test_a_missing_status_is_refused(scan: Path, arguments: list[str]) -> None:
+    with pytest.raises(SystemExit) as refused:
+        summary.main(arguments)
+    assert refused.value.code == 2
+
+
+# --- the detect-secrets scan of the working tree alone (`just check-secrets`) ------------------------
+
+
+@pytest.fixture
+def working_tree(scan: Path, capsys: pytest.CaptureFixture[str]):
+    """Run the summary on the reports of `just check-secrets`: the tracked files, then the untracked ones."""
+    write(scan, CHECK / "detect-secrets-allowed.json", secrets())
+    write(scan, CHECK / "detect-secrets.json", secrets())
+
+    def run(*extra_reports: str, status: int = 0) -> tuple[int, str]:
+        arguments = ["--detect-secrets-only", "--detect-secrets-status", str(status)]
+        arguments += ["--detect-secrets-allowed", (CHECK / "detect-secrets-allowed.json").as_posix()]
+        for name in ("detect-secrets.json", *extra_reports):
+            arguments += ["--detect-secrets-report", (CHECK / name).as_posix()]
+        code = summary.main(arguments)
+        return code, capsys.readouterr().out
+
+    return run
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-046#S1
+def test_the_working_tree_with_no_finding_passes_with_the_summary_line(working_tree) -> None:
+    code, output = working_tree()
+    assert code == 0, output
+    assert "detect-secrets 1.5.0: 0 high (new 0, allowed 0, stale allowances 0)" in output
+    assert "check-secrets: passed (blocking findings 0, failures 0)" in output
+    # The other tools of the full scan are not judged here.
+    assert "semgrep" not in output and "gitleaks" not in output
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-046#S2
+def test_a_working_tree_finding_that_the_baseline_does_not_allow_blocks(working_tree, scan: Path) -> None:
+    write(scan, CHECK / "detect-secrets.json", secrets(("test\\a.ts", 4, None)))
+    code, output = working_tree()
+    assert code == 1
+    assert f"BLOCKING detect-secrets: test/a.ts:4: {KIND} (not allowed)" in output
+    assert "check-secrets: FAILED (blocking findings 1, failures 0)" in output
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-046#S2
+def test_a_finding_found_only_in_the_untracked_files_report_blocks(working_tree, scan: Path) -> None:
+    write(scan, CHECK / "detect-secrets-untracked-1.json", secrets(("test/new.ts", 9, None)))
+    code, output = working_tree("detect-secrets-untracked-1.json")
+    assert code == 1
+    assert f"BLOCKING detect-secrets: test/new.ts:9: {KIND} (not allowed)" in output
+    assert "1 high (new 1, allowed 0, stale allowances 0)" in output
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-046#S3
+def test_a_working_tree_finding_allowed_as_not_a_secret_passes_in_either_report(working_tree, scan: Path) -> None:
+    write(scan, CHECK / "detect-secrets-allowed.json", secrets(("a.ts", 4, False), ("test/new.ts", 9, False)))
+    write(scan, CHECK / "detect-secrets.json", secrets(("a.ts", 90, False)))
+    write(scan, CHECK / "detect-secrets-untracked-1.json", secrets(("test\\new.ts", 9, None)))
+    code, output = working_tree("detect-secrets-untracked-1.json")
+    assert code == 0, output
+    assert "2 high (new 0, allowed 2, stale allowances 0)" in output
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-046#S4
+def test_a_working_tree_allowance_that_no_finding_uses_is_reported_and_does_not_block(working_tree, scan: Path) -> None:
+    write(scan, CHECK / "detect-secrets-allowed.json", secrets(("a.ts", 4, False)))
+    code, output = working_tree()
+    assert code == 0, output
+    assert f"stale allowance (reported): detect-secrets: a.ts: {KIND}" in output
+    assert "stale allowances 1" in output
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-046#S2
+@pytest.mark.parametrize("report", ["detect-secrets.json", "detect-secrets-untracked-1.json", "detect-secrets-allowed.json"])
+def test_a_missing_working_tree_report_fails(working_tree, scan: Path, report: str) -> None:
+    write(scan, CHECK / "detect-secrets-untracked-1.json", secrets())
+    (scan / CHECK / report).unlink()
+    code, output = working_tree("detect-secrets-untracked-1.json")
+    assert code == 1
+    assert f"FAILURE detect-secrets: cannot read {(CHECK / report).as_posix()}" in output
+    assert "check-secrets: FAILED" in output
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-046#S2
+def test_a_detect_secrets_status_other_than_zero_fails_even_with_a_clean_report(working_tree) -> None:
+    code, output = working_tree(status=2)
+    assert code == 1
+    assert "FAILURE detect-secrets: exited with status 2" in output
+    assert "check-secrets: FAILED (blocking findings 0, failures 1)" in output
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-046#S2
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["--detect-secrets-only"],
+        ["--detect-secrets-only", "--detect-secrets-status", "0", "--detect-secrets-allowed", "a.json"],
+        ["--detect-secrets-only", "--detect-secrets-status", "0", "--detect-secrets-report", "a.json"],
+        ["--detect-secrets-only", "--vsix-only", "--gitleaks-vsix-status", "0"],
+    ],
+)
+def test_the_working_tree_mode_refuses_missing_options(scan: Path, arguments: list[str]) -> None:
     with pytest.raises(SystemExit) as refused:
         summary.main(arguments)
     assert refused.value.code == 2

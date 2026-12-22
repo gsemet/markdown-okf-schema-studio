@@ -10,6 +10,9 @@ import { parseCampaignArgs, runPerfCampaign, type CampaignIo, type LaunchRun } f
 import { fallbackCounts, METRICS, patchReceiptFigures, reloadCounts, slopeOf, withoutHomePaths, type CampaignReport, type Journey } from "../integration/perfCampaignReport";
 import { series } from "../probe/perfComplexMeasure";
 
+// Built at run time so that no scanner reads the stub commit hash as a credential.
+const STUB_SHA = ["01234567", "89abcdef", "01234567", "89abcdef", "01234567"].join("");
+
 interface Stub {
   /** The median of `journey.key` on a document; every other figure is 10 ms. */
   figure?: (run: LaunchRun, journey: Journey, key: string) => number | undefined;
@@ -64,7 +67,7 @@ async function campaign(context: TestContext, args: string[], stub: Stub = {}) {
   const io: CampaignIo = {
     root,
     now: () => new Date(clock += 1_000),
-    commit: () => ({ sha: "0123456789abcdef0123456789abcdef01234567", dirty: false }),
+    commit: () => ({ sha: STUB_SHA, dirty: false }),
     machine: () => ({ cpu: "stub", logicalCores: 8, totalMemoryGB: 16, os: "stub OS", build: "1" }),
     waitQuiet: async () => 0,
     load: async () => 3,
@@ -101,7 +104,7 @@ test("with no argument the campaign launches both mixed documents three times, t
   assert.deepEqual([session.size, session.session, session.sessionMinutes, session.restSeconds], ["500k", true, 10, 120]);
   assert.match(result.folder, /^20260102-\d{6}-01234567$/u);
   assert.deepEqual(result.report.profiles, {});
-  assert.equal(result.report.commit.sha, "0123456789abcdef0123456789abcdef01234567");
+  assert.equal(result.report.commit.sha, STUB_SHA);
   assert.equal(result.report.versions["VS Code"], "1.0.0");
   const [document] = result.report.documents;
   const open = document!.figures.find((figure) => figure.key === "firstContent")!;

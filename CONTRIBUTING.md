@@ -105,6 +105,24 @@ value. No committed line holds the whole value as one literal that matches a sca
 allowance is added for a canary: no entry in `.secrets.baseline` or `.gitleaks.toml`, and no
 `nosemgrep` or `pragma: allowlist secret` comment.
 
+The same holds for a value that is not a secret but looks like one to detect-secrets:
+
+- A pinned digest: a test that pins a hex value (the SHA-256 of a generated document, a stylesheet or a
+  reference file; a stub commit hash or revision) holds a literal that detect-secrets flags as
+  `Hex High Entropy String`.
+- A long path string: a path literal such as the path of a requirement page can be flagged as
+  `Base64 High Entropy String`.
+
+The one accepted way for both is to build the value at run time from pieces, with a one-line comment
+saying why: for a hex value, pieces of at most 8 characters joined (`[...].join("")` in TypeScript,
+`"".join([...])` in Python); for a path, its segments joined with `[...].join("/")`. When a pinned value
+changes, its pieces change. Never add or move a `.secrets.baseline` entry for one, and never a
+`pragma: allowlist secret` comment: the entries that remain in `.secrets.baseline` are audited ones
+(`"is_secret": false`, from before this rule), and none is added.
+[`test/core/preview/commentStyles.test.ts`](test/core/preview/commentStyles.test.ts) shows the digest and
+[`test/site/siteLayout.browser.test.ts`](test/site/siteLayout.browser.test.ts) the path. A stub revision
+reads, for example, `["abcdef12", "34567"].join("")`.
+
 [`test/core/render/plantUmlEnvironment.test.ts`](test/core/render/plantUmlEnvironment.test.ts)
 shows the form:
 
@@ -126,8 +144,10 @@ function call there.
 Documentation is scanned too: a forbidden literal shown as a counter-example in a Markdown file is
 flagged like one in a test. Describe it in words.
 
-To prove it, commit, then run `just security-scan`. It reads the tracked files of the checked-out
-commit, not uncommitted changes. A flagged literal gives a line
+To prove it, run `just check` (or `just check-secrets` alone): its detect-secrets step reads the working
+tree, uncommitted edits and new untracked files included, so a finding shows before the commit. Then,
+on the committed tree, run `just security-scan` (detect-secrets, semgrep, plugin-scanner and gitleaks).
+It reads the tracked files of the checked-out commit, not uncommitted changes. A flagged literal gives a line
 `BLOCKING detect-secrets: <file>:<line>: <type> (not allowed)` or
 `BLOCKING gitleaks (committed files): <file>:<line>: <rule>, secret redacted`; the fix is to build
 the value at run time. The last line must read `security-scan: passed`.
@@ -464,8 +484,9 @@ just package
 
 `just check` runs its steps at the same time (`scripts/run-steps.sh`): `format` first and alone, since it
 rewrites the justfile, then the type checks, the browser build, `compile`, the layout, marker, settings and requirements
-checks and `just release-tests` together, and `unit`, `contracts` and `security` as soon as `compile`
-has passed. Each step writes its output to `out/reports/check/<step>.log`, so nothing from two steps is
+checks, `check-secrets` (detect-secrets on the working tree, the untracked files that git does not ignore
+included, judged against `.secrets.baseline`; `ci-static` leaves it to the `security` job) and `just
+release-tests` together, and `unit`, `contracts` and `security` as soon as `compile` has passed. Each step writes its output to `out/reports/check/<step>.log`, so nothing from two steps is
 mixed on the console. The console shows one `check: <step> passed (<s> s)` line per finished step, then a
 summary with the time of each step and the total, then `check: passed`.
 
