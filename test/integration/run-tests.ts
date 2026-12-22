@@ -12,7 +12,7 @@ import { testProfileLaunchArgs, writeTestProfileSettings } from "../shared/testP
 import { E2E_REPORT_ROOT, E2E_SCREENSHOT_ROOT } from "../reportPaths";
 import { createRunDirectories, fixtureRoot, freePort, instanceIdFromEnvironment, instanceTag, shortTemporaryRoot,
   trustedWorkspaceDefinition, vscodeCachePath } from "../shared/runIsolation";
-import { heartbeatFileFor, integrationLaunchDeadlineMs, launchDeadlineMs, RELOAD_LAUNCH_DEADLINE_MS, stressDeadlineLine } from "../shared/hangWatchdog";
+import { BUDGET_DEADLINE_VARIABLE, heartbeatFileFor, integrationLaunchDeadlineMs, launchDeadlineMs, RELOAD_LAUNCH_DEADLINE_MS, stressDeadlineLine } from "../shared/hangWatchdog";
 import { resetHeartbeat, watchLaunch } from "../shared/launchWatchdog";
 import { finishProcess } from "../shared/runnerExit";
 import { withCleanup } from "../shared/finallyCleanup";
@@ -104,6 +104,7 @@ async function runScenario(suiteName: string, untrusted: boolean, trusted?: Trus
     // found through its user-data directory when it has to be dumped and killed.
     await watchLaunch({
       name: trusted?.name ?? suiteName, dumpLabel: trusted?.dumpLabel, heartbeatFile, userDataDirectory, cdpPort: debugPort,
+      dumpOnDeadline: process.env[BUDGET_DEADLINE_VARIABLE] !== "1",
     }, runTests({
       vscodeExecutablePath: executable,
       extensionDevelopmentPath: extensionRoot,

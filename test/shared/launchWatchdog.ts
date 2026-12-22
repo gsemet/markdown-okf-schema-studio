@@ -48,6 +48,11 @@ export interface LaunchWatchdogOptions {
   readonly processMatchers?: readonly string[];
   readonly staleMs?: number;
   readonly deadlineMs?: number;
+  /**
+   * False when the deadline is the end of a time budget, not a sign of a hang: a launch it ends is
+   * killed with no dump, which would run past the budget (up to DUMP_TOTAL_TIMEOUT_MS). Default: true.
+   */
+  readonly dumpOnDeadline?: boolean;
   readonly pollMs?: number;
   readonly dumpRoot?: string;
   /** Off in unit tests (no CDP, no root-window capture). */
@@ -148,24 +153,29 @@ export async function watchLaunch<T>(options: LaunchWatchdogOptions, launch: Pro
       // A root process that is gone is not signalled: its pid may belong to another process by now.
       const rootPid = lost === undefined ? options.rootPid?.() : undefined;
       const rootPids = rootPid === undefined ? [] : [rootPid];
-      let dump: string;
-      try {
-        dump = await writeHangDump({
-          root: options.dumpRoot ?? HANG_DUMP_ROOT,
-          // The label goes first: the folder name is cut, and the same step runs in several launches.
-          step: [options.dumpLabel, lastHeartbeat?.step ?? options.progress?.() ?? options.name].filter(Boolean).join("-"),
-          reason,
-          userDataDirectory: options.userDataDirectory,
-          heartbeatFile: options.heartbeatFile,
-          cdpPort: options.cdpPort,
-          rootPids,
-          processMatchers: matchers,
-          screenshots: options.screenshots,
-          listProcesses: options.listProcesses,
-        });
-      } catch (error) {
-        dump = `no dump (${String(error)})`;
-      }
+      const takeDump = async (): Promise<string> => {
+        if (lost === undefined && verdict?.kind === "deadline" && options.dumpOnDeadline === false) {
+          return "none (the deadline was the end of a time budget)";
+        }
+        try {
+          return await writeHangDump({
+            root: options.dumpRoot ?? HANG_DUMP_ROOT,
+            // The label goes first: the folder name is cut, and the same step runs in several launches.
+            step: [options.dumpLabel, lastHeartbeat?.step ?? options.progress?.() ?? options.name].filter(Boolean).join("-"),
+            reason,
+            userDataDirectory: options.userDataDirectory,
+            heartbeatFile: options.heartbeatFile,
+            cdpPort: options.cdpPort,
+            rootPids,
+            processMatchers: matchers,
+            screenshots: options.screenshots,
+            listProcesses: options.listProcesses,
+          });
+        } catch (error) {
+          return `no dump (${String(error)})`;
+        }
+      };
+      const dump = await takeDump();
       const killed = await killProcessTree(rootPids, matchers, options.listProcesses);
       reject(new Error(`${reason}; dump: ${dump}; killed VS Code processes: ${killed.join(", ") || "none found"}`));
     };

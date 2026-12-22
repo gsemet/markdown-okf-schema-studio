@@ -27,6 +27,8 @@ export const HEARTBEAT_INTERVAL_MS = 5_000;
 export const HEARTBEAT_STALE_MS = 90_000;
 /** Default hard deadline of one VS Code launch (`STUDIO_LAUNCH_TIMEOUT_MS` overrides it). */
 export const LAUNCH_DEADLINE_MS = 15 * 60_000;
+/** Set to `1` by a runner whose time budget cut `STUDIO_LAUNCH_TIMEOUT_MS`: that deadline takes no hang dump. */
+export const BUDGET_DEADLINE_VARIABLE = "STUDIO_BUDGET_DEADLINE";
 /** Window start before the first stress round (measured about 30 s, bounded by the heartbeat anyway). */
 export const STRESS_START_MS = 2 * 60_000;
 /**
