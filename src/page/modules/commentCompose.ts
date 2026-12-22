@@ -226,7 +226,7 @@ export function installCommentCompose(
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-014
-  // Read when the box opens, not at every selection change: it numbers the nodes of the content.
+  // Read when the box opens, not at every selection change: it walks from both ends of the selection.
   const selectionOf = (picked: Picked): CommentSelection => {
     const blocks: CommentSelection = { kind: "block", line: picked.line, endLine: picked.endLine };
     if (picked.target) return blocks;

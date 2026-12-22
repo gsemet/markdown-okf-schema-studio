@@ -33,31 +33,17 @@ export interface RawCopyPoint<N> {
 type Side = "start" | "end";
 
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-059
-/** Reads a tree for one selection: the content container and what counts as chrome inside it. */
+/**
+ * Reads a tree for one selection: the content container and what counts as chrome inside it. Nothing
+ * is read up front: each question walks from the point, or from an end of the content, to its answer,
+ * so the cost does not grow with the page around the selection.
+ */
 export class RawCopyTree<N> {
-  private readonly order = new Map<N, number>();
-  private readonly last = new Map<N, number>();
-  private readonly texts: N[] = [];
-
   constructor(
     private readonly tree: RawCopyTreeAdapter<N>,
     private readonly content: N,
     private readonly chrome: (probe: ChromeProbe) => boolean,
-  ) {
-    this.number(content, 0, false);
-  }
-
-  /** Numbers the subtree of `node`; `inChrome` tells that an ancestor below the content is chrome (each element is tested once). */
-  private number(node: N, next: number, inChrome: boolean): number {
-    this.order.set(node, next);
-    let at = next + 1;
-    const chromed = inChrome || (node !== this.content && this.isChrome(node));
-    // A text, or an inline construct copied whole, is a place an edge can stand on.
-    if ((this.tree.isText(node) ? /\S/u.test(this.tree.data(node)) : isAtomicInline(this.probe(node))) && !chromed) this.texts.push(node);
-    for (const child of this.tree.children(node)) at = this.number(child, at, chromed);
-    this.last.set(node, at - 1);
-    return at;
-  }
+  ) {}
 
   private probe(node: N): ChromeProbe {
     const { tree } = this;
@@ -83,12 +69,44 @@ export class RawCopyTree<N> {
     return found;
   }
 
-  /** Where a point sits in document order: before the node it precedes, or after its container's last descendant. */
-  private key(point: RawCopyPoint<N>): number {
-    const { node, offset } = point;
-    if (this.tree.isText(node)) return this.order.get(node)! + 0.5;
-    const child = this.tree.children(node)[offset];
-    return child === undefined ? this.last.get(node)! + 0.5 : this.order.get(child)! - 0.5;
+  /** A place an edge can stand on: a text, or an inline construct copied whole. */
+  private isPlace(node: N): boolean {
+    return this.tree.isText(node) ? /\S/u.test(this.tree.data(node)) : isAtomicInline(this.probe(node));
+  }
+
+  /** The first (start side) or last (end side) place of a subtree in document order; chrome holds none. */
+  private placeIn(node: N, side: Side): N | undefined {
+    if (node !== this.content && this.isChrome(node)) return undefined;
+    if (side === "start" && this.isPlace(node)) return node;
+    const found = this.firstPlace(this.tree.children(node), side);
+    if (found !== undefined) return found;
+    return side === "end" && this.isPlace(node) ? node : undefined;
+  }
+
+  /** The place met first among sibling subtrees, read forwards (start side) or backwards (end side). */
+  private firstPlace(nodes: readonly N[], side: Side): N | undefined {
+    for (let at = 0; at < nodes.length; at += 1) {
+      const found = this.placeIn(nodes[side === "start" ? at : nodes.length - 1 - at]!, side);
+      if (found !== undefined) return found;
+    }
+    return undefined;
+  }
+
+  /** The first place at or after an element point (start side), or the last one before it (end side). */
+  private placeFrom({ node, offset }: RawCopyPoint<N>, side: Side): N | undefined {
+    const children = this.tree.children(node);
+    let found = this.firstPlace(side === "start" ? children.slice(offset) : children.slice(0, offset), side);
+    for (let current = node; found === undefined; ) {
+      // Going back, an element comes before what it holds: it is met once its children are passed.
+      if (side === "end" && this.isPlace(current)) return current;
+      const parent = current === this.content ? undefined : this.tree.parent(current);
+      if (parent === undefined) return undefined;
+      const siblings = this.tree.children(parent);
+      const index = siblings.indexOf(current);
+      found = this.firstPlace(side === "start" ? siblings.slice(index + 1) : siblings.slice(0, index), side);
+      current = parent;
+    }
+    return found;
   }
 
   /** The mapped elements around a node, outermost first. */
@@ -112,14 +130,10 @@ export class RawCopyTree<N> {
   /** The text point an element point stands for: the first text at or after it (start), the last before it (end). */
   private toText(point: RawCopyPoint<N>, side: Side): RawCopyPoint<N> | undefined {
     if (this.tree.isText(point.node)) return point;
-    const key = this.key(point);
-    if (side === "start") {
-      const text = this.texts.find((node) => this.order.get(node)! > key);
-      return text === undefined ? undefined : { node: text, offset: 0 };
-    }
-    const before = this.texts.filter((node) => this.order.get(node)! < key);
-    const text = before[before.length - 1];
-    return text === undefined ? undefined : { node: text, offset: this.tree.isText(text) ? this.tree.data(text).length : this.tree.children(text).length };
+    const text = this.contains(this.content, point.node) ? this.placeFrom(point, side) : undefined;
+    if (text === undefined) return undefined;
+    if (side === "start") return { node: text, offset: 0 };
+    return { node: text, offset: this.tree.isText(text) ? this.tree.data(text).length : this.tree.children(text).length };
   }
 
   /** The point moved out of chrome: before the chrome element (start) or after it (end). */
@@ -131,11 +145,31 @@ export class RawCopyTree<N> {
     return { node: parent, offset: side === "start" ? index : index + 1 };
   }
 
+  /** True when a mapped element is the node or lies in it. */
+  private holdsMapped(node: N): boolean {
+    if (this.tree.isText(node)) return false;
+    return this.tree.attribute(node, "data-sphinx-source-line") !== null
+      || this.tree.children(node).some((child) => this.holdsMapped(child));
+  }
+
   /** True when a mapped element lies wholly before (start side) or after (end side) a point. */
-  private mappedBeyond(key: number, side: Side): boolean {
-    for (const [node, number] of this.order) {
-      if (this.tree.isText(node) || this.tree.attribute(node, "data-sphinx-source-line") === null) continue;
-      if (side === "start" ? this.last.get(node)! + 0.5 <= key : number - 0.5 >= key) return true;
+  private mappedBeyond(point: RawCopyPoint<N>, side: Side): boolean {
+    const { node, offset } = point;
+    if (!this.contains(this.content, node)) return false;
+    const holds = (nodes: readonly N[]): boolean => nodes.some((one) => this.holdsMapped(one));
+    if (!this.tree.isText(node)) {
+      const children = this.tree.children(node);
+      // Past the last child, the whole element lies before the point.
+      if (offset >= children.length) {
+        if (side === "start" && this.holdsMapped(node)) return true;
+      } else if (holds(side === "start" ? children.slice(0, offset) : children.slice(offset))) return true;
+    }
+    for (let current = node; current !== this.content; ) {
+      const parent = this.tree.parent(current)!;
+      const siblings = this.tree.children(parent);
+      const index = siblings.indexOf(current);
+      if (holds(side === "start" ? siblings.slice(0, index) : siblings.slice(index + 1))) return true;
+      current = parent;
     }
     return false;
   }
@@ -181,7 +215,7 @@ export class RawCopyTree<N> {
     const original = this.outOfChrome(rawPoint, side);
     let point: RawCopyPoint<N> | undefined = original;
     let elements = this.frameElements(point.node);
-    if (elements.length === 0 && !this.mappedBeyond(this.key(original), side)) {
+    if (elements.length === 0 && !this.mappedBeyond(original, side)) {
       return { frames: [], clamp: side, text: "", offset: 0 };
     }
     point = this.toText(original, side);
@@ -201,18 +235,41 @@ export class RawCopyTree<N> {
     return { frames, ...extreme, ...this.textOf(innermost, point, side) };
   }
 
+  /** The nodes from the content down to a node of it. */
+  private pathOf(node: N): N[] {
+    const path = [node];
+    for (let current = node; current !== this.content; ) {
+      current = this.tree.parent(current)!;
+      path.unshift(current);
+    }
+    return path;
+  }
+
+  /** True when `first` comes before `second` in document order (both in the content; an element precedes what it holds). */
+  private precedes(first: N, second: N): boolean {
+    const mine = this.pathOf(first);
+    const theirs = this.pathOf(second);
+    let depth = 1;
+    while (depth < mine.length && mine[depth] === theirs[depth]) depth += 1;
+    if (depth === mine.length) return first !== second;
+    if (depth === theirs.length) return false;
+    const siblings = this.tree.children(mine[depth - 1]!);
+    return siblings.indexOf(mine[depth]!) < siblings.indexOf(theirs[depth]!);
+  }
+
   /** True when nothing but chrome and whitespace lies before (start side) or after (end side) a text point. */
   private atExtreme(point: RawCopyPoint<N>, side: Side): boolean {
-    const edgeText = side === "start" ? this.texts[0] : this.texts[this.texts.length - 1];
+    const edgeText = this.placeIn(this.content, side);
     if (edgeText === undefined) return false;
     const { node, offset } = point;
     if (node === edgeText && this.tree.isText(node)) {
       const data = this.tree.data(node);
       return (side === "start" ? data.slice(0, offset) : data.slice(offset)).trim() === "";
     }
+    if (!this.contains(this.content, node)) return false;
     return side === "start"
-      ? this.order.get(node)! < this.order.get(edgeText)!
-      : this.order.get(node)! > this.last.get(edgeText)!;
+      ? this.precedes(node, edgeText)
+      : this.precedes(edgeText, node) && !this.contains(edgeText, node);
   }
 
   /** The title element that holds a node inside a frame, if any. */

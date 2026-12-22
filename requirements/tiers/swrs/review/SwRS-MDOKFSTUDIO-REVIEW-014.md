@@ -39,6 +39,8 @@ implemented_in_files:
 - src/page/modules/commentCompose.ts
 - src/page/modules/selectionBetween.ts
 tested_in_files:
+- test/core/mapping/rawCopyTreeCost.test.ts
+- test/core/mapping/rawCopyTreeEquality.test.ts
 - test/page/commentInContainerInChromium.test.ts
 - test/page/imageFramesInChromium.test.ts
 - test/page/modules/commentCompose.test.ts
