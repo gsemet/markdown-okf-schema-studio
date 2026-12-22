@@ -114,6 +114,7 @@ function contentOf(source: string, scan: RawScan, index: number, line: LineInfo)
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-083
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-045
 /**
  * The source offset where the passage of `thread` starts, or undefined when it has no text.
  *

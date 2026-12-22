@@ -24,6 +24,7 @@ Reason: CR-654. The edit that brings the blocks below a comment back to their fo
 
 - SwRS-MDOKFSTUDIO-WORK-015 (S16, second row): the input names a comment created or deleted in place, the delta and the whole content, and edit mode off and on; the outcome names the line, block and tab attributes of every element, and the blank-line blocks and insertion bars of edit mode. No code changed.
 - Verification: test/integration/staleRecordAfterThreadChange.test.ts (real window, six sequences, each equal to a preview opened on the same text) and two cases added to test/host-web/commentThenEditInChromium.test.ts (the whole content, and a deletion in place).
+
 ### The start marker of a comment goes where the word the reader selected is: SwRS-MDOKFSTUDIO-REVIEW-045, 046, 049, 055, 082 and 083 changed
 
 Reason: CR-653. A comment on the first word of a nested paragraph, item, footnote or title started at the end of the text before it, so the highlight took more than the word and the thread had no grips. The start marker now goes in the place the word's line allows (inline, after a sign, alone above the word, alone after a list or footnote mark, or around a whole block), and the start is read by one function.

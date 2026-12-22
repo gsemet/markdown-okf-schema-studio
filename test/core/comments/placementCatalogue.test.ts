@@ -169,6 +169,20 @@ const ROWS: Row[] = [
     starts: "Installer",
   },
   {
+    name: "R1: a task item written with two spaces after its box keeps them when the thread is deleted",
+    source: "- [x]  Installer le **serveur**\n",
+    from: "Installer",
+    written: `- [x]   ${S}Installer${E} le **serveur**\n`,
+    starts: "Installer",
+  },
+  {
+    name: "R1: a task item written with three spaces after its box keeps them when the thread is deleted",
+    source: "- [ ]   Installer le **serveur**\n",
+    from: "Installer",
+    written: `- [ ]    ${S}Installer${E} le **serveur**\n`,
+    starts: "Installer",
+  },
+  {
     name: "R1: a table cell with pipes",
     source: "| Nom | Rôle |\n| --- | --- |\n| web | front |\n",
     from: "Nom",

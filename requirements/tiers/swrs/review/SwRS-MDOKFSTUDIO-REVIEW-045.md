@@ -40,6 +40,7 @@ derived_by: []
 implemented_in_files:
 - src/core/comments/inFileFormat.ts
 - src/core/comments/inFileSource.ts
+- src/core/comments/inFileStart.ts
 - src/core/comments/inFileThreads.ts
 tested_in_files:
 - test/core/comments/consecutiveThreads.test.ts
