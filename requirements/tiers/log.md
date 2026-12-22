@@ -17,6 +17,7 @@ Reason: CR-657. A test that pinned a hex digest turned the `security` job red af
 
 - SwRS-MDOKFSTUDIO-DELIV-046 (new, derives from StRS-MDOKFSTUDIO-TRUST-006): the step `check-secrets` of `just check` runs detect-secrets on the tracked files of the working tree and on the untracked files that git does not ignore, and fails with the `BLOCKING detect-secrets` line on a finding that `.secrets.baseline` does not allow; S1 to S4 cover the pass, the refusal, the allowed finding and the stale allowance.
 - Verification: `test/build/test_security_scan_summary.py` (the working-tree mode of the summary) and `test/build/test_check_runner.py` (placement in `check`, exclusion pattern, absence from the static CI jobs); red cases in a tracked and in an untracked file.
+
 ### GFM gaps leftovers: Strikethrough on glued tildes, the container limit and Ctrl+E in a cell
 
 Reason: CR-656. Owner answers of 2026-12-18 ("Paires : 5~~10~~20", "Garder, déclarer") and 2026-12-21 ("a press always strikes"), and the spec-critic points of CR-639.
