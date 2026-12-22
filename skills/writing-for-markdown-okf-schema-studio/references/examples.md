@@ -257,8 +257,8 @@ Are they?
 </comment>
 -->
 
-<!-- COMMENT:t_5e6f7a8b:start -->
-- Second item<!-- COMMENT:t_5e6f7a8b:end -->
+- <!-- COMMENT:t_5e6f7a8b:start -->
+  Second item<!-- COMMENT:t_5e6f7a8b:end -->
 
 <!-- COMMENT:t_5e6f7a8b:thread
 <comment id="c_5e6f7a8b" name="Bo" date="2026-12-11T14:00:00.000Z">
@@ -267,15 +267,19 @@ And this one?
 -->
 ````
 
-Where the markers go. Around words of a paragraph, a heading, a table cell, a list item, a quote or
-an admonition, the markers go right around them. A marker never begins a line of text: a passage that
-starts at the first character of a line (a list item, a table row, a line of a note) has its start
-marker at the end of the line of text before it, before any trailing spaces or backslash, which is the
-header row for the first body row of a table. The first line of a note or an alert with no title is
-the exception: its start marker goes on a line of its own just before the container, never after
-`:::{note}` or `> [!NOTE]`, where it would take the place of the title or stop the alert. The same
-holds after a thread block: a start marker is never written on the line of the `-->` that closes it, but
-on a line of its own before the block it opens (example below). A marker
+Where the markers go. The end marker is right after the last selected character. A start marker
+never begins a line of text followed by text, and goes where the word allows. A word that does not
+open its line: right before it. A word after a sign of its line: right after the sign, on the same
+line (`## <!-- COMMENT:t_1a2b3c4d:start -->Title`, the first pipe of a table row, the box of a task
+item written with two spaces after it, a word of a note's or card's title). A word that opens a line of
+text (a paragraph, a quote, a note or alert body, a later paragraph of an item): the marker alone on
+the line above it, in the same block, with the prefix of that line (under `:::{note}` and its option
+lines, under `> [!NOTE]`, after the `> `). The first word of a list item or of a footnote: the marker
+alone after the item's mark or the footnote's (`2. <!-- COMMENT:t_1a2b3c4d:start -->`), the text
+moving to the next line, indented to the item's text (example below). A word that opens a line
+continuing the paragraph above: the marker at the end of the line before, before any trailing spaces
+or backslash. The same holds after a thread block: a start marker is never written on the line of the
+`-->` that closes it, but on a line of its own before the block it opens. A marker
 never goes inside a code span, a role, inline math, an image, a URL (`<https://...>`, bare or an
 email address) or an `<img>` tag: a passage that starts or ends in one takes the whole construct,
 with its marker just outside it: before the first character of the construct (the opening backtick,

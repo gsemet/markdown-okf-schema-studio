@@ -20,7 +20,7 @@ scenarios:
 - id: S1
   title: Inline markers around a passage
 - id: S2
-  title: An end in a construct, or that takes no inline marker
+  title: An end in a construct, or that takes no inline marker, and the accepted costs
 - id: S3
   title: Several blocks and the place of the thread block
 - id: S4
@@ -41,6 +41,7 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/comments/inFileCatalogue.ts
 - src/core/comments/inFilePlacement.ts
 - src/core/comments/inFileSameThreads.ts
 - src/core/comments/inFileSource.ts
@@ -84,18 +85,16 @@ marker elements, and refuse when no placement keeps the page.
 | --- | --- |
 | Words in the middle of a paragraph | The start marker is before the first selected character, the end marker after the last one |
 | The start of a paragraph | The paragraph still renders as a paragraph and both markers are written |
-| A passage that starts at the start of a later line of a paragraph | The start marker is at the end of the line before it |
-| A passage that crosses an emphasis or strong boundary, or sits in link text, a heading, a list item, a quote or an admonition | The markers surround it and the page is unchanged |
-| Words of a cell of a pipe table (in a `table` directive too) or of a `list-table` cell | The markers surround those words in the cell; a passage over several cells has its start in the first and its end in the last |
-| Words of a line after the first of a list item in a loose list | The markers surround those words |
-| A passage that starts at the first character of a list item, a table row or the first line of an admonition or alert (an ATX heading is the exception, next row) | The start marker is at the end of the last line of text before it, before the trailing spaces or backslash of that line (the header row for the first body row of a table, the title line of a titled admonition, the line before the container otherwise), or on a line of its own before the first block of the document or inside the item before, after its closing fence |
-| A passage that starts at the first character of an ATX heading's text (the whole heading selected included), at top level, in a quote, a list item or an admonition, or as the first line of the document | The start marker is right after the `#` marks and the space (`## <!-- COMMENT:t_x:start -->Title<!-- COMMENT:t_x:end -->`) and the line before the heading is unchanged; the heading content is inline, so no marker line or end-of-previous-line place is used. A start earlier (in the paragraph before) or in the middle of the heading keeps its start at that character. A setext heading keeps the rule of the row above |
+| A passage that starts after a sign that keeps its content inline (R1): the `#` marks of an ATX heading's text (the whole heading selected included), the first pipe of a table row (the rows of a table without outer pipes get theirs), the box of a task item, a word of a container's title (an admonition, a dropdown, a card, a tab) | The start marker is right after the sign and its space (`## <!-- COMMENT:t_x:start -->Title<!-- COMMENT:t_x:end -->`), on the same line; a task item keeps its box when the marker is behind two spaces (`- [x]  <!-- COMMENT:t_x:start -->Item`), which the page shows as one |
+| A passage that starts at the first character of a line that opens with text (R2): a paragraph, a quote or an alert paragraph, the first line of a body, a later paragraph of a list item, a setext heading, a term, or a paragraph after any other block | The start marker is alone on the line above the word, in the same block, with the prefix of that line (the quote marks, the indentation, under the opening line and the option lines of a directive and under the mark line of an alert); no marker is ever written at the end of the line of another block |
+| A passage that starts at the first word of a list item or of a footnote, first or later, tight or loose, at any depth (R3) | The start marker is alone after the mark of the item or the footnote (`2. <!-- COMMENT:t_x:start -->`), and the text goes to the next line, indented to the content of the item (`   Installer<!-- COMMENT:t_x:end --> le serveur`) |
+| A passage that starts at the first word of a line that continues the paragraph, list item or quote paragraph of the line before | The start marker is at the end of that line, before its trailing spaces or backslash: an own line would split the paragraph |
+| A passage that is a whole code block, math block, raw HTML block, diagram, figure or image alone, or that starts in a container's title and ends in its body (R4) | The start marker is alone on its line before the block, the end marker alone on its line after it (for a container's title, the whole container is the block); a selection that ends beyond that container widens to the top-level block |
 | Such a passage right after a comment thread block (the line before is the end of a thread block) | The start marker is on a line of its own before the block, never on the block's line (S10) |
-| The highlight of such a passage | It covers exactly the selected text: the line break after a start marker that ends the line before and the title the renderer makes for an untitled admonition or alert are never highlighted |
-| Such a passage after a list item that ends in a literal backslash, which the page shows (`- one\` then `- two words`) | The start marker is before that backslash, and the highlight also takes it (known limit) |
+| The highlight of such a passage | It covers exactly the selected text: the line break after an own-line start marker and the title the renderer makes for an untitled admonition or alert are never highlighted; the passage and both grips of the thread (SwRS-MDOKFSTUDIO-REVIEW-083) are the selected word whatever the place |
 | A web address that touches the text before it, which the page shows as text and not as a link, such as `https://example.com/x` in `See ab_https://example.com/x now` | A marker beside the address would turn it into a link, so the start marker is before its underscores (the highlight takes `_https://example.com/x`), or before the whole word where there is none (`abhttps://example.com/x`) (known limit) |
 
-### Scenario S2 (boundary): An end in a construct, or that takes no inline marker
+### Scenario S2 (boundary): An end in a construct, or that takes no inline marker, and the accepted costs
 
 | Selected passage | Outcome |
 | --- | --- |
@@ -114,14 +113,9 @@ marker elements, and refuse when no placement keeps the page.
 | An end in a paragraph or a list item where the `(…)` part of a link, or an HTML tag other than `<img>`, is broken over two lines, such as a link whose address is on the line after its text | For a passage selected on the page, block markers surround the whole top-level block (known limit). A selection given as source offsets (a thread moved from a comments file, SwRS-MDOKFSTUDIO-REVIEW-049) takes markers around its words |
 | An end in a paragraph, a quote or a list item that holds `$$…$$` math written inside a line (`a $$x + y$$ now`), on one line or broken over two | For a passage selected on the page, block markers surround the whole top-level block (known limit). A selection given as source offsets takes markers around its words |
 | A shortcut link whose text is a web address and whose label the document defines (`[https://e.org/x]`) | Its marker goes just outside the brackets, never between them and the address |
-| A start at the first character of a footnote definition (the next row apart) | Block markers surround the whole top-level block (known limit): the words of the definition are then not highlighted, and the thread shows a badge, or the highlight is on the other content of the quote, alert, note or list that holds the definition |
 | An end in the first paragraph of a definition of a definition list that display math follows with no blank line, or in words under a heading that opens an item of a tight list (`- ## Title` then `  plain words`, a numbered item or a setext heading too) at top level, nested or in a quote, not in a note or an alert | For a passage selected on the page, block markers surround the whole top-level block (known limit): the highlight can take the whole top-level block around the passage (the definition list, or the list or quote that holds the item). A selection given as source offsets takes markers around its words |
-| A start at the first character of a footnote definition written right under another definition, or at top level right under body text, with no blank line | The highlight takes the passage and also what the page shows before it: the link back of the footnote above, and more where that footnote is one token or the line above is body text. Where the page shows two such footnotes in the other order, the thread shows a badge (known limit) |
+| A start at the first character of a footnote definition written right under another definition with no blank line | Block markers surround the whole top-level block (known limit): the definitions are highlighted together. The other places of a start at the first character of a line are those of S1, with no known limit left |
 | A passage in a paragraph, a quote or a list item with a later line that starts like a numbered item without being one (`2019. was good`, `2) was good`) | For a passage selected on the page, block markers surround the whole top-level block (known limit). A selection given as source offsets takes markers around its words |
-| A start at the first character of a paragraph or a list item right after a footnote definition and a blank line, or right under a footnote definition that is a heading (`[^1]: ## Title`) | The thread shows a badge (known limit); in a tab item, a passage selected on the page takes the whole tab set (row below) |
-| A start at the first character of a paragraph or a list item after a block of raw HTML (an element such as `<div>raw</div>`, not an HTML comment) and a blank line | The thread shows a badge; in a quote or an alert, the highlight starts at the start of the quote or alert (known limit) |
-| A start at the first character of a paragraph or a list item inside a quote, an alert, a list or a directive, after a table, or after a rule, a target line (`(tgt)=`), display math, a `%` comment or a link definition with or without a blank line; inside a quote or an alert, also after a fenced code block and a blank line | The highlight starts at the start of the quote, alert, list or directive, with its title or tab labels (known limit). A start later in the line takes exact markers |
-| A start at the first character of a line at top level right under display math with no blank line, or, for a selection given as source offsets, right under a `%` comment with no blank line | "The comment cannot be placed here." and no edit (known limit) |
 | An end in a URL written in the text of a link (`[https://e.org/x docs](b.md)`, `[https://e.org/x docs][ref]`) | The URL is words there: the marker goes at the selected character |
 | An end in words under a tag line that opens a block of raw HTML, where the page would drop an inline marker, such as `caption words` on the line under `<img src="a.png">` or under `- <span>`, or an end on the image of such a tag line that has words under it | For a passage selected on the page, block markers surround the whole top-level block, never inline markers inside the block of raw HTML, and the highlight takes the image and the words (known limit). A selection given as source offsets whose passage is in the words keeps its end marker there, and the thread shows a badge (known limit). Inside a list item under a tag line that closes its own tag (`- <div>alpha</div>` then `  more words`), the markers surround the words, and the thread shows a badge (known limit) |
 | A passage that starts in a block of raw HTML inside a list item, a quote or a note and ends after it | The highlight starts at the start of the list item, quote or note (known limit) |
@@ -140,6 +134,20 @@ marker elements, and refuse when no placement keeps the page.
 | A passage selected on the page in a tab item that holds display math or a footnote definition | The highlight takes the whole tab set, with its labels and its other tabs; inside a note, it can take the whole note (known limit). A selection given as source offsets keeps its markers around its passage, the rows above apart |
 | A passage in a version note (`{versionadded}`, `{versionchanged}`, `{deprecated}`), a `list-table` or an `<img>` tag in it included | The highlight takes the whole note with its title (known limit) |
 | Any end | No marker is written in the front matter, nor before the content of a line that starts a block (the text of an ATX heading is the exception, see S1), except the line of an `<img>` tag that makes an HTML block of its own, which stays one |
+
+Accepted costs of the places of S1 (the owner's decision of 2026-12-21). The rendered page is the same in Studio, markdown-it, marked and mystmd's
+parser in every case (the matrix, S4); the costs are what a reader that shows the raw text, or a theme, adds:
+
+| Place | Cost |
+| --- | --- |
+| R2 inside a `:::` body or an alert body | GitHub and the readers that show `:::` or `[!NOTE]` as raw text show one more paragraph break in that raw text; the readers that render the block (MyST-Parser, Sphinx, mystmd for notes, GitHub for alerts) are unchanged |
+| R3 in a list | MyST-Parser and Sphinx drop the list's class `simple`: the list is taller in the `basic` and `alabaster` themes (three items: 54 to 86 px, 71 to 105 px), unchanged in furo, sphinx_rtd_theme, pydata and book themes; mystmd adds an empty paragraph in a loose list |
+| R3 in a footnote | A plain reader with no footnote support reads `[^1]: <!-- COMMENT:t_x:start -->` as a link reference definition and shows `[^1]` as a link in the text |
+| A card or a tab | mystmd shows cards and tabs as code, so a marker in them shows, as any marker there does today |
+| R1 table pipes | Python-Markdown in a `:::` body and mistune in a list or quote already show no table; their raw text gets the pipes |
+| R1 in a container's title | Sphinx and MyST-Parser build a class from an admonition's title, so a marker in the title changes that class, as a comment inside a title already does |
+| R1 behind a task box | The task item gets a second space after its box, which no reader shows |
+| A heading holding any comment | GitHub drops a space in the hidden permalink label (already true) |
 
 ### Scenario S3 (nominal): Several blocks and the place of the thread block
 
@@ -185,6 +193,8 @@ marker elements, and refuse when no placement keeps the page.
 | --- | --- |
 | An inline marker | An empty hidden element that names the thread and the side, never a comment chip |
 | A block marker | An empty hidden block element, never a chip, whatever preview.showComments says; an end marker on the line under an `<img>` tag that makes an HTML block of its own is inside the image's paragraph |
+| A start marker alone on its line, under a `:::` opening line or its option lines, after an alert's `[!NOTE]` line, or after the mark of a list item or a footnote (S1: R2, R3) | An empty hidden element in that block: the alert stays an alert, the item or footnote keeps its first paragraph, and nothing is shown or highlighted but the selected word |
+| A start marker after the title word's sign in the title of an admonition, a dropdown, a card or a tab (S1: R1) | An empty hidden element; the title shows its words as before |
 | A thread block | Nothing; neither it nor a marker is offered as a block in edit mode |
 
 A block editor and the cell editor of a table show the source, markers included, such as
@@ -216,6 +226,8 @@ The picture is unchanged, the rendered page keeps its look, both markers are on 
 ### Verification notes
 
 - Method: test/core/comments/inFilePlacement.test.ts, test/core/render/commentMarkers.test.ts, test/page/modules/commentCompose.test.ts, test/page/modules/markdownTable.test.ts (markers kept by the table editor) and test/page/commentInContainerInChromium.test.ts (a selection in a pipe cell, over two cells, at the first word of a note and of a list item, after a hard break, inside a code span, a role or inline math, around an image in a cell, alone in a list item, linked or centred, around an autolink and a bare URL, after other markup, an `<img>` tag that is a block of its own, in a `list-table` cell too, a web address glued to the text before it and words under a tag line that opens a block of raw HTML, words of a footnote, of a tight item, of a table, of a paragraph before display math, of a heading and of a line before a literal backslash, and an image that closes a note with the note's height, written and highlighted in Chromium), test/page/modules/commentDocumentThreads.test.ts (the highlight of an image). The known-limit rows of S2 on a start at the first character of a line after another block, on an `<img>` tag under a footnote definition or a block of raw HTML or closing a directive, on raw HTML in a container, on tab items and on version notes were checked in Chromium with probes, for a selection on the page and for a selection given as source offsets, not by a test.
+- Method: test/core/comments/placementCatalogue.test.ts (S1: one row per place, the document the planner writes, the passage read back, delete restores) and test/core/comments/placementMatrix.test.ts with sphinx/tests/test_comment_placement_matrix.py (S1, S2 and S4: the same case list, 56 cases, first, middle and last word, LF and CRLF, in Studio, markdown-it presets, marked, mystmd's parser, markdown-it-py, MyST-Parser and Sphinx; every allowed difference is written in the list with its reason). The known-limit rows of S2 on a start at the first character of a line were probed before the catalogue; where S1 names the place they no longer apply.
+- Method: test/page/commentInContainerInChromium.test.ts (S1: the first word of a nested body, a card, an item, an alert, a footnote and a word of an admonition or card title is selected on the page, saved, highlighted alone and shows both grips; a tab's title is a button of the page, its word is covered by the catalogue test).
 - Method: test/core/comments/consecutiveThreads.test.ts (S1 and S10: a thread created right after another, in a paragraph, a list item, a checklist, a quote, a note and a numbered item, in LF and CRLF, and the other threads kept on every path).
 - Method: test/core/comments/imageTarget.test.ts and test/session/imageComments.test.ts (A comment on a picture).
 - Method: test/core/comments/codeTarget.test.ts (a passage of a code block: markers around the top-level block, code unchanged, same rendered HTML).

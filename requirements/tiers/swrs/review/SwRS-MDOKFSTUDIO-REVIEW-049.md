@@ -53,7 +53,7 @@ from the file only once that edit is applied, and remove a deleted thread from t
 
 - GIVEN a thread of a comments file whose quote is in the document
 - WHEN the host handles a reply to it
-- THEN the document gains markers around that passage and a thread block with every message of the thread and the reply, as one edit
+- THEN the document gains markers around that passage, placed as a new comment on it is (SwRS-MDOKFSTUDIO-REVIEW-046, S1), and a thread block with every message of the thread and the reply, as one edit
 - AND only once that edit is applied is the thread removed from the comments file, through its per-file queue
 
 ### Scenario S2 (nominal): Resolve or reopen moves the thread

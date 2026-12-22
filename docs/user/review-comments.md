@@ -60,12 +60,30 @@ else. Saving again from the same box is refused again: copy what you typed, clos
 the passage again.
 
 The markers go exactly around the selected text where this cannot change how the document renders:
-in a paragraph, a heading, a table cell, a list item, a quote or a note. A passage that starts at
-the start of a line has its start marker at the end of the line before (for the first line of a note
-or alert with no title, the last line of text before it); where there is no line before, or it
-cannot take the marker (as at the start of the document, after a fenced code block or after a
-comment thread), the start
-marker gets a line of its own before the block.
+in a paragraph, a heading, a table cell, a list item, a quote, a note, a card, a tab or a footnote.
+The highlight is the selected word, and the thread has both grips, wherever the word is, also the
+first word of a nested note, of a later list item or of a footnote, or a word of a note's title. Where the start marker goes depends on the
+word:
+
+- A word that does not open its line: the marker is right before it.
+- A word after a sign of its line (the `#` of a heading, the first pipe of a table row, the box of a
+  task item, a note's or card's title): the marker is right after the sign, on the same line.
+- A word that opens a line of text (a paragraph, a quote, a note or an alert body): the marker is on
+  a line of its own right above the word, in the same block.
+- The first word of a list item or of a footnote: the marker is right after the item's number or
+  bullet, and the text moves to the next line, indented to the item's text. The rendered list or
+  footnote does not change.
+- A word that opens a line continuing the paragraph above: the marker is at the end of the line
+  before, so that the paragraph is not cut.
+- A whole code block, display math, raw HTML, a figure or an image alone, or a passage that starts in a
+  note's title and ends in its body: each marker is on a line of its own, before and after the whole
+  block.
+
+Some readers that do not render CFM show a little more in the raw text. In a note, an alert, a list
+or a footnote, a reader that shows the `:::` or `[!NOTE]` lines as text, or does not know footnotes,
+shows the marker's own line as one more break, or `[^1]` as a link. A document written by an earlier
+version, with the start marker at the end of the line before, is highlighted right when it opens and
+is rewritten in the places above the next time you save it.
 
 A passage that starts or ends inside a code span, a role or inline math, even one that wraps over
 several lines, takes that whole construct: its marker goes just outside it, never inside, and the

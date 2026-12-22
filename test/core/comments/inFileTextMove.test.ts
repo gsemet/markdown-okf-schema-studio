@@ -55,9 +55,9 @@ test("moving to the passage the thread holds writes nothing", async () => {
 });
 
 /** @tests_req SwRS-MDOKFSTUDIO-REVIEW-083#S2 */
-test("a passage only markers around the whole block could hold is refused and the source is unchanged", async () => {
-  // The paragraph follows a table inside a quote: its first character has no inline place, so the
-  // whole paragraph could only be held by markers on lines of their own around the block.
+test("a whole paragraph after a table inside a quote is placed by the catalogue and the source is the new comment's", async () => {
+  // The paragraph follows a table inside a quote: its first character has no inline place, the
+  // catalogue writes the start marker alone on the line above (it was refused before CR-653).
   const line = "Alpha beta gamma delta.";
   const before = "> | a | b |\n> | - | - |\n> | 1 | 2 |\n>\n";
   const source = `${before}> ${line}\n`;
@@ -65,7 +65,8 @@ test("a passage only markers around the whole block could hold is refused and th
   const thread = (await readThreadSource(text)).threads[0]!;
   const whole = { kind: "range" as const, start: edgeOn(5, line, 0), end: edgeOn(5, line, line.length) };
   const planned = await planTextMove(text, thread, whole, undefined, STALE);
-  assert.deepEqual(planned, { refused: CANNOT_PLACE_COMMENT });
+  const fresh = await written(source, whole);
+  await assertPlacedByCatalogue(text, fresh, planned);
   assert.equal(thread.retarget, "text");
 });
 
@@ -139,26 +140,48 @@ async function startOnFirstCharacter(before: string, line: string, word: string,
     start: { line: number, endLine: number, text: line, offset: 0 },
     end: { line: number, endLine: number, text: line, offset: line.indexOf(word) + word.length },
   };
-  return { text, planned: await planTextMove(text, thread, selection, undefined, STALE) };
+  // The same passage written as a new comment: the catalogue's own place for it.
+  const fresh = await written(`${before}${prefix}${line}\n`, selection);
+  return { text, fresh, planned: await planTextMove(text, thread, selection, undefined, STALE) };
+}
+
+/** The move was accepted, wrote what a new comment on the same words writes, and an undo gives the former source. */
+async function assertPlacedByCatalogue(text: string, fresh: string, planned: Awaited<ReturnType<typeof planTextMove>>): Promise<void> {
+  assert.ok("edits" in planned, "refused" in planned ? planned.refused : "");
+  const after = applyTextEdits(text, planned.edits);
+  assert.equal(after, fresh);
+  assert.equal((await readThreadSource(after)).threads[0]!.retarget, "text");
+  assert.equal(applyTextEdits(after, inverseOf(text, planned.edits)), text);
+}
+
+/** The edits that give `before` back after `edits` (one undo step). */
+function inverseOf(before: string, edits: ReadonlyArray<{ start: number; end: number; text: string }>) {
+  let shift = 0;
+  return [...edits].sort((left, right) => left.start - right.start).map((edit) => {
+    const start = edit.start + shift;
+    shift += edit.text.length - (edit.end - edit.start);
+    return { start, end: start + edit.text.length, text: before.slice(edit.start, edit.end) };
+  });
 }
 
 /** @tests_req SwRS-MDOKFSTUDIO-REVIEW-083#S2 */
-test("a start dropped on the first character of a paragraph after a table inside a quote is refused", async () => {
-  const { text, planned } = await startOnFirstCharacter("> | a | b |\n> | - | - |\n> | 1 | 2 |\n>\n", "Alpha beta gamma.", "beta", "> ");
-  assert.deepEqual(planned, { refused: CANNOT_PLACE_COMMENT });
-  assert.match(text, /COMMENT:t_1:start/u);
+test("a start dropped on the first character of a paragraph after a table inside a quote is placed by the catalogue", async () => {
+  // Refused before CR-653 (no inline place after the table); the catalogue now writes the marker alone on the line above.
+  const { text, fresh, planned } = await startOnFirstCharacter("> | a | b |\n> | - | - |\n> | 1 | 2 |\n>\n", "Alpha beta gamma.", "beta", "> ");
+  await assertPlacedByCatalogue(text, fresh, planned);
+  assert.match(fresh, /> <!-- COMMENT:t_1:start -->\n> Alpha beta/u);
 });
 
 /** @tests_req SwRS-MDOKFSTUDIO-REVIEW-083#S2 */
-test("a start dropped on the first character of a paragraph after a raw HTML block inside a quote is refused", async () => {
-  const { planned } = await startOnFirstCharacter("> <div>raw</div>\n>\n", "Alpha beta gamma.", "beta", "> ");
-  assert.deepEqual(planned, { refused: CANNOT_PLACE_COMMENT });
+test("a start dropped on the first character of a paragraph after a raw HTML block inside a quote is placed by the catalogue", async () => {
+  const { text, fresh, planned } = await startOnFirstCharacter("> <div>raw</div>\n>\n", "Alpha beta gamma.", "beta", "> ");
+  await assertPlacedByCatalogue(text, fresh, planned);
 });
 
 /** @tests_req SwRS-MDOKFSTUDIO-REVIEW-083#S2 */
-test("a start dropped on the first character of a list item after a rule is refused", async () => {
-  const { planned } = await startOnFirstCharacter("- a\n- ***\n", "Alpha beta gamma.", "beta", "- ");
-  assert.deepEqual(planned, { refused: CANNOT_PLACE_COMMENT });
+test("a start dropped on the first character of a list item after a rule is placed by the catalogue", async () => {
+  const { text, fresh, planned } = await startOnFirstCharacter("- a\n- ***\n", "Alpha beta gamma.", "beta", "- ");
+  await assertPlacedByCatalogue(text, fresh, planned);
 });
 
 /** @tests_req SwRS-MDOKFSTUDIO-REVIEW-083#S1 */

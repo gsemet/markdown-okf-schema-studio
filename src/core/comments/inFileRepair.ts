@@ -1,65 +1,102 @@
 /**
- * Repair of an old start marker placement. Before the planner kept a start at the first character of
- * an ATX heading's text after the `#` marks, it wrote that start at the end of the text line before
- * the heading (or before the container that holds it). Such a start marker is moved to the first
- * character of the heading's text; nothing else of the source changes. Pure module: it reads the
- * source only (no render) and returns text edits.
+ * Repair of an old start marker placement (CR 653, REVIEW-055). A start marker was once written at
+ * the end of the text line before the word the passage starts on (before a heading, a paragraph, a list
+ * item, a container's first line), or glued to the text it starts. Those documents are read right
+ * (`resolveStart`); the next save writes them in the form the planner writes today: the start marker
+ * moves to the place the catalogue (`inFileCatalogue`) gives for the word the passage starts on, and
+ * the end marker stays. A passage that starts in a container's title and ends in its body becomes a
+ * whole-container passage. Pure module: it reads the source only (no render) and returns text edits.
  */
 
-import type { TextEdit } from "../edits/textEdit";
-import { scanSource, type RawNode, type RawScan } from "../mapping/rawCopyScan";
+import { applyTextEdits, type TextEdit } from "../edits/textEdit";
+import { lineOf, scanSource } from "../mapping/rawCopyScan";
+import { containerPlaces, LINE_LEAD, markerLines, startPlaces, titleContainer } from "./inFileCatalogue";
+import { afterRemoval, insertedAt } from "./inFileRemovals";
 import { readThreadSource } from "./inFileSource";
+import { ownLine, resolveStart } from "./inFileStart";
+import { endMarkerEdit, planDelete, startMarkerEdit, type DocumentThread } from "./inFileThreads";
 
-/**
- * What may follow an old start marker on its line: other thread markers written by the same planner
- * (two threads on one heading), the trailing spaces and one backslash.
- */
-const AFTER_OLD_START = /^(?:[ \t]*<!--[ \t]*COMMENT:[^\s:]+:(?:start|end)\b[^>]*-->)*[ \t]*\\?[ \t]*$/u;
 /** A start marker comment, as the source writes it. */
 const START_MARKER = /<!--[ \t]*COMMENT:[^\s:]+:start\b/u;
-
-/** The 0-based line of `offset`. */
-function lineOf(scan: RawScan, offset: number): number {
-  let low = 0;
-  let high = scan.lines.length - 1;
-  while (low < high) {
-    const middle = (low + high + 1) >> 1;
-    if (scan.lines[middle]!.start <= offset) low = middle;
-    else high = middle - 1;
-  }
-  return low;
-}
-
-/** The fence, code block or alert whose opening lines (fence line, option lines, alert title) hold `line`. */
-function openingAt(scan: RawScan, line: number): RawNode | undefined {
-  return scan.nodes.find((node) => (node.kind === "fence" || node.kind === "code" || node.kind === "alert")
-    && node.firstLine <= line && line < node.firstLine + node.openLines);
-}
+/** What may stand between a marker and the word it starts: white space, backslashes and other thread markers. */
+const BETWEEN = /^(?:[ \t]|<!--[ \t]*COMMENT:[^\s:]+:(?:start|end)\b[^>]*-->)*$/u;
 
 /**
- * The 0-based line of the ATX heading that follows `index` with nothing shown in between: only blank
- * lines and the opening lines of the containers that hold the heading. Undefined when something else
- * comes first.
+ * True for the forms that are already right and need no parse: the marker before its word in the
+ * middle of a line (R0), and alone on the line above a paragraph line (R2, R3).
  */
-function headingAfter(scan: RawScan, index: number): number | undefined {
-  const openings: RawNode[] = [];
-  for (let at = index + 1; at < scan.lines.length; at += 1) {
-    const line = scan.lines[at]!;
-    if (line.kind === "blank") continue;
-    if (line.kind === "atx") return openings.every((node) => line.chain.some((part) => part.node === node)) ? at : undefined;
-    const opening = openingAt(scan, at);
-    if (!opening) return undefined;
-    if (!openings.includes(opening)) openings.push(opening);
+function plainlyRight(source: string, thread: DocumentThread, rs: number, scan: ReturnType<typeof scanSource>): boolean {
+  const marker = thread.starts[0]!;
+  const line = scan.lines[lineOf(scan, marker.start)]!;
+  const word = scan.lines[lineOf(scan, rs)]!;
+  if (line === word) {
+    return BETWEEN.test(source.slice(marker.end, rs)) && !LINE_LEAD.test(source.slice(line.start, marker.start));
   }
-  return undefined;
+  const below = scan.lines[lineOf(scan, marker.start) + 1];
+  return below === word && word.kind === "para" && ownLine(source, marker) && /^[ \t>]*$/u.test(source.slice(word.start, rs))
+    && /^[ \t]*(?:\r?\n|\r)[ \t>]*$/u.test(source.slice(marker.end, rs));
+}
+
+/** The edits that bring the start marker of `thread` to the catalogue's place, or none when it is there, or cannot be moved. */
+async function repairThread(source: string, thread: DocumentThread, scan: ReturnType<typeof scanSource>): Promise<TextEdit[]> {
+  const marker = thread.starts[0]!;
+  const end = thread.ends[0]!;
+  const rs = resolveStart(source, thread, scan);
+  // A whole-block passage, or one that has no start: nothing moves.
+  if (rs === undefined || ownLine(source, end)) return [];
+  const titled = titleContainer(source, scan, rs);
+  const whole = titled !== undefined && lineOf(scan, end.start) > titled.node.firstLine
+    && end.start <= scan.lines[titled.node.closeLine ?? titled.node.lastLine]!.end;
+  if (!whole && plainlyRight(source, thread, rs, scan)) return [];
+  // The document without the markers that move; the places are found on it, as for a new comment.
+  const removals = planDelete(source, { ...thread, starts: [marker], ends: whole ? [end] : [] }, true);
+  const bare = applyTextEdits(source, removals);
+  const word = afterRemoval(removals, rs);
+  const bareScan = scanSource(bare);
+  const text = source.slice(marker.start, marker.end);
+  let insertions: TextEdit[];
+  if (whole) {
+    const container = titleContainer(bare, bareScan, word);
+    if (!container) return [];
+    const { start, end: last } = containerPlaces(bare, bareScan, container.node)[0]!;
+    insertions = [startMarkerEdit(bare, start, thread.id, text), endMarkerEdit(bare, last, thread.id, source.slice(end.start, end.end))];
+  } else {
+    const blocks = (await readThreadSource(bare)).threads.map((one) => one.block);
+    const blockLines = new Set<number>();
+    for (const block of blocks) {
+      for (let line = lineOf(bareScan, block.start); line <= lineOf(bareScan, block.end - 1); line += 1) blockLines.add(line);
+    }
+    const place = startPlaces(bare, bareScan, word, blockLines, markerLines(bare, bareScan))[0];
+    if (!place) return [];
+    // Right before the word, behind nothing but white space and other markers: where it is written.
+    if (place.kind === "inline" && !place.tail && !place.lead && BETWEEN.test(source.slice(marker.end, rs))) return [];
+    insertions = [startMarkerEdit(bare, place, thread.id, text), ...(place.kind === "inline" ? place.extra ?? [] : [])];
+  }
+  const written = applyTextEdits(bare, insertions);
+  if (written === source) return [];
+  const edits = insertedAt(removals, insertions);
+  if (applyTextEdits(source, edits) !== written) return [];
+  // The passage starts on the same word: the word moves with the insertions before it.
+  const moved = word + insertions.reduce((sum, edit) => sum + (edit.start <= word ? edit.text.length : 0), 0);
+  return await reads(written, thread, whole ? undefined : moved) ? edits : [];
+}
+
+/** Whether `thread` of `written` still has its two markers, and, for a start that moved, reads at `at`. */
+async function reads(written: string, thread: DocumentThread, at: number | undefined): Promise<boolean> {
+  const found = (await readThreadSource(written)).threads.find((one) => one.id === thread.id);
+  if (!found || found.reason || found.starts.length !== 1 || found.ends.length !== 1) return false;
+  return at === undefined || resolveStart(written, found) === at;
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-055
 /**
- * The edits that move every misplaced start marker of `source` to the first character of the text of
- * the ATX heading that follows it, or none. A marker moves when it ends a text line, an ATX heading
- * follows with nothing shown in between, and its own thread's end marker is after the first character
- * of that heading's text. The marker text is kept as written; nothing else changes.
+ * The edits that move every misplaced start marker of `source` to the place the catalogue gives for the
+ * word its passage starts on, or none. The old forms: a marker at the end of the text line before the
+ * word (a heading, a paragraph, a list item, a container's first line, a table row), a marker glued to
+ * the word of a line that opens with a sign (a list mark, a footnote mark, a task box, a table pipe), and
+ * a passage that starts in a container's title and ends in its body (it becomes a whole-container
+ * passage). A marker moves only when it is not already where the catalogue writes it and its own end
+ * marker follows the word. The marker text is kept as written; the end marker stays; nothing else changes.
  */
 export async function planMarkerRepair(source: string): Promise<TextEdit[]> {
   if (!START_MARKER.test(source)) return [];
@@ -69,22 +106,15 @@ export async function planMarkerRepair(source: string): Promise<TextEdit[]> {
   const scan = scanSource(source);
   const edits: TextEdit[] = [];
   const inOrder = [...candidates].sort((a, b) => a.starts[0]!.start - b.starts[0]!.start);
-  for (const { starts, ends } of inOrder) {
-    const marker = starts[0]!;
-    const index = lineOf(scan, marker.start);
-    const line = scan.lines[index]!;
-    // It ends a text line: some text of the line comes before it, and only spaces or a backslash after it.
-    if ((line.kind !== "para" && line.kind !== "atx" && line.kind !== "table")
-      || marker.start <= line.start + line.textFrom
-      || marker.end > line.end
-      || !AFTER_OLD_START.test(source.slice(marker.end, line.end))) continue;
-    const heading = headingAfter(scan, index);
-    if (heading === undefined) continue;
-    const target = scan.lines[heading]!;
-    const textStart = target.start + target.textFrom;
-    if (ends[0]!.start <= textStart || marker.end > textStart) continue;
-    edits.push({ start: marker.start, end: marker.end, text: "" });
-    edits.push({ start: textStart, end: textStart, text: source.slice(marker.start, marker.end) });
+  for (const thread of inOrder) {
+    const one = await repairThread(source, thread, scan);
+    // A repair that would touch what an earlier one wrote is left for the next save.
+    const overlaps = one.some((edit) => edits.some((other) => edit.start < other.end && other.start < edit.end && (edit.end > edit.start || other.end > other.start)));
+    if (one.length > 0 && !overlaps) edits.push(...one);
   }
+  if (edits.length === 0) return edits;
+  // Never a repair that loses a thread: every thread still reads after all of them.
+  const final = applyTextEdits(source, edits);
+  for (const thread of inOrder) if (!(await reads(final, thread, undefined))) return [];
   return edits;
 }

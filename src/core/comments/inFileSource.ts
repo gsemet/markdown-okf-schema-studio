@@ -5,7 +5,6 @@
  */
 
 import { matchFrontmatterBlock } from "../frontmatter/frontmatterParse";
-import { regionAt } from "../mapping/rawCopyBalance";
 import { RAW_DIRECTIVES, scanSource } from "../mapping/rawCopyScan";
 import { detailsClose, rawDetailsBody } from "../render/mystBlockTransforms";
 import { loadEngine, MYST_PARSE_OPTIONS, type MystEngine } from "../render/mystEngine";
@@ -15,6 +14,7 @@ import type { MystNode } from "../render/mystNode";
 import { prepareRawSvg } from "../render/svgPictures";
 import { findCodeTarget } from "./codeTarget";
 import { findThreadComments, readThreads, type DocumentThread, type SeenComment, type SourceComment } from "./inFileThreads";
+import { holds, ownLine, resolveStart, textRegionAt } from "./inFileStart";
 import { expandAsShown, shownCode } from "./shownCode";
 import { canonicalAddress, lonePicture, nodePictures, type ShownPicture, type Written } from "./shownPictures";
 
@@ -177,6 +177,9 @@ function walk(node: MystNode, outer: Walk, depth: number, top: boolean): void {
     && !RAW_DIRECTIVES.has(node.name ?? "") && node.value?.includes(PROBE);
   // A directive the parser keeps as text may hold Markdown; one the renderer does not expand shows no code block.
   if (raw && depth < 8) walk(parse(node.value!), { engine, found, around, line, lineOffset, fixed: true }, depth + 1, false);
+  // The title of a card or a tab is the argument of its directive, not a child: a marker in it is read there.
+  const titled = node.type === "mystDirective" && node.args?.includes(PROBE) && !node.children?.some((child) => child.type === "admonitionTitle");
+  if (titled && depth < 8) walk(parse(node.args!), { engine, found, around: [], line, lineOffset, fixed: true }, depth + 1, false);
   const directive = node.type === "mystDirective" && (node.name === "image" || node.name === "figure");
   // The page moves footnotes to its end and offers no comment on their code.
   const inner: Walk = node.type === "footnoteDefinition"
@@ -271,13 +274,6 @@ function findLonePictures(threads: DocumentThread[], candidates: readonly Source
   }
 }
 
-/** True when the comment stands on a line of its own, behind indentation, quote and list markers at most. */
-function ownLine(source: string, comment: SourceComment): boolean {
-  const from = Math.max(source.lastIndexOf("\n", comment.start), source.lastIndexOf("\r", comment.start)) + 1;
-  const to = /[\r\n]|$/u.exec(source.slice(comment.end))!.index + comment.end;
-  return /^(?:[ \t>]|(?:[-+*]|\d{1,9}[.)])(?=[ \t]))*$/u.test(source.slice(from, comment.start)) && source.slice(comment.end, to).trim() === "";
-}
-
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-064
 /** Says of each anchored thread whether its code target can be set, and on what its markers stand. */
 function findRetargetable(
@@ -304,22 +300,13 @@ function findRetargetable(
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-083
 /** The key of the text block that holds the visible text between the markers of a thread, if one block holds it all. */
 export function textBetween(source: string, thread: Pick<DocumentThread, "starts" | "ends">): string | undefined {
-  const from = thread.starts[0]!.end;
-  const to = thread.ends[0]!.start;
-  if (to <= from) return undefined;
-  const hold = (offset: number): boolean => /\s/u.test(source[offset]!) || (source[offset] === "\\" && /[\r\n]/u.test(source[offset + 1] ?? "\n"));
-  let first = from;
-  while (first < to && hold(first)) first += 1;
-  let last = to - 1;
-  while (last > first && hold(last)) last -= 1;
-  if (first >= to || !/\S/u.test(source[first]!)) return undefined;
-  // Markers on lines of their own around a heading hold its text, not the `##` before it.
-  const lineStart = source.lastIndexOf("\n", first - 1) + 1;
-  const hashes = /^[ \t]{0,3}#{1,6}[ \t]+/u.exec(source.slice(lineStart, to));
-  if (hashes && lineStart + hashes[0].length > first && /^[ \t]*$/u.test(source.slice(lineStart, first))) first = lineStart + hashes[0].length;
   const scan = scanSource(source);
-  const one = regionAt(scan, first);
-  const other = regionAt(scan, last);
+  const first = resolveStart(source, thread, scan);
+  if (first === undefined) return undefined;
+  let last = thread.ends[0]!.start - 1;
+  while (last > first && holds(source, last)) last -= 1;
+  const one = textRegionAt(scan, first);
+  const other = textRegionAt(scan, last);
   return one && other && one.key === other.key ? one.key : undefined;
 }
 

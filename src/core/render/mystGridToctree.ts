@@ -340,11 +340,21 @@ const PLAIN_INLINE_TEXT = /^[^`*_~\\<&$[\]{}!"'.-]+$/u;
  */
 function inlineContent(text: string, parse: GridParse): GridNode[] {
   if (PLAIN_INLINE_TEXT.test(text)) return [{ type: "text", value: text }];
-  const first = parse(text).children?.[0];
-  return first?.type === "paragraph" && first.children
-    ? first.children.map(stripPositions)
-    : [{ type: "text", value: text }];
+  const first = parse(THREAD_MARKER_LEAD.test(text) ? `${LEAD_LETTER}${text}` : text).children?.[0];
+  if (first?.type !== "paragraph" || !first.children) return [{ type: "text", value: text }];
+  const children = first.children.map(stripPositions);
+  // A comment marker opening the title would make an HTML block: the title was read after a letter, dropped here.
+  if (THREAD_MARKER_LEAD.test(text) && children[0]?.type === "text" && children[0].value?.startsWith(LEAD_LETTER)) {
+    const rest = children[0].value.slice(LEAD_LETTER.length);
+    return rest ? [{ ...children[0], value: rest }, ...children.slice(1)] : children.slice(1);
+  }
+  return children;
 }
+
+/** A title that opens with a comment marker, which would make an HTML block of its line. */
+const THREAD_MARKER_LEAD = /^<!-- COMMENT:/u;
+const THREAD_MARKER = /<!-- COMMENT:/u;
+const LEAD_LETTER = "x";
 
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-043
 /**
@@ -519,7 +529,10 @@ function buildTabSet(node: GridNode, source: GridSource, parse: GridParse, depth
     const tabId = `myst-tab-${setLine}-${index}`;
     const panelId = `myst-tabpanel-${setLine}-${index}`;
     const sync = itemOptions.options.get("sync");
-    const button: GridNode = { type: "mystTab", children: [{ type: "text", value: tabLabel(item, parse, index) }] };
+    const title = (item.args ?? "").trim();
+    // A comment marker in the title stays an element of the button (hidden), the rest of it its plain label.
+    const label: GridNode[] = THREAD_MARKER.test(title) ? inlineContent(title, parse) : [{ type: "text", value: tabLabel(item, parse, index) }];
+    const button: GridNode = { type: "mystTab", children: label };
     setHast(button, "button", {
       class: "myst-tab",
       type: "button",

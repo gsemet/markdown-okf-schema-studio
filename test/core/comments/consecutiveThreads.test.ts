@@ -119,12 +119,13 @@ async function assertNoSharedLine(source: string): Promise<void> {
   }
 }
 
-/** The Studio page without the marker elements, the source line numbers and the space between tags. */
+/** The Studio page without the marker elements, the source line numbers, the space between tags and the second space a task box keeps. */
 async function studio(source: string): Promise<string> {
   const { html } = await renderMyst(source);
   return html
     .replace(/<(span|div)\b[^>]*\bdata-okf-comment-(?:start|end)="[^"]*"[^>]*><\/\1>/gu, "")
     .replace(/\sdata-(?:[a-z]+-)*line="[^"]*"/gu, "")
+    .replace(/(<input\b[^>]*>)[ \t]{2,}/gu, "$1 ")
     .replace(/>\s+</gu, "><")
     .replace(/\n{2,}/gu, "\n")
     .trim();

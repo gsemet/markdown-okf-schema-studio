@@ -8,6 +8,11 @@ import { test, type TestContext } from "node:test";
 
 import type { Page } from "playwright-core";
 
+import type { CommentSelection } from "../../src/core/comments/inFileFormat";
+import { readThreadSource } from "../../src/core/comments/inFileSource";
+import { resolveStart } from "../../src/core/comments/inFileStart";
+import { planTextMove } from "../../src/core/comments/inFileTextMove";
+import { applyTextEdits } from "../../src/core/edits/textEdit";
 import { buildPage, drawn, launch, openPage, TIMEOUT_MS } from "./chromiumPage";
 import { around, boundary, dragGrip, grips, highlighted, hostSays, postThreads, posted, thread } from "./textGripsPage";
 
@@ -328,5 +333,33 @@ test("a page that is read-only from the start shows no grip", { timeout: 120_000
     assert.equal((await grips(page)).length, 0);
   } finally {
     await browser.close();
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-083#S1
+test("the start grip dragged to the first character of an untitled admonition and of a task item is accepted by the host", { timeout: 240_000 }, async (t) => {
+  const rows: Array<[string, string, string]> = [
+    ["an untitled admonition", ":::{note}\nAlpha beta gamma delta\n:::", "p"],
+    ["a task item", "- [ ] Alpha beta gamma delta", "li"],
+  ];
+  for (const [name, body, block] of rows) {
+    const marked = body.replace("beta gamma", around("t_1", "beta gamma"));
+    const source = `Intro words.\n\n${marked}\n\n${thread("t_1", "About the middle.")}`;
+    await withSource(t, source, async (page) => {
+      await hover(page);
+      const before = await boundary(page, block === "li" ? "li" : ":is(aside, .admonition) p:not(.admonition-title)", 0);
+      await dragGrip(page, "start", { x: before.x - 30, y: before.y });
+      const sent = await retargets(page);
+      assert.equal(sent.length, 1, `${name}: one message on the release`);
+      const selection = sent[0]!.target!.selection as unknown as Extract<CommentSelection, { kind: "range" }>;
+      const current = (await readThreadSource(source)).threads.find((one) => one.id === "t_1")!;
+      const planned = await planTextMove(source, current, selection, undefined, "stale");
+      assert.ok("edits" in planned, `${name}: ${"refused" in planned ? planned.refused : ""}`);
+      const after = applyTextEdits(source, planned.edits);
+      const read = (await readThreadSource(after)).threads.find((one) => one.id === "t_1")!;
+      assert.equal(read.retarget, "text", `${name}: both grips stay`);
+      const at = resolveStart(after, read);
+      assert.equal(at === undefined ? "" : after.slice(at, at + "Alpha".length), "Alpha", `${name}: the passage starts on the first character`);
+    });
   }
 });

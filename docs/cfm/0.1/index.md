@@ -239,7 +239,20 @@ Which week, 3 &amp; 4 or 5 &lt; 6?
 
 Result: the words "last week" are highlighted and their thread is resolved; its one message, from Ada, reads "Which week, 3 & 4 or 5 < 6?".
 
-**Where the markers go.** Around words of a paragraph, a heading, a list item, a quote, a note, a table cell or the text of a link, the markers go right around the words. Just outside a code span, a role, inline math, an image or a web, e-mail, `mailto:` or `xmpp:` address, the markers go before and after the whole construct. Around a code block, a diagram, a figure or math, each marker is on a line of its own, before and after the whole block. A start marker never begins a line of text: when the passage opens a line, the start marker goes at the end of the line before, or on a line of its own before the block when that line closes a thread block. In code, in a code span and in the front matter, the same text is only text.
+**Where the markers go.** The end marker goes right after the last selected character. Just outside a code span, a role, inline math, an image or a web, e-mail, `mailto:` or `xmpp:` address, a marker goes before or after the whole construct. A line never starts with a start marker followed by text, because a reader that does not know CFM would read the line as raw HTML. The start marker goes where the word the passage starts on allows:
+
+| The word | The start marker |
+| --- | --- |
+| Does not open its line | Right before the word, on the same line |
+| Follows a sign that keeps its content inline: the `#` marks of an ATX heading, the first pipe of a table row, the box of a task item, a word of the title of a container (an admonition, a dropdown, a card, a tab) | Right after the sign and its space, on the same line (`## <!-- COMMENT:t_x:start -->Title`, `:::{admonition} <!-- COMMENT:t_x:start -->Title`); a task item keeps its box when the marker is behind two spaces (`- [x]  <!-- COMMENT:t_x:start -->Item`) |
+| Opens a line of text (a paragraph, a quote, a note or an alert body, a later paragraph of a list item) | Alone on the line above the word, in the same block, with the prefix of that line (the quote marks, the indentation) |
+| Is the first word of a list item or of a footnote | Alone right after the mark of the item or footnote (`2. <!-- COMMENT:t_x:start -->`), the text moving to the next line, indented to the content (`   Installer<!-- COMMENT:t_x:end --> le serveur`) |
+| Opens a line that continues the paragraph of the line before | At the end of the line before (before its trailing spaces or backslash): an own line would split the paragraph |
+| Is a whole code block, math, raw HTML block, diagram, figure or image alone, or the passage starts in a container's title and ends in its body | Each marker on a line of its own, before and after the whole block (the whole container for a title) |
+
+A start marker is never written on the line of a thread block: it goes on a line of its own before the block. In code, in a code span and in the front matter, the same text is only text.
+
+**Where a passage starts.** The passage starts at the first visible character after the start marker when only white space follows the marker on its line: blank lines, the marks of a line (quote, list, task, footnote, definition and alert marks), the opening line of a container with no title, option lines, closing `:::` lines, other threads' markers and thread blocks are skipped; the title of a container is visible. Otherwise it starts where the marker is. A document written by an earlier version of the Studio, with a start marker at the end of the line before the word, is read the same way and is rewritten into the places above at its next save, never by opening it.
 
 **What a thread can be attached to.**
 

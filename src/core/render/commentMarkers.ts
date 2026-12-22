@@ -227,7 +227,7 @@ function splitTodo(value: string): CommentMarkerNode[] | undefined {
 
 // Parents whose `html` children are inside a line of prose, for a thread marker.
 const MARKER_PHRASING_PARENTS = new Set([...PHRASING_PARENTS, "link", "linkReference", "crossReference", "definitionTerm",
-  "superscript", "subscript", "abbreviation", "underline", "smallcaps"]);
+  "superscript", "subscript", "abbreviation", "underline", "smallcaps", "admonitionTitle", "mystTab"]);
 
 /** Whether a node is the hidden element of a thread marker. */
 export function isThreadMarker(node: CommentMarkerNode): boolean {
