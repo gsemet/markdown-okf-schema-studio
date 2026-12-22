@@ -1,5 +1,14 @@
 # Update Log
 
+## 2026-12-22
+
+### A block's line stays right after a comment change and a patch: SwRS-MDOKFSTUDIO-WORK-015 S16 widened
+
+Reason: CR-654. The edit that brings the blocks below a comment back to their former lines was proven for a created comment, by a delta, in the web host only. The Studio in a real VS Code window, the whole content path, a deletion in place and edit mode were not played, and no defect was found in them.
+
+- SwRS-MDOKFSTUDIO-WORK-015 (S16, second row): the input names a comment created or deleted in place, the delta and the whole content, and edit mode off and on; the outcome names the line, block and tab attributes of every element, and the blank-line blocks and insertion bars of edit mode. No code changed.
+- Verification: test/integration/staleRecordAfterThreadChange.test.ts (real window, six sequences, each equal to a preview opened on the same text) and two cases added to test/host-web/commentThenEditInChromium.test.ts (the whole content, and a deletion in place).
+
 ## 2026-12-21
 
 ### The highlight follows the pointer at every move of a grip drag: SwRS-MDOKFSTUDIO-REVIEW-082 S9 added

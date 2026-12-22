@@ -30,6 +30,7 @@ import { run as runToc } from "./tocWindow";
 import { run as runMystBlocks } from "./mystBlocksWindow";
 import { run as runCommentWrite } from "./commentWrite.test";
 import { run as runConsecutiveComments } from "./consecutiveComments.test";
+import { run as runStaleRecordAfterThreadChange } from "./staleRecordAfterThreadChange.test";
 import { run as runReviewComments } from "./reviewComments.test";
 import { run as runBlockMove } from "./blockMove.test";
 import { run as runBlockClipboard } from "./blockClipboard.test";
@@ -269,6 +270,7 @@ const STEP_RUNNERS: Readonly<Record<TrustedStepName, () => Promise<unknown>>> = 
   "review-comments": runReviewComments,
   "comment-write": runCommentWrite,
   "consecutive-comments": runConsecutiveComments,
+  "stale-record-after-thread-change": runStaleRecordAfterThreadChange,
   "comment-contrast": runCommentContrast,
   "comment-title": runCommentTitle,
   "readme-html": runReadmeHtml,
@@ -310,7 +312,7 @@ function scenarioSteps(scenario: string | undefined): readonly TrustedStepName[]
   // These scenarios need no fixture document: they run without the shared preview.md checks.
   if (scenario === "restricted-settings") return ["setup", "restricted-settings"];
   if (scenario === "drop-files" || scenario === "paste-url" || scenario === "block-actions" || scenario === "source-studio-pair"
-    || scenario === "consecutive-comments") return ["setup", scenario];
+    || scenario === "consecutive-comments" || scenario === "stale-record-after-thread-change") return ["setup", scenario];
   const opening = ["setup", "preview-smoke"] as const;
   if (scenario === "window-switch-keys") return [...opening, "window-switch-keys"];
   if (scenario === "empty-column") return [...opening, "table-empty-column"];
