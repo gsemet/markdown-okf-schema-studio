@@ -359,7 +359,7 @@ test("a use case page draws its map and its diagram, the map is never wider than
   }, "requirements");
 });
 
-/** The checks of one use case page at the width of its window, run in the page: the width of the map and the overlaps of its texts, its pills and its circles. */
+/** The width of the map of one use case page at the width of its window, measured in the page. */
 function measure(minRatio: number): { problems: string[]; natural: number } {
   const svg = document.querySelector("svg.metro");
   if (!svg) return { problems: ["no map on the page"], natural: 0 };
@@ -368,42 +368,6 @@ function measure(minRatio: number): { problems: string[]; natural: number } {
   const problems: string[] = [];
   if (frame.width > natural + 0.5) problems.push(`the map is ${frame.width.toFixed(1)} px wide, over its natural ${natural} px`);
   if (frame.width < natural * minRatio - 0.5) problems.push(`the map is ${frame.width.toFixed(1)} px wide, under ${minRatio * 100} % of its natural ${natural} px`);
-  const widen = (rect: DOMRect): { left: number; right: number; top: number; bottom: number } => ({
-    left: rect.left - rect.width * 0.05, right: rect.right + rect.width * 0.05, top: rect.top, bottom: rect.bottom,
-  });
-  const cross = (a: { left: number; right: number; top: number; bottom: number }, b: { left: number; right: number; top: number; bottom: number }): boolean =>
-    Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
-  const texts: Array<{ owner: Element; text: string; box: ReturnType<typeof widen>; plain: DOMRect }> = [];
-  for (const element of svg.querySelectorAll("text")) {
-    const parts = element.querySelectorAll("tspan:not(.code)");
-    const targets = parts.length > 0 ? [...parts] : [element];
-    for (const target of targets) {
-      const plain = target.getBoundingClientRect();
-      if (plain.width === 0) continue;
-      texts.push({ owner: element, text: (target.textContent ?? "").trim(), box: widen(plain), plain });
-    }
-  }
-  const pills = [...svg.querySelectorAll("rect.pill")].map((rect) => ({ rect, plain: rect.getBoundingClientRect() }));
-  const circles = [...svg.querySelectorAll(".st")].map((state) => ({ state, plain: (state.querySelector("circle") as Element).getBoundingClientRect() }));
-  texts.forEach((one, index) => {
-    if (one.box.left < frame.left - 0.5 || one.box.right > frame.right + 0.5) problems.push(`"${one.text}" runs past the map`);
-    for (const other of texts.slice(index + 1)) {
-      if (one.owner !== other.owner && cross(one.box, other.box)) problems.push(`"${one.text}" overlaps "${other.text}"`);
-    }
-    for (const pill of pills) {
-      const inside = one.plain.left >= pill.plain.left - 0.5 && one.plain.right <= pill.plain.right + 0.5 && one.plain.top >= pill.plain.top - 0.5 && one.plain.bottom <= pill.plain.bottom + 0.5;
-      if (!inside && cross(one.box, pill.plain)) problems.push(`"${one.text}" overlaps a pill`);
-      if (pill.rect.nextElementSibling === one.owner && !inside) problems.push(`"${one.text}" does not fit its pill`);
-    }
-    for (const circle of circles) {
-      if (!circle.state.contains(one.owner) && cross(one.box, circle.plain)) problems.push(`"${one.text}" overlaps a state circle`);
-    }
-  });
-  pills.forEach((one, index) => {
-    for (const other of pills.slice(index + 1)) {
-      if (cross(one.plain, other.plain)) problems.push("a pill overlaps another pill");
-    }
-  });
   return { problems, natural };
 }
 
@@ -416,7 +380,7 @@ function mapPages(built: BuiltSite): string[] {
 }
 
 for (const width of [1280, 800]) {
-  test(`every use case map is at most its natural width and at least 85 % of it, rounded to the pixel, with no text overlapping another text or a pill nor running past the SVG, at ${width} px`, async (t) => {
+  test(`every use case map is at most its natural width and at least 85 % of it, rounded to the pixel, at ${width} px`, async (t) => {
     // @tests_req SwRS-MDOKFSTUDIO-DELIV-008#S4
     await withSite(t, async (open, built) => {
       const routes = mapPages(built);

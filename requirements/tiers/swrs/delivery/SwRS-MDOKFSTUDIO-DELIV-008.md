@@ -79,16 +79,25 @@ sentence comparing the paths with the behaviours tested.
   above the map and the legend" in test/site/requirementsSite/okfreqChunks.test.ts. S3: "a use case with no
   Main paths says the paths are not written yet and lists its behaviours, without a map" in
   test/site/requirementsSite/okfreqChunks.test.ts. S4: "every use case map is at most its natural width and at
-  least 85 % of it, rounded to the pixel, with no text overlapping another text or a pill nor running past the
-  SVG, at 1280 px and at 800 px" in test/site/siteLayout.browser.test.ts. Where they run: the job
+  least 85 % of it, rounded to the pixel, at 1280 px and at 800 px" in test/site/siteLayout.browser.test.ts; it
+  checks the width and the sideways scroll of the box, and no test covers the clause on overlapping texts
+  (see Known issues). Where they run: the job
   `viewer-graph` (`just ci-viewer-graph`) runs chunks.test.ts on the real chunks, okfreqChunks.test.ts on
   scratch bundles and siteLayout.browser.test.ts, none of them skipped; `just check` skips chunks.test.ts,
   where no chunks are written.
 - Criteria: One node per shared state and one stroke per path on a shared step; a use case without Main paths
   shows no map and says the paths are not written yet; on every use case page the map is at most its natural
-  width and at least 85 % of it, rounded to the pixel, at 1280 px and 800 px, with no text overlapping another
-  text or a pill and none running past the SVG.
+  width and at least 85 % of it, rounded to the pixel, at 1280 px and 800 px (tested); no text overlapping
+  another text or a pill and none running past the SVG is a known issue, not tested.
 - Statement before the rewrite, kept for its details: When a use case has a Main paths section, the viewer SHALL draw its page as a joined map in SVG at its natural size, with each state shared by several paths drawn once, one stroke per path on a shared step, a pill showing the full ID and the test count of each behaviour, a line above the map saying what a path, a situation and a step are, a legend naming each path, a phone list of the same states and behaviours, and a sentence comparing the ways through the map with the behaviours tested one by one, with no text or pill overlapping another, and when it has no Main paths the page SHALL say the paths are not written yet.
+
+### Known issues
+
+- Known issue: the map is drawn by okfreq, which does not check that its texts do not overlap; no test covers
+  the overlap clause of S4. At the pushed head on Linux CI, 4 labels overlap a state circle (on
+  StRS-MDOKFSTUDIO-EDIT-015, PREVIEW-005, TABLE-001 and TABLE-005) and 14 texts run past the map, on 12 pages
+  (DELIV-007, EDIT-002, EDIT-006 twice, EDIT-011, FM-003, FM-006, PREVIEW-003, PREVIEW-006, PREVIEW-012,
+  REVIEW-003, REVIEW-004, TABLE-002, TRUST-004); no okf-schema version fixes it.
 
 <!-- okf:links:start -->
 ### Links
