@@ -212,7 +212,7 @@ function serializeHastNode(node: HastNode, parts: string[], rawParent: boolean):
     return;
   }
   if (type === "comment") {
-    parts.push("<!--", node.value ?? "", "-->");
+    parts.push("<!--", escapeCommentValue(node.value ?? ""), "-->");
     return;
   }
   if (type === "root" && node.children) {
@@ -220,6 +220,19 @@ function serializeHastNode(node: HastNode, parts: string[], rawParent: boolean):
       serializeHastNode(node.children[index]!, parts, false);
     }
   }
+}
+
+/** What can close a comment, or open one inside it, as `hast-util-to-html` finds it. */
+const COMMENT_BREAKERS = /^>|^->|<!--|-->|--!>|<!-$/g;
+
+/**
+ * The text of a comment as the stock writer (`hast-util-to-html`, `lib/handle/comment.js`) writes it: in
+ * each sequence that could end the comment early, `<` and `>` are character references, so a text of the
+ * document can never close the comment and let markup out of it.
+ */
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-012
+function escapeCommentValue(value: string): string {
+  return value.replace(COMMENT_BREAKERS, (match) => match.replaceAll("<", "&#x3C;").replaceAll(">", "&#x3E;"));
 }
 
 function serializeHast(root: HastNode): string {

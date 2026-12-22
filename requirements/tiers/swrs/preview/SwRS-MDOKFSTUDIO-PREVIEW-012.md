@@ -32,12 +32,15 @@ scenarios:
   title: Kbd with attributes
 - id: S7
   title: Nothing active survives
+- id: S8
+  title: A comment cannot close itself
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/preview/styles/htmlBlockStyles.ts
 - src/core/render/disallowedHtml.ts
+- src/core/render/fastMystToHtml.ts
 - src/core/render/mystBlockTransforms.ts
 - src/core/render/mystRawHtml.ts
 - src/core/render/mystRenderer.ts
@@ -47,7 +50,10 @@ tested_in_files:
 - test/core/render/mystRawHtml.test.ts
 - test/core/render/renderReq.gfm.requirements.test.ts
 - test/core/render/renderReq.renderingCore.requirements.test.ts
+- test/host-web/commentEscapeInChromium.test.ts
 - test/integration/readmeHtmlWindow.ts
+- test/page/commentEscapeInChromium.test.ts
+- test/security/mystCommentEscape.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -116,11 +122,23 @@ block rendered, and show the title, textarea, style, xmp, iframe, noembed, nofra
 | one of the nine tags inside an `svg` block cut by a blank line (`<svg>`, a blank line, the tag, a blank line, `</svg>`) | an `svg` element is in the page; the nine tags are removed and not shown as text, and the text between them stays only for `title` |
 | one of the nine tags inside an element of `object`, `embed`, `noscript`, `template`, `math`, `frameset` or `applet` written in a sentence or as a raw block cut by a blank line, or inside an `svg` element written in a sentence | the container's tags go; the nine tags and the text between them are shown as text, and the page holds no such element and no container element (a limit: the container's content is not removed in these forms) |
 
+### Scenario S8 (refusal): A comment cannot close itself
+
+- GIVEN a `%` comment line whose text closes the comment and holds markup: a script, an event handler, an iframe, a link with a `javascript:` address, an attribute of the Studio, or an element that swallows the text after it (textarea, plaintext)
+- WHEN the document is rendered
+- THEN the comment text is absent from the page, whatever it holds: no element, attribute or text comes from it, in the HTML the renderer writes, in the page the sanitizer keeps (whole or in chunks) and in the page Chromium shows; the text after the comment is shown
+
+| Input | Outcome |
+| --- | --- |
+| a comment text with `-->`, `--!>`, a leading `>` or `->`, a trailing `<!-`, or an inner `<!--` | the renderer writes the whole text inside one comment: the `<` and `>` of each such sequence are written as character references, as the stock MyST writer does |
+| the same lines in a document long enough to be cut in chunks | the page the chunked sanitizer builds equals the page the whole-page sanitizer builds, or the document goes to the whole-page sanitizer |
+
 ### Verification notes
 
 - Method: test/core/render/mystRawHtml.test.ts (structure, Markdown inside an HTML block, source lines, picture themes, refusals), test/core/preview/previewStyles.test.ts (align, theme and edit-mode frame rules).
 - Method: test/core/render/mystPaletteRendering.test.ts (details with summary, empty summary, kbd; the unit test "a collapsible section inserted by the edition palette renders as details with a summary"), test/core/render/renderReq.gfm.requirements.test.ts (a div block and an inline marquee element are absent while kbd stays), test/core/render/renderReq.renderingCore.requirements.test.ts (a raw iframe block is dropped and a raw kbd kept). Untested: a kbd with attributes, a lone img and context tags.
 - Method: test/core/render/disallowedHtml.test.ts (the nine tags in each place, the export, the incremental update and the time limit of 100 000 unclosed tags; the nine tags inside a removed raw block and inside an SVG picture). The limit of the last row of the table (one of the nine tags inside a removed container written in a sentence or cut by a blank line, shown as text with the text between the tags) is pinned for each of the seven containers in both forms and for `svg` in a sentence; the blank-line form of an `svg` block is pinned as an SVG picture.
+- Method: test/security/mystCommentEscape.test.ts (fourteen hostile comment texts, in a small document and in the middle of a chunked one, wall by wall: the renderer's HTML, the sanitized page, the chunked page against the whole page), test/page/commentEscapeInChromium.test.ts and test/host-web/commentEscapeInChromium.test.ts (the page of the VS Code webview with its policy, and the web host: no dialog, no page error, no element from the comments, the paragraphs after them shown), test/core/render/fastMystToHtml.test.ts (the fast writer writes the comments as the stock writer does).
 - Method: real-window scenario test/integration/readmeHtmlWindow.ts (the painted layout in read mode, the titles in edit mode, a click that edits the block source).
 - Criteria: the rendered tree and CSS match the table above, no unsafe attribute or element survives, and the painted page shows a centred image and heading.
 - README-style HTML: div and p with align, br, img with width, height and alt, a around img, picture with colour-scheme sources, sub, sup and kbd; a details element with an optional open attribute and a plain summary element is a collapsible section, and a kbd element without attributes is a key cap.
