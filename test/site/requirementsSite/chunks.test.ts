@@ -162,3 +162,89 @@ test("each path of a use case page has its tested and its accepted files, and th
   assert.ok(rows > 100, `${rows} paths`);
   assert.ok(listed > 0, "at least one path lists a file");
 });
+
+test("the home shows a real requirement with the marker of its code and the marker of its test, each captioned with its file and line and shown as a plain code block", (t) => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S1
+  const held = site(t);
+  if (!held) return;
+  const home = fs.readFileSync(path.join(held.site, "requirements", "index.html"), "utf8");
+  const example = /<article class="req-example">([\s\S]*?)<\/article>/u.exec(home)?.[1] ?? assert.fail("the home has no real example");
+  const excerpts = [...example.matchAll(/<p class="req-kind">([^<]*)<code>([^<]+):(\d+)<\/code><\/p><pre tabindex="0" role="region" aria-label="Marker in ([^"]+)"><code>([^<]*)<\/code><\/pre>/gu)];
+  assert.equal(excerpts.length, 2, "two captioned plain code blocks: no element inside either code block");
+  const [code, test] = excerpts;
+  assert.match(code?.[1] ?? "", /^In the code/u, "the first is the marker of the code");
+  assert.match(test?.[1] ?? "", /^In the test/u, "the second is the marker of the test");
+  for (const excerpt of [code, test]) {
+    const [, , file = "", line = "", labelled = "", text = ""] = excerpt ?? [];
+    assert.equal(labelled, file, "the block is labelled with the file of its caption");
+    assert.ok(Number(line) >= 1, `${file}:${line} names a line`);
+    assert.ok(fs.existsSync(path.join(EXTENSION_ROOT, ...file.split("/"))), `${file} is a file of the repository`);
+    assert.ok(text.length > 0, "the block holds the excerpt");
+  }
+  assert.ok(code?.[5]?.includes("@implements_req"), "the code excerpt holds the implementation marker");
+  assert.ok(test?.[5]?.includes("@tests_req"), "the test excerpt holds the test marker");
+});
+
+test("on every use case page, each state shared by two paths is drawn once and each shared step is one group with one stroke and one step index per path", (t) => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-008#S2
+  const held = site(t);
+  if (!held) return;
+  let joins = 0;
+  for (const page of held.manifest.pages.filter((candidate) => candidate.level === "use-case")) {
+    const html: string = fs.readFileSync(pageFile(held, page), "utf8");
+    const states: (string | undefined)[] = [...html.matchAll(/<g class="st[^"]*" data-state="([^"]*)"/gu)].map((match) => match[1]);
+    assert.equal(new Set(states).size, states.length, `${page.id}: each state is drawn once`);
+    const shared = [...html.matchAll(/<g class="st[^"]*\bjoin\b[^"]*"/gu)].length;
+    joins += shared;
+    if (shared > 0) assert.ok(html.includes("Where paths meet, they share the circle or the step"), `${page.id}: the line above the map`);
+    for (const step of html.matchAll(/<a class="tr"[^>]* data-paths="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gu)) {
+      const paths = (step[1] ?? "").split(" ");
+      assert.equal((step[2]?.match(/<path class="ln path-\d+"/gu) ?? []).length, paths.length, `${page.id}: one stroke per path of a step`);
+      for (const index of paths) assert.ok(new RegExp(`<a class="tr"[^>]* data-paths="${step[1]}"[^>]* data-step-${index}="\\d+"`, "u").test(html), `${page.id}: the step index of path ${index}`);
+    }
+  }
+  assert.ok(joins >= 10, `${joins} shared states drawn`);
+});
+
+test("no scenario card of the requirements is empty and a table card holds its table with its headers", (t) => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-009#S3
+  const held = site(t);
+  if (!held) return;
+  let cards = 0;
+  let tables = 0;
+  for (const page of held.manifest.pages.filter((candidate) => candidate.level === "behaviour")) {
+    const html: string = fs.readFileSync(pageFile(held, page), "utf8");
+    for (const body of html.split('<details class="scn">').slice(1).map((part) => part.split("</details>")[0] ?? "")) {
+      cards += 1;
+      assert.ok(/class="gwt"|class="scn-table"|class="scn-note"/u.test(body), `${page.id}: a scenario card holds steps, a note or a table`);
+      if (body.includes('class="scn-table"')) {
+        tables += 1;
+        assert.match(body, /<div class="scn-table"><table><thead><tr><th>/u, `${page.id}: a table with its headers`);
+      }
+    }
+  }
+  assert.ok(cards > 1000 && tables > 0, `${cards} cards, ${tables} with a table`);
+});
+
+test("a retired behaviour is a row of its use case that says superseded by, links the full ID of its replacement and has no page of its own", (t) => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-010#S1
+  const held = site(t);
+  if (!held) return;
+  let superseded = 0;
+  for (const page of held.manifest.pages.filter((candidate) => candidate.level === "use-case")) {
+    const html: string = fs.readFileSync(pageFile(held, page), "utf8");
+    for (const row of html.split('<div class="brow retired">').slice(1)) {
+      const id: string = /<span class="id">([^<]+)<\/span>/u.exec(row)?.[1] ?? "";
+      assert.equal(held.manifest.requirements[id]?.path, null, `${id} has no page`);
+      const by = /<span class="by">superseded by <a href="([^"]*)">([^<]+)<\/a><\/span>/u.exec(row);
+      if (!by) continue;
+      superseded += 1;
+      assert.match(by[2] ?? "", /^SwRS-[A-Z]+-[A-Z]+-\d+$/u, `${id}: the link shows the full ID of its replacement`);
+      assert.ok((by[1] ?? "").endsWith(`/${by[2] ?? ""}/`), `${id}: the link leads to the replacement`);
+    }
+  }
+  assert.ok(superseded >= 1, "a use case lists a superseded behaviour");
+  const row = /<div class="brow retired"><span class="id">SwRS-MDOKFSTUDIO-GFM-012<\/span>[\s\S]*?<span class="by">superseded by <a href="\.\.\/\.\.\/preview\/SwRS-MDOKFSTUDIO-PREVIEW-077\/">SwRS-MDOKFSTUDIO-PREVIEW-077<\/a>/u;
+  const use = held.manifest.pages.find((candidate) => candidate.id === "StRS-MDOKFSTUDIO-GFM-001");
+  assert.ok(use && row.test(fs.readFileSync(pageFile(held, use), "utf8")), "GFM-012 is superseded by PREVIEW-077");
+});

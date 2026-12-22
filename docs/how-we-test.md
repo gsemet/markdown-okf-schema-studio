@@ -155,10 +155,12 @@ Chromium: the table and code block breakout widths (`test/page/tableBreakout.tes
 the selected text of a scroll. The `*.browser.test.ts` files of `test/site` (the gallery links, the video gallery and
 `test/site/siteLayout.browser.test.ts`, which measures the tables and the Tested by lists of the
 built pages, and the home figures, the use case map, Play, History and the search of the
-requirements pages written from the okfreq chunks) also run in Chromium.
+requirements pages written from the okfreq chunks) also run in Chromium. The `viewer-graph` job also runs
+`test/site/requirementsSite/chunks.test.ts` (the real chunks) and `okfreqChunks.test.ts` (okfreq on scratch
+requirements bundles, in Python Playwright's Chromium).
 
 - Command: `just ci-visual` (visual scenarios and those page tests); `just ci-viewer-graph` (requirements
-  pages, gallery link, video gallery and CFM specification page tests; the last one shows every example of the specification in the Studio and needs the web host bundles). The visual scenarios come in four parts:
+  pages, the real chunks, the okfreq chunks step, gallery link, video gallery and CFM specification page tests; the last one shows every example of the specification in the Studio and needs the web host bundles). The visual scenarios come in four parts:
   `just ci-visual 1` runs the first part and those page tests, `just ci-visual 2`, `3` and `4` the
   others. With no part, `just ci-visual` runs all four and merges their reports.
 - CI job: `visual` (part 1), `visual-2`, `visual-3`, `visual-4` (parts 2 to 4) and `viewer-graph`.

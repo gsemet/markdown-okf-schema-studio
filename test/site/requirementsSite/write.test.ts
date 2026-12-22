@@ -57,15 +57,28 @@ test("requirements.html redirects to requirements/ with a link, the canonical ad
   });
 });
 
-test("a manifest the site cannot read, or chunks that are missing, stop the writing before any page", () => {
+test("a manifest the site cannot read, or chunks that are missing, stop the writing before any page and any search index", () => {
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-011#S2
+  const writesNothing = (site: string): void => {
+    assert.ok(!fs.existsSync(path.join(site, "requirements")), "no requirements folder");
+    assert.ok(!fs.existsSync(path.join(site, "requirements", "search-index.js")), "no search index");
+  };
   withSample((site, chunks) => {
     fs.rmSync(path.join(chunks, "manifest.json"));
-    assert.throws(() => writeRequirementsPages(site, chunks, process.cwd()), /requirements chunks are missing/u);
-    assert.ok(!fs.existsSync(path.join(site, "requirements")));
+    assert.throws(() => writeRequirementsPages(site, chunks, process.cwd()), {
+      message: `The requirements chunks are missing: ${path.join(chunks, "manifest.json")} does not exist (run \`just requirements-chunks\`).`,
+    });
+    writesNothing(site);
+  });
+  withSample((site, chunks) => {
+    fs.writeFileSync(path.join(chunks, "manifest.json"), JSON.stringify({ hello: "not a manifest" }));
+    assert.throws(() => writeRequirementsPages(site, chunks, process.cwd()), { message: "okfreq report manifest: this file is not an okfreq report manifest." });
+    writesNothing(site);
   });
   withSample((site, chunks) => {
     assert.throws(() => writeRequirementsPages(site, chunks, process.cwd()), { message: "okfreq report manifest: format 2 is not supported by this site (supported: 1)." });
+    writesNothing(site);
   }, { ...sampleManifest(), format_version: 2 });
 });
 
