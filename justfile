@@ -646,7 +646,8 @@ ci-visual PART="":
     fi
 
 # CI job "viewer-graph": compile, write the requirements chunks (just requirements-chunks), then the browser tests of the
-# site (the requirements pages, the gallery, the videos and the CFM pages) in Chromium (STUDIO_REQUIRE_CHROMIUM=1,
+# site (the requirements pages, the tests of the real chunks, the okfreq chunks step on a scratch bundle, the gallery,
+# the videos and the CFM pages) in Chromium (STUDIO_REQUIRE_CHROMIUM=1,
 # STUDIO_REQUIRE_REQUIREMENTS_REPORT=1: the chunks are required), report under out/reports/viewer-graph/. The job keeps its name.
 ci-viewer-graph:
     #!/usr/bin/env bash

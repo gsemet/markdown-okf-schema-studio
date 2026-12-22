@@ -421,8 +421,9 @@ jobs:
           if-no-files-found: warn
 
   # The browser tests of the site in Chromium: the requirements pages written from the okfreq chunks (the layout, the
-  # use case map, History, the search), the gallery link tests, the video gallery browser tests and the CFM
-  # specification page test (it shows every example in the Studio web host, built by the job's target):
+  # use case map, History, the search), the tests of the real chunks (chunks.test.ts) and of the okfreq chunks step
+  # run on a scratch bundle (okfreqChunks.test.ts: the refused diagram, the waived badge, the figures at n/a), the
+  # gallery link tests, the video gallery browser tests and the CFM specification page test (it shows every example in the Studio web host, built by the job's target):
   # its own job, so that the visual jobs keep their time budget. Nothing consumes its reports, so it
   # announces no artifact.
   viewer-graph:

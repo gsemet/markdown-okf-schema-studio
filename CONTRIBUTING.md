@@ -552,8 +552,10 @@ cost of one comment and of the selected text of a scroll assert wherever Chromiu
 `ci-viewer-graph` (the browser tests of the site, in a job of their own so that the visual jobs keep their
 time budget: they write the requirements chunks (`just requirements-chunks`) and check in
 Chromium, in pinned fonts, the requirements pages written from them (the home figures and table,
-the use case map, Play, History and the search) at 1280, 800 and 390 px; the same target runs the
-gallery link, video gallery and CFM specification page tests in Chromium; it builds the web host bundles first, for the pictures of the specification's examples) and
+the use case map, Play, History and the search) at 1280, 800 and 390 px; it also runs the tests of the real
+chunks (`chunks.test.ts`) and the tests of the okfreq chunks step (`okfreqChunks.test.ts`: okfreq on scratch
+requirements bundles, with the arguments of the `requirements-chunks` recipe, in Python Playwright's Chromium);
+the same target runs the gallery link, video gallery and CFM specification page tests in Chromium; it builds the web host bundles first, for the pictures of the specification's examples) and
 `just ci-report visual`, which reports the real VS Code
 stages as skipped.
 On a pull request, `visual`, `visual-2`, `visual-3`, `visual-4` and `report` run only when it changes a path of
@@ -633,8 +635,10 @@ navigation) is those chunks in the frame of the site, written by `test/site/requ
 okfreq writes every page body: the home (the three layers, the areas, the chain from use case to
 test, one real requirement as an example and the figures: ten cards and the table per area, the 13
 requirement scopes with `delivery` apart from the product areas), an area page, a use case page (its
-diagram, its map and its paths with the files that test or accept each one, with a "waived" badge when
-the StRS has an acceptance waiver) and a behaviour page (its scenarios with their tests, an untested
+diagram, its map and its paths with the files that test or accept each one, with a "waived" badge and the
+reason in place of the accepted files when the StRS has an acceptance waiver and the project's
+`strs_test_coverage_mode` is `linked-swrs-and-acceptance-paths`; okfreq ignores the waiver in the mode this project
+uses, `linked-swrs-and-validation-test`) and a behaviour page (its scenarios with their tests, an untested
 one marked "missing", and the files that implement and test it). It also writes the stylesheet
 `viewer.css`, the script `viewer.js` (History, the search, Play) and the search index. The wrapper adds
 what is the site's: the head and the share tags of each page, the site header with the breadcrumb,
@@ -644,11 +648,15 @@ it after the folder), the pictures `requirements/og/*.png` and the redirect of t
 `out/site/requirements.html`. A page is the folder `requirements/<area>/<requirement id>/`; a retired
 requirement has no page and shows behind the History button. The diagrams are drawn by okfreq in Python
 Playwright's Chromium (`just dev` installs it): a diagram that cannot be drawn stops the chunks run. A
-missing or unreadable chunks folder, or a manifest in a format other than 1, stops the site build with
-a message (the former viewer built a home saying the report was not generated). The pages are cream
+missing chunks folder, a file that is not an okfreq report manifest, or a manifest in a format other than 1,
+stops the site build with a message (the former viewer built a home saying the report was not generated). The pages are cream
 only, with no dark mode. The wrapper's tests are in `test/site/requirementsSite/` (on a hand-written
-chunks folder, and on the real chunks in `chunks.test.ts`, which skips when they are absent and fails
-under `STUDIO_REQUIRE_REQUIREMENTS_REPORT=1`) and in `test/site/siteLayout.browser.test.ts`.
+chunks folder, in `just check`; on the real chunks in `chunks.test.ts`, which skips in `just check`, where no chunks are
+written, and runs in the job `viewer-graph`, where `STUDIO_REQUIRE_REQUIREMENTS_REPORT=1` makes their absence a failure;
+and on okfreq's own step in `okfreqChunks.test.ts`, which runs okfreq on scratch requirements bundles, and so runs
+where `just dev` installed the requirements group and Python Playwright's Chromium, and skips with a message
+naming what is missing elsewhere, unless `STUDIO_REQUIRE_CHROMIUM=1`, as in `viewer-graph`) and in
+`test/site/siteLayout.browser.test.ts`.
 
 The shared logo source is [images/logo.svg](images/logo.svg).
 After editing it, run `fnm exec -- npm run logo:generate` to regenerate the PNG used by the README

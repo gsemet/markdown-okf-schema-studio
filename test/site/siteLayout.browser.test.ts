@@ -324,9 +324,7 @@ test("the requirements home carries the title of the project, not the folder the
   }, "requirements");
 });
 
-test("a use case page draws its map and its diagram, the map is at least 80 % of its natural width above a phone, and no page of the requirements scrolls sideways at 1280, 800 or 390 px", async (t) => {
-  // DELIV-008 S4 is not tagged: it asks for at least 85 % of the natural width and no text box overlapping another;
-  // okfreq's map keeps a min-width that gives 84.97 % at 800 px, and the overlap is okfreq's own to prove.
+test("a use case page draws its map and its diagram, the map is never wider than its natural width above a phone, and no page of the requirements scrolls sideways at 1280, 800 or 390 px", async (t) => {
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-008#S1
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-014#S1
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-018#S3
@@ -348,7 +346,7 @@ test("a use case page draws its map and its diagram, the map is at least 80 % of
           });
           assert.ok(map.diagramWidth > 0, "the diagram is drawn");
           if (width > 760) {
-            assert.ok(map.mapWidth <= map.natural + 1 && map.mapWidth >= 0.8 * map.natural, `the map is ${map.mapWidth} px wide (natural ${map.natural}) at ${width} px`);
+            assert.ok(map.mapWidth > 0 && map.mapWidth <= map.natural + 0.5, `the map is ${map.mapWidth} px wide (natural ${map.natural}) at ${width} px`);
             if (width === 800) assert.ok(map.boxScrolls, "the box of the map scrolls sideways at 800 px");
           } else {
             assert.equal(map.mapWidth, 0, "the map is replaced by the list of its states on a phone");
@@ -358,6 +356,197 @@ test("a use case page draws its map and its diagram, the map is at least 80 % of
         await page.close();
       }
     }
+  }, "requirements");
+});
+
+/** The checks of one use case page at the width of its window, run in the page: the width of the map and the overlaps of its texts, its pills and its circles. */
+function measure(minRatio: number): { problems: string[]; natural: number } {
+  const svg = document.querySelector("svg.metro");
+  if (!svg) return { problems: ["no map on the page"], natural: 0 };
+  const frame = svg.getBoundingClientRect();
+  const natural = Number(svg.getAttribute("width"));
+  const problems: string[] = [];
+  if (frame.width > natural + 0.5) problems.push(`the map is ${frame.width.toFixed(1)} px wide, over its natural ${natural} px`);
+  if (frame.width < natural * minRatio - 0.5) problems.push(`the map is ${frame.width.toFixed(1)} px wide, under ${minRatio * 100} % of its natural ${natural} px`);
+  const widen = (rect: DOMRect): { left: number; right: number; top: number; bottom: number } => ({
+    left: rect.left - rect.width * 0.05, right: rect.right + rect.width * 0.05, top: rect.top, bottom: rect.bottom,
+  });
+  const cross = (a: { left: number; right: number; top: number; bottom: number }, b: { left: number; right: number; top: number; bottom: number }): boolean =>
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+  const texts: Array<{ owner: Element; text: string; box: ReturnType<typeof widen>; plain: DOMRect }> = [];
+  for (const element of svg.querySelectorAll("text")) {
+    const parts = element.querySelectorAll("tspan:not(.code)");
+    const targets = parts.length > 0 ? [...parts] : [element];
+    for (const target of targets) {
+      const plain = target.getBoundingClientRect();
+      if (plain.width === 0) continue;
+      texts.push({ owner: element, text: (target.textContent ?? "").trim(), box: widen(plain), plain });
+    }
+  }
+  const pills = [...svg.querySelectorAll("rect.pill")].map((rect) => ({ rect, plain: rect.getBoundingClientRect() }));
+  const circles = [...svg.querySelectorAll(".st")].map((state) => ({ state, plain: (state.querySelector("circle") as Element).getBoundingClientRect() }));
+  texts.forEach((one, index) => {
+    if (one.box.left < frame.left - 0.5 || one.box.right > frame.right + 0.5) problems.push(`"${one.text}" runs past the map`);
+    for (const other of texts.slice(index + 1)) {
+      if (one.owner !== other.owner && cross(one.box, other.box)) problems.push(`"${one.text}" overlaps "${other.text}"`);
+    }
+    for (const pill of pills) {
+      const inside = one.plain.left >= pill.plain.left - 0.5 && one.plain.right <= pill.plain.right + 0.5 && one.plain.top >= pill.plain.top - 0.5 && one.plain.bottom <= pill.plain.bottom + 0.5;
+      if (!inside && cross(one.box, pill.plain)) problems.push(`"${one.text}" overlaps a pill`);
+      if (pill.rect.nextElementSibling === one.owner && !inside) problems.push(`"${one.text}" does not fit its pill`);
+    }
+    for (const circle of circles) {
+      if (!circle.state.contains(one.owner) && cross(one.box, circle.plain)) problems.push(`"${one.text}" overlaps a state circle`);
+    }
+  });
+  pills.forEach((one, index) => {
+    for (const other of pills.slice(index + 1)) {
+      if (cross(one.plain, other.plain)) problems.push("a pill overlaps another pill");
+    }
+  });
+  return { problems, natural };
+}
+
+/** The share of its natural width a map keeps above a phone, and the use case pages that have a map. */
+const MAP_KEEPS = 0.85;
+
+function mapPages(built: BuiltSite): string[] {
+  const pages = (built.manifest?.pages ?? []).filter((page) => page.level === "use-case").map((page) => page.path);
+  return pages.filter((route) => fs.readFileSync(path.join(built.root, "requirements", ...route.split("/"), "index.html"), "utf8").includes('<svg class="metro"'));
+}
+
+for (const width of [1280, 800]) {
+  test(`every use case map is at most its natural width and at least 85 % of it, rounded to the pixel, with no text overlapping another text or a pill nor running past the SVG, at ${width} px`, async (t) => {
+    // @tests_req SwRS-MDOKFSTUDIO-DELIV-008#S4
+    await withSite(t, async (open, built) => {
+      const routes = mapPages(built);
+      assert.ok(routes.length > 50, `${routes.length} use cases have a map`);
+      const problems: string[] = [];
+      for (const route of routes) {
+        const page = await open(`requirements/${route}/`, width);
+        const { problems: found, natural } = await page.evaluate(measure, MAP_KEEPS);
+        for (const problem of found) problems.push(`${route}: ${problem}`);
+        const box = await page.evaluate(() => {
+          const frame = document.querySelector(".map") as HTMLElement | null;
+          return frame ? { client: frame.clientWidth, scroll: frame.scrollWidth, overflow: getComputedStyle(frame).overflowX } : undefined;
+        });
+        if (box && natural * MAP_KEEPS > box.client + 1 && !(box.scroll > box.client && (box.overflow === "auto" || box.overflow === "scroll"))) {
+          problems.push(`${route}: the map keeps 85 % of its width over its box and the box does not scroll`);
+        }
+        await page.close();
+      }
+      assert.deepEqual(problems, []);
+    }, "requirements");
+  });
+}
+
+test("the diagram of How it works draws the StRS, the SwRS, the cross-cutting rules, the code and the three test and acceptance markers, in rows of boxes with the same top and arrows that cross nothing", async (t) => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S7
+  await withSite(t, async (open) => {
+    const page = await open("requirements/", 1128);
+    assert.equal(await page.locator("#req-diagram-title").textContent(), "How a requirement is anchored to the code and to its tests");
+    assert.match((await page.locator("#req-diagram-desc").textContent()) ?? "", /Three markers say where a requirement is anchored/u);
+    const hint = (await page.locator("h2", { hasText: "How it works" }).locator("xpath=following-sibling::p[1]").textContent()) ?? "";
+    for (const marker of ["@implements_req", "@tests_req", "@accepts_req"]) assert.ok(hint.includes(marker), `the hint names ${marker}`);
+
+    const facts = await page.evaluate(() => {
+      const svg = document.querySelector(".req-diagram svg") as SVGSVGElement;
+      type Box = { left: number; top: number; right: number; bottom: number };
+      const box = (rect: SVGGraphicsElement): Box => {
+        const at = (name: string): number => Number(rect.getAttribute(name));
+        return { left: at("x"), top: at("y"), right: at("x") + at("width"), bottom: at("y") + at("height") };
+      };
+      const boxes = [...svg.querySelectorAll<SVGRectElement>("rect.box, rect.box-marker, rect.box-cross")].map((rect) => {
+        const frame = box(rect);
+        const words = [...svg.querySelectorAll<SVGTextElement>("text")].filter((text) => {
+          const at = text.getBBox();
+          return at.x >= frame.left && at.x <= frame.right && at.y >= frame.top && at.y + at.height <= frame.bottom;
+        });
+        return { frame, text: words.map((text) => text.textContent ?? "").join(" ") };
+      });
+      const texts = [...svg.querySelectorAll<SVGTextElement>("text")].map((text) => {
+        const at = text.getBBox();
+        return { left: at.x, top: at.y, right: at.x + at.width, bottom: at.y + at.height };
+      });
+      // Every arrow is made of horizontal and vertical segments: M x y, H x, V y.
+      const arrows = [...svg.querySelectorAll<SVGPathElement>("path.arrow, path.arrow-cross")].map((arrow) => {
+        const tokens = (arrow.getAttribute("d") ?? "").match(/[MHV]|-?\d+(?:\.\d+)?/gu) ?? [];
+        const points: Array<[number, number]> = [];
+        let x = 0;
+        let y = 0;
+        for (let at = 0; at < tokens.length; ) {
+          const command = tokens[at++];
+          if (command === "M") { x = Number(tokens[at++]); y = Number(tokens[at++]); } else if (command === "H") x = Number(tokens[at++]); else y = Number(tokens[at++]);
+          points.push([x, y]);
+        }
+        const head = arrow.nextElementSibling?.getAttribute("d")?.match(/-?\d+(?:\.\d+)?/gu) ?? [];
+        return { points, tip: [Number(head[0]), Number(head[1])] as [number, number], cross: arrow.classList.contains("arrow-cross") };
+      });
+      return { boxes, texts, arrows };
+    });
+
+    const rowsOf = [...new Set(facts.boxes.map((one) => one.frame.top))].sort((a, b) => a - b);
+    assert.equal(rowsOf.length, 3, `the boxes sit in three rows, tops ${rowsOf.join(", ")}`);
+    assert.equal(facts.boxes.length, 7, "seven boxes");
+    const find = (needle: string): (typeof facts.boxes)[number] => facts.boxes.find((one) => one.text.includes(needle)) ?? assert.fail(`no box says ${needle}`);
+    const strs = find("A use case a person can");
+    const swrs = find("One behaviour with its scenarios");
+    const code = find("@implements_req");
+    const rules = find("Cross-cutting rules");
+    const anyTest = find("A test of any level checks one scenario");
+    const pathTest = find("A test walks a path of the use case through its behaviours");
+    const acceptance = find("@accepts_req");
+    assert.ok(anyTest.text.includes("@tests_req") && pathTest.text.includes("@tests_req"), "both test boxes carry @tests_req");
+    assert.ok(acceptance.text.includes("A test walks a path of the use case end to end in the real product"), "the acceptance box says end to end in the real product");
+    assert.equal(strs.frame.top, swrs.frame.top, "StRS and SwRS share their top");
+    assert.equal(swrs.frame.top, code.frame.top, "the code shares it");
+
+    type Point = [number, number];
+    type Frame = { left: number; top: number; right: number; bottom: number };
+    const segments = (points: Point[]): Array<[Point, Point]> => points.slice(1).map((point, at) => [points[at] as Point, point]);
+    /** A segment, shortened by 6 px at both ends so that it can touch the box it leaves and the one it reaches. */
+    const shorten = ([from, to]: [Point, Point]): [Point, Point] => {
+      const step = (a: number, b: number): number => Math.sign(b - a) * Math.min(6, Math.abs(b - a) / 2);
+      return [[from[0] + step(from[0], to[0]), from[1] + step(from[1], to[1])], [to[0] - step(from[0], to[0]), to[1] - step(from[1], to[1])]];
+    };
+    /** Does the horizontal or vertical segment pass through the inside of the frame? */
+    const through = ([from, to]: [Point, Point], frame: Frame): boolean => {
+      const between = (lo: number, hi: number, low: number, high: number): boolean => (lo === hi ? lo > low && lo < high : Math.min(hi, high) - Math.max(lo, low) > 0);
+      return between(Math.min(from[0], to[0]), Math.max(from[0], to[0]), frame.left, frame.right) && between(Math.min(from[1], to[1]), Math.max(from[1], to[1]), frame.top, frame.bottom);
+    };
+    const meet = (a: [Point, Point], b: [Point, Point]): boolean => {
+      const [aVertical, bVertical] = [a[0][0] === a[1][0], b[0][0] === b[1][0]];
+      if (aVertical === bVertical) {
+        const axis = aVertical ? 0 : 1;
+        const other = aVertical ? 1 : 0;
+        return a[0][axis] === b[0][axis] && Math.min(Math.max(a[0][other], a[1][other]), Math.max(b[0][other], b[1][other])) - Math.max(Math.min(a[0][other], a[1][other]), Math.min(b[0][other], b[1][other])) > 0;
+      }
+      const [vertical, horizontal] = aVertical ? [a, b] : [b, a];
+      const x = vertical[0][0];
+      const y = horizontal[0][1];
+      return x > Math.min(horizontal[0][0], horizontal[1][0]) && x < Math.max(horizontal[0][0], horizontal[1][0]) && y > Math.min(vertical[0][1], vertical[1][1]) && y < Math.max(vertical[0][1], vertical[1][1]);
+    };
+    const distance = (point: Point, one: Frame): number => Math.hypot(Math.max(one.left - point[0], 0, point[0] - one.right), Math.max(one.top - point[1], 0, point[1] - one.bottom));
+    const boxAt = (point: Point): (typeof facts.boxes)[number] | undefined => facts.boxes.find((one) => distance(point, one.frame) <= 8);
+    const ends: Array<{ from: unknown; to: unknown }> = [];
+    facts.arrows.forEach((arrow, index) => {
+      ends.push({ from: boxAt(arrow.points[0] as Point), to: boxAt(arrow.tip) });
+      for (const segment of segments(arrow.points).map(shorten)) {
+        for (const one of facts.boxes) assert.ok(!through(segment, one.frame), `arrow ${index} crosses the box "${one.text.slice(0, 30)}"`);
+        for (const text of facts.texts) assert.ok(!through(segment, text), `arrow ${index} crosses a text`);
+        facts.arrows.slice(index + 1).forEach((other, offset) => {
+          for (const otherSegment of segments(other.points).map(shorten)) assert.ok(!meet(segment, otherSegment), `arrow ${index} crosses arrow ${index + 1 + offset}`);
+        });
+      }
+    });
+    const connected = (arrow: { from: unknown; to: unknown }, from: unknown, to: unknown): boolean => arrow.from === from && arrow.to === to;
+    assert.ok(ends.some((arrow) => connected(arrow, code, swrs)), "the code points at the SwRS");
+    assert.ok(ends.some((arrow) => connected(arrow, anyTest, swrs)), "the test of a scenario points at the SwRS");
+    assert.ok(ends.some((arrow) => connected(arrow, pathTest, strs)), "the test of a path points at the StRS");
+    assert.ok(ends.some((arrow) => connected(arrow, acceptance, strs)), "the acceptance test points at the StRS");
+    assert.ok(ends.some((arrow) => connected(arrow, rules, swrs)), "the cross-cutting rules point at the SwRS");
+    assert.ok(!ends.some((arrow) => arrow.from === code && (arrow.to === anyTest || arrow.to === pathTest || arrow.to === acceptance)), "no arrow leads from the code to a test");
+    await page.close();
   }, "requirements");
 });
 
