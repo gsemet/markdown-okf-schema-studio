@@ -1349,6 +1349,20 @@ If tagging succeeded but publication failed, re-run the failed job of the **Rele
 to retry. Marketplace and Open VSX publications skip an already published version, allowing a
 retry to finish the GitHub release. Manual pushes of valid `vX.Y.Z` tags also run this workflow.
 
+In every case, a re-run or a recovery dispatch of **Release VSIX** with the existing tag also runs the
+`comment-issues` job once `package` has succeeded. It posts the "Released in X.Y.Z" comments on the issues
+the release closes that do not have one yet, and none twice (a hidden marker in the comment). When the
+publication is finished outside the workflow (a local `vsce publish` or `ovsx publish` in an emergency),
+post the comments by hand, first with `--dry-run` to read the list:
+
+```bash
+uv run --no-sync python scripts/release_comments.py vX.Y.Z --dry-run
+uv run --no-sync python scripts/release_comments.py vX.Y.Z
+```
+
+Only the version of `package.json` on `main` posts: a dispatch on an older tag lists the issues and posts no
+comment.
+
 If the Marketplace token exchange (OIDC) fails, the job fails before the GitHub release is
 written. Fix the cause, then dispatch **Release VSIX** with the existing tag. In an emergency the
 owner publishes locally with `vsce publish` and the PAT they keep. There is no automatic fallback

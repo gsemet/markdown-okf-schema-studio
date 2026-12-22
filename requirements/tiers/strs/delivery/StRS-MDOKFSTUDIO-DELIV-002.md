@@ -27,6 +27,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-024
 - SwRS-MDOKFSTUDIO-DELIV-035
 - SwRS-MDOKFSTUDIO-DELIV-037
+- SwRS-MDOKFSTUDIO-DELIV-047
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -88,4 +89,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-DELIV-024](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-024.md): The repository check runs its steps in parallel and names each result
   - [SwRS-MDOKFSTUDIO-DELIV-035](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-035.md): Markdown OKF Studio runs its heavy CI jobs in shards and parts
   - [SwRS-MDOKFSTUDIO-DELIV-037](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-037.md): The requirements lint refuses a statement of the wrong form
+  - [SwRS-MDOKFSTUDIO-DELIV-047](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-047.md): The release comments on the issues it closes
 <!-- okf:links:end -->

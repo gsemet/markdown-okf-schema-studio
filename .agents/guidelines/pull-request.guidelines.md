@@ -107,7 +107,9 @@ intent.
 - The Summary of the PR body ends with `Fixes #N`, one line per issue. This is a closing keyword,
   not an internal reference. GitHub closes the issue when the PR merges; never run `gh issue close`.
 - Only the agent that talks to the owner posts on an issue, and only text the owner approved:
-  `gh issue comment <n> --body-file <file>`.
+  `gh issue comment <n> --body-file <file>`. One exception: the fixed text "Released in <version>:
+  <release URL>", which the owner approved once for every release, is posted by the `comment-issues`
+  job of `release.yml` (see [release-process.guidelines.md](release-process.guidelines.md)).
 - The plan and the demo attach with `gh issue artifact create <n> <file> --type plan` and
   `--type embedded_html`. File names have no colon.
 - After posting, read back the comment URL and the artifact list.
