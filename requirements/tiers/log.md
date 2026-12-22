@@ -2,6 +2,15 @@
 
 ## 2026-12-22
 
+### A MyST comment can no longer let markup into the preview: SwRS-MDOKFSTUDIO-PREVIEW-012 S8 added
+
+Reason: CR-655. The fast HTML writer wrote a `% text` comment as `<!--` + text + `-->` with no escaping, so a text that held `-->` closed the comment and let its markup out. The attack test found the escape real: through the sanitizer, a textarea, an image and the text of the comment reached the page, and a textarea or plaintext element swallowed the paragraphs after it (in Chromium, in the web host and in the webview page); no script ran and no dialog opened. The fix is a security fix.
+
+- SwRS-MDOKFSTUDIO-PREVIEW-012 (stable): new scenario S8, a comment text that closes the comment and holds markup is absent from the page, and the text after the comment is shown. `fastMystToHtml.ts` writes the sequences that end or open a comment with `<` and `>` as character references, as the stock MyST writer does.
+- SwRS-MDOKFSTUDIO-TRUST-022 (text untouched): S1 is now also tested on documents holding hostile `%` comments, cold and warm.
+- SwRS-MDOKFSTUDIO-WORK-015 (text untouched): checked, the writer change moves no line and changes no patch rule.
+- Verification: test/security/mystCommentEscape.test.ts, test/page/commentEscapeInChromium.test.ts, test/host-web/commentEscapeInChromium.test.ts, and a comment document in test/core/render/fastMystToHtml.test.ts.
+
 ### A block's line stays right after a comment change and a patch: SwRS-MDOKFSTUDIO-WORK-015 S16 widened
 
 Reason: CR-654. The edit that brings the blocks below a comment back to their former lines was proven for a created comment, by a delta, in the web host only. The Studio in a real VS Code window, the whole content path, a deletion in place and edit mode were not played, and no defect was found in them.

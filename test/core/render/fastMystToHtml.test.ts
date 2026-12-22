@@ -30,6 +30,10 @@ const DOCUMENTS: ReadonlyArray<{ readonly name: string; readonly source: string 
   { name: "lists, quotes and tables", source: "- one\n- two\n  - nested\n\n> quote\n\n| a | b |\n|:--|--:|\n| 1 | 2 |\n\n1. first\n2. second\n" },
   { name: "admonitions and tabs", source: ":::{note}\nA note.\n:::\n\n```{warning}\nCareful.\n```\n\n::::{tab-set}\n:::{tab-item} A\nOne\n:::\n:::{tab-item} B\nTwo\n:::\n::::\n" },
   { name: "emphasis, links and images", source: "**bold** *em* `code` [a](https://example.com) ![alt](pic.png \"t\") ~~gone~~\n\n---\n\nHard  \nbreak\n" },
+  {
+    name: "comments that could close themselves",
+    source: "Before.\n\n% x --> <b>y</b>\n\n% x --!> <i>z</i>\n\n% >\n\n% ->\n\n% x <!-\n\n% a <!-- b\n\n% a harmless note\n\nAfter.\n",
+  },
   { name: "footnotes", source: "Text[^1] and more[^2].\n\n[^1]: First.\n[^2]: Second.\n" },
 ];
 

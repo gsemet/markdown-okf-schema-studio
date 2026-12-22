@@ -33,6 +33,7 @@ tested_in_files:
 - test/core/security/incrementalSanitizeAttacks.test.ts
 - test/core/security/incrementalSanitizeCorpus.test.ts
 - test/core/security/incrementalSanitizeKey.test.ts
+- test/security/mystCommentEscape.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
