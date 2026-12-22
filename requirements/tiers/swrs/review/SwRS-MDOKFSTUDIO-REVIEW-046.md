@@ -142,7 +142,7 @@ parser in every case (the matrix, S4); the costs are what a reader that shows th
 | --- | --- |
 | R2 inside a `:::` body or an alert body | GitHub and the readers that show `:::` or `[!NOTE]` as raw text show one more paragraph break in that raw text; the readers that render the block (MyST-Parser, Sphinx, mystmd for notes, GitHub for alerts) are unchanged |
 | R3 in a list | MyST-Parser and Sphinx drop the list's class `simple`: the list is taller in the `basic` and `alabaster` themes (three items: 54 to 86 px, 71 to 105 px), unchanged in furo, sphinx_rtd_theme, pydata and book themes; mystmd adds an empty paragraph in a loose list |
-| R3 in a footnote | A plain reader with no footnote support reads `[^1]: <!-- COMMENT:t_x:start -->` as a link reference definition and shows `[^1]` as a link in the text |
+| R3 in a footnote | A plain reader with no footnote support reads `[^1]: <!-- COMMENT:t_x:start -->` as a link reference definition: it shows `[^1]` as a link in the text and the footnote's text as a code block |
 | A card or a tab | mystmd shows cards and tabs as code, so a marker in them shows, as any marker there does today |
 | R1 table pipes | Python-Markdown in a `:::` body and mistune in a list or quote already show no table; their raw text gets the pipes |
 | R1 in a container's title | Sphinx and MyST-Parser build a class from an admonition's title, so a marker in the title changes that class, as a comment inside a title already does |

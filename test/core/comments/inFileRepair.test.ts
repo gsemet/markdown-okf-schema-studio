@@ -149,7 +149,10 @@ function offsetsOf(source: string, word: string): CommentSelection {
  * start marker, with the line break and indentation that put the word under it.
  */
 function beforeCatalogue(fixed: string, anchor: string): string {
-  const without = fixed.replace(new RegExp(`${S}(?:\\r?\\n[ \\t>]*)?`, "u"), "");
+  // The old planner never added the space the catalogue writes between a task box and the marker
+  // (the item keeps the spaces its author wrote), so the old state does not have it either.
+  const unspaced = fixed.replace(new RegExp(`(\\[[ xX]\\] ) (?=${S})`, "u"), "$1");
+  const without = unspaced.replace(new RegExp(`${S}(?:\\r?\\n[ \\t>]*)?`, "u"), "");
   const at = without.indexOf(anchor) + anchor.length;
   assert.ok(at >= anchor.length, anchor);
   return without.slice(0, at) + S + without.slice(at);
