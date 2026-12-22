@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- fix: the Strikethrough button on a word between two single tildes glued to the text, as in `5~10~20`, now strikes it: `5~~10~~20` (also when only one of the two tildes is glued, as in `~x~y`); a press always strikes (CR-656 gfm-gaps-leftovers)
+- fix: the Strikethrough button on a word between two single tildes glued to the text, as in `5~10~20`, now strikes it: `5~~10~~20` (also when only one of the two tildes is glued, as in `~x~y`); a press always strikes (CR-656 gfm-gaps-leftovers, PR #764)
 - fix: dragging the start or end grip of a comment on text now follows the pointer character by character, without the highlight jumping to the end of the block or shrinking to one character and back
 - fix: a new comment no longer breaks the comment thread written just before it: when the new passage opens the block right after a thread, its start marker gets a line of its own, so both threads stay under their passages and Reply, Resolve and Delete keep working; a document already damaged this way reads correctly again when opened, with no message lost and nothing written by opening it (CR-652 orphan-thread, PR #761)
 - fix: marketplace installations of the Copilot plugin include the prebuilt Studio canvas; existing installations can update without changing the plugin version. Future releases carry the catalog pin in the release PR (PR #758).
