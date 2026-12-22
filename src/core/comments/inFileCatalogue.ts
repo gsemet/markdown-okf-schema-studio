@@ -169,7 +169,8 @@ export function startPlaces(
   }
   // R1: a task item after its box, behind two spaces: after the box and one space, a line that opens with a
   // comment is an HTML block to markdown-it-py (MyST-Parser, Sphinx), the item loses its checkbox.
-  if (TASK_LEAD.test(lead)) return [{ ...here, lead: /[ \t]{2}$/u.test(lead) ? undefined : " " }, ...beside];
+  // The space is always added, so deleting the thread (which takes it back) gives every spacing back.
+  if (TASK_LEAD.test(lead)) return [{ ...here, lead: " " }, ...beside];
   if (line.kind === "table") {
     const table = scan.nodes.find((node) => node.kind === "table" && node.firstLine <= index && index <= node.lastLine);
     if (!table) return beside;
