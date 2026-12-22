@@ -81,7 +81,7 @@ word:
 
 Some readers that do not render CFM show a little more in the raw text. In a note, an alert, a list
 or a footnote, a reader that shows the `:::` or `[!NOTE]` lines as text, or does not know footnotes,
-shows the marker's own line as one more break, or `[^1]` as a link. A document written by an earlier
+shows the marker's own line as one more break, or `[^1]` as a link and the footnote's text as a code block. A document written by an earlier
 version, with the start marker at the end of the line before, is highlighted right when it opens and
 is rewritten in the places above the next time you save it.
 
