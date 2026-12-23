@@ -52,7 +52,7 @@ def test_the_equality_tests_run_in_a_job_per_shard_beside_the_visual_jobs() -> N
     job = jobs["equality"]
     # The matrix is the list of shards: test/build/equalityJobs.test.ts.
     assert job["strategy"] == {"fail-fast": False, "matrix": {"shard": [1, 2, 3, 4]}}
-    assert job["timeout-minutes"] == 18
+    assert job["timeout-minutes"] == 14
     assert _needs(job) == ["visual-scope"] and job["if"] == "needs.visual-scope.outputs.visual == 'true'"
     # The set-up of "visual-2": it restores the package archives and never saves them.
     assert job["runs-on"] == jobs["visual-2"]["runs-on"]
