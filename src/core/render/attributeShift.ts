@@ -35,13 +35,13 @@ function shiftIdentifier(token: string, lines: number): string {
   return match ? `${match[1]}${Number(match[2]) + lines}${match[3]}` : token;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-MDEXT-005
 /**
  * An identifier attribute value (one identifier, or a space separated list such as the `aria-owns` of
  * a radio group) with the line of each tab and radio identifier moved by `lines`; the other tokens
  * stay as written. The page renumbers a block it keeps with this, and the key of that block follows
  * through {@link shiftAttributes}: both read the same tokens.
  */
+// @implements_req SwRS-MDOKFSTUDIO-MDEXT-005
 export function shiftIdentifierList(value: string, lines: number): string {
   if (lines === 0 || !value.includes("myst-")) return value;
   return value.split(" ").map((token) => shiftIdentifier(token, lines)).join(" ");

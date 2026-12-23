@@ -931,7 +931,7 @@ docs = [
 ]
 plugin-scanner = [{ name = "plugin-scanner", specifier = "==3.61.0" }]
 release = [{ name = "commitizen", specifier = ">=4.19.3" }]
-requirements = [{ name = "okf-schema", extras = ["diagrams"], specifier = ">=0.20.0" }]
+requirements = [{ name = "okf-schema", extras = ["diagrams"], specifier = ">=0.21.0" }]
 security = [
     { name = "detect-secrets", specifier = "==1.5.0" },
     { name = "pytest", specifier = ">=9.2.0" },
@@ -1166,19 +1166,20 @@ wheels = [
 
 [[package]]
 name = "okf-schema"
-version = "0.20.0"
+version = "0.21.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click", version = "8.4.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-26-markdown-okf-schema-studio-security'" },
     { name = "click", version = "8.5.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' or extra != 'group-26-markdown-okf-schema-studio-security'" },
     { name = "jsonschema", version = "4.25.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-26-markdown-okf-schema-studio-security'" },
     { name = "jsonschema", version = "4.26.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' or extra != 'group-26-markdown-okf-schema-studio-security'" },
+    { name = "pygments" },
     { name = "pyjson5" },
     { name = "ruamel-yaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f6/11/d5d2017d250d5e8bfe9f86049eb1add87da30362436f1cb20c47501360b2/okf_schema-0.20.0.tar.gz", hash = "sha256:442e80290218dcf9371dea754606a0bfdedb14ecccd1f70e0a4e62749f55c3d3", size = 1991351, upload-time = "2026-12-18T13:31:07.074Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/8c/41/950d1012f7923b96c728760cc2a4149bf1666e731120e7957244bc23cb7d/okf_schema-0.21.0.tar.gz", hash = "sha256:a00f3d7aba64b642d500cd2e582b27d38d6c16095ff95d525b28b280c12cd396", size = 1994802, upload-time = "2026-12-23T17:07:20.256Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c4/c3/7691951dd0f906f779b39f6d58f9059bb730baa3519d9877de6345eaaf66/okf_schema-0.20.0-py3-none-any.whl", hash = "sha256:54ba7b75e32fd37a4c375301db59005ce504f3fa6848123b51ae922dcf8b83a3", size = 2038254, upload-time = "2026-12-18T13:31:05.222Z" },
+    { url = "https://files.pythonhosted.org/packages/bb/dc/3dbdc486a4caab0fb33c1df4433740a4c7c7fa2a31639ac8f5beab9db5a3/okf_schema-0.21.0-py3-none-any.whl", hash = "sha256:5eb8d199dcd161e256d15e364a5d31616e3476ace7cc2ec2bd6a8cd6374ed69a", size = 2041730, upload-time = "2026-12-23T17:07:18.647Z" },
 ]
 
 [package.optional-dependencies]

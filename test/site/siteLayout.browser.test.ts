@@ -324,6 +324,75 @@ test("the requirements home carries the title of the project, not the folder the
   }, "requirements");
 });
 
+test("the excerpts of the real example on the requirements home: the marker line stands out, the code is coloured and every colour is readable", async (t) => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S1
+  await withSite(t, async (open) => {
+    for (const width of [1128, 390]) {
+      const page = await open("requirements/", width);
+      assert.ok((await page.evaluate(sideways)) <= 0, `the home does not scroll the page sideways at ${width} px`);
+      await page.close();
+    }
+    const page = await open("requirements/", 1128);
+    const excerpts = await page.evaluate(() => {
+      const channels = (colour: string): number[] => (colour.match(/[\d.]+/gu) ?? []).map(Number);
+      const background = (element: Element): string => {
+        const own = getComputedStyle(element).backgroundColor;
+        if (channels(own)[3] !== 0 || !element.parentElement) return own;
+        return background(element.parentElement);
+      };
+      const luminance = (colour: string): number => {
+        const [red = 0, green = 0, blue = 0] = channels(colour).slice(0, 3).map((value) => value / 255).map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+      };
+      const ratio = (a: string, b: string): number => {
+        const [light = 0, dark = 0] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+        return (light + 0.05) / (dark + 0.05);
+      };
+      return [...document.querySelectorAll(".req-example pre.req-code")].map((block) => {
+        const lines = [...block.querySelectorAll(".req-line")];
+        const marked = block.querySelector(".req-mark") as Element;
+        const at = lines.indexOf(marked);
+        const numbers = lines.map((line) => {
+          const number = getComputedStyle(line, "::before");
+          return { expected: `"${line.getAttribute("data-line")}"`, content: number.content, width: Number.parseFloat(number.width), room: Number.parseFloat(getComputedStyle(line).paddingLeft), colour: number.color, background: background(line) };
+        });
+        const texts: { colour: string; background: string; text: string }[] = numbers.map((number) => ({ colour: number.colour, background: number.background, text: `line number ${number.expected}` }));
+        const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const parent = node.parentElement as Element;
+          if (node.textContent?.trim()) texts.push({ colour: getComputedStyle(parent).color, background: background(parent), text: node.textContent.trim() });
+        }
+        const colourOf = (selector: string): string | undefined => {
+          const found = block.querySelector(selector);
+          return found ? getComputedStyle(found).color : undefined;
+        };
+        return {
+          marker: background(marked), neighbours: [lines[at - 1], lines[at + 1]].filter((line) => line !== undefined).map(background),
+          numbers, texts: texts.map((one) => ({ ...one, ratio: ratio(one.colour, one.background) })),
+          plain: getComputedStyle(block.querySelector("code") as Element).color,
+          comment: colourOf(".req-comment"), keyword: colourOf(".req-keyword"), string: colourOf(".req-string"),
+        };
+      });
+    });
+
+    assert.equal(excerpts.length, 2, "the code excerpt and the test excerpt");
+    for (const excerpt of excerpts) {
+      assert.equal(excerpt.neighbours.length, 2, "the marker line has a line above and one below");
+      for (const neighbour of excerpt.neighbours) assert.notEqual(excerpt.marker, neighbour, "the marker line has another background than its neighbours");
+      for (const number of excerpt.numbers) {
+        assert.equal(number.content, number.expected, "the line number is drawn");
+        assert.ok(number.width > 0 && number.width <= number.room, `the line number ${number.expected} is ${number.width} px wide in ${number.room} px of margin`);
+      }
+      for (const text of excerpt.texts) assert.ok(text.ratio >= 4.5, `${text.text}: ${text.colour} on ${text.background} is ${text.ratio.toFixed(2)}:1`);
+    }
+    const test = excerpts[1];
+    const colours = [test?.plain, test?.comment, test?.keyword, test?.string];
+    assert.ok(colours.every((colour) => colour !== undefined), `the test excerpt has a comment, a keyword and a string: ${colours.join(", ")}`);
+    assert.equal(new Set(colours).size, 4, `plain code, comment, keyword and string have four colours: ${colours.join(", ")}`);
+    await page.close();
+  }, "requirements");
+});
+
 test("a use case page draws its map and its diagram, the map is never wider than its natural width above a phone, and no page of the requirements scrolls sideways at 1280, 800 or 390 px", async (t) => {
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-008#S1
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-014#S1

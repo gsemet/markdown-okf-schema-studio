@@ -6,6 +6,9 @@ tiers:
     owner_email: gaetan@xeberon.net}
 id_policy: scope-prefix-sequence
 strs_test_coverage_mode: linked-swrs-and-validation-test
+# The requirement the site's Requirements home shows as its real example: the radio choice list,
+# something Studio adds to Markdown.
+report_example: SwRS-MDOKFSTUDIO-MDEXT-005
 lifecycle:
   field: req_lifecycle
 markers:

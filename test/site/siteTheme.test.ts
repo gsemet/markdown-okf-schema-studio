@@ -53,7 +53,8 @@ test("every setting of the requirements bodies equals its site token, its font o
   for (const [font, value] of Object.entries(SITE_FONTS)) assert.equal(settings.get(`--okfreq-${font.slice(2)}`), value, font);
   AREA_COLOURS.forEach((colour, index) => assert.equal(settings.get(`--okfreq-area-${index + 1}`), colour));
   assert.equal(settings.get("--okfreq-area-apart"), APART_COLOUR);
-  assert.equal(settings.size, Object.keys(SITE_TOKENS).length + Object.keys(SITE_FONTS).length + AREA_COLOURS.length + 1, "no setting is hand-written beyond the tokens, the fonts and the colours");
+  assert.equal(settings.get("--okfreq-code-mark"), SITE_TOKENS["--code-bg"], "the marker line of a code excerpt has the code background");
+  assert.equal(settings.size, Object.keys(SITE_TOKENS).length + Object.keys(SITE_FONTS).length + AREA_COLOURS.length + 2, "no setting is hand-written beyond the tokens, the fonts and the colours");
   assert.ok(requirementsSiteCss().includes(OKFREQ_SETTINGS_CSS), "the stylesheet of the pages carries the settings");
 });
 
