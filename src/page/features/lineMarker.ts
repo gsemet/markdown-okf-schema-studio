@@ -300,6 +300,8 @@ export function installLineMarker(rt: PageRuntime): LineMarker {
     reveal(requested, scroll) {
       line = requested;
       markedDocumentId = context.documentId;
+      // The request may come right after a height change: the line's box is read on the layout of now.
+      rt.scroll.measureIfMoved();
       const box = place(true);
       if (box && (scroll === "reading-line" || !isOnScreen(box))) rt.scroll.revealPositionSilently(box.top, requested);
       // The scroll moved nothing in the document: the box stays right. Measure again on the frame.

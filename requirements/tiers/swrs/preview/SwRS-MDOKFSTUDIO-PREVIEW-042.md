@@ -47,6 +47,8 @@ tested_in_files:
 - test/integration/realInput/findWideTable.ts
 - test/page/modules/findBar.test.ts
 - test/page/modules/findIndex.test.ts
+- test/page/ownScroll.test.ts
+- test/page/ownScrollInChromium.test.ts
 - test/visual/capture_find_checks.py
 - test/visual/capture_find_wide_table.py
 - test/visual/findWideTableScenarios.ts
@@ -128,6 +130,7 @@ bringing it into view.
 - The current match unfolds the folded sections that hold it and is brought into view vertically and inside any box that scrolls sideways.
 - The find bar offers the options match case, whole word and regular expression, and reports an invalid regular expression in place of the count instead of searching.
 - Method: test/page/modules/findBar.test.ts (CR 618: undo and redo keys in the find and replace fields run one native command and stop at the bar).
+- Method: test/page/ownScroll.test.ts and test/page/ownScrollInChromium.test.ts (scenario 2: the current match is in the window and stays there when the height of the page has just changed, the unfolding of its own section included, after typing, opening the bar with a query, Enter, Shift+Enter, F3 and each option).
 
 <!-- okf:links:start -->
 ### Links

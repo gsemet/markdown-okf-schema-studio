@@ -63,6 +63,7 @@ function harness(label = "old") {
     blockedReason: () => undefined,
     nextEditId: () => `label-${++sequence}`,
     post: (message, editId) => posted.push({ message, editId }),
+    ownScroll: (run) => run(),
   });
   const anchor = new FakeElement("span", ["okf-anchor"]);
   anchor.setAttribute("data-okf-label", label);

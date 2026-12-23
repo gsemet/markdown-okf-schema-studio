@@ -192,7 +192,7 @@ export function installPageInput(rt: PageRuntime): PageInput {
         const row = document.querySelector?.(
           "tr[data-okf-field].okf-error, tr[data-okf-field].okf-warning, tr[data-okf-field].okf-info");
         if (!row) return;
-        row.scrollIntoView?.({ block: "center" });
+        rt.scroll.ownScroll(() => row.scrollIntoView?.({ block: "center" }));
         const cell = row.querySelector?.<HTMLElement>('[data-okf-edit-cell="value"]') ?? row.querySelector?.<HTMLElement>("th");
         if (cell) {
           if (cell.getAttribute("tabindex") === null) cell.setAttribute("tabindex", "-1");

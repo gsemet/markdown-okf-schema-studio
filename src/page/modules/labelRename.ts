@@ -13,6 +13,8 @@ export interface LabelRenameOptions {
   /** Sends the registered message; the page adds the document context and the edit id. */
   post(message: { line: number; oldName: string; newName: string }, editId: string): void;
   nextEditId(): string;
+  /** Runs a scroll the page makes on purpose, so a height change around it does not take it back. */
+  ownScroll(run: () => void): void;
 }
 
 export function installLabelRename(
@@ -80,7 +82,7 @@ export function installLabelRename(
       const inset = (): number => topInset(left, left + (box.right - box.left));
       const missing = height - (bounds.top - gap - inset());
       if (missing > 0 && window.scrollY >= missing) {
-        window.scrollBy(0, -missing);
+        options.ownScroll(() => window.scrollBy(0, -missing));
         bounds = anchor.getBoundingClientRect();
       }
       if (bounds.top - gap - inset() >= height) {

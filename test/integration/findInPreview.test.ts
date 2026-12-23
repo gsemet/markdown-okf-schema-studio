@@ -43,6 +43,12 @@ async function liveFrame(page: Page): Promise<Frame> {
   throw new Error("no visible Studio webview frame");
 }
 
+/**
+ * Text between the top of the folded section and its match, so that the match, once unfolded, is more
+ * than one window below the top of the page. None of it holds "studio" or "gem".
+ */
+const FILLER = Array.from({ length: 30 }, (_, index) => [`Field entry ${index + 1}: the river ran low all morning.`, ""]).flat();
+
 const SOURCE = [
   "# Studio field notes", "",
   "The Studio preview shows the rendered page, and the studio keeps the source untouched.", "",
@@ -54,6 +60,7 @@ const SOURCE = [
   "| One | the studio table cell |",
   "| Two | nothing here |", "",
   "## Details", "",
+  ...FILLER,
   "A hidden gem lives in this section, next to a [studio link](https://example.com/studio).", "",
   "Inline math $studio + 1$ is not replaceable from the preview.", "",
   "A st**udio** split by markup is not replaceable either.", "",
@@ -296,16 +303,30 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
     await page.keyboard.press("Escape");
     await settle("the bar to close", async () => !(await bar(await liveFrame(page)).isVisible()));
 
-    // A match inside a folded section unfolds it.
+    // A match inside a folded section unfolds it and is brought into the window. Typed up to
+    // "ge", the query matches "page" above the section; the last letter is the one that goes there.
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
     frame = await liveFrame(page);
     await frame.locator("h2", { hasText: "Details" }).locator("[data-okf-fold-toggle]").click();
     await settle("the section to fold", async () =>
       await (await liveFrame(page)).locator("h2", { hasText: "Details" }).getAttribute("data-okf-fold") === "closed");
     await page.keyboard.press(find);
-    await page.keyboard.type("hidden gem");
+    await page.keyboard.type("gem");
     await settle("the section to unfold", async () =>
       await (await liveFrame(page)).locator("h2", { hasText: "Details" }).getAttribute("data-okf-fold") === "open");
     assert.equal(await count(), "1 of 1");
+    const matchBox = async (): Promise<{ top: number; bottom: number; document: number; window: number }> =>
+      await (await liveFrame(page)).evaluate(() => {
+        const box = (Array.from(CSS.highlights.get("studio-find-current") ?? [])[0] as Range).getBoundingClientRect();
+        return { top: box.top, bottom: box.bottom, document: box.top + window.scrollY, window: window.innerHeight };
+      });
+    // Read once the page has drawn past the settling pass of the unfolding: a scroll taken back by it
+    // leaves the match far below the window.
+    await (await liveFrame(page)).evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 500)));
+    const match = await matchBox();
+    assert.ok(match.document > 760, `the match is more than a window below the top: ${JSON.stringify(match)}`);
+    assert.ok(match.top >= 0 && match.bottom <= match.window,
+      `the match of the folded section is in the window: ${JSON.stringify(match)}`);
 
     // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-043#S1
     // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-043#S6

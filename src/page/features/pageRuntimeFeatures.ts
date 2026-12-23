@@ -85,6 +85,12 @@ export interface ScrollCore {
   maxScrollTop(): number;
   /** Scrolls without the scroll event being taken as a user scroll. */
   programmaticScroll(top: number): void;
+  /**
+   * Runs a scroll the page makes on purpose (a find match, a selected block, a row to fix). When it
+   * moves the page, the new position becomes the anchor and is reported once, even right after a
+   * height change whose settling pass has not run (CR 675).
+   */
+  ownScroll(run: () => void): void;
   /** Re-applies the anchor after a layout change. */
   applyAnchor(): void;
   /** Keeps `element` still on screen while an inline editor is open. */
@@ -102,6 +108,8 @@ export interface ScrollCore {
   disclosuresChanged(): boolean;
   /** Measures the mapped blocks of the measured zone (viewport plus margin) and rebuilds the anchor map. */
   measure(): void;
+  /** `measure` when the blocks moved since the last one: a request reads the layout of now (CR 675). */
+  measureIfMoved(): void;
   /** The mapped elements of the measured zone (viewport plus margin), none before the first measure. */
   nearElements(): readonly Element[];
   /** Calls `listener` after each measure of the zone (a scroll that leaves the zone held, a content change). */

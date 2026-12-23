@@ -29,6 +29,8 @@ implemented_in_files:
 - src/page/modules/headingFold.ts
 tested_in_files:
 - test/page/modules/headingFold.test.ts
+- test/page/ownScroll.test.ts
+- test/page/ownScrollInChromium.test.ts
 - test/visual/capture_toolbar_checks.py
 default_owner_email: gaetan@xeberon.net
 ---
@@ -65,6 +67,7 @@ shown.
 - Method: test/visual/capture_toolbar_checks.py, check_find_opens_folded_section on toolbar-navigation/v06 to v21 (The browser find opens the section: with every section folded, a text fragment #:~:text= on a phrase of a hidden block runs Chromium's own find-in-page, which fires beforematch; the block loses data-okf-folded and hidden, its heading is open and the block is in view).
 - Boundary: Playwright cannot type into the browser's find bar (Cmd/Ctrl+F) and window.find() fires no beforematch, so the text fragment stands for it; the fixture has one section, so which sections stay folded is the unit test's; the real-window run of CR 143 covers a table-of-contents jump.
 - The target is an anchor, a table-of-contents entry or a link target.
+- Method: test/page/ownScroll.test.ts (a link followed right after a height change rests where it does with none) and test/page/ownScrollInChromium.test.ts (the same for a heading picked in the contents column, within 1 px).
 
 <!-- okf:links:start -->
 ### Links

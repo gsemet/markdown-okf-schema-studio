@@ -33,6 +33,8 @@ export interface FindHooks {
   ask(type: string, payload: Record<string, unknown>, done: (result: FindReplaceAnswer) => void): void;
   /** Runs after the layout changed. */
   onLayoutChange(): void;
+  /** Runs a scroll the page makes on purpose, so a height change around it does not take it back. */
+  ownScroll(run: () => void): void;
   /** Paints the matches (all, then the current one); an empty list clears the paint. */
   paint(ranges: readonly Range[], current: Range | undefined): void;
   /** A DOM range over one match. */
@@ -260,14 +262,17 @@ export function installFindBar(
     if (range) revealRangeInline(range, target, hooks.content(), window);
   };
 
-  const showCurrent = (): void => {
+  // `own`: the reader asked for this match, so the page scrolls to it on purpose. A search run again
+  // for a content update is not the reader's: its scroll is left to the page's anchor.
+  const showCurrent = (own: boolean): void => {
     if (matches.length === 0) return;
     setCount(`${current + 1} of ${matches.length >= MAX_FIND_MATCHES ? MAX_FIND_MATCHES + "+" : matches.length}`);
     // Reveal first: a folded match has no layout until its section is open.
     const match = matches[current]!;
     if (hooks.reveal(match.startNode.parentElement ?? match.block.element)) hooks.onLayoutChange();
     paint();
-    scrollToCurrent();
+    if (own) hooks.ownScroll(scrollToCurrent);
+    else scrollToCurrent();
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-042
@@ -316,7 +321,7 @@ export function installFindBar(
     const wanted = desiredIndex ?? (keepIndex ? previous : 0);
     desiredIndex = undefined;
     current = Math.min(Math.max(wanted, 0), matches.length - 1);
-    showCurrent();
+    showCurrent(!keepIndex);
     updateNote();
     updateReplaceState();
   };
@@ -363,7 +368,7 @@ export function installFindBar(
   const move = (step: number): void => {
     if (matches.length === 0) return;
     current = (current + step + matches.length) % matches.length;
-    showCurrent();
+    showCurrent(true);
   };
 
   const syncToggles = (): void => {
