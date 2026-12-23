@@ -256,6 +256,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
     blockedReason: () => editInFlight(state) || state.activeFrontmatterEdit
       ? "Save or cancel the open edit before renaming a label." : undefined,
     nextEditId: () => "label-" + context.requestId + "-" + (++state.editSequence),
+    ownScroll: (run) => rt.scroll.ownScroll(run),
     post: (rename, editId) => vscode.postMessage({
       type: "previewLabelRename",
       documentId: context.documentId,
@@ -393,6 +394,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
     reveal: (target) => headingFold.reveal(target),
     ask: (type, payload, done) => hostRequests.ask(type, payload, {}, done),
     onLayoutChange: keepReadingLine,
+    ownScroll: (run) => rt.scroll.ownScroll(run),
     paint: (ranges, current) => paintMatches(window, ranges, current),
     createRange: (match) => matchRange(document, match),
     selectedText: () => window.getSelection?.()?.toString() ?? "",

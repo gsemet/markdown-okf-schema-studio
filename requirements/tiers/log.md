@@ -36,6 +36,14 @@ Reason: CR-674. When okfreq started to write the home page, the example became t
 - SwRS-MDOKFSTUDIO-MDEXT-005 (text untouched): the implementation marker in `src/core/render/attributeShift.ts` moved below the doc comment of its function, so that the excerpt shows the function.
 - Verification: test/site/requirementsSite/chunks.test.ts and test/site/siteLayout.browser.test.ts.
 
+### A scroll the page makes on purpose is kept after a height change: SwRS-MDOKFSTUDIO-WORK-020 S4 rows added, one Known issue replaced
+
+Reason: CR-675. Right after a height change, a scroll the page made itself (a find match, a selected block, a heading of the contents column) was taken for the layout's and undone before it was reported; a find match in a folded section stayed far below the window, the unfolding being the height change.
+
+- SwRS-MDOKFSTUDIO-WORK-020 (proposed, normative text untouched): S4 gains the rows of the page's own scroll, kept and reported, and of the one that moves nothing; the row of the layout's scroll now excludes a scroll the page made on purpose; the Known issue about the page's own scrolls is replaced by one about the scrolls the browser makes by itself and the `focus()` calls.
+- SwRS-MDOKFSTUDIO-PREVIEW-042, PREVIEW-038 and WORK-033 (normative text and scenarios untouched): verification notes.
+- Verification: test/page/ownScroll.test.ts and test/page/ownScrollInChromium.test.ts.
+
 ### The comment box opens on a page that holds a MyST comment line: SwRS-MDOKFSTUDIO-REVIEW-014 S8 added
 
 Reason: CR-667. A MyST `% text` line leaves a comment node in the page, and the reading of a selection failed on it: on a page ending in such a line the Comment button showed and the box did not open, and the raw copy did not take over the copy.

@@ -116,7 +116,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     const block = blocks[free!];
     if (!block) return;
     block.setAttribute("tabindex", "-1");
-    if (scroll) block.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    if (scroll) rt.scroll.ownScroll(() => block.scrollIntoView?.({ block: "nearest", inline: "nearest" }));
     block.focus?.({ preventScroll: true });
   }
 

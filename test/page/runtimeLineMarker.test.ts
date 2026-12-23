@@ -313,6 +313,7 @@ test("a line under a folded heading unfolds the section first, then the marker i
     parts: { headingFold: { reveal: (target: unknown) => { unfolds.push(target); const was = folded; folded = false; return was; } } },
     scroll: {
       measure: noop,
+      measureIfMoved: noop,
       stabilizeLayout: noop,
       entryForLine: () => folded ? undefined
         : { element: block, sourceLine: 50, endLine: 52, top: 500, height: 40 },

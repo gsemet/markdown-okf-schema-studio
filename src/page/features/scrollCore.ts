@@ -45,6 +45,10 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
   let expectedScroll: { top: number; until: number } | undefined;
   let lastPostedLine: number | undefined;
   let frame: number | undefined;
+  // A scroll the page made on purpose (`ownScroll`) is not reported yet.
+  let ownReportDue = false;
+  // Blocks were seen moved and measured ahead of the settling pass: for the pass, they still moved.
+  let movedAhead = false;
   // When the reader last used an input that scrolls the page (`performance.now()`, so a test's clock can end it).
   let readerInputAt: number | undefined;
   let sourceScrollSequence = 0;
@@ -322,6 +326,12 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     zoneListeners.forEach((listener) => listener());
   }
 
+  function measureIfMoved(): void {
+    if (!blocks.moved()) return;
+    movedAhead = true;
+    measure();
+  }
+
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
   // The blocks did not move, only their numbers: what the page holds as a line follows them.
   function remapLines(map: (line: number) => number): void {
@@ -339,6 +349,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
   // @implements_req SwRS-MDOKFSTUDIO-WORK-019
   function postScroll(): void {
     frame = undefined;
+    movedAhead = false;
     rt.parts.stickyBand.updateStickyHeadings(true);
     // A tall frame's bar sticks under the band: follow the band it just updated (CR 123).
     if (state.activeBlockEdit?.host) rt.editorChrome.syncPaletteSticky(state.activeBlockEdit);
@@ -348,7 +359,15 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
       && Math.abs(scrollTop - expectedScroll.top) <= 2) return;
     expectedScroll = undefined;
     // User scroll: the preview now owns the anchor.
-    const line = lineAtScroll(scrollTop);
+    reportScroll();
+  }
+
+  // Takes the line at the reading line as the preview's anchor, saves the state and tells the host.
+  // `known`: the line was read already, when the page made the scroll.
+  function reportScroll(known?: number): void {
+    ownReportDue = false;
+    const scrollTop = window.scrollY;
+    const line = known ?? lineAtScroll(scrollTop);
     if (line === undefined) return;
     state.anchor = { line, owner: "preview" };
     if (state.editAnchor?.element) {
@@ -381,6 +400,36 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
 
   function markReaderInput(): void {
     readerInputAt = window.performance.now();
+    supersedeOwnScroll();
+  }
+
+  // The reader or a later request moves the page: that says where it goes, and what is reported.
+  function supersedeOwnScroll(): void {
+    ownReportDue = false;
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-020
+  // A scroll the page makes on purpose takes the anchor at once, so the settling pass of a height
+  // change made just before or after keeps it instead of re-applying the anchor of before. A scroll
+  // that moves nothing keeps nothing: what the layout scrolled in the same frame stays the layout's.
+  function ownScroll(run: () => void): void {
+    const before = window.scrollY;
+    run();
+    if (window.scrollY === before) return;
+    // The line of the new position is read on the layout of now.
+    measureIfMoved();
+    const line = lineAtScroll(window.scrollY);
+    if (line === undefined) return;
+    state.anchor = { line, owner: "preview" };
+    if (state.editAnchor?.element) {
+      const viewportTop = state.editAnchor.element.getBoundingClientRect().top;
+      if (Number.isFinite(viewportTop)) state.editAnchor.viewportTop = viewportTop;
+    }
+    // The scroll event of this scroll is not the echo of an earlier one of the page, and a scroll of
+    // the text editor still waiting for its frame is older.
+    expectedScroll = undefined;
+    sourceScrollSequence += 1;
+    ownReportDue = true;
   }
 
   // A key that scrolls the page, unless it is used where it is pressed: in a text field, a
@@ -463,7 +512,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
       layoutPending = false;
       let readerScroll = false;
       if (frame !== undefined) {
-        const changed = blocks.moved();
+        const changed = blocks.moved() || movedAhead;
         // @implements_req SwRS-MDOKFSTUDIO-WORK-020
         // Blocks moved and a scroll is pending: with a reader's input just before, the scroll is the
         // reader's and is kept (reported below, once the new layout is measured). Without one it was
@@ -474,17 +523,27 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
         // (rule b) shifts nothing and did not cut a smooth key scroll, but it is a scroll made by the
         // page, and its effect on a smooth wheel or touch scroll cannot be measured there (a Playwright
         // wheel is not animated), so the rule that makes no scroll of its own is kept.
-        readerScroll = changed && readerIsScrolling();
+        readerScroll = changed && !ownReportDue && readerIsScrolling();
         if (!changed) postScroll();
         else if (!readerScroll) frame = undefined;
       }
+      movedAhead = false;
       state.activeBlockEdit?.resizeTextarea?.();
       state.activeFrontmatterEdit?.resizeTextarea?.();
       markWideTables();
       rt.parts.widthMode.update();
       measure();
       if (readerScroll) postScroll();
+      // The line read when the page scrolled: with an editor open, applying the anchor reads it again,
+      // and the editor may hide the block there by now.
+      const ownLine = state.anchor?.line;
       applyAnchor();
+      if (ownReportDue) {
+        // The page's own scroll is settled: it is reported here, and its scroll event is dropped.
+        frame = undefined;
+        expectedScroll = { top: window.scrollY, until: Date.now() + 500 };
+        reportScroll(ownLine);
+      }
       rt.parts.stickyBand.updateStickyHeadings();
       rt.parts.tocColumn.remeasure();
       rt.parts.incomingChanges.layout();
@@ -496,6 +555,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
   // anchor (the page does not post `previewScroll`: the request came from the host).
   // @implements_req SwRS-MDOKFSTUDIO-WORK-033
   function revealPositionSilently(documentY: number, sourceLine: number): void {
+    supersedeOwnScroll();
     programmaticScroll(anchorPolicy.scrollTopForY(documentY, readingOffset(), maxScrollTop()));
     state.anchor = { line: lineAtScroll(window.scrollY) ?? sourceLine, owner: "preview" };
   }
@@ -511,6 +571,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
 
   // Scrolls to a document position and takes it as the new anchor (navigation, TOC entries).
   function revealAt(targetTop: number): void {
+    supersedeOwnScroll();
     programmaticScroll(targetTop);
     const line = lineAtScroll(targetTop);
     if (line === undefined) return;
@@ -533,7 +594,9 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
   // Puts an element at the reading line, below the sticky heading band.
   // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-038
   function revealElement(target: Element): void {
+    // Unfolding, or a height change not settled yet: the line is read on the layout of now.
     if (rt.parts.headingFold.reveal(target)) measure();
+    else measureIfMoved();
     const rectangle = target.getBoundingClientRect?.();
     if (!rectangle) return;
     revealAt(anchorPolicy.scrollTopForY(rectangle.top + window.scrollY, readingOffset(), maxScrollTop()));
@@ -544,6 +607,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     lineAtScroll,
     maxScrollTop,
     programmaticScroll,
+    ownScroll,
     applyAnchor,
     beginEditAnchor,
     anchorField,
@@ -553,6 +617,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
     openDisclosures: () => disclosures.indices(),
     disclosuresChanged: () => disclosures.changed(),
     measure,
+    measureIfMoved,
     nearElements: () => blocks.entries().map((entry) => entry.element),
     onZoneChange: (listener) => { zoneListeners.push(listener); },
     remapLines,
@@ -573,6 +638,7 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
       lastPostedLine = anchorPolicy.editorTopLine(line);
       // The editor leads: its first visible line is the anchor.
       state.anchor = { line, owner: "editor" };
+      supersedeOwnScroll();
       const sequence = ++sourceScrollSequence;
       window.requestAnimationFrame(() => {
         if (sequence !== sourceScrollSequence) return;
@@ -618,8 +684,10 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
           : undefined);
       if (!target) return;
       // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-038
-      // A target inside a folded section unfolds it first, then the layout is measured again.
+      // A target inside a folded section unfolds it first, then the layout is measured again, as it is
+      // after a height change not settled yet.
       if (rt.parts.headingFold.reveal(target)) measure();
+      else measureIfMoved();
       const rectangle = target.getBoundingClientRect?.();
       if (!rectangle) return;
       const mappedScrollTop = mappedEntry && Number.isInteger(fragmentSourceLine)

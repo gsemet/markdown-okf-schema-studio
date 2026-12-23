@@ -100,6 +100,7 @@ function setup(options: {
       else done(answers.shift() ?? { ok: true, replaced: 0, skipped: 0 });
     },
     onLayoutChange: () => undefined,
+    ownScroll: (run) => run(),
     paint: (ranges, current) => { painted.push({ ranges: [...ranges], current }); },
     createRange: (match) => ({ match, getBoundingClientRect: () => options.rect ?? { top: 100, bottom: 120, height: 20 } }) as unknown as Range,
     selectedText: () => "",

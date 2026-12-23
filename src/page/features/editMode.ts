@@ -160,7 +160,7 @@ export function installEditMode(rt: PageRuntime): EditMode {
     if (eventTarget.closest?.("[data-okf-properties]")) return;
     rt.selection.clearBlockSelection();
     rt.selection.rememberSelectionAnchor(target);
-    if (reveal) target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    if (reveal) rt.scroll.ownScroll(() => target.scrollIntoView?.({ block: "nearest", inline: "nearest" }));
     const selectedCell = eventTarget.closest?.<HTMLTableCellElement>("td, th");
     const table = selectedCell?.closest?.("table");
     if (state.activeBlockEdit?.openRefused) rt.blockEditor.closeBlockEdit(false);

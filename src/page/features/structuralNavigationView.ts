@@ -115,7 +115,7 @@ export function installStructuralNavigationView(rt: PageRuntime, host: Structura
 
   function takeFocus(element: HTMLElement): void {
     element.setAttribute("tabindex", "-1");
-    element.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    rt.scroll.ownScroll(() => element.scrollIntoView?.({ block: "nearest", inline: "nearest" }));
     element.focus?.({ preventScroll: true });
   }
 

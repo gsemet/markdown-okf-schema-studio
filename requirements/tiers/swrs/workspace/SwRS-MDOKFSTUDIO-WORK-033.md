@@ -38,6 +38,7 @@ tested_in_files:
 - test/core/render/lineMarkerCodeLines.test.ts
 - test/core/render/markerLines.test.ts
 - test/page/modules/tabs.test.ts
+- test/page/ownScroll.test.ts
 - test/page/runtimeLineMarker.test.ts
 - test/page/runtimeLineMarkerPlacement.test.ts
 - test/visual/lineMarkerScenarios.ts
@@ -72,7 +73,7 @@ left margin and a light band at the line's place.
 
 ### Verification notes
 
-- Method: test/page/runtimeLineMarker.test.ts ("a requested line gets one decorative overlay at its block and the page scrolls to it silently", "a line outside every block takes the nearest block, and a later line of a block takes the block top", "a code line takes its span, counted back from the closing fence", "a closed details block holding the line is opened first", "a page with no mapped block draws nothing") and the visual scenarios lifecycle-sync/v04 and v05 (they run on Linux and macOS CI, not on Windows). The exact line of a soft-wrapped paragraph needs a real text layout: it is covered by a visual scenario only.
+- Method: test/page/runtimeLineMarker.test.ts ("a requested line gets one decorative overlay at its block and the page scrolls to it silently", "a line outside every block takes the nearest block, and a later line of a block takes the block top", "a code line takes its span, counted back from the closing fence", "a closed details block holding the line is opened first", "a page with no mapped block draws nothing"), test/page/ownScroll.test.ts (scenario 1: a line asked right after a height change, before its settling pass, rests where it does with none and posts nothing) and the visual scenarios lifecycle-sync/v04 and v05 (they run on Linux and macOS CI, not on Windows). The exact line of a soft-wrapped paragraph needs a real text layout: it is covered by a visual scenario only.
 - Criteria: each outcome of the tables above holds.
 - Statement details moved here (scenarios S1, S2): the line sits at the reading line below the sticky heading band; the place is the exact line of a paragraph or of a code block itself, the top of the enclosing block for any other block, and the nearest block for a line outside every block (a pipe table row, a tab item and the front matter have their own requirements); when the request asks for the if-off-screen scroll, the page scrolls only when the line is not already on screen below the sticky heading band, and always draws the marker.
 

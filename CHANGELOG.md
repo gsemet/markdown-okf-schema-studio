@@ -14,6 +14,7 @@
 - fix: marketplace installations of the Copilot plugin include the prebuilt Studio canvas; existing installations can update without changing the plugin version. Future releases carry the catalog pin in the release PR (PR #758).
 - perf: on a large document, the comment box opens faster, and Save with many review threads is faster (2 MB: comment box median 21 ms, was 213 ms; Save to highlight median 936 ms, was 1730 ms; 500 kB: comment box 8 ms, was 57 ms; Save 263 ms, was 322 ms) (CR-663 perf-findings-after-campaign-2026-12-19, PR #781)
 - fix: the comment box now opens on a page that holds a `% comment` line, wherever the line is (the Comment button showed and the box did not open), and copying a selection there puts its Markdown on the clipboard (CR-667 comment-box-stays-closed-with-percent-line, PR #787)
+- fix: searching the preview for text that is only in a folded section now scrolls to the match (the section unfolded and the page stayed where it was); also, when the height of the page had just changed, a find match, a selected block, a heading of the contents column or a link you asked for is no longer taken back or left at the wrong place (CR-675 page-own-scrolls-taken-back)
 
 ## 1.18.0 - 2026-12-18
 

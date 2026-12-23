@@ -328,7 +328,7 @@ export function installBlankLines(rt: PageRuntime): BlankLines {
     selectedBlock = block;
     if (!block) return;
     block.setAttribute(SELECTED_ATTRIBUTE, "true");
-    if (scroll) block.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    if (scroll) rt.scroll.ownScroll(() => block.scrollIntoView?.({ block: "nearest", inline: "nearest" }));
     block.focus?.({ preventScroll: true });
   }
 
