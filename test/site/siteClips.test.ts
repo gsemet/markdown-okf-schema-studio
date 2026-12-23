@@ -332,6 +332,21 @@ test("the shipped Excalidraw page plays the drawio and Excalidraw clip as video"
   }
 });
 
+test("the shipped review comments page plays the comment clips as video, and no longer the comment thread clip", async () => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
+  const source = fs.readFileSync(path.join(EXTENSION_ROOT, "docs", "user", "review-comments.md"), "utf8");
+  const rendered = await renderMyst(source);
+  const html = clipVideos(rendered.html, "docs/user/review-comments.md", (repoPath) => fs.existsSync(path.join(EXTENSION_ROOT, repoPath)));
+  for (const name of ["discussions-in-markdown", "comment-edge-grips", "comment-picture-frame", "comment-whole-code-block"]) {
+    assert.ok(html.includes(`<video src="../demo-video/clips/${name}/${name}.webm"`), `the page holds the video of ${name}`);
+    for (const file of [`${name}.webm`, `${name}.gif`, "poster.png"]) {
+      assert.ok(fs.existsSync(path.join(EXTENSION_ROOT, "docs/demo-video/clips", name, file)), `${name}/${file}`);
+    }
+  }
+  assert.ok(!html.includes("comment-thread.gif"), "the page no longer shows comment-thread.gif");
+  assert.ok(!fs.existsSync(path.join(EXTENSION_ROOT, "docs/demo-video/clips/comment-thread")), "the comment-thread clip folder is gone");
+});
+
 test("a clip's storyboard and stage documents are not site pages", () => {
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-020#S1
   assert.equal(isClipSource("docs/demo-video/clips/x/clip.md"), true);
