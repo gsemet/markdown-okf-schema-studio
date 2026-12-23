@@ -2,10 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-035
 uuid: be3b481d-4051-4d5b-beed-0637268e9a88
-title: Markdown OKF Studio runs its heavy CI jobs in shards and parts
-description: When CI runs the acceptance, visual, integration, stress and
-  performance jobs, Markdown OKF Studio SHALL split them into shards and parts,
-  keep the artifacts of each, and cancel the runs of a superseded pull request.
+title: Markdown OKF Studio splits its long CI jobs into shards and parts
+description: When CI runs the static, equality, acceptance, visual, integration,
+  stress and performance jobs, Markdown OKF Studio SHALL split them into shards
+  and parts, keep the artifacts of each, and cancel the runs of a superseded
+  pull request.
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -28,7 +29,7 @@ scenarios:
 - id: S4
   title: Acceptance shards of a later Pages deploy
 - id: S5
-  title: Parts of the visual, integration and stress jobs
+  title: Parts of the static, equality, visual, integration and stress jobs
 - id: S6
   title: Superseded pull request runs
 - id: S7
@@ -41,6 +42,7 @@ implemented_in_files:
 - scripts/unpack_vsix.py
 - scripts/visual-scope.sh
 tested_in_files:
+- test/build/equalityJobs.test.ts
 - test/build/integrationRunEnd.test.ts
 - test/build/mergeIntegrationParts.test.ts
 - test/build/perfLaunch.test.ts
@@ -48,8 +50,10 @@ tested_in_files:
 - test/build/runnerArgs.test.ts
 - test/build/selectAcceptanceAttempts.test.ts
 - test/build/stressPlan.test.ts
+- test/build/test_check_runner.py
 - test/build/test_ci_concurrency.py
 - test/build/test_ci_parts.py
+- test/build/test_equality_job.py
 - test/build/test_perf_reports.py
 - test/build/test_perf_workflows.py
 - test/build/test_select_e2e_run.py
@@ -62,11 +66,11 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Markdown OKF Studio runs its heavy CI jobs in shards and parts
+## Markdown OKF Studio splits its long CI jobs into shards and parts
 
 ### Normative behavior
 
-When CI runs the acceptance, visual, integration, stress and performance jobs, Markdown OKF Studio SHALL split them into shards and parts, keep the artifacts of each, and cancel the runs of a superseded pull request.
+When CI runs the static, equality, acceptance, visual, integration, stress and performance jobs, Markdown OKF Studio SHALL split them into shards and parts, keep the artifacts of each, and cancel the runs of a superseded pull request.
 
 ### Scenario S1 (boundary): Acceptance stage, one shard per e2e group
 
@@ -105,11 +109,18 @@ When CI runs the acceptance, visual, integration, stress and performance jobs, M
 | no `acceptance (<group>)` job (a run made before the job, or a skipped matrix), or one not succeeded | no |
 | a succeeded `acceptance (<group>)` job with no `e2e-acceptance-<group>` artifact (another group's artifact does not stand for it), the newest attempt of one group expired, or `studio-reports` older than it | no |
 
-### Scenario S5 (boundary): Parts of the visual, integration and stress jobs
+### Scenario S5 (boundary): Parts of the static, equality, visual, integration and stress jobs
 
 | Input | Outcome |
 | --- | --- |
-| the visual stage of a CI run | four jobs, `visual` (part 1, `just ci-visual 1`, with the page tests that need Chromium), `visual-2`, `visual-3` and `visual-4` (`just ci-visual 2` to `just ci-visual 4`), side by side, each uploading its own artifact; each part is a run of consecutive e2e groups, in the order of `test/shared/e2eGroups.ts` |
+| the static stage of a CI run | four jobs: `static` (`just ci-static checks`) and `static-windows` (`just ci-static windows-checks`) run every step of `check` but `unit`, and the other checks of their system; `static-unit` (`just ci-static unit`) and `static-windows-unit` (`just ci-static windows-unit`) run `unit` and its prerequisites and nothing else; each unit job has the set-up of the job it comes from and uploads `reports-static-unit-attempt-<n>` or `reports-static-windows-unit-attempt-<n>` |
+| the two scopes of a system (`checks` with `unit`, `windows-checks` with `windows-unit`) | they run together what `just ci-static` and `just ci-static windows` run, which are unchanged |
+| `just ci-static` with another scope | exit 1 with a line that names the accepted scopes; nothing runs |
+| the equality stage of a CI run | the job `equality` is four legs side by side with fail-fast off, each `just ci-equality <shard>`, with `needs: visual-scope` and the `if` of the visual jobs, each uploading `reports-equality-<shard>-attempt-<n>`; the legs are the shards of the edit equality tests, and each case runs in exactly one shard |
+| `just ci-equality` without a shard | every case runs; `just preflight` runs it right after `just ci-visual` |
+| `just ci-equality` with a value other than 1, 2, 3 or 4 | a usage line and exit 2; nothing runs |
+| a red step of `just ci-equality` | the last line is `ci-equality: FAILED` and the exit status is not 0; a passing run ends `ci-equality: passed` |
+| the visual stage of a CI run | four jobs, `visual` (part 1, `just ci-visual 1`, with the page tests that need Chromium), `visual-2`, `visual-3` and `visual-4` (`just ci-visual 2` to `just ci-visual 4`), side by side, each uploading its own artifact; each part is a run of consecutive e2e groups, in the order of `test/shared/e2eGroups.ts`; no visual part runs the edit equality tests |
 | `just ci-visual` without a part | the screenshot folder and the first-gap and width-margins reports are emptied, the four parts run one after the other, then they are merged; a red step does not stop the next ones, and the target fails |
 | `just ci-visual` with another part | a usage line and exit 2; nothing runs |
 | the parts of the campaign | each e2e group is in exactly one part; a group in no part or in two parts stops `capture.py` with exit 2 and names the group |
@@ -129,12 +140,12 @@ When CI runs the acceptance, visual, integration, stress and performance jobs, M
 | the stress job of a CI run | the job `stress` is two legs, `stress (1)` and `stress (2)` (`just ci-stress` with `STUDIO_STRESS_SHARD` 1 and 2), side by side with fail-fast off, each with a 25-minute test step under the job's 30-minute timeout, followed by `just ci-hang-dump` (`if: always()`) and then the upload, so a hung step leaves `out/reports/e2e/hang-dumps/post-step/`; the scenarios are shared between the shards, never their rounds: shard 1 runs the trusted scenarios at positions 0, 2, 4 and so on, shard 2 those at 1, 3, 5 and so on plus the untrusted window; both shards together run the plan of an unsharded run with the same repeat |
 | `STUDIO_STRESS_SHARD` or `just ci-stress` SHARD other than empty, 1 or 2 | the run stops and names the variable (exit 2 for the target); nothing runs |
 | no part manifest, and the manifest of a full run | the full run's manifest stands as it is |
-| a push to `main`, a dispatch, or any run whose event is not `pull_request` | `just ci-visual-scope` prints `visual=true` on stdout and, on stderr, `ci-visual-scope: <event>, the visual stage runs on every run that is not a pull request` then `ci-visual-scope: visual=true`; it runs no `git` command; `visual`, `visual-2`, `visual-3`, `visual-4` and `report` run as the rows above say |
+| a push to `main`, a dispatch, or any run whose event is not `pull_request` | `just ci-visual-scope` prints `visual=true` on stdout and, on stderr, `ci-visual-scope: <event>, the visual stage runs on every run that is not a pull request` then `ci-visual-scope: visual=true`; it runs no `git` command; `visual`, `visual-2`, `visual-3`, `visual-4`, `equality` and `report` run as the rows above say |
 | a pull request that changes a path of `scripts/visual-scope-paths.txt` (an entry ending with `/` covers a folder, any other entry one file; no pattern), measured from the merge base of the base branch and `HEAD`, a renamed file counting by its old and its new path | `visual-scope` outputs `visual=true`; stderr lists the matching paths (at most 20, then a count) and ends with `ci-visual-scope: visual=true`; the stage runs as the rows above say |
-| a pull request that changes no path of the list (an empty diff included) | `visual-scope` outputs `visual=false`, stderr says `ci-visual-scope: no changed path is read by the visual stage (<n> files changed)` and ends with `ci-visual-scope: visual=false`; `visual`, `visual-2`, `visual-3`, `visual-4` and `report` are skipped, and `checks` passes when its other jobs pass |
+| a pull request that changes no path of the list (an empty diff included) | `visual-scope` outputs `visual=false`, stderr says `ci-visual-scope: no changed path is read by the visual stage (<n> files changed)` and ends with `ci-visual-scope: visual=false`; `visual`, `visual-2`, `visual-3`, `visual-4`, `equality` and `report` are skipped, and `checks` passes when its other jobs pass |
 | the scope list and the imports of the visual stage | every file the esbuild builds of the stage, the visual and breakout tests and the build tools import is covered by an entry of the list, or the test names the path and the entry it came from; a new build of `esbuild.mjs` or `scripts/page-bundle.mjs` is covered or excluded by name until the test is changed |
-| `visual-scope` fails (no merge base: a shallow checkout or an unknown base) | exit 1 with nothing on stdout and `ci-visual-scope: cannot find the merge base of <base> and HEAD; fetch the base` as the last line of stderr, never a guess of `true` or `false`; `visual`, `visual-2`, `visual-3`, `visual-4` and `report` are skipped and `checks` fails |
-| `checks`, the results of the jobs it needs | it passes when every result is `success`, or when `visual-scope` says `false`, `visual`, `visual-2`, `visual-3`, `visual-4` and `report` are all `skipped` and every other result is `success`; a skip with the scope `true`, a sixth skipped job, a `failure` or `cancelled` anywhere, or no verdict from `visual-scope` fails |
+| `visual-scope` fails (no merge base: a shallow checkout or an unknown base) | exit 1 with nothing on stdout and `ci-visual-scope: cannot find the merge base of <base> and HEAD; fetch the base` as the last line of stderr, never a guess of `true` or `false`; `visual`, `visual-2`, `visual-3`, `visual-4`, `equality` and `report` are skipped and `checks` fails |
+| `checks`, the results of the jobs it needs | it passes when every result is `success`, or when `visual-scope` says `false`, `visual`, `visual-2`, `visual-3`, `visual-4`, `equality` and `report` are all `skipped` and every other result is `success`; a skip with the scope `true`, a seventh skipped job, a `failure` or `cancelled` anywhere, or no verdict from `visual-scope` fails |
 
 ### Scenario S6 (boundary): Superseded pull request runs
 
@@ -167,8 +178,8 @@ Known limit: the group is keyed by the pull request number, never by the head SH
 
 ### Verification notes
 
-- Method: test/build/test_workflows.py, test_ci_parts.py, test_visual_parts.py, test_visual_scope.py, test_perf_workflows.py and test_ci_concurrency.py read the workflows and the part and shard selection scripts; test/build/runnerArgs.test.ts, mergeIntegrationParts.test.ts and selectAcceptanceAttempts.test.ts cover the runners.
-- Criteria: each acceptance shard, visual, integration and stress part and the performance job runs from the workflow with its own artifact names, and a superseded pull request run is cancelled.
+- Method: test/build/test_check_runner.py runs the recipes of the static scopes with stubbed steps; test/build/test_equality_job.py, test/build/equalityJobs.test.ts and test/page/editEqualitySharding.test.ts cover the equality jobs and their shards; test/build/test_workflows.py, test_ci_parts.py, test_visual_parts.py, test_visual_scope.py, test_perf_workflows.py and test_ci_concurrency.py read the workflows and the part and shard selection scripts; test/build/runnerArgs.test.ts, mergeIntegrationParts.test.ts and selectAcceptanceAttempts.test.ts cover the runners.
+- Criteria: each static job, equality shard, acceptance shard, visual, integration and stress part and the performance job runs from the workflow with its own artifact names, and a superseded pull request run is cancelled.
 
 ### Related requirements
 

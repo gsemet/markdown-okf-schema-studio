@@ -140,5 +140,5 @@ without a version change.
 - Derives from:
   - [StRS-MDOKFSTUDIO-DELIV-002](../../strs/delivery/StRS-MDOKFSTUDIO-DELIV-002.md): A maintainer ships a version after green checks and reviewed notes
 - Relates to:
-  - [SwRS-MDOKFSTUDIO-DELIV-035](SwRS-MDOKFSTUDIO-DELIV-035.md): Markdown OKF Studio runs its heavy CI jobs in shards and parts
+  - [SwRS-MDOKFSTUDIO-DELIV-035](SwRS-MDOKFSTUDIO-DELIV-035.md): Markdown OKF Studio splits its long CI jobs into shards and parts
 <!-- okf:links:end -->

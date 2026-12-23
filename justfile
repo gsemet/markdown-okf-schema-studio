@@ -299,7 +299,7 @@ release-tests:
         echo "release-tests: pytest-xdist is not installed; run \`just dev\`" >&2
         exit 1
     fi
-    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_release_comments.py test/build/test_release_comment_job.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_perf_workflows.py test/build/test_perf_reports.py test/build/test_ci_concurrency.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_copilot_plugin_publish.py test/build/test_release_copilot_plugin_job.py test/build/test_review_skill.py test/build/test_security_scan_summary.py test/build/test_gitleaks_pin.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py test/build/test_visual_scope.py test/build/test_package_secret_scan.py test/build/test_package_content_check.py test/build/test_requirements_log.py test/build/test_check_requirement_ids.py test/build/test_requirements_renumber.py test/build/test_check_requirement_wording.py
+    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_select_e2e_run.py test/build/test_release_comments.py test/build/test_release_comment_job.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_equality_job.py test/build/test_perf_workflows.py test/build/test_perf_reports.py test/build/test_ci_concurrency.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_copilot_plugin_publish.py test/build/test_release_copilot_plugin_job.py test/build/test_review_skill.py test/build/test_security_scan_summary.py test/build/test_gitleaks_pin.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py test/build/test_visual_scope.py test/build/test_package_secret_scan.py test/build/test_package_content_check.py test/build/test_requirements_log.py test/build/test_check_requirement_ids.py test/build/test_requirements_renumber.py test/build/test_check_requirement_wording.py
 
 # Check that the current version has valid release notes under docs/releases-notes/.
 release-notes-check:
@@ -544,28 +544,40 @@ _merge-check-base:
     target="${GITHUB_BASE_REF:-${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-}}"
     echo "origin/${target:-main}"
 
-# CI jobs "static" (`just ci-static`, on Linux) and "static-windows" (`just ci-static windows`): no merge commit in the branch, no requirement id the branch adds that another branch adds too (`requirements-ids-check`), justfile format check, then the steps of `check` less `check-secrets` (TypeScript, minimum-VS-Code type, boundary, size, marker companion, settings schema, unit, contract, security and requirements checks), online npm audit, Sphinx contract, requirements report. The scope `windows` keeps the steps whose result can depend on the OS and leaves `requirements-lint` (a step of `check`), `audit` and `requirements-report` to the Linux job: okfreq and the npm audit read the same files and the same lock file on every OS, so they give the same verdict. Neither scope runs `check-secrets` (a step of `check`): `just dev-ci` does not fill .venv/security, and the `security` job runs detect-secrets on every pull request. Any other scope is refused.
+# CI jobs "static" and "static-unit" (on Linux), "static-windows" and "static-windows-unit". `just ci-static` (preflight, local runs): no merge commit in the branch, no requirement id the branch adds that another branch adds too (`requirements-ids-check`), justfile format check, then the steps of `check` less `check-secrets` (TypeScript, minimum-VS-Code type, boundary, size, marker companion, settings schema, unit, contract, security and requirements checks), online npm audit, Sphinx contract, requirements report. The scope `windows` keeps the steps whose result can depend on the OS and leaves `requirements-lint` (a step of `check`), `audit` and `requirements-report` to the Linux jobs: okfreq and the npm audit read the same files and the same lock file on every OS, so they give the same verdict. Neither runs `check-secrets` (a step of `check`): `just dev-ci` does not fill .venv/security, and the `security` job runs detect-secrets on every pull request. CI shares each of the two between two jobs that run side by side: `checks` and `windows-checks` run everything but the step `unit`, `unit` and `windows-unit` run `unit` and the steps it needs. Any other scope is refused.
 ci-static SCOPE="":
     #!/usr/bin/env bash
     set -uo pipefail
-    case "{{ SCOPE }}" in
-        "" | windows) ;;
+    scope="{{ SCOPE }}"
+    case "$scope" in
+        "" | windows | checks | unit | windows-checks | windows-unit) ;;
         *)
-            echo "ci-static: unknown scope '{{ SCOPE }}' (expected nothing or 'windows')" >&2
+            echo "ci-static: unknown scope '{{ SCOPE }}' (expected nothing, 'windows', 'checks', 'unit', 'windows-checks' or 'windows-unit')" >&2
             exit 1
             ;;
     esac
     base="$(just _merge-check-base)"
-    if [[ -z "{{ SCOPE }}" ]]; then
-        if just check-no-merge-commits "$base" && just requirements-ids-check "$base" && just copilot-plugin-release-check "$base" && just --unstable --fmt --check && STUDIO_STEPS_SKIP="check-secrets" just check && just audit && just sphinx-check && just requirements-report; then
+    # The scopes `checks` and `windows-checks` leave `unit` to its own job; a step added to `check` runs in them.
+    unit_skip=""
+    if [[ "$scope" == *checks ]]; then unit_skip="unit "; fi
+    if [[ -z "$scope" || "$scope" == checks ]]; then
+        if just check-no-merge-commits "$base" && just requirements-ids-check "$base" && just copilot-plugin-release-check "$base" && just --unstable --fmt --check && STUDIO_STEPS_SKIP="${unit_skip}check-secrets" just check && just audit && just sphinx-check && just requirements-report; then
             echo "ci-static: passed"
         else
             echo "ci-static: FAILED" >&2
             exit 1
         fi
-    # The scope `windows`: the list of steps stays in `check`; the runner leaves `requirements-lint` out.
-    # Both scopes leave `check-secrets` out: `just dev-ci` does not fill .venv/security, and the `security` job runs detect-secrets on every pull request.
-    elif just check-no-merge-commits "$base" && just requirements-ids-check "$base" && just --unstable --fmt --check && STUDIO_STEPS_SKIP="requirements-lint check-secrets" just check && just sphinx-check; then
+    # The scopes `unit` and `windows-unit`: `check` keeps `unit` and its prerequisites, and nothing else runs.
+    elif [[ "$scope" == *unit ]]; then
+        if STUDIO_STEPS_ONLY="unit" just check; then
+            echo "ci-static: passed"
+        else
+            echo "ci-static: FAILED" >&2
+            exit 1
+        fi
+    # The scopes `windows` and `windows-checks`: the list of steps stays in `check`; the runner leaves `requirements-lint` out.
+    # Every scope leaves `check-secrets` out: `just dev-ci` does not fill .venv/security, and the `security` job runs detect-secrets on every pull request.
+    elif just check-no-merge-commits "$base" && just requirements-ids-check "$base" && just --unstable --fmt --check && STUDIO_STEPS_SKIP="${unit_skip}requirements-lint check-secrets" just check && just sphinx-check; then
         echo "ci-static: passed"
     else
         echo "ci-static: FAILED" >&2
@@ -603,9 +615,8 @@ ci-visual-scope BASE="":
 # CI jobs "visual" (PART=1), "visual-2" (PART=2), "visual-3" (PART=3) and "visual-4" (PART=4): one part of the visual end-to-end stage,
 # reports under out/reports/e2e; part 1 then runs the page tests that need Chromium (table and code
 # block breakout widths, aligned-float layout, style cost of a comment, selection text of a scroll;
-# Chromium must start: STUDIO_REQUIRE_CHROMIUM=1), report under out/reports/breakout/; parts 2 to 4 then
-# each run a third of the edit equality tests (STUDIO_EQUALITY_SHARD, test/page/editEqualityCorpus.ts),
-# report under out/reports/equality/. With no PART
+# Chromium must start: STUDIO_REQUIRE_CHROMIUM=1), report under out/reports/breakout/. The edit
+# equality tests are not part of this stage: `ci-equality` runs them. With no PART
 # (local runs, preflight): empty the screenshot folder and the first-gap and width-margins reports,
 # run the four parts and merge their manifests into the full run's. Parts run one by one pass `ci-report` only
 # under a pinned STUDIO_E2E_RUN_ID, as in CI. Every step runs even when an earlier one fails, so one
@@ -631,8 +642,6 @@ ci-visual PART="":
     for number in 2 3 4; do
         if [ -z "$part" ] || [ "$part" = "$number" ]; then
             {{ npm }} run test:visual -- --part "$number" || failed=1
-            # The edit equality tests, one shard of their documents per part (shard 1 to 3 in parts 2 to 4).
-            STUDIO_EQUALITY_SHARD=$((number - 1)) STUDIO_REQUIRE_CHROMIUM=1 {{ npm }} run test:equality || failed=1
         fi
     done
     if [ -z "$part" ]; then
@@ -642,6 +651,25 @@ ci-visual PART="":
         echo "ci-visual: passed"
     else
         echo "ci-visual: FAILED" >&2
+        exit 1
+    fi
+
+# CI job "equality" (SHARD 1 to 4, one job each): the edit equality tests (`test:equality`) on one shard of their
+# documents (EQUALITY_SHARDS, test/page/editEqualityCorpus.ts), report under out/reports/equality/. With no SHARD
+# (preflight, local runs): the whole corpus. Chromium must start: STUDIO_REQUIRE_CHROMIUM=1. It renders no visual
+# fixture.
+ci-equality SHARD="":
+    #!/usr/bin/env bash
+    set -uo pipefail
+    shard={{ quote(SHARD) }}
+    case "$shard" in
+        "" | 1 | 2 | 3 | 4) ;;
+        *) echo "usage: just ci-equality [1|2|3|4]; got '$shard'" >&2; exit 2 ;;
+    esac
+    if {{ npm }} run compile && {{ npm }} run bundle && {{ npm }} run bundle:web-host && STUDIO_EQUALITY_SHARD="$shard" STUDIO_REQUIRE_CHROMIUM=1 {{ npm }} run test:equality; then
+        echo "ci-equality: passed"
+    else
+        echo "ci-equality: FAILED" >&2
         exit 1
     fi
 
@@ -914,13 +942,14 @@ preflight: clean format
     just ci-static || failures=$((failures + 1))
     just ci-security || failures=$((failures + 1))
     if [[ "{{ os() }}" == "windows" ]]; then
-        echo "preflight: visual, viewer-graph, embed, integration, acceptance, perf, report and gallery stages skipped on Windows; CI runs them (just perf-kpi compares the performance KPIs on this machine)"
+        echo "preflight: visual, equality, viewer-graph, embed, integration, acceptance, perf, report and gallery stages skipped on Windows; CI runs them (just perf-kpi compares the performance KPIs on this machine)"
         exit "$failures"
     fi
     if ! just _require-unlocked-screen preflight >/dev/null 2>&1; then
         echo "preflight: the screen is locked; ci-integration and ci-acceptance will stop unless it is unlocked before then" >&2
     fi
     just ci-visual || failures=$((failures + 1))
+    just ci-equality || failures=$((failures + 1))
     just ci-viewer-graph || failures=$((failures + 1))
     just ci-embed || failures=$((failures + 1))
     # Exit code 3: the screen is locked and the stage did not run; the report would then be empty.

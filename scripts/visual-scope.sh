@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Decides whether the visual stage (CI jobs "visual", "visual-2", "visual-3" and "visual-4": `just ci-visual 1` to `4`) runs: `just ci-visual-scope`.
+# Decides whether the visual stage (CI jobs "visual", "visual-2", "visual-3", "visual-4" and "equality": `just ci-visual 1` to `4`,
+# `just ci-equality 1` to `4`) runs: `just ci-visual-scope`.
 #
 #   scripts/visual-scope.sh BASE
 #

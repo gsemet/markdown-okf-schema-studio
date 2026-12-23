@@ -1,6 +1,6 @@
 /**
  * The shards of the edit equality tests (CR 614) cover the documents of the corpus: each document is in
- * exactly one shard, so the visual parts that run one shard each run every case once.
+ * exactly one shard, so the `equality` jobs that run one shard each run every case once.
  */
 import * as assert from "node:assert/strict";
 import { test } from "node:test";

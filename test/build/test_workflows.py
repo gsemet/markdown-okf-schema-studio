@@ -310,13 +310,13 @@ def test_preflight_skips_only_the_stages_that_need_linux_or_macos_on_windows() -
     assert static < security < skip < recipe.index("just ci-visual")
     skipped = recipe[skip:recipe.index("just ci-visual")]
     assert 'exit "$failures"' in skipped
-    assert ('echo "preflight: visual, viewer-graph, embed, integration, acceptance, perf, report and gallery stages skipped on '
+    assert ('echo "preflight: visual, equality, viewer-graph, embed, integration, acceptance, perf, report and gallery stages skipped on '
             'Windows; CI runs them (just perf-kpi compares the performance KPIs on this machine)"') in skipped
 
 
-def _ci_visual(tmp_path: Path, part: str, red: str = "") -> tuple["subprocess.CompletedProcess[str]", list[str]]:
-    """Run `just ci-visual PART` in ``tmp_path``, with npm and uv replaced by scripts that log each
-    call; the npm call that contains ``red`` fails."""
+def _ci_visual(tmp_path: Path, part: str, red: str = "", recipe: str = "ci-visual") -> tuple["subprocess.CompletedProcess[str]", list[str]]:
+    """Run `just ci-visual PART` (or ``recipe``) in ``tmp_path``, with npm and uv replaced by scripts
+    that log each call; the npm call that contains ``red`` fails."""
     import shutil
     import subprocess
 
@@ -334,9 +334,9 @@ def _ci_visual(tmp_path: Path, part: str, red: str = "") -> tuple["subprocess.Co
     calls = tmp_path / "calls"
     calls.write_text("")
     result = subprocess.run(
-        ["just", "--justfile", str(ROOT / "justfile"), "--working-directory", str(tmp_path), "ci-visual", part],
+        ["just", "--justfile", str(ROOT / "justfile"), "--working-directory", str(tmp_path), recipe, part],
         env={**os.environ, "PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}",
-             "STUDIO_NPM": "bash fake-npm.sh", "RED": red, "STUDIO_REQUIRE_CHROMIUM": ""},
+             "STUDIO_NPM": "bash fake-npm.sh", "RED": red, "STUDIO_REQUIRE_CHROMIUM": "", "STUDIO_EQUALITY_SHARD": ""},
         capture_output=True,
         text=True,
     )
@@ -344,7 +344,7 @@ def _ci_visual(tmp_path: Path, part: str, red: str = "") -> tuple["subprocess.Co
 
 
 PART_1_CALLS = ["npm run test:visual -- --part 1 chromium=", "npm run test:breakout chromium=1"]
-PART_2_CALLS, PART_3_CALLS, PART_4_CALLS = ([f"npm run test:visual -- --part {n} chromium=", f"npm run test:equality chromium=1 shard={n - 1}"] for n in (2, 3, 4))
+PART_2_CALLS, PART_3_CALLS, PART_4_CALLS = ([f"npm run test:visual -- --part {n} chromium="] for n in (2, 3, 4))
 MERGE_CALL = "uv run --no-sync --group docs python test/visual/merge_parts.py"
 
 
@@ -419,7 +419,7 @@ def test_the_visual_stage_runs_in_four_jobs_each_within_its_time_budget() -> Non
     names = ("visual", "visual-2", "visual-3", "visual-4")
     for name, part in zip(names, (1, 2, 3, 4), strict=True):
         job = jobs[name]
-        assert job["timeout-minutes"] == 20
+        assert job["timeout-minutes"] == 15
         # Side by side: each needs only the scope job, and none needs another part. No matrix: four named jobs.
         assert "strategy" not in job
         assert next(s for s in job["steps"] if UPLOAD in str(s.get("uses", "")))["if"] == "always()"

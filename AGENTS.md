@@ -101,15 +101,19 @@ this repository.
   the static and security stages only: CI runs the others)
 - Release notes of the current version, in `docs/releases-notes/`: `just release-notes-check`
 - CI jobs (in parallel in `.github/workflows/ci.yml`, in sequence in `just preflight`):
-  `just ci-static` (job `static`, which also runs `just requirements-ids-check`) and
-  `just ci-static windows` (job `static-windows`: the OS-dependent steps), `just ci-security` (job `security`, which runs
+  `just ci-static` (which also runs `just requirements-ids-check`; CI splits it into two jobs:
+  `static` runs `just ci-static checks`, every step but `unit`, and `static-unit` runs
+  `just ci-static unit`), `just ci-static windows` (the OS-dependent steps; CI splits it into two
+  jobs: `static-windows` runs `just ci-static windows-checks`, every step but `unit`, and
+  `static-windows-unit` runs `just ci-static windows-unit`), `just ci-security` (job `security`, which runs
   `just security-scan`), `just ci-visual-scope` (job `visual-scope`: says whether the visual jobs run),
   `just ci-visual [PART]` (jobs `visual`, `visual-2`, `visual-3` and `visual-4`),
+  `just ci-equality [SHARD]` (the edit equality tests; job `equality`, shards 1 to 4),
   `just ci-viewer-graph`, `just ci-embed` (job `embed`: the Studio packed for web applications, used by a sample application in Chromium), `just ci-integration [PART]` (jobs `integration (1)`, `integration (2)` and `integration (3)`),
   `just ci-acceptance [GROUP]` (the acceptance tests of the use cases in real VS Code, one CI shard per
   e2e group), `just ci-perf [MODE]` (job `perf`: the performance KPIs of the preview in a real window,
   `enforce` in CI, `compare` in `just preflight`), then `just ci-report` and `just ci-gallery`. A pull request runs only the simulated jobs
-  and `security`, and the visual jobs (`visual`, `visual-2`, `visual-3`, `visual-4`) only when it changes a path of
+  and `security`, and the visual jobs (`visual`, `visual-2`, `visual-3`, `visual-4`) and `equality` only when it changes a path of
   `scripts/visual-scope-paths.txt`;
   the real VS Code jobs (integration, acceptance, perf, stress with `just ci-stress [REPEAT] [SHARD]`, jobs `stress (1)` and `stress (2)`) run on every
   push to `main`, and on a branch with `gh workflow run ci.yml --ref <branch> -f heavy=true`

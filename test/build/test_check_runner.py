@@ -10,7 +10,10 @@ import re
 import subprocess
 import sys
 import time
+from collections import Counter
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNNER = ROOT / "scripts" / "run-steps.sh"
@@ -109,12 +112,20 @@ def _run(folder: Path, *arguments: str) -> "subprocess.CompletedProcess[str]":
     return subprocess.run(
         [_bash(), str(RUNNER), *arguments],
         cwd=folder,
+        env=_without_step_lists(),
         capture_output=True,
         text=True,
         encoding="utf-8",
         stdin=subprocess.DEVNULL,
         timeout=SUBPROCESS_TIMEOUT_S,
     )
+
+
+def _without_step_lists() -> dict[str, str]:
+    """The environment of the test, less the step lists that a scope of `ci-static` sets for the run that
+    contains this test."""
+    lists = ("STUDIO_STEPS_SKIP", "STUDIO_STEPS_ONLY")
+    return {key: value for key, value in os.environ.items() if key not in lists}
 
 
 def _lines(output: str) -> list[str]:
@@ -388,19 +399,13 @@ def _scratch_project(folder: Path) -> None:
     (folder / "scripts" / "run-steps.sh").write_bytes(RUNNER.read_bytes())
 
 
-def _without_skip() -> dict[str, str]:
-    """The environment of the test, less the skip list that `ci-static windows` sets for the run that
-    contains this test."""
-    return {key: value for key, value in os.environ.items() if key != "STUDIO_STEPS_SKIP"}
-
-
 def _ci_static(folder: Path, *arguments: str, fail: str = "") -> "tuple[subprocess.CompletedProcess[str], list[str]]":
     calls = folder / "calls.txt"
     calls.unlink(missing_ok=True)
     result = subprocess.run(
         ["just", "ci-static", *arguments],
         cwd=folder,
-        env={**_without_skip(), "STUB_FAIL": fail, "PATH": str(Path(_bash()).parent) + os.pathsep + os.environ["PATH"]},
+        env={**_without_step_lists(), "STUB_FAIL": fail, "PATH": str(Path(_bash()).parent) + os.pathsep + os.environ["PATH"]},
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -421,6 +426,7 @@ def _assert_sequence(calls: list[str], check_steps: set[str], after: list[str], 
     assert calls[len(before) + len(check_steps) :] == after, calls
 
 
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_ci_static_scopes_run_the_steps_of_check_and_leave_check_secrets_and_the_os_independent_ones_out(
     tmp_path: Path,
 ) -> None:
@@ -440,17 +446,49 @@ def test_ci_static_scopes_run_the_steps_of_check_and_leave_check_secrets_and_the
     assert _lines(result.stdout)[-1] == "ci-static: passed"
 
 
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
+@pytest.mark.parametrize(
+    ("whole", "checks", "unit"), [((), "checks", "unit"), (("windows",), "windows-checks", "windows-unit")]
+)
+def test_the_two_ci_scopes_of_a_system_run_together_what_its_scope_runs(
+    tmp_path: Path, whole: tuple[str, ...], checks: str, unit: str
+) -> None:
+    _scratch_project(tmp_path)
+    _, whole_calls = _ci_static(tmp_path, *whole)
+    result, checks_calls = _ci_static(tmp_path, checks)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _lines(result.stdout)[-1] == "ci-static: passed"
+    assert "unit" not in checks_calls
+    # the steps before and after `check` are those of the whole scope, in its order
+    assert checks_calls[:2] == whole_calls[:2] == ["check-no-merge-commits", "requirements-ids-check"]
+    later = ["sphinx-check"] if whole else ["audit", "sphinx-check", "requirements-report"]
+    assert checks_calls[-len(later) :] == later
+    result, unit_calls = _ci_static(tmp_path, unit)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _lines(result.stdout)[-1] == "ci-static: passed"
+    assert unit_calls == ["format", "compile", "unit"]
+    # no step is lost, and only the prerequisites of `unit` run twice
+    assert Counter(checks_calls) + Counter(unit_calls) == Counter(whole_calls) + Counter(["format", "compile"])
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_ci_static_refuses_an_unknown_scope_and_runs_nothing(tmp_path: Path) -> None:
     _scratch_project(tmp_path)
     result, calls = _ci_static(tmp_path, "linux")
     assert result.returncode == 1
-    assert _lines(result.stderr)[0] == "ci-static: unknown scope 'linux' (expected nothing or 'windows')"
+    assert _lines(result.stderr)[0] == (
+        "ci-static: unknown scope 'linux' (expected nothing, 'windows', 'checks', 'unit', 'windows-checks' or 'windows-unit')"
+    )
     assert result.stdout == "" and calls == []
 
 
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_ci_static_ends_with_failed_when_a_step_fails_in_either_scope(tmp_path: Path) -> None:
     _scratch_project(tmp_path)
-    for arguments, failing in (((), "copilot-plugin-release-check"), ((), "unit"), (("windows",), "unit"), ((), "sphinx-check"), (("windows",), "sphinx-check")):
+    for arguments, failing in (
+        ((), "copilot-plugin-release-check"), ((), "unit"), (("windows",), "unit"), ((), "sphinx-check"), (("windows",), "sphinx-check"),
+        (("checks",), "release-tests"), (("windows-checks",), "release-tests"), (("unit",), "unit"), (("windows-unit",), "compile"),
+    ):
         result, calls = _ci_static(tmp_path, *arguments, fail=failing)
         assert result.returncode == 1, (arguments, failing)
         assert "ci-static: FAILED" in _lines(result.stderr), result.stderr
@@ -459,28 +497,79 @@ def test_ci_static_ends_with_failed_when_a_step_fails_in_either_scope(tmp_path: 
             assert calls == ["check-no-merge-commits", "requirements-ids-check", failing]
 
 
-def test_the_runner_leaves_out_the_steps_named_in_studio_steps_skip(tmp_path: Path) -> None:
-    (tmp_path / "justfile").write_text(STUB_JUSTFILE, encoding="utf-8", newline="\n")
-    result = subprocess.run(
-        [_bash(), str(RUNNER), "--label", "stub", "ok", "ok-too:ok"],
-        cwd=tmp_path,
-        env={**os.environ, "STUDIO_STEPS_SKIP": "ok-too ok-more"},
+def _run_with(folder: Path, step_lists: dict[str, str], *steps: str) -> "subprocess.CompletedProcess[str]":
+    """The runner on the stub steps, label `stub`, with these step lists in its environment."""
+    (folder / "justfile").write_text(STUB_JUSTFILE, encoding="utf-8", newline="\n")
+    return subprocess.run(
+        [_bash(), str(RUNNER), "--label", "stub", *steps],
+        cwd=folder,
+        env={**_without_step_lists(), **step_lists},
         capture_output=True,
         text=True,
         encoding="utf-8",
         stdin=subprocess.DEVNULL,
         timeout=SUBPROCESS_TIMEOUT_S,
     )
+
+
+def test_the_runner_leaves_out_the_steps_named_in_studio_steps_skip(tmp_path: Path) -> None:
+    result = _run_with(tmp_path, {"STUDIO_STEPS_SKIP": "ok-too ok-more"}, "ok", "ok-too:ok")
     assert result.returncode == 0, result.stdout + result.stderr
     assert "stub: ok passed" in result.stdout and "ok-too" not in result.stdout
 
 
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S7
+def test_the_runner_keeps_the_steps_named_in_studio_steps_only_and_their_prerequisites(tmp_path: Path) -> None:
+    result = _run_with(tmp_path, {"STUDIO_STEPS_ONLY": "ok-more"}, "ok", "ok-too:ok", "fail", "ok-more:ok-too")
+    assert result.returncode == 0, result.stdout + result.stderr
+    passed = [line.split()[1] for line in _lines(result.stdout) if re.fullmatch(r"stub: \S+ passed \(.*\)", line)]
+    assert passed == ["ok", "ok-too", "ok-more"]
+    assert "fail" not in result.stdout and not (tmp_path / "out/reports/check/fail.log").exists()
+    assert _lines(result.stdout)[-1] == "stub: passed"
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S7
+@pytest.mark.parametrize(
+    ("step_lists", "named"),
+    [
+        ({"STUDIO_STEPS_ONLY": "renamed"}, "renamed"),
+        ({"STUDIO_STEPS_ONLY": "ok renamed"}, "renamed"),
+        ({"STUDIO_STEPS_ONLY": "ok-too", "STUDIO_STEPS_SKIP": "ok-too"}, "ok-too"),
+    ],
+)
+def test_the_runner_refuses_a_name_in_studio_steps_only_that_is_not_a_step_of_the_run(
+    tmp_path: Path, step_lists: dict[str, str], named: str
+) -> None:
+    result = _run_with(tmp_path, step_lists, "ok", "ok-too:ok")
+    assert result.returncode == 2
+    assert f"stub: STUDIO_STEPS_ONLY names '{named}', which is not a step of this run" in result.stderr
+    assert result.stdout == "" and not (tmp_path / "out").exists()
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S7
+def test_the_runner_refuses_a_studio_steps_only_that_names_no_step(tmp_path: Path) -> None:
+    result = _run_with(tmp_path, {"STUDIO_STEPS_ONLY": " "}, "ok")
+    assert result.returncode == 2
+    assert "stub: STUDIO_STEPS_ONLY names no step" in result.stderr
+    assert result.stdout == ""
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_static_jobs_run_their_scope_of_ci_static() -> None:
     import yaml
 
     jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))["jobs"]
-    runs = {name: [s["run"] for s in jobs[name]["steps"] if "ci-static" in str(s.get("run", ""))] for name in ("static", "static-windows")}
-    assert runs == {"static": ["just ci-static"], "static-windows": ["just ci-static windows"]}
+    runs = {name: [s["run"] for s in job["steps"] if "ci-static" in str(s.get("run", ""))] for name, job in jobs.items() if "steps" in job}
+    assert {name: found for name, found in runs.items() if found} == {
+        "static": ["just ci-static checks"],
+        "static-unit": ["just ci-static unit"],
+        "static-windows": ["just ci-static windows-checks"],
+        "static-windows-unit": ["just ci-static windows-unit"],
+    }
+    # A split job has the set-up of the job it comes from: its runner and its steps before `ci-static`.
+    for unit, whole in (("static-unit", "static"), ("static-windows-unit", "static-windows")):
+        assert jobs[unit]["runs-on"] == jobs[whole]["runs-on"]
+        assert jobs[unit]["steps"][:-2] == jobs[whole]["steps"][:-2]
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-046#S1

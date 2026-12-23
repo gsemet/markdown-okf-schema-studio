@@ -49,11 +49,11 @@ One example, from the `trust-security` area:
 
 | Test level | Command | CI job, when | Proves | Marker |
 | --- | --- | --- | --- | --- |
-| Unit | `just unit` | `static`, `static-windows`; every pull request | SwRS scenario | `@tests_req <SwRS-ID>#S<n>` |
+| Unit | `just unit` | `static-unit`, `static-windows-unit`; every pull request | SwRS scenario | `@tests_req <SwRS-ID>#S<n>` |
 | Contract | `just contracts`, `just sphinx-check` | `static`, `static-windows`; every pull request | SwRS scenario (no contract test carries a marker today) | `@tests_req <SwRS-ID>#S<n>` |
 | Security | `just security`, `just audit`, `just ci-security` | `static`, `static-windows`, `security`; every pull request | SwRS scenario; may accept a TRUST-006 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-006 |
 | Release and tooling | `just release-tests` | `static`, `static-windows`; every pull request | SwRS scenario; may accept a DELIV-002 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for DELIV-002 |
-| Simulated VS Code host | `just ci-visual`, `just ci-viewer-graph` | `visual-scope`, `visual`, `visual-2`, `visual-3`, `visual-4`, `viewer-graph`; pull request in the visual scope (`viewer-graph`: every pull request), push to `main`, dispatch | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
+| Simulated VS Code host | `just ci-visual`, `just ci-equality [SHARD]`, `just ci-viewer-graph` | `visual-scope`, `visual`, `visual-2`, `visual-3`, `visual-4`, `equality`, `viewer-graph`; pull request in the visual scope (`viewer-graph`: every pull request), push to `main`, dispatch | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
 | Embedded in a web page | `just ci-embed` | `embed`; every pull request, push to `main`, dispatch | the packed Studio sample and the Copilot canvas workspace host in Chromium (EMBED-001 and DELIV-005..007 paths, their SwRS) | `@accepts_req <StRS-ID>#S<n>` (EMBED-001 and DELIV-005..007); `@tests_req <SwRS-ID>#S<n>` |
 | Real VS Code integration | `just ci-integration [PART]` | `integration` (three parts, `integration (1)`, `integration (2)` and `integration (3)`); push to `main`, heavy dispatch | SwRS scenario; StRS path **accepted** (suites that walk one) | `@tests_req <SwRS-ID>#S<n>`, `@accepts_req <StRS-ID>#S<n>` |
 | Acceptance | `just ci-acceptance [GROUP]` | `acceptance` (one shard per group with a file); push to `main`, heavy dispatch | StRS path **accepted** | `@accepts_req <StRS-ID>#S<n>` |
@@ -62,7 +62,7 @@ One example, from the `trust-security` area:
 | Performance campaign | `just perf-campaign` | none, manual | nothing: measures on very complex documents, to compare before and after a change | none |
 | Mutation | `just mutation-core [SAMPLE]` | none; manual | strength of the SwRS tests (score per SwRS) | none |
 
-The jobs of every pull request, and `visual`, `visual-2`, `visual-3` and `visual-4`, also run on a push to `main` and on a manual dispatch.
+The jobs of every pull request, and `visual`, `visual-2`, `visual-3`, `visual-4` and `equality`, also run on a push to `main` and on a manual dispatch.
 
 The rules of the markers, which `just check-markers` holds:
 
@@ -94,7 +94,9 @@ Node tests of the TypeScript code and of the repository's own tooling, in `test/
 `test/host-vscode`, `test/host-web` (the web host over fakes: a fake frame plays the page), `test/node-services`, `test/page`, `test/session` and `test/site`.
 
 - Command: `just compile`, then `just unit`. `just check` runs both.
-- CI job: `static` and `static-windows`, through `just ci-static`, on every pull request.
+- CI job: `static-unit` (Linux, `just ci-static unit`) and `static-windows-unit` (Windows,
+  `just ci-static windows-unit`), on every pull request. They run `unit` and what it needs, and
+  nothing else: the other steps of `just check` run in `static` and `static-windows`.
 - Marker: `@tests_req <SwRS-ID>#S<n>`.
 
 A unit test that needs Chromium is skipped where none can start, as in these CI jobs.
@@ -105,7 +107,8 @@ The Python Sphinx source-mapping contract, with its tests and fixtures in `sphin
 command runs the files `test/core/render/*.contract.ts`; no such file exists today.
 
 - Command: `just sphinx-check`; `just contracts`, after `just compile`.
-- CI job: `static` and `static-windows`, through `just ci-static`, on every pull request.
+- CI job: `static` and `static-windows`, through `just ci-static checks` and
+  `just ci-static windows-checks`, on every pull request.
   `just check` runs `just contracts` but not `just sphinx-check`.
 - Marker: `@tests_req <SwRS-ID>#S<n>`. The Sphinx contract carries none today.
 
@@ -116,8 +119,9 @@ scan of the committed files. The folder `test/release` holds a lockfile audit sc
 `audit-lockfile.mjs`, that no `just` target, `package.json` script or workflow calls.
 
 - Command: `just security`, after `just compile`; `just audit`; `just ci-security`.
-- CI job: `static` and `static-windows`, through `just ci-static` and `just ci-static windows`, for
-  the tests; the audit in `static` only; `security` (Linux), through `just ci-security`, for the scan; all on every pull request.
+- CI job: `static` and `static-windows`, through `just ci-static checks` and
+  `just ci-static windows-checks`, for the tests; the audit in `static` only; `security` (Linux),
+  through `just ci-security`, for the scan; all on every pull request.
   `just check` runs `just security` and detect-secrets on the working tree (`just check-secrets`, not in
   the static CI jobs: the `security` job runs it), but neither `just audit` nor the full scan, which
   stays `just security-scan`.
@@ -142,7 +146,8 @@ paths, merge commits, changelog).
 - Command: `just release-tests`. It runs pytest with pytest-xdist (`-n auto`), so the test files run
   at the same time, and it refuses with a message when pytest-xdist is missing (`just dev` installs
   it). `just check` runs it.
-- CI job: `static` and `static-windows`, through `just ci-static`, on every pull request.
+- CI job: `static` and `static-windows`, through `just ci-static checks` and
+  `just ci-static windows-checks`, on every pull request.
 - Marker: `@tests_req <SwRS-ID>#S<n>`; a DELIV-002 path may take `@accepts_req <StRS-ID>#S<n>`.
 
 ### Simulated VS Code host
@@ -159,15 +164,22 @@ requirements pages written from the okfreq chunks) also run in Chromium. The `vi
 `test/site/requirementsSite/chunks.test.ts` (the real chunks) and `okfreqChunks.test.ts` (okfreq on scratch
 requirements bundles, in Python Playwright's Chromium).
 
+The edit equality tests, in `test/page` and `test/host-web`, also run in Chromium, with their own
+command and CI job: they check that an edit of a document leaves the preview equal to a fresh render
+of it.
+
 - Command: `just ci-visual` (visual scenarios and those page tests); `just ci-viewer-graph` (requirements
   pages, the real chunks, the okfreq chunks step, gallery link, video gallery and CFM specification page tests; the last one shows every example of the specification in the Studio and needs the web host bundles). The visual scenarios come in four parts:
   `just ci-visual 1` runs the first part and those page tests, `just ci-visual 2`, `3` and `4` the
-  others. With no part, `just ci-visual` runs all four and merges their reports.
+  others. With no part, `just ci-visual` runs all four and merges their reports. The edit equality
+  tests run with `just ci-equality [SHARD]`, shard 1 to 4; with no shard, on every document.
 - CI job: `visual` (part 1), `visual-2`, `visual-3`, `visual-4` (parts 2 to 4) and `viewer-graph`.
-  `viewer-graph` runs on every pull request. The four visual jobs run on every push to `main` and every dispatch, and on a pull
-  request only when it changes a path of `scripts/visual-scope-paths.txt`, the paths the visual stage
-  reads (`just ci-visual-scope`, job `visual-scope`); otherwise they are skipped and `checks` accepts
-  it. To prove such a change in the visual jobs, dispatch `gh workflow run ci.yml --ref <branch>`.
+  `viewer-graph` runs on every pull request. The four visual jobs and `equality` run on every push to
+  `main` and every dispatch, and on a pull request only when it changes a path of
+  `scripts/visual-scope-paths.txt`, the paths the visual stage reads (`just ci-visual-scope`, job
+  `visual-scope`); otherwise they are skipped and `checks` accepts it. To prove such a change in the
+  visual jobs, dispatch `gh workflow run ci.yml --ref <branch>`. `equality` runs the edit equality
+  tests in four shards side by side.
 - Marker: `@tests_req <SwRS-ID>#S<n>`; a simulated walk of a StRS path carries
   `@tests_req <StRS-ID>#S<n>`.
 
@@ -336,7 +348,8 @@ In this mode, okfreq counts a StRS as **covered** when all of these hold:
 Acceptance markers are counted and shown, but they do not change whether a StRS is covered.
 
 `just requirements-lint`, part of `just check`, runs these commands (in CI, in the Linux `static`
-job only: `just ci-static windows` leaves it out, as the commands give the same result on every OS):
+job only: the Windows scopes of `just ci-static` leave it out, as the commands give the same result
+on every OS):
 
 - `okfreq validate` fails on a structural error in a requirement, the configuration or the
   derivation graph, and on a broken requirement link;
@@ -375,14 +388,15 @@ the tests that read them run in `viewer-graph` and skip in `static`.
 okfreq counts markers. It never reads a test result. The proof that a marked test passes is the
 green CI job that runs it:
 
-- on a pull request: `static`, `static-windows`, `security`, `visual`, `visual-2`, `visual-3`, `visual-4`, `viewer-graph` and `embed`;
+- on a pull request: `static`, `static-unit`, `static-windows`, `static-windows-unit`, `security`, `visual`, `visual-2`, `visual-3`, `visual-4`, `equality`, `viewer-graph` and `embed`;
 - on a heavy run: `integration`, `acceptance`, `stress` and `perf`. A version change is tagged as a release
   only when `checks` and these jobs are green
   ([CI guidelines](../.agents/guidelines/ci.guidelines.md), rule 14).
 
 A green job does not prove that every marked test ran:
 
-- `static` and `static-windows` have no Chromium, so they skip the unit tests that need it. `visual`,
+- `static-unit` and `static-windows-unit` have no Chromium, so they skip the unit tests that need it.
+  `equality` runs the edit equality tests in Chromium, and `visual`,
   `visual-2`, `visual-3`, `visual-4` and `viewer-graph` run only the Chromium tests of the simulated VS Code host (and, in `viewer-graph`, the pages of the site, among them the CFM specification, which StRS-MDOKFSTUDIO-DELIV-004 accepts). A marker on
   another Chromium test counts, but no CI job runs that test.
 - The `visual` job runs on Linux. There the table width checks only report their differences from
@@ -392,8 +406,9 @@ These jobs run no test level:
 
 - `release-check`: on a push to `main`, detects a version change;
 - `report`: merges the reports of the stages into the review index;
-- `checks`: the required status, which sums `static`, `static-windows`, `security`, `visual`,
-  `visual-2`, `visual-3`, `visual-4`, `viewer-graph`, `embed` and `report`;
+- `checks`: the required status, which sums `static`, `static-unit`, `static-windows`,
+  `static-windows-unit`, `security`, `visual`, `visual-2`, `visual-3`, `visual-4`, `equality`,
+  `viewer-graph`, `embed` and `report`;
 - `gallery`: builds the gallery and the site on a heavy dispatch;
 - `tag-release`: tags the release of a version change;
 - `release`: starts the release workflow for that tag;

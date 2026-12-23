@@ -1,6 +1,6 @@
 """Check the visual scope: `scripts/visual-scope.sh` (the `ci-visual-scope` recipe) on scratch git
 repositories, the scope list, and the workflow jobs that read its verdict (`visual-scope`, `visual`,
-`visual-2`, `visual-3`, `visual-4`, `report`, `checks`). The list proves itself against the imports in
+`visual-2`, `visual-3`, `visual-4`, `equality`, `report`, `checks`). The list proves itself against the imports in
 `test/build/visualScope.test.ts`."""
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ SCRIPT = ROOT / "scripts" / "visual-scope.sh"
 LIST = ROOT / "scripts" / "visual-scope-paths.txt"
 CI = ROOT / ".github" / "workflows" / "ci.yml"
 
-SCOPE_JOBS = ("visual", "visual-2", "visual-3", "visual-4", "report")
+SCOPE_JOBS = ("visual", "visual-2", "visual-3", "visual-4", "equality", "report")
 IN_SCOPE_IF = "needs.visual-scope.outputs.visual == 'true'"
 
 
@@ -370,7 +370,7 @@ def test_the_visual_scope_job_only_decides_and_runs_on_every_event() -> None:
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
 def test_the_visual_jobs_and_the_report_read_the_scope() -> None:
     jobs = _jobs()
-    for name in ("visual", "visual-2", "visual-3", "visual-4"):
+    for name in ("visual", "visual-2", "visual-3", "visual-4", "equality"):
         assert _needs(jobs[name]) == ["visual-scope"]
         assert jobs[name]["if"] == IN_SCOPE_IF, "a plain `if`: a failed scope job skips them"
     assert "visual-scope" in _needs(jobs["report"])
@@ -381,10 +381,10 @@ def test_the_visual_jobs_and_the_report_read_the_scope() -> None:
 def test_only_the_visual_jobs_the_report_and_the_checks_read_the_scope() -> None:
     jobs = _jobs()
     readers = {name for name, job in jobs.items() if "visual-scope" in _needs(job)}
-    assert readers == {"visual", "visual-2", "visual-3", "visual-4", "report", "checks"}
+    assert readers == {"visual", "visual-2", "visual-3", "visual-4", "equality", "report", "checks"}
     assert set(_needs(jobs["checks"])) == {
-        "static", "static-windows", "security", "visual-scope", "visual", "visual-2", "visual-3", "visual-4",
-        "viewer-graph", "embed", "report",
+        "static", "static-unit", "static-windows", "static-windows-unit", "security", "visual-scope", "visual",
+        "visual-2", "visual-3", "visual-4", "equality", "viewer-graph", "embed", "report",
     }  # fmt: skip
     assert jobs["checks"]["if"] == "${{ !cancelled() }}"
 
@@ -423,7 +423,7 @@ def _comment_above(job: str) -> str:
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
-@pytest.mark.parametrize("job", ["visual", "visual-2", "visual-3", "visual-4", "checks"])
+@pytest.mark.parametrize("job", ["visual", "visual-2", "visual-3", "visual-4", "equality", "checks"])
 def test_the_comment_above_a_visual_job_and_the_checks_says_when_the_visual_jobs_run(job: str) -> None:
     assert "visual-scope" in _comment_above(job)
 
@@ -442,14 +442,14 @@ def _checks(results: dict[str, str], visual: str) -> "subprocess.CompletedProces
         "RESULTS": "${{ join(needs.*.result, ' ') }}",
         "VISUAL": "${{ needs.visual-scope.outputs.visual }}",
         "VISUAL_RESULTS": "${{ needs.visual.result }} ${{ needs.visual-2.result }} ${{ needs.visual-3.result }} "
-        "${{ needs.visual-4.result }} ${{ needs.report.result }}",
+        "${{ needs.visual-4.result }} ${{ needs.equality.result }} ${{ needs.report.result }}",
     }
     return subprocess.run(
         [_bash(), "-e", "-c", _checks_step()["run"]],
         env=_environment(
             RESULTS=" ".join(results[need] for need in needs),
             VISUAL=visual,
-            VISUAL_RESULTS=" ".join(results[name] for name in ("visual", "visual-2", "visual-3", "visual-4", "report")),
+            VISUAL_RESULTS=" ".join(results[name] for name in SCOPE_JOBS),
         ),
         capture_output=True,
         text=True,
@@ -465,7 +465,7 @@ def _all(result: str = "success", **changes: str) -> dict[str, str]:
     return results
 
 
-OUT_OF_SCOPE = {name: "skipped" for name in ("visual", "visual_2", "visual_3", "visual_4", "report")}
+OUT_OF_SCOPE = {name: "skipped" for name in ("visual", "visual_2", "visual_3", "visual_4", "equality", "report")}
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
@@ -479,8 +479,8 @@ def test_checks_passes_when_every_job_succeeded() -> None:
 def test_checks_passes_when_the_visual_jobs_were_skipped_out_of_the_scope() -> None:
     result = _checks(_all(**OUT_OF_SCOPE), "false")
     assert result.returncode == 0, result.stdout + result.stderr
-    expected = ("visual jobs (visual, visual-2, visual-3, visual-4, report): "
-                "skipped skipped skipped skipped skipped; visual scope: false")
+    expected = ("visual jobs (visual, visual-2, visual-3, visual-4, equality, report): "
+                "skipped skipped skipped skipped skipped skipped; visual scope: false")
     assert expected in result.stdout
 
 
@@ -494,26 +494,37 @@ def test_checks_passes_when_the_visual_jobs_were_skipped_out_of_the_scope() -> N
         # a skip with no verdict at all: the scope job failed or was cancelled
         (_all("success", visual_scope="failure", **OUT_OF_SCOPE), ""),
         (_all("success", visual_scope="cancelled", **OUT_OF_SCOPE), ""),
-        # out of the scope, one of the five visual jobs ran or did not succeed
+        # out of the scope, one of the six jobs of the visual stage ran or did not succeed
         (_all(**{**OUT_OF_SCOPE, "visual": "failure"}), "false"),
         (_all(**{**OUT_OF_SCOPE, "report": "failure"}), "false"),
         (_all(**{**OUT_OF_SCOPE, "visual_2": "success"}), "false"),
         (_all(**{**OUT_OF_SCOPE, "visual_3": "success"}), "false"),
         (_all(**{**OUT_OF_SCOPE, "visual_4": "cancelled"}), "false"),
-        # out of the scope, only one of the five is skipped
+        (_all(**{**OUT_OF_SCOPE, "equality": "success"}), "false"),
+        (_all(**{**OUT_OF_SCOPE, "equality": "failure"}), "false"),
+        # out of the scope, only one of the six is skipped
         (_all(visual="skipped"), "false"),
-        # out of the scope, a sixth job was skipped, or one failed
+        (_all(equality="skipped"), "false"),
+        # out of the scope, a seventh job was skipped, or one failed
         (_all(**OUT_OF_SCOPE, viewer_graph="skipped"), "false"),
         (_all(**OUT_OF_SCOPE, embed="skipped"), "false"),
         (_all(**OUT_OF_SCOPE, security="skipped"), "false"),
         (_all(**OUT_OF_SCOPE, static="failure"), "false"),
         (_all(**OUT_OF_SCOPE, static_windows="cancelled"), "false"),
+        (_all(**OUT_OF_SCOPE, static_unit="skipped"), "false"),
+        (_all(**OUT_OF_SCOPE, static_unit="failure"), "false"),
+        (_all(**OUT_OF_SCOPE, static_windows_unit="skipped"), "false"),
+        (_all(**OUT_OF_SCOPE, static_windows_unit="cancelled"), "false"),
         # the scope job itself skipped is not the verdict `false`
         (_all(**OUT_OF_SCOPE, visual_scope="skipped"), "false"),
         # a failure anywhere in the scope
         (_all(static="failure"), "true"),
         (_all(report="failure"), "true"),
         (_all(visual_scope="failure"), "true"),
+        # `equality`, `static-unit` and `static-windows-unit` red, cancelled or skipped in the scope
+        *((_all(**{job: result}), "true")
+          for job in ("equality", "static_unit", "static_windows_unit")
+          for result in ("failure", "cancelled", "skipped")),
     ],
 )
 def test_checks_fails_on_every_other_combination(results: dict[str, str], visual: str) -> None:

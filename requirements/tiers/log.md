@@ -19,6 +19,13 @@ Reason: CR-670. On Windows `just check` did not end when a test file left its pr
 - SwRS-MDOKFSTUDIO-DELIV-048 (proposed, new, under StRS-MDOKFSTUDIO-DELIV-002): a test file of the unit, contract, security or clip-kit suite still running after 30 minutes is stopped with its processes and named.
 - SwRS-MDOKFSTUDIO-DELIV-019 (proposed): the release also adds the pull request number, prints each title, lists the lines with none and writes nothing when GitHub does not answer; title, statement, S1 and S2.
 - Verification: test/build/testFileLimit.test.ts and test/build/test_changelog_refs.py.
+### The long CI jobs of a pull request are split: SwRS-MDOKFSTUDIO-DELIV-035 S5 extended, SwRS-MDOKFSTUDIO-DELIV-024 S7 added
+
+Reason: CR-669. The CI of a pull request waited for its two longest jobs, the last part of the visual stage with the edit equality tests and the Windows static job. The equality tests get their own job in four shards and each static job hands `unit` to a job of its own.
+
+- SwRS-MDOKFSTUDIO-DELIV-035 (proposed): title, statement and the title of S5 cover the static and equality jobs; S5 gets the four static jobs and their scopes, the four equality shards, the visual jobs without them and six skipped jobs outside the visual scope.
+- SwRS-MDOKFSTUDIO-DELIV-024 (proposed): new boundary scenario S7, `STUDIO_STEPS_ONLY` keeps the named steps and their prerequisites and refuses a name that is not a step of the run.
+- Verification: test/build/test_check_runner.py, test/build/test_visual_scope.py, test/build/test_workflows.py, test/build/test_equality_job.py and test/build/equalityJobs.test.ts.
 
 ### The requirements home shows the radio list as its example again, with coloured and numbered excerpts: SwRS-MDOKFSTUDIO-DELIV-001 S1 reworded
 

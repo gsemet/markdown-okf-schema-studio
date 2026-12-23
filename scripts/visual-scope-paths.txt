@@ -1,4 +1,5 @@
-# The paths the visual stage reads (CI jobs "visual", "visual-2", "visual-3" and "visual-4": `just ci-visual 1` to `just ci-visual 4`).
+# The paths the visual stage reads (CI jobs "visual", "visual-2", "visual-3" and "visual-4": `just ci-visual 1` to `just ci-visual 4`;
+# and "equality": `just ci-equality 1` to `just ci-equality 4`).
 # A pull request that changes none of them skips those jobs (`just ci-visual-scope`, job
 # "visual-scope"); a push to main and a dispatch always run them.
 #
@@ -53,7 +54,7 @@ uv.lock
 # endings byte for byte, so a change here changes what the stage reads.
 .gitattributes
 
-# The recipes the jobs call (ci-visual, dev-ci).
+# The recipes the jobs call (ci-visual, ci-equality, dev-ci).
 justfile
 
 # The build tools: what esbuild.mjs imports or reads, the Node hooks that patch the MyST engine

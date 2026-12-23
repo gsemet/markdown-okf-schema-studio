@@ -28,6 +28,8 @@ scenarios:
   title: The steps and their order
 - id: S6
   title: pytest runs in parallel and needs pytest-xdist
+- id: S7
+  title: A run limited to named steps
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -81,6 +83,12 @@ step, end with a summary and the total time, and exit non-zero on a failure or a
 - GIVEN `just release-tests`, which runs pytest with `-n` and `uv run --no-sync` so that it never changes the virtual environment while other steps read it
 - WHEN pytest-xdist is not installed
 - THEN the target prints ``release-tests: pytest-xdist is not installed; run `just dev` `` and exits 1, and pytest does not run without `-n`
+
+### Scenario S7 (boundary): A run limited to named steps
+
+- GIVEN `scripts/run-steps.sh` with `STUDIO_STEPS_ONLY` naming steps of the run, as `just ci-static unit` does with `unit`
+- WHEN the run starts
+- THEN it runs the named steps and their prerequisites, direct and indirect, and no other step; a name that is not a step of the run (unknown, renamed or left out by `STUDIO_STEPS_SKIP`), or a value that names no step, stops it before any step starts, with a line that names the variable and exit status 2
 
 ### Verification notes
 
