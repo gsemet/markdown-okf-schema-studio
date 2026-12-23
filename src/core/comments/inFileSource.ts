@@ -197,6 +197,22 @@ function walk(node: MystNode, outer: Walk, depth: number, top: boolean): void {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-045
+/**
+ * A copy of `value`, made of plain objects, arrays and primitives only, that shares no object with it.
+ * An object met twice is one object in the copy. Strings are shared: the bodies of comments that hold
+ * one another do not fit in memory when each is copied.
+ */
+function copyData<Value>(value: Value, copies = new Map<object, unknown>()): Value {
+  if (typeof value !== "object" || value === null) return value;
+  const known = copies.get(value);
+  if (known) return known as Value;
+  const copy = (Array.isArray(value) ? new Array(value.length) : {}) as Record<string, unknown>;
+  copies.set(value, copy);
+  for (const [key, held] of Object.entries(value)) copy[key] = copyData(held, copies);
+  return copy as Value;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-045
 /** The marker and thread block comments of `source` that are HTML, and the threads they make. */
 export async function readThreadSource(source: string): Promise<ThreadSource> {
   const known = recentReads.get(source);
@@ -204,10 +220,10 @@ export async function readThreadSource(source: string): Promise<ThreadSource> {
     // The most recent first: the placement planner's last read is the text the next render reads.
     recentReads.delete(source);
     recentReads.set(source, known);
-    return structuredClone(known);
+    return copyData(known);
   }
   const read = await parseThreadSource(source);
-  recentReads.set(source, structuredClone(read));
+  recentReads.set(source, copyData(read));
   if (recentReads.size > RECENT_READS) recentReads.delete(recentReads.keys().next().value!);
   return read;
 }
