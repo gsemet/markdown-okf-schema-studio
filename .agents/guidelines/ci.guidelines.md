@@ -29,6 +29,11 @@ The CI only runs what a developer can run locally. All logic lives in the task r
    branch protection does not change when jobs are split or renamed.
 7. **The local full gate stays one command** (`just preflight`) running the same `ci-*`
    targets in sequence. CI parallelises them, it never adds steps that preflight lacks.
+   CI also splits a target's work between jobs: the edit equality tests run as four `equality`
+   shards (`just ci-equality [SHARD]`; preflight runs the whole corpus, right after `ci-visual`),
+   and `just ci-static` as the jobs `static` (`checks`: everything but `unit`) and `static-unit`
+   (`unit`), with `windows-checks` and `windows-unit` for `static-windows` and
+   `static-windows-unit`.
    `visual-scope` only decides and runs no check; preflight runs the visual stage every time.
    The `perf` job's target runs there as `just ci-perf compare` (three launches, the KPIs printed,
    the maximums not enforced: they are the CI runner's), after the acceptance stage; it does not run
@@ -46,7 +51,7 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     internal ids in the text (see
     [pull-request.guidelines.md](pull-request.guidelines.md)).
 11. **Every job has a `timeout-minutes`** (about twice its healthy duration: 30 for each leg of the VS Code
-    integration and stress jobs, 5 for each `acceptance` shard, 15 for the others except the four `visual` jobs (20, their healthy run takes up to 13.5 min), 10 for the report
+    integration and stress jobs, 5 for each `acceptance` shard, 12 for `static` and `static-unit`, 18 for each `equality` shard, 20 for `static-windows-unit` (`unit` alone takes up to about 11 min on a slow Windows runner), 15 for the others (the four `visual` jobs and `static-windows` included), 10 for the report
     job; the `perf` job has 13 and its step 11, from the slowest healthy job and step of the three calibration runs (6m05s and 5m20s); the `acceptance` job and step timeouts come from the slowest shard's measured healthy
     duration and are never above 30 and 20). A hung job must fail fast and name
     where it stopped, never run to the platform default of six hours. Never raise a timeout to
@@ -92,9 +97,10 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     A pull request runs the simulated tests only: the static checks, `security` and `embed` (the packed Studio in a sample web application in Chromium, no VS Code window), and the
     Playwright/Chromium visual tests against a mock host only when it changes a path of
     `scripts/visual-scope-paths.txt` (job `visual-scope`, `just ci-visual-scope`), then `ci-report`
-    with the real VS Code stage reported as skipped (`just ci-report visual`). Otherwise `visual`,
-    `visual-2`, `visual-3`, `visual-4` and `report` are skipped and `checks` accepts it. A push to `main` and a dispatch
-    always run the visual jobs. The real VS Code window jobs, `integration`, `acceptance`,
+    with the real VS Code stage reported as skipped (`just ci-report visual`). The edit equality
+    tests (job `equality`, `just ci-equality`) run in the same cases. Otherwise `visual`,
+    `visual-2`, `visual-3`, `visual-4`, `equality` and `report` are skipped and `checks` accepts it. A push to `main` and a dispatch
+    always run the visual jobs and `equality`. The real VS Code window jobs, `integration`, `acceptance`,
     `stress` and `perf`, are too heavy for that path. They run on every push to `main`, so a red real-window
     scenario shows up on the merge that causes it: a red `integration` or a red `acceptance` shard
     fails `report`, then `checks`, and `stress` stays advisory except on a version change

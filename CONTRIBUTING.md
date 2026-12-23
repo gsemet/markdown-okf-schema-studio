@@ -533,12 +533,18 @@ permission.
 
 CI runs the same stages as parallel jobs, each calling one target after `just dev-ci`:
 `just ci-static` (`check-no-merge-commits` against the target branch, justfile format, `check`, `audit`, `sphinx-check`,
-`requirements-report`; the job `static`) and `just ci-static windows` (the job `static-windows`: the same, without
-`requirements-lint`, `audit` and `requirements-report`, which give the same result on every OS),
+`requirements-report`) and `just ci-static windows` (the same, without
+`requirements-lint`, `audit` and `requirements-report`, which give the same result on every OS). CI shares each of the two
+between two jobs: `just ci-static checks` (the job `static`) runs everything but the step `unit`, and `just ci-static unit`
+(the job `static-unit`) runs `unit` with the steps it needs; `just ci-static windows-checks` and
+`just ci-static windows-unit` do the same in the jobs `static-windows` and `static-windows-unit`. `unit` alone is kept with
+`STUDIO_STEPS_ONLY` of `scripts/run-steps.sh`, which refuses a name that is not a step of the run,
 `just ci-security` (the job `security`, after `just dev-ci security`: `security-scan`, which packages
 the VSIX and runs gitleaks),
 `just ci-visual 1` to `just ci-visual 4` (the jobs `visual`, `visual-2`, `visual-3` and `visual-4`, one of the four parts of the screenshot
 campaign each, in parallel; `just ci-visual` runs the four parts one after the other, then merges them),
+`just ci-equality 1` to `just ci-equality 4` (the four shards of the job `equality`: the edit equality tests on one
+shard of their documents each; `just ci-equality` runs them all, and renders no visual fixture),
 `just ci-viewer-graph`, `just ci-integration 1`, `2` and `3` (the legs `integration (1)`,
 `integration (2)` and `integration (3)`, one part of the real VS Code suites each, in parallel; `just ci-integration`
 runs the three parts one after the other), `just ci-acceptance <group>` (the `acceptance` job,
@@ -552,7 +558,7 @@ the manifest of an acceptance group, is missing or failed) and `just ci-gallery`
 from the existing outputs, no E2E re-run).
 On a pull request, CI runs only the simulated tests and the security scan, which make up the
 required `checks` job: `ci-security`,
-`ci-static` (on Linux, and as `ci-static windows` in the `static-windows` job), `ci-visual` (in two jobs:
+`ci-static` (in the four jobs above), `ci-equality`, `ci-visual` (in four jobs:
 Playwright/Chromium against a mock host, and in part 1 then the page tests that need Chromium, run
 with `STUDIO_REQUIRE_CHROMIUM=1` so that a Chromium that cannot start fails them; the `static` jobs
 have no Chromium and skip those tests; their report is under `out/reports/breakout/`. The table and
@@ -569,9 +575,9 @@ requirements bundles, with the arguments of the `requirements-chunks` recipe, in
 the same target runs the gallery link, video gallery and CFM specification page tests in Chromium; it builds the web host bundles first, for the pictures of the specification's examples) and
 `just ci-report visual`, which reports the real VS Code
 stages as skipped.
-On a pull request, `visual`, `visual-2`, `visual-3`, `visual-4` and `report` run only when it changes a path of
+On a pull request, `visual`, `visual-2`, `visual-3`, `visual-4`, `equality` and `report` run only when it changes a path of
 `scripts/visual-scope-paths.txt`, the paths the visual stage reads: the job `visual-scope` runs
-`just ci-visual-scope`, and when no changed path is in the list the five jobs are skipped and `checks`
+`just ci-visual-scope`, and when no changed path is in the list the six jobs are skipped and `checks`
 accepts that. A push to `main` and a dispatch always run them, and a change to the visual jobs
 themselves is proved with `gh workflow run ci.yml --ref <branch>`.
 The real VS Code window jobs (the three `ci-integration` parts, the `ci-acceptance` shards,

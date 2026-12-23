@@ -297,7 +297,7 @@ def _jobs(text: str) -> dict[str, str]:
     return dict(zip(parts[1::2], parts[2::2]))
 
 
-@pytest.mark.parametrize("job", ["static", "static-windows"])
+@pytest.mark.parametrize("job", ["static", "static-unit", "static-windows", "static-windows-unit"])
 def test_static_jobs_check_out_the_full_history(job: str) -> None:
     block = _jobs((ROOT / ".github/workflows/ci.yml").read_text())[job]
     checkout = block.split("actions/checkout@", 1)[1].split("      - name:", 1)[0]

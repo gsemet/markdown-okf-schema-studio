@@ -15,6 +15,10 @@
 # - STUDIO_STEPS_SKIP (step names separated by spaces) leaves those steps out of the run, as if they
 #   were not listed (`just ci-static windows` leaves out `requirements-lint` this way, so the list
 #   of steps stays in the `check` recipe only). A step that needs a skipped step is refused.
+# - STUDIO_STEPS_ONLY (step names separated by spaces) keeps those steps and their prerequisites,
+#   and leaves every other step out (`just ci-static unit` runs `unit` this way). A name that is not
+#   a step of the run (unknown, renamed or skipped) is refused before any step starts, so that a run
+#   never passes without the step it was asked for.
 # - On INT or TERM the runner stops the process tree of each step it started itself, then exits
 #   non-zero (130 and 143). A step is `just`, which starts npm, node, uv and python, so stopping only
 #   the child would leave its descendants running. Windows (Git Bash): `taskkill //T //F //PID` on
@@ -55,6 +59,39 @@ while (($#)); do
     esac
 done
 (($#)) || usage
+
+if [[ -n ${STUDIO_STEPS_ONLY:-} ]]; then
+    specs=("$@")
+    wanted=" $STUDIO_STEPS_ONLY "
+    listed=" "
+    kept=()
+    # A prerequisite is listed before the step that needs it: one pass from the end reaches them all.
+    for ((i = ${#specs[@]} - 1; i >= 0; i--)); do
+        name=${specs[i]%%:*}
+        case " ${STUDIO_STEPS_SKIP:-} " in
+            *" $name "*) continue ;;
+        esac
+        listed+="$name "
+        case "$wanted" in
+            *" $name "*) ;;
+            *) continue ;;
+        esac
+        kept=("${specs[i]}" ${kept[@]+"${kept[@]}"})
+        if [[ ${specs[i]} == *:* ]]; then
+            after=${specs[i]#*:}
+            wanted+="${after//,/ } "
+        fi
+    done
+    read -r -a asked <<<"$STUDIO_STEPS_ONLY"
+    for name in ${asked[@]+"${asked[@]}"}; do
+        case "$listed" in
+            *" $name "*) ;;
+            *) echo "$label: STUDIO_STEPS_ONLY names '$name', which is not a step of this run" >&2; exit 2 ;;
+        esac
+    done
+    ((${#kept[@]})) || { echo "$label: STUDIO_STEPS_ONLY names no step" >&2; exit 2; }
+    set -- "${kept[@]}"
+fi
 
 case "$(uname -s)" in
     MINGW* | MSYS* | CYGWIN*) windows=true ;;

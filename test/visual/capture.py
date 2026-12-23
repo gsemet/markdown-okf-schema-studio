@@ -445,10 +445,10 @@ def capture_scenarios(page_directory: pathlib.Path, scenarios: list[dict]) -> tu
 # The groups of the four parts of the campaign (``--part``), which CI runs side by side in the jobs
 # `visual`, `visual-2`, `visual-3` and `visual-4`; in the order of test/shared/e2eGroups.ts, every group in
 # exactly one part, each part a run of consecutive groups. The split is the one whose slowest part is the
-# smallest, by the per-group seconds of the `passed:` lines of run 47632307349 (push to main, 1.15.1): about
-# 179 s, 224 s, 185 s and 241 s, part 1 adding 22 s of `test:breakout`. Parts 2 to 4 each add, after their
-# groups, a third of the edit equality tests (`test:equality`, CR 614): about 5 min in part 2, 7 min in part 3 and
-# 5 min in part 4 on a CI runner, with the job timeout of 15 min kept.
+# smallest, by the per-group seconds of the `passed:` lines of run 47632307349 (push to main, 1.15.1). In run
+# 51065182605, with compile, bundle and fixture rendering, the four parts took about 204 s, 265 s, 195 s and
+# 301 s, part 1 adding 107 s of `test:breakout`. The edit equality tests (`test:equality`, CR 614) are not in
+# these parts: they run in the jobs `equality` (`just ci-equality`, EQUALITY_SHARDS).
 VISUAL_PARTS = {
     1: ("rendering-core", "code-blocks", "gfm", "myst"),
     2: ("diagrams", "frontmatter-schema", "frontmatter-editing", "layout-width"),

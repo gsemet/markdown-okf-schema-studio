@@ -102,8 +102,9 @@ window.__ready = true;
 
 /**
  * A browser for a test of the embedded Studio, or undefined after the test was skipped: for the lack of
- * a Chromium (see `launch`) or of the built web host, which only `npm run test:breakout` builds (a
- * `just check` unit run has none, so these tests wait for the visual job; with
+ * a Chromium (see `launch`) or of the built web host, which `npm run test:breakout` and
+ * `npm run test:equality` build (a `just check` unit run has none, so these tests wait for CI: the
+ * edit equality tests for the `equality` job, the others for the `visual` job; with
  * `STUDIO_REQUIRE_CHROMIUM=1` a missing bundle is a failure, never a skip).
  */
 export async function launchHost(t: TestContext, args: string[] = []): Promise<Browser | undefined> {

@@ -351,17 +351,20 @@ export function shippedDocuments(): EqualityDocument[] {
 }
 
 /**
- * The documents of each shard of the equality tests, by name: CI runs shard n in visual part n + 1
- * (`STUDIO_EQUALITY_SHARD=n`), so that no part passes about eleven minutes. Sized by the measured cost of a
- * case, about 7 s in the Studio test and 2.5 s in the page test on a CI runner: the shards hold 40, 58 and 36
- * Studio cases (of 134) and 82, 65 and 45 page cases (of 192); `test/page/editEqualitySharding.test.ts`
- * checks that each document is in exactly one shard.
+ * The documents of each shard of the equality tests, by name: CI runs shard n in job `equality` n
+ * (`just ci-equality n`, `STUDIO_EQUALITY_SHARD=n`). Sized by the measured seconds of the Studio test
+ * (`test/host-web/editEqualityInChromium.test.ts`) in CI run 51065182605: 349, 280, 257 and 303 s; the page
+ * test runs beside it and is shorter in every shard. `diagrams` is a shard of its own, each of its edits
+ * taking about 28 s there. `test/page/editEqualitySharding.test.ts` checks that each document is in exactly
+ * one shard.
  */
 export const EQUALITY_SHARDS: ReadonlyArray<readonly string[]> = [
-  ["blocks", "references: footnote", "references: ref role"],
-  ["references: numref role", "references: eq role", "references: link definition", "references: target label",
-    "references: table of contents marker", "included files", "diagnostics", "docs/how-we-test.md"],
-  ["math", "comments", "diagrams", "docs/user/review-comments.md"],
+  ["diagrams"],
+  ["blocks"],
+  ["math", "comments", "diagnostics"],
+  ["references: footnote", "references: ref role", "references: numref role", "references: eq role",
+    "references: link definition", "references: target label", "references: table of contents marker",
+    "included files", "docs/how-we-test.md", "docs/user/review-comments.md"],
 ];
 
 /**

@@ -62,8 +62,82 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The static checks but the unit tests, which "static-unit" runs side by side.
   static:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          fetch-depth: 0
+      - name: Fetch Git LFS objects
+        run: git lfs pull
+      - name: Verify Git LFS objects
+        run: git lfs fsck
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: 1.58.0
+      - run: just dev-ci
+      - run: just ci-static checks
+      - name: Publish reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: reports-static-attempt-${{ github.run_attempt }}
+          path: out/reports/
+          if-no-files-found: warn
+
+  # The unit tests of "static", on a runner of their own: they are the longest step of `check`.
+  static-unit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          fetch-depth: 0
+      - name: Fetch Git LFS objects
+        run: git lfs pull
+      - name: Verify Git LFS objects
+        run: git lfs fsck
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: 1.58.0
+      - run: just dev-ci
+      - run: just ci-static unit
+      - name: Publish reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: reports-static-unit-attempt-${{ github.run_attempt }}
+          path: out/reports/
+          if-no-files-found: warn
+
+  # The static checks whose result can depend on the OS, on Windows, so the build keeps working for
+  # Windows contributors. `requirements-lint`, `audit` and `requirements-report` run in `static` only:
+  # they are OS-independent. The unit tests run side by side in "static-windows-unit". Its just recipes
+  # run with the Git for Windows shell of the runner (sh, bash and cygpath).
+  static-windows:
+    runs-on: windows-latest
     permissions:
       contents: read
     timeout-minutes: 15
@@ -87,20 +161,17 @@ jobs:
         with:
           just-version: 1.58.0
       - run: just dev-ci
-      - run: just ci-static
+      - run: just ci-static windows-checks
       - name: Publish reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: reports-static-attempt-${{ github.run_attempt }}
+          name: reports-static-windows-attempt-${{ github.run_attempt }}
           path: out/reports/
           if-no-files-found: warn
 
-  # The static checks whose result can depend on the OS, on Windows, so the build keeps working for
-  # Windows contributors. `requirements-lint`, `audit` and `requirements-report` run in `static` only:
-  # they are OS-independent. Its just recipes run with the Git for Windows shell of the runner (sh,
-  # bash and cygpath).
-  static-windows:
+  # The unit tests of "static-windows", on a runner of their own.
+  static-windows-unit:
     runs-on: windows-latest
     permissions:
       contents: read
@@ -125,12 +196,12 @@ jobs:
         with:
           just-version: 1.58.0
       - run: just dev-ci
-      - run: just ci-static windows
+      - run: just ci-static windows-unit
       - name: Publish reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: reports-static-windows-attempt-${{ github.run_attempt }}
+          name: reports-static-windows-unit-attempt-${{ github.run_attempt }}
           path: out/reports/
           if-no-files-found: warn
 
@@ -175,7 +246,7 @@ jobs:
   # A push to main and a dispatch are always `true`; a pull request is `true` only when it changes a
   # path of scripts/visual-scope-paths.txt (what the visual stage reads). It decides and runs no check.
   # A workflow-level `paths:` filter would report nothing for a skipped workflow and leave the required
-  # `checks` pending, so the filter is this job and `checks` accepts the skipped visual jobs. It needs
+  # `checks` pending, so the filter is this job and `checks` accepts the skipped visual and equality jobs. It needs
   # only git and just, with the full history so that origin/<base> has a merge base with HEAD.
   visual-scope:
     runs-on: ubuntu-latest
@@ -201,7 +272,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 20
+    timeout-minutes: 15
     outputs:
       artifact: e2e-visual-attempt-${{ github.run_attempt }}
     steps:
@@ -222,7 +293,7 @@ jobs:
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.58.0
-      # Only the jobs "visual", "visual-2", "visual-3", "visual-4", "viewer-graph", "embed" and "gallery" install Ubuntu packages (just dev-ci visual);
+      # Only the jobs "visual", "visual-2", "visual-3", "visual-4", "equality", "viewer-graph", "embed" and "gallery" install Ubuntu packages (just dev-ci visual);
       # "visual" keeps their archives in a cache (the others only restore it) so a slow mirror cannot
       # stall them. The key changes only when the package set changes.
       # The key names the runner image (ImageOS, for example ubuntu24), so a new image release
@@ -268,7 +339,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 20
+    timeout-minutes: 15
     outputs:
       artifact: e2e-visual-2-attempt-${{ github.run_attempt }}
     steps:
@@ -322,7 +393,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 20
+    timeout-minutes: 15
     outputs:
       artifact: e2e-visual-3-attempt-${{ github.run_attempt }}
     steps:
@@ -376,7 +447,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 20
+    timeout-minutes: 15
     outputs:
       artifact: e2e-visual-4-attempt-${{ github.run_attempt }}
     steps:
@@ -417,6 +488,62 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: e2e-visual-4-attempt-${{ github.run_attempt }}
+          path: out/reports/
+          if-no-files-found: warn
+
+  # The edit equality tests (`test:equality`), one shard of their documents per matrix job
+  # (EQUALITY_SHARDS, test/page/editEqualityCorpus.ts). Like the visual jobs, it runs on every push to
+  # main and every dispatch, and on a pull request only in the visual scope (job "visual-scope"). It
+  # renders no visual fixture, and nothing consumes its reports: "report" does not wait for it.
+  equality:
+    needs: visual-scope
+    if: needs.visual-scope.outputs.visual == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+      - name: Fetch Git LFS objects
+        run: git lfs pull
+      - name: Verify Git LFS objects
+        run: git lfs fsck
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: 1.58.0
+      # Like "gallery", this job only restores the Ubuntu package archives that the visual job saves.
+      # The key names the runner image (ImageOS, for example ubuntu24), so a new image release
+      # starts its own archive set. ImageOS is a runner variable, which the env context does not
+      # see until it is written to GITHUB_ENV.
+      - name: Name the runner image for the package cache
+        run: echo "RUNNER_IMAGE_OS=${ImageOS:-unknown}" >> "$GITHUB_ENV"
+      - name: Restore Ubuntu package archives
+        id: apt-archives
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .cache/apt-archives
+          key: apt-archives-visual-${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-${{ runner.arch }}
+          restore-keys: apt-archives-visual-${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-${{ runner.arch }}-
+      - run: just dev-ci visual
+      - run: just ci-equality ${{ matrix.shard }}
+      - name: Publish reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: reports-equality-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
           path: out/reports/
           if-no-files-found: warn
 
@@ -1013,10 +1140,10 @@ jobs:
   # the integration and acceptance stages, and on a version change tag-release requires every heavy
   # job (CI rules 13 and 14). Every job of `needs` must succeed, with one exception: a pull request
   # outside the visual scope (`visual-scope` says `false`) skips `visual`, `visual-2`, `visual-3`,
-  # `visual-4` and `report` on purpose, and then exactly those five may be `skipped`. A skip while the
-  # scope is `true`, a skipped job outside the five, and a failed `visual-scope` all fail.
+  # `visual-4`, `equality` and `report` on purpose, and then exactly those six may be `skipped`. A skip
+  # while the scope is `true`, a skipped job outside the six, and a failed `visual-scope` all fail.
   checks:
-    needs: [static, static-windows, security, visual-scope, visual, visual-2, visual-3, visual-4, viewer-graph, embed, report]
+    needs: [static, static-unit, static-windows, static-windows-unit, security, visual-scope, visual, visual-2, visual-3, visual-4, equality, viewer-graph, embed, report]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -1027,10 +1154,10 @@ jobs:
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
           VISUAL: ${{ needs.visual-scope.outputs.visual }}
-          VISUAL_RESULTS: ${{ needs.visual.result }} ${{ needs.visual-2.result }} ${{ needs.visual-3.result }} ${{ needs.visual-4.result }} ${{ needs.report.result }}
+          VISUAL_RESULTS: ${{ needs.visual.result }} ${{ needs.visual-2.result }} ${{ needs.visual-3.result }} ${{ needs.visual-4.result }} ${{ needs.equality.result }} ${{ needs.report.result }}
         run: |
           echo "job results: $RESULTS"
-          echo "visual jobs (visual, visual-2, visual-3, visual-4, report): $VISUAL_RESULTS; visual scope: ${VISUAL:-none}"
+          echo "visual jobs (visual, visual-2, visual-3, visual-4, equality, report): $VISUAL_RESULTS; visual scope: ${VISUAL:-none}"
           skipped=0
           for result in $RESULTS; do
             case "$result" in
@@ -1040,8 +1167,8 @@ jobs:
             esac
           done
           [ "$skipped" = 0 ] && exit 0
-          # Skips are accepted only for a pull request out of the visual scope: the five visual jobs.
-          [ "$VISUAL" = "false" ] && [ "$VISUAL_RESULTS" = "skipped skipped skipped skipped skipped" ] && [ "$skipped" = 5 ] && exit 0
+          # Skips are accepted only for a pull request out of the visual scope: the six jobs of the visual stage.
+          [ "$VISUAL" = "false" ] && [ "$VISUAL_RESULTS" = "skipped skipped skipped skipped skipped skipped" ] && [ "$skipped" = 6 ] && exit 0
           exit 1
 
   tag-release:
