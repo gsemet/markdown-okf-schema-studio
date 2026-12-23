@@ -29,9 +29,17 @@ A heading of `tiers/log.md` is exactly `## YYYY-MM-DD`, newest first, one per da
 an entry goes in a `### Topic` sub-heading under its date, never in the date heading.
 
 Parallel changes each add their entries as usual: `.gitattributes` marks the log `merge=union`, so a
-rebase takes the lines of both sides without a conflict. After a rebase, `just requirements-update`
-merges repeated dates and puts them back in order (`just requirements-lint` fails while the log is
-out of shape). A line that both branches edited keeps both versions, and identical lines that two
+rebase takes the lines of both sides without a conflict. After a rebase and before the push, run the
+command below and include what it changes in the commits being pushed (in a stack, for each rebased
+branch):
+
+```bash
+uv run --no-sync --group requirements python scripts/requirements_log.py requirements/tiers/log.md
+```
+
+It merges repeated dates and puts them back in order (`just requirements-lint` fails while the log is
+out of shape). It is the first command of `just requirements-update`, whose whole run is not needed
+for this step. A line that both branches edited keeps both versions, and identical lines that two
 entries add at the same place (for example the same last line, `- No requirement changes.`) can be
 kept only once, with no message: after a rebase, read the log's new entries against both branches and
 fix them by hand.

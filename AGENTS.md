@@ -176,5 +176,8 @@ this repository.
 
 ## Completion gate
 
-Run `just preflight` after making changes and before considering a task complete. A task is not
-complete until preflight passes (constitution, section 4).
+Run `just check` once before the push, on the rebased head. A change is complete when
+`just preflight` passes, or when the pull request CI is green at the same commit; a push after that
+makes the CI result stale. One exception: the version pull request of a release keeps its local
+`just preflight`, and its green CI does not replace it
+([constitution](.agents/constitution.md), section 4).

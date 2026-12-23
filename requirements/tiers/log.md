@@ -12,6 +12,14 @@ Reason: CR-672, following the investigation CR-525, which looked in the built-in
 - Check of those seven forms with the bundled engine, @plantuml/core 1.2026.10, at commit ea6babe6, in the preview page, light and dark: the banner in the line that fails, on the @start line and in the link tooltip of a title, the unsupported kind on the @start line, and EBNF in a rule, a title and a comment after the rule that fails all end in the state error (14 renders of 14). All seven are kept in the sentence. They are not the only ones: a link tooltip in a message or a note before the failing line, and EBNF in a legend, a header or a caption after the failing rule, also end in the state error (10 renders of 10, same engine and commit).
 - No behaviour, statement, scenario or approved requirement changes.
 
+### A test file that does not end is stopped, and the release adds the pull request numbers: SwRS-MDOKFSTUDIO-DELIV-048 added, DELIV-019 changed
+
+Reason: CR-670. On Windows `just check` did not end when a test file left its process alive, and each pull request needed a push for its number in the changelog.
+
+- SwRS-MDOKFSTUDIO-DELIV-048 (proposed, new, under StRS-MDOKFSTUDIO-DELIV-002): a test file of the unit, contract, security or clip-kit suite still running after 30 minutes is stopped with its processes and named.
+- SwRS-MDOKFSTUDIO-DELIV-019 (proposed): the release also adds the pull request number, prints each title, lists the lines with none and writes nothing when GitHub does not answer; title, statement, S1 and S2.
+- Verification: test/build/testFileLimit.test.ts and test/build/test_changelog_refs.py.
+
 ### The comment box opens on a page that holds a MyST comment line: SwRS-MDOKFSTUDIO-REVIEW-014 S8 added
 
 Reason: CR-667. A MyST `% text` line leaves a comment node in the page, and the reading of a selection failed on it: on a page ending in such a line the Comment button showed and the box did not open, and the raw copy did not take over the copy.

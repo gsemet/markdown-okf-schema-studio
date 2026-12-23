@@ -4,7 +4,7 @@
  * diagram that cannot be drawn stops it), the pages are written at the four addresses, and the pages are then
  * served on 127.0.0.1 and read like a tool author does: an example beside its rendering, the raw text copied,
  * the file downloaded, the same page on a narrow and a wide window. Skipped, with a message, when no Chromium
- * can start, unless STUDIO_REQUIRE_CHROMIUM=1, which also fails the test when the web host bundles are missing.
+ * can start or the web host bundle is not built, unless STUDIO_REQUIRE_CHROMIUM=1, which fails the test instead.
  */
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
@@ -16,6 +16,7 @@ import { after, test, type TestContext } from "node:test";
 
 import { chromium, type Browser } from "playwright-core";
 
+import { hostBuilt, hostFolder } from "../host-web/hostServer";
 import { pageDocument, renderedMarkdownFiles, renderMarkdownBody } from "./buildSite";
 import { checkDisplayed, openExample, startCaptureServer } from "./cfmCapture";
 import { CFM_ROOT, latestCfmVersion, parseCfmSource, readCfmSource, readDisplayExpectations } from "./cfmSource";
@@ -57,6 +58,10 @@ function serve(root: string): http.Server {
 }
 
 async function launchOrSkip(t: TestContext): Promise<Browser | undefined> {
+  if (!REQUIRED && !hostBuilt()) {
+    t.skip(`the web host bundle is missing in ${hostFolder} (run \`npm run bundle\` then \`npm run bundle:web-host\`)`);
+    return undefined;
+  }
   try {
     return await chromium.launch();
   } catch (error) {
@@ -205,16 +210,17 @@ test("the examples are displayed in the Cream theme, and a display that differs 
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-040#S1
   const probe = await launchOrSkip(t);
   if (!probe) return;
-  const version = latestCfmVersion();
-  const examples = parseCfmSource(readCfmSource(version)).examples;
-  const expectations = readDisplayExpectations(version);
-  const server = await startCaptureServer(version);
+  let server: Awaited<ReturnType<typeof startCaptureServer>> | undefined;
   try {
+    const version = latestCfmVersion();
+    const examples = parseCfmSource(readCfmSource(version)).examples;
+    const expectations = readDisplayExpectations(version);
+    const { origin } = server = await startCaptureServer(version);
     const attempt = async (number: number, change: (want: NonNullable<ReturnType<typeof expectations.get>>) => void): Promise<string> => {
       const example = examples[number - 1]!;
       const want = structuredClone(expectations.get(number)!);
       change(want);
-      const opened = await openExample(probe, server.origin, example);
+      const opened = await openExample(probe, origin, example);
       try {
         await checkDisplayed(opened, example, want);
         return "";
@@ -231,7 +237,7 @@ test("the examples are displayed in the Cream theme, and a display that differs 
     assert.match(await attempt(23, (want) => { want.threads[0]!.frames = 3; }), /^example 23: the page draws 2 frames for the thread t_8b9c0d1e, the stated result says 3/u);
     assert.match(await attempt(2, (want) => { want.diagnostics = []; want.kind = "thread"; want.threads = [{ id: "t_1a2b3c4d" }]; }), /^example 2: the thread t_1a2b3c4d has no highlight/u);
   } finally {
-    await server.stop();
     await probe.close();
+    await server?.stop();
   }
 });

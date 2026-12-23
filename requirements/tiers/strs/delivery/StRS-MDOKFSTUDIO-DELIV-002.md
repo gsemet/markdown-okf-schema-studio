@@ -28,6 +28,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-035
 - SwRS-MDOKFSTUDIO-DELIV-037
 - SwRS-MDOKFSTUDIO-DELIV-047
+- SwRS-MDOKFSTUDIO-DELIV-048
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -84,10 +85,11 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-DELIV-004](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-004.md): Plugin manifest versions equal the package version
   - [SwRS-MDOKFSTUDIO-DELIV-005](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-005.md): CI tags a version change only after a green heavy run
   - [SwRS-MDOKFSTUDIO-DELIV-006](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-006.md): A version ships only with its reviewed release notes
-  - [SwRS-MDOKFSTUDIO-DELIV-019](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-019.md): The release adds the commit of each changelog line
+  - [SwRS-MDOKFSTUDIO-DELIV-019](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-019.md): The release adds the commit and pull request of each changelog line
   - [SwRS-MDOKFSTUDIO-DELIV-022](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-022.md): The marker check refuses a marker naming no scenario or a wrong bench
   - [SwRS-MDOKFSTUDIO-DELIV-024](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-024.md): The repository check runs its steps in parallel and names each result
   - [SwRS-MDOKFSTUDIO-DELIV-035](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-035.md): Markdown OKF Studio runs its heavy CI jobs in shards and parts
   - [SwRS-MDOKFSTUDIO-DELIV-037](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-037.md): The requirements lint refuses a statement of the wrong form
   - [SwRS-MDOKFSTUDIO-DELIV-047](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-047.md): The release comments on the issues it closes
+  - [SwRS-MDOKFSTUDIO-DELIV-048](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-048.md): A test file that does not end is stopped with its processes and named
 <!-- okf:links:end -->

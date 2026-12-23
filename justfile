@@ -1007,7 +1007,7 @@ copilot-plugin-release-check BASE:
 bump-version:
     uv run --group release python scripts/version.py
 
-# Add the commit of each line of ## Unreleased in CHANGELOG.md (release, before the changelog heading).
+# Add the commit and pull request of each line of ## Unreleased in CHANGELOG.md (release; needs `gh`).
 changelog-refs BASE="origin/main" *ARGS:
     uv run --no-sync python scripts/changelog_refs.py --base "{{ BASE }}" {{ ARGS }}
 

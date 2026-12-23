@@ -115,7 +115,9 @@ These hold whoever runs the steps:
   2. **Early push after round 1, whatever the round's review verdict**: the change request's own
      Driver does these steps in order:
      - Make a checkpoint commit of round 1's state: explicit paths, project commit format.
-     - Rebase on the base, then run the project's fast gate (`just check`) at the rebased head.
+     - Rebase on the base, put the requirements log in form
+       (["Log headings"](../../requirements/guidelines/project.guidelines.md#log-headings)) and
+       commit what it changes, then run the project's fast gate (`just check`) at the rebased head.
      - Push the branch without the long gate (`just preflight`).
      - Open the pull request as a draft with a provisional body: the template's sections, with what
        is not known yet marked as provisional.
@@ -134,8 +136,10 @@ These hold whoever runs the steps:
      `03-change-spec.md` asks for it.
 
   The requirements check stays before the pull request leaves draft, as the **Pull request**
-  bullet says. `just preflight` stays a long gate before ready (the constitution, section 4). This
-  overrides the chantier Driver card's "gate before the first push" for every change request.
+  bullet says. The green pull request CI at the pushed head counts as `just preflight` (the
+  constitution, section 4), so no local `just preflight` is asked before ready, except on the version
+  pull request of a release. This overrides the chantier Driver card's "gate before the first push"
+  for every change request.
   - **Stack**: a change request in a stack follows the same steps. Its own Driver pushes and opens
     the draft pull request against the base that `take` printed. The stack driver only restacks
     later, as "Parallel Change Requests Orchestration" says.
@@ -182,8 +186,10 @@ These hold whoever runs the steps:
 - **Landing**: after the owner merges, remove the worktree and the CR branch (keep its screenshot
   branch, see [pull-request.guidelines.md](pull-request.guidelines.md)). The tracker issue closes by
   itself on merge and nobody closes it by hand; an issue left open is reported, not closed.
-- **Rebase rule**: when any pull request merges, rebase every open CR branch on `origin/main` and
-  push with `--force-with-lease`. This is the only allowed history rewrite. No merge commits.
+- **Rebase rule**: when any pull request merges, rebase every open CR branch on `origin/main`, put
+  the requirements log in form
+  (["Log headings"](../../requirements/guidelines/project.guidelines.md#log-headings)) and push with
+  `--force-with-lease`. This is the only allowed history rewrite. No merge commits.
 - **Branch names** follow the change request, never the pull request; the change type (`feat`,
   `fix`, `docs`…) lives in the commit messages and the title, not in the branch name.
 - **Worktrees**: one per change request, set up as in

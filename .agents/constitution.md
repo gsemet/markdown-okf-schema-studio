@@ -54,7 +54,10 @@ Details: "Architecture" in [CONTRIBUTING.md](../CONTRIBUTING.md).
   Commits, allowed scopes, `Assisted-by:` attribution, never a copied attribution).
 - Pull requests follow `.github/PULL_REQUEST_TEMPLATE.md`, written for a reader outside the team.
   Only the maintainer decides a merge.
-- A change is complete only when `just preflight` passes.
+- Run `just check` once before the push, on the rebased head. A change is complete when
+  `just preflight` passes, or when the pull request CI is green at the same commit; a push after that
+  makes the CI result stale. One exception: the version pull request of a release keeps its local
+  `just preflight`, and its green CI does not replace it.
 
 Details: [pull-request.guidelines.md](guidelines/pull-request.guidelines.md),
 [ci.guidelines.md](guidelines/ci.guidelines.md).

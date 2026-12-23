@@ -95,10 +95,12 @@ def fake_gh(workspace: Path, *, fail_dispatch: bool = False) -> dict[str, str]:
     directory.mkdir(exist_ok=True)
     binary = directory / ("gh.exe" if os.name == "nt" else "gh")
     if not binary.exists():
+        # The executable Node.js itself reports: a `node` on PATH may be a shim that only runs beside its own files.
+        node = subprocess.check_output([NODE, "-p", "process.execPath"], encoding="utf-8").strip()
         if os.name == "nt":
-            shutil.copy2(NODE, binary)
+            shutil.copy2(node, binary)
         else:
-            binary.symlink_to(NODE)
+            binary.symlink_to(node)
     exclude = workspace / ".git/info/exclude"
     with exclude.open("a", encoding="utf-8") as file:
         file.write("\n/pr\n/workflow\n")

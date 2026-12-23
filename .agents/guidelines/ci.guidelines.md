@@ -33,6 +33,8 @@ The CI only runs what a developer can run locally. All logic lives in the task r
    The `perf` job's target runs there as `just ci-perf compare` (three launches, the KPIs printed,
    the maximums not enforced: they are the CI runner's), after the acceptance stage; it does not run
    on Windows and is skipped on a locked screen, like the other real-window stages.
+   The pull request CI green at the same commit counts as `just preflight` (constitution,
+   section 4), except for the version pull request of a release, which keeps its local run.
 8. **Failures must be readable from the target output**: each `ci-*` target ends with a clear
    pass/fail line and writes its reports under a documented folder of `out/reports/` that the
    workflow uploads.
