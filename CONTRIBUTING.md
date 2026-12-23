@@ -854,8 +854,9 @@ just perf-campaign --document 500k --journey comment --launches 1   # one journe
 ```
 
 With neither `--document` nor `--journey`, it measures the KPIs only: three launches of the 2 MB mix
-with the journeys `open`, `comment`, `type`, `live` and `thread`. Every other case runs when it is
-named (see "Cases out of the default run").
+with the journeys `open`, `comment`, `type`, `live` and `thread`. `open` runs first and gives no KPI:
+the KPIs and their margins were measured after it, and its figures are in the detailed tables. Every
+other case runs when it is named (see "Cases out of the default run or of the KPIs").
 
 **Time budget.** `just perf-campaign` and `just perf-kpi` are to take 45 minutes at most together. The
 run with neither `--document` nor `--journey` therefore has a budget of 38 minutes for its waits and
@@ -865,7 +866,8 @@ is not started when the time left is shorter than the longest launch of the same
 is reported as not run, which fails nothing by itself. A launch that this deadline cuts short does not
 fail the run by itself either: the journeys it had finished count, and both reports mark it cut. It is
 killed with no hang dump, which could take 3 minutes past the budget; the kill itself takes a few
-seconds. When the budget ends a run, the exit code is 0 if every KPI the run covers has a sample, and 1
+seconds. The campaign removes the documents that a killed launch leaves in
+`test/integration/fixtures/`; a campaign that is itself interrupted leaves them. When the budget ends a run, the exit code is 0 if every KPI the run covers has a sample, and 1
 if one has none; a launch that fails for another reason, a hang included, still gives 1. The reports
 are written in every case.
 
@@ -877,13 +879,11 @@ are marked `noisy` in the reports.
 **KPIs.** All are medians on the 2 MB mix, listed once as `KPIS` in
 `test/integration/perfCampaignReport.ts`. The limit is information: a figure over it never fails the
 command. The repeat margin is the most that two campaigns on one commit may differ,
-`|a - b| / min(a, b)`: a smaller difference is noise. The margins are **not yet measured**: no two
-campaigns of one commit have been run with this list.
+`|a - b| / min(a, b)`: a smaller difference is noise. The margins were set by the two campaigns of
+2026-12-22, 23:25 and 23:55 UTC, on commit `1a162bdc`: each KPI below differed by 7.6 % at most.
 
 | KPI (2 MB mix) | Limit (ms) | Repeat margin |
 |---|---|---|
-| open, first readable content | 2000 | 15 % |
-| open, complete with every diagram | none | 15 % |
 | Comment button to compose box | 100 | 15 % |
 | Save to highlight (comment creation) | 500 | 15 % |
 | block open (click to editor) | 100 | 15 % |
@@ -893,11 +893,13 @@ campaigns of one commit have been run with this list.
 
 `just perf-kpi` adds its two on a medium document: comment selection and comment creation.
 
-**Cases out of the default run.** Nothing is deleted: each still runs by name. `--journey` alone runs
-both mixed documents; add `--document 2m` to keep to one.
+**Cases out of the default run or of the KPIs.** Nothing is deleted: each still runs. `--journey` alone
+runs both mixed documents; add `--document 2m` to keep to one.
 
 | Case | Why it left | Command that runs it |
 |---|---|---|
+| open, first readable content (no longer a KPI) | the two campaigns differ by 45.5 % (954.2 and 1388.2 ms), over the margin | `just perf-campaign` (detailed tables), or alone `just perf-campaign --document 2m --journey open` |
+| open, complete with every diagram (no longer a KPI) | the two campaigns differ by 26.3 % (40492.5 and 51148.2 ms), over the margin | `just perf-campaign` (detailed tables), or alone `just perf-campaign --document 2m --journey open` |
 | 500 kB mix | its editing figures vary more; `just perf-kpi` covers a medium document | `just perf-campaign --document 500k` |
 | `diagrams`, `nesting`, `comments` | they mostly repeat the 2 MB mix | `just perf-campaign --document diagrams,nesting,comments` |
 | wheel scroll | far under its limit; no known product change moved it | `just perf-campaign --journey scroll` |
@@ -914,7 +916,7 @@ KPIs. Without `--journey session`, no run measures memory growth, so a leak does
 | Argument | Meaning | Default |
 |---|---|---|
 | `--document <names>` | `500k`, `2m`, `diagrams`, `nesting`, `comments`, `references`, comma-separated | `2m`; both mixed when `--journey` is given |
-| `--journey <names>` | `open`, `scroll`, `select`, `comment`, `type`, `live`, `thread`, `session` | those of the KPIs; all but `session` when `--document` is given |
+| `--journey <names>` | `open`, `scroll`, `select`, `comment`, `type`, `live`, `thread`, `session` | `open` and those of the KPIs; all but `session` when `--document` is given |
 | `--launches <n>` | launches of each document | 3 |
 | `--budget-minutes <n>` | total time of the waits and launches, at least 1 | 38 with neither `--document` nor `--journey`, else none |
 | `--session-minutes <n>` | length of the work session | 10 |
@@ -1093,7 +1095,8 @@ seconds; `run-tests` stops a launch whose heartbeat is silent for 90 seconds (fr
 or renderer) or that runs past its deadline (15 minutes, `STUDIO_LAUNCH_TIMEOUT_MS`; a stress run
 computes its own, 2 minutes plus 6 s per scenario run (rounds times scenarios) and at most 24 minutes, and
 `just ci-toc-loop` sets 30), kills its VS Code processes and names the last step. Thresholds live in
-`test/shared/hangWatchdog.ts`. Each timeout writes `out/reports/e2e/hang-dumps/<time>-<step>/` (when
+`test/shared/hangWatchdog.ts`. Each timeout, except the end of the time budget of `just perf-campaign`
+(see "Performance campaign"), writes `out/reports/e2e/hang-dumps/<time>-<step>/` (when
 a trusted part is stopped by `LAUNCH TIMEOUT` or `LAUNCH HANG`, that line names the launch and the
 folder is `<time>-trusted-part-<n>-<step>/`):
 `ps` output, the tails of the VS Code logs, the window state and tabs, the heartbeat and screenshots

@@ -25,8 +25,8 @@ const STUB_SHA = ["01234567", "89abcdef", "01234567", "89abcdef", "01234567"].jo
 interface Stub {
   /** The median of `journey.key` on a document; every other figure is 10 ms. */
   figure?: (run: LaunchRun, journey: Journey, key: string) => number | undefined;
-  /** Changes the launch report; null leaves none. */
-  alter?: (name: string, report: Record<string, any>) => Record<string, any> | null;
+  /** Changes the launch report; null leaves none, a string is the file as written. */
+  alter?: (name: string, report: Record<string, any>) => Record<string, any> | string | null;
   exit?: (name: string) => number;
   /** What the launch writes in its log; `timeLeftMs` is the time the budget leaves it. */
   logText?: (name: string, timeLeftMs: number | undefined) => string;
@@ -36,6 +36,10 @@ interface Stub {
   load?: (launched: number) => number;
   /** The machine never gets quiet: every wait lasts as long as it may. */
   neverQuiet?: boolean;
+  /** The fixtures folder of the checkout (none by default). */
+  fixtures?: string;
+  /** What the launch does besides its report and its log. */
+  during?: (name: string) => void;
 }
 
 const memory = (heap: number) => ({
@@ -86,6 +90,7 @@ async function campaign(context: TestContext, args: string[], stub: Stub = {}) {
   let clock = Date.UTC(2026, 0, 2, 3, 4, 5);
   const io: CampaignIo = {
     root,
+    fixtures: stub.fixtures ?? path.join(os.tmpdir(), "perf-campaign-no-fixtures", path.basename(root)),
     now: () => new Date(clock),
     commit: () => ({ sha: STUB_SHA, dirty: false }),
     machine: () => ({ cpu: "stub", logicalCores: 8, totalMemoryGB: 16, os: "stub OS", build: "1" }),
@@ -102,7 +107,8 @@ async function campaign(context: TestContext, args: string[], stub: Stub = {}) {
       clock += (stub.minutes?.(name) ?? 0) * 60_000;
       const plain = launchReport(run, stub);
       const written = stub.alter ? stub.alter(name, plain) : plain;
-      if (written) fs.writeFileSync(run.output, JSON.stringify(written));
+      if (written) fs.writeFileSync(run.output, typeof written === "string" ? written : JSON.stringify(written));
+      stub.during?.(name);
       fs.writeFileSync(logFile, stub.logText?.(name, timeLeftMs) ?? "");
       return stub.exit?.(name) ?? 0;
     },
@@ -118,7 +124,8 @@ async function campaign(context: TestContext, args: string[], stub: Stub = {}) {
 }
 
 const ALL = ["open", "scroll", "select", "comment", "type", "live", "thread"];
-const KPI_JOURNEYS = ["open", "comment", "type", "live", "thread"];
+const KPI_JOURNEYS = ["comment", "type", "live", "thread"];
+const DEFAULT_JOURNEYS = ["open", ...KPI_JOURNEYS];
 
 test("with no argument the campaign launches only what the KPIs need, even with a figure over its limit", async (context) => {
   const result = await campaign(context, [], { figure: (_run, journey) => (journey === "comment" ? 900 : undefined) });
@@ -127,7 +134,7 @@ test("with no argument the campaign launches only what the KPIs need, even with 
   assert.deepEqual([...new Set(KPIS.map((kpi) => kpi.document))], ["2m"]);
   assert.deepEqual(ALL.filter((journey) => KPIS.some((kpi) => kpi.journey === journey)), KPI_JOURNEYS);
   for (const { run } of result.launches) {
-    assert.deepEqual([run.size, run.journeys], ["2m", KPI_JOURNEYS]);
+    assert.deepEqual([run.size, run.journeys], ["2m", DEFAULT_JOURNEYS]);
     assert.equal(run.profile, undefined, "no CPU profile unless asked");
     assert.equal(run.noQuietWait, undefined, "the journeys wait for the page at rest unless asked");
   }
@@ -152,6 +159,49 @@ test("with no argument the campaign launches only what the KPIs need, even with 
   ]) assert.match(result.summary, text);
   assert.ok(result.summary.indexOf("Total time:") < result.summary.indexOf("## KPIs"));
   assert.ok(result.summary.indexOf("## KPIs") < result.summary.indexOf("## Document 2m"));
+});
+
+test("the page-open journey still runs first in the default run, with no KPI, its figures in the detailed tables", async (context) => {
+  const result = await campaign(context, []);
+  for (const { run } of result.launches) assert.equal(run.journeys[0], "open");
+  assert.ok(result.report.kpis.every((kpi) => kpi.journey !== "open"));
+  const figures = result.report.documents[0]!.figures.filter((figure) => figure.journey === "open");
+  assert.deepEqual(figures.map((figure) => [figure.key, figure.count]), [["firstContent", 9], ["complete", 9]]);
+  assert.match(result.summary.slice(result.summary.indexOf("## Document 2m")), /\| open, complete with every diagram \| none \| 10 \|/u);
+});
+
+test("the documents of a killed or cut launch are removed from the checkout, and nothing else", async (context) => {
+  const fixtures = fs.mkdtempSync(path.join(os.tmpdir(), "perf-campaign-fixtures-"));
+  context.after(() => fs.rmSync(fixtures, { recursive: true, force: true }));
+  // Already there before the campaign: another suite's file, and a folder this campaign did not make.
+  fs.writeFileSync(path.join(fixtures, "preview.md"), "# Preview\n");
+  fs.mkdirSync(path.join(fixtures, "perf-complex-before"));
+  const result = await campaign(context, [], {
+    ...thirdCut,
+    fixtures,
+    during: (name) => {
+      const folder = path.join(fixtures, `perf-complex-${name}`);
+      fs.mkdirSync(path.join(folder, ".git"), { recursive: true });
+      fs.writeFileSync(path.join(folder, "report.md"), "# Report\n");
+      fs.mkdirSync(path.join(fixtures, `comment-write-${name}`));
+    },
+  });
+  assert.equal(result.code, 0, result.logs.join("\n"));
+  assert.deepEqual(fs.readdirSync(fixtures).sort(),
+    ["comment-write-2m-1", "comment-write-2m-2", "comment-write-2m-3", "perf-complex-before", "preview.md"]);
+});
+
+test("a launch report cut short by the kill does not stop the campaign: both reports are written", async (context) => {
+  const truncated = (name: string, report: Record<string, any>) =>
+    (name === "2m-3" ? JSON.stringify(report).slice(0, 40) : report);
+  const cut = await campaign(context, [], { ...thirdCut, alter: truncated });
+  assert.equal(cut.code, 0, cut.logs.join("\n"));
+  assert.match(cut.report.cut[0]!.message, /journeys finished: none \(its report is unreadable\)$/u);
+  assert.deepEqual(cut.report.kpis.map((kpi) => kpi.samples), [6, 6, 6, 6, 6, 6], "the two whole launches");
+  assert.match(cut.summary, /## KPIs/u);
+  const failed = await campaign(context, [], { alter: truncated });
+  assert.equal(failed.code, 1);
+  assert.deepEqual(failed.report.failures, ["2m-3: the launch left an unreadable report"]);
 });
 
 test("a named document or journey runs alone, without a budget, and the session runs when named", async (context) => {
@@ -225,7 +275,7 @@ test("a launch the budget cuts does not fail the run: its finished journeys coun
   assert.deepEqual(result.report.launches.map((launch) => [launch.exit, launch.cut]), [[0, false], [0, false], [1, true]]);
   const [document] = result.report.documents;
   assert.deepEqual([document!.launches, document!.cutLaunches], [3, 1]);
-  assert.deepEqual(result.report.kpis.map((kpi) => kpi.samples), [9, 9, 9, 9, 9, 9, 6, 6], "live and thread were cut");
+  assert.deepEqual(result.report.kpis.map((kpi) => kpi.samples), [9, 9, 9, 9, 6, 6], "live and thread were cut");
   assert.ok(result.summary.indexOf(`- ${message}`) < result.summary.indexOf("## KPIs"));
   assert.match(result.summary, /3 launch\(es\), 1 of them cut by the budget;/u);
   assert.match(result.summary, /\| 2m-3 \| 1 \| 840 \| 0 \| 3 \| 3 \| no \| yes \|/u);
@@ -233,10 +283,11 @@ test("a launch the budget cuts does not fail the run: its finished journeys coun
 
 test("a run the budget ends exits 1 only when a KPI has no sample", async (context) => {
   const only: Stub = { ...thirdCut, minutes: () => 5, exit: () => 1, logText: (_name, left) => pastDeadline(left) };
-  const open = await campaign(context, ["--budget-minutes", "5"], { ...only, alter: (_name, report) => cutAfter(report, "open") });
-  assert.equal(open.code, 1);
-  assert.deepEqual(open.names, ["2m-1"]);
-  assert.deepEqual(open.report.failures, KPIS.filter((kpi) => kpi.journey !== "open")
+  const comment = await campaign(context, ["--budget-minutes", "5"],
+    { ...only, alter: (_name, report) => cutAfter(report, "open", "comment") });
+  assert.equal(comment.code, 1);
+  assert.deepEqual(comment.names, ["2m-1"]);
+  assert.deepEqual(comment.report.failures, KPIS.filter((kpi) => kpi.journey !== "comment")
     .map((kpi) => `KPI 2m ${kpi.journey}.${kpi.key}: no sample`));
   const none = await campaign(context, ["--budget-minutes", "5"], { ...only, alter: () => null });
   assert.equal(none.code, 1);
@@ -329,11 +380,12 @@ test("--budget-minutes sets the budget, of any run, and a bad value is refused",
 });
 
 test("a KPI the budget leaves without any launch gives exit 1", async (context) => {
-  const result = await campaign(context, ["--document", "500k,2m", "--journey", "open", "--budget-minutes", "10"],
+  const result = await campaign(context, ["--document", "500k,2m", "--journey", "comment", "--budget-minutes", "10"],
     { minutes: () => 11 });
   assert.deepEqual(result.names, ["500k-1"]);
   assert.equal(result.code, 1);
-  assert.deepEqual(result.report.failures, ["KPI 2m open.firstContent: no sample", "KPI 2m open.complete: no sample"]);
+  assert.deepEqual(result.report.failures,
+    ["KPI 2m comment.buttonToBox: no sample", "KPI 2m comment.saveToHighlight: no sample"]);
   assert.match(result.summary, /2m-1 not run, 0 min left/u);
 });
 
@@ -358,8 +410,8 @@ test("the KPI table gives the median, the limit, the range of the launch medians
   for (const text of [
     /\| KPI \| median \(ms\) \| limit \(ms\) \| over the limit \| lowest launch median \| highest launch median \| repeat margin \| samples \| noisy \|/u,
     /\| 2m, Save to highlight \(comment creation\) \| 505 \| 500 \| yes \| 410 \| 610 \| 15 % \| 9 \| no \|/u,
-    /\| 2m, open, complete with every diagram \| 10 \| none \| - \| 10 \| 10 \| 15 % \| 9 \| no \|/u,
-    /A difference smaller than the repeat margin is noise \(margins set by /u,
+    /\| 2m, block open \(click to editor\) \| 10 \| 100 \| no \| 10 \| 10 \| 15 % \| 9 \| no \|/u,
+    /noise \(margins set by the campaigns of 2026-12-22 23:25 UTC and 2026-12-22 23:55 UTC at 1a162bdc\)\./u,
   ]) assert.match(result.summary, text);
 });
 
@@ -376,24 +428,23 @@ test("a launch that begins at 25 % of load or more marks itself and the KPIs it 
   const quiet = await campaign(context, []);
   assert.ok(quiet.report.kpis.every((kpi) => !kpi.noisy) && quiet.report.launches.every((launch) => !launch.noisy));
   // A noisy launch that gave a KPI no sample does not mark it.
-  const open = KPIS.filter((kpi) => kpi.journey === "open");
-  const reports = { "2m": [{ name: "a", report: { open: { complete: series([5]) } } }, { name: "b", report: { open: { firstContent: series([7]) } } }] };
-  assert.deepEqual(kpiResults(open, reports, new Set(["b"])).map((kpi) => [kpi.key, kpi.noisy]),
-    [["firstContent", true], ["complete", false]]);
+  const comment = KPIS.filter((kpi) => kpi.journey === "comment");
+  const reports = { "2m": [{ name: "a", report: { comment: { saveToHighlight: series([5]) } } },
+    { name: "b", report: { comment: { buttonToBox: series([7]) } } }] };
+  assert.deepEqual(kpiResults(comment, reports, new Set(["b"])).map((kpi) => [kpi.key, kpi.noisy]),
+    [["buttonToBox", true], ["saveToHighlight", false]]);
 });
 
 test("every KPI names a document and a figure of the campaign, and has a margin", () => {
-  assert.equal(KPIS.length, 8);
+  assert.equal(KPIS.length, 6);
   for (const kpi of KPIS) {
     const name = `${kpi.document} ${kpi.journey}.${kpi.key}`;
     assert.ok(kpi.document in PERF_COMPLEX_DOCUMENTS, name);
     const metric = METRICS.find((item) => item.journey === kpi.journey && item.key === kpi.key);
     assert.deepEqual([metric?.label, metric?.limitMs], [kpi.label, kpi.limitMs], name);
     assert.ok(kpi.marginPercent > 0, name);
-    if (kpi.setBy) {
-      assert.match(kpi.setBy.commit, /^[0-9a-f]{8}$/u, name);
-      assert.ok(kpi.setBy.dates.length >= 2, name);
-    }
+    assert.match(kpi.setBy.commit, /^[0-9a-f]{8}$/u, name);
+    assert.ok(kpi.setBy.dates.length >= 2, name);
   }
 });
 

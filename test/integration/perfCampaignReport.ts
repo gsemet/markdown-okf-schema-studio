@@ -47,8 +47,8 @@ export interface MarginCampaigns {
   readonly dates: readonly string[];
 }
 
-/** Null: not yet measured. Data only: filled after two campaigns of one commit, with what they measured. */
-const MARGIN_CAMPAIGNS: MarginCampaigns | null = null;
+/** Data only: the two campaigns of one commit that set the margins of the KPIs below. */
+const MARGIN_CAMPAIGNS: MarginCampaigns = { commit: "1a162bdc", dates: ["2026-12-22 23:25 UTC", "2026-12-22 23:55 UTC"] };
 
 export interface Kpi {
   readonly document: keyof typeof PERF_COMPLEX_DOCUMENTS;
@@ -58,8 +58,8 @@ export interface Kpi {
   readonly limitMs?: number;
   /** Two campaigns on one commit repeat the medians `a` and `b` when |a - b| / min(a, b) is at most this. */
   readonly marginPercent: number;
-  /** The campaigns that set the margin; null while they are not measured. */
-  readonly setBy: MarginCampaigns | null;
+  /** The campaigns that set the margin. */
+  readonly setBy: MarginCampaigns;
 }
 
 /** A KPI on the 2 MB mix: its label and limit are those of its figure in `METRICS`. */
@@ -69,10 +69,12 @@ function kpi(journey: Journey, key: string): Kpi {
   return { ...metric, document: "2m", marginPercent: 15, setBy: MARGIN_CAMPAIGNS };
 }
 
-/** The campaign's KPIs. The run with no `--document` and no `--journey` measures these cases only. */
+/**
+ * The campaign's KPIs. The run with no `--document` and no `--journey` measures these cases, after the
+ * `open` journey. That journey gives none: between the two campaigns above, its first readable content
+ * differed by 45.5 % and its complete preview by 26.3 %, over the margin.
+ */
 export const KPIS: readonly Kpi[] = [
-  kpi("open", "firstContent"),
-  kpi("open", "complete"),
   kpi("comment", "buttonToBox"),
   kpi("comment", "saveToHighlight"),
   kpi("type", "blockOpen"),
@@ -625,15 +627,14 @@ function timingLines({ totalSeconds, waitedSeconds, notRun, cut, options }: Camp
 function kpiLines({ kpis }: CampaignReport): string[] {
   const lines = ["## KPIs", ""];
   if (kpis.length === 0) return [...lines, "This run measures no KPI.", ""];
-  const setBy = kpis[0]!.setBy;
+  const { dates, commit } = kpis[0]!.setBy;
   return [...lines,
     ...table(["KPI", "median (ms)", "limit (ms)", "over the limit", "lowest launch median", "highest launch median",
       "repeat margin", "samples", "noisy"],
     kpis.map((item) => [`${item.document}, ${item.label}`, orDash(item.median), item.limitMs ?? "none",
       item.limitMs === undefined || item.median === null ? "-" : item.overLimit ? "yes" : "no", orDash(item.lowest),
       orDash(item.highest), `${item.marginPercent} %`, item.samples, item.noisy ? "yes" : "no"])),
-    "A difference smaller than the repeat margin is noise (margins set by "
-      + `${setBy ? `the campaigns of ${setBy.dates.join(" and ")} at ${setBy.commit}` : "campaigns not yet measured"}).`, "",
+    `A difference smaller than the repeat margin is noise (margins set by the campaigns of ${dates.join(" and ")} at ${commit}).`, "",
   ];
 }
 
