@@ -12,6 +12,7 @@ import type { MystRenderContext } from "../render/mystRenderer";
 import { CANNOT_PLACE_COMMENT, planNewThread, type NewThread, type PlacedRender } from "./inFilePlacement";
 import { readThreadSource } from "./inFileSource";
 import { findThreadComments, planAppend } from "./inFileThreads";
+import { outermostComments } from "./overlappingComments";
 import { newId } from "./commentStore";
 
 /** The longest passage of the source a quote is searched in. */
@@ -75,7 +76,8 @@ function blockComments(thread: CommentThread): ThreadComment[] {
 
 /** The ID the moved thread gets: its own, unless the format cannot hold it or the document uses it. */
 function movedId(source: string, id: string): string {
-  const taken = findThreadComments(source).some((comment) => comment.body.includes(`COMMENT:${id}:`));
+  // The body of an outer comment holds those of the inner ones.
+  const taken = outermostComments(findThreadComments(source)).some((comment) => comment.body.includes(`COMMENT:${id}:`));
   return isThreadId(id) && !taken ? id : newId("t_");
 }
 

@@ -983,3 +983,18 @@ test("a start at the first character of a heading's text stays after its # marks
 test("an indented code block that starts with # is not read as a heading", () => {
   assert.equal(onlyPassage("Intro.\n\n    # a comment\n", words(3, "# a comment\n", "comment")), true);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
+test("a comment placed, and a thread moved, beside comments that hold one another", async () => {
+  const overlapping = "<!-- COMMENT:t_8:thread\n<!-- COMMENT:t_9:thread\n-->\n";
+  const placed = await place(`Alpha beta gamma.\n\n${overlapping}`, words(1, "Alpha beta gamma.", "beta"));
+  assert.ok(placed.startsWith(`Alpha ${S}beta${E} gamma.\n`), placed);
+  const thread = (await readThreadSource(placed)).threads.find((one) => one.id === "t_1");
+  assert.ok(thread && !thread.reason, `the thread reads back: ${thread?.reason}`);
+
+  // The ID of a moved thread is new when a comment inside another one already names it.
+  const moved = await move("Text.\n\n<!-- COMMENT:t_x:thread\n<!-- COMMENT:t_old:end -->\n", jsonThread("not in the document"));
+  const ids = (await readThreadSource(moved)).threads.map((one) => one.id);
+  assert.equal(ids.length, 2, moved);
+  assert.ok(!ids.includes("t_old"), ids.join(" "));
+});

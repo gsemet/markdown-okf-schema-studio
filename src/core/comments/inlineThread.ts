@@ -16,6 +16,8 @@
  * of the file stays byte for byte as it was.
  */
 
+import { trimBlankEnd, trimLineFeedEnd } from "./trimEnds";
+
 export interface ThreadMessage {
   author: string;
   /** `YYYY-MM-DD HH:MM`, as written in the file. */
@@ -46,7 +48,7 @@ export function parseThreadBody(body: string): ThreadMessage[] | undefined {
   const lines = trimmed.split(/\r?\n/u).slice(1);
   const messages: Array<{ author: string; date: string; lines: string[] }> = [];
   for (const raw of lines) {
-    const line = raw.replace(/[ \t]+$/u, "");
+    const line = trimBlankEnd(raw);
     const header = HEADER.exec(line);
     if (header) {
       messages.push({ author: header[1], date: header[2], lines: [] });
@@ -63,7 +65,7 @@ export function parseThreadBody(body: string): ThreadMessage[] | undefined {
   return messages.map((message) => ({
     author: message.author,
     date: message.date,
-    text: message.lines.join("\n").replace(/^\n+/u, "").replace(/\n+$/u, ""),
+    text: trimLineFeedEnd(message.lines.join("\n").replace(/^\n+/u, "")),
   }));
 }
 
@@ -86,7 +88,7 @@ export function cleanThreadAuthor(author: string): string {
   const body = text.replace(/\r\n?/gu, "\n").replace(/-->/gu, "-- >").trim();
   const lines = [`${cleanThreadAuthor(author)} (${date}):`];
   for (const line of body.split("\n")) {
-    const trimmed = line.replace(/[ \t]+$/u, "");
+    const trimmed = trimBlankEnd(line);
     lines.push(trimmed === "" ? "" : `  ${trimmed}`);
   }
   return lines;
@@ -146,7 +148,7 @@ export function threadReplyEdit(
     return { fromLine: lastIndex, lineCount: 1, lines: [...reply, indent + after] };
   }
   // The last message ends on the line that closes the comment: keep that text, close below it.
-  return { fromLine: lastIndex, lineCount: 1, lines: [before.replace(/[ \t]+$/u, ""), ...reply, after] };
+  return { fromLine: lastIndex, lineCount: 1, lines: [trimBlankEnd(before), ...reply, after] };
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-032

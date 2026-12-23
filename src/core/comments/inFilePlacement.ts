@@ -30,6 +30,7 @@ import { containerPlaces, imgAlone, LINE_LEAD, markerLines, startPlaces, titleCo
 import { resolveStart, titleOffset } from "./inFileStart";
 import { lineEnding, planCreate, type MarkerPlace } from "./inFileThreads";
 import { sameOtherThreads } from "./inFileSameThreads";
+import { linesOfRanges } from "./overlappingComments";
 
 export const CANNOT_PLACE_COMMENT = "The comment cannot be placed here.";
 
@@ -554,10 +555,7 @@ export async function planNewThread(
   const endBlock = blockAt(blocks, endLine);
   if (!startBlock || !endBlock || endBlock.line < startBlock.line) return { refused: CANNOT_PLACE_COMMENT, exact };
   // The 0-based lines of the thread blocks: no marker is written on one of them.
-  const blockLines = new Set<number>();
-  for (const { block } of threads) {
-    for (let line = lineOf(scan, block.start); line <= lineOf(scan, block.end - 1); line += 1) blockLines.add(line);
-  }
+  const blockLines = linesOfRanges(threads.map(({ block }) => [lineOf(scan, block.start), lineOf(scan, block.end - 1)] as const));
   const marks = markerLines(source, scan);
   // A start in the title of a container: the selection takes the whole container when it ends inside it.
   const titled = startOffset === undefined || wholeBlock(startBlock.type) ? undefined : titleContainer(source, scan, startOffset);

@@ -8,11 +8,13 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { markerLines } from "../../../src/core/comments/inFileCatalogue";
 import { planNewThread, type NewThread } from "../../../src/core/comments/inFilePlacement";
 import { readThreadSource } from "../../../src/core/comments/inFileSource";
 import { resolveStart } from "../../../src/core/comments/inFileStart";
 import { planDelete } from "../../../src/core/comments/inFileThreads";
 import { applyTextEdits } from "../../../src/core/edits/textEdit";
+import { scanSource } from "../../../src/core/mapping/rawCopyScan";
 import { renderMyst } from "../../../src/core/render/mystRenderer";
 
 const THREAD: NewThread = {
@@ -198,6 +200,14 @@ const ROWS: Row[] = [
     deleted: "| Nom | Rôle |\n| --- | --- |\n| web | front |\n",
   },
   {
+    name: "R1: a table without outer pipes whose row holds a long run of spaces",
+    source: `Nom | Rôle\n--- | ---\nweb | a${" ".repeat(500)}b  \n`,
+    from: "Nom",
+    written: `| ${S}Nom${E} | Rôle |\n| --- | --- |\n| web | a${" ".repeat(500)}b |  \n`,
+    starts: "Nom",
+    deleted: `| Nom | Rôle |\n| --- | --- |\n| web | a${" ".repeat(500)}b |  \n`,
+  },
+  {
     name: "R2: a quote paragraph keeps its prefix",
     source: "> One.\n>\n> Inner text.\n",
     from: "Inner",
@@ -254,6 +264,12 @@ const ROWS: Row[] = [
     starts: "line",
   },
 ];
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
+test("the lines of comments that hold one another are lines of markers", () => {
+  const source = `Text.\n<!-- COMMENT:t_8:thread\n<!-- COMMENT:t_9:thread\n-->\nWords ${S}here.\n`;
+  assert.deepEqual([...markerLines(source, scanSource(source))].sort(), [1, 2, 3]);
+});
 
 /** The part of a document that holds the text: the thread block, written after it, is cut. */
 const withoutBlock = (text: string): string => text.replace(/\r?\n<!-- COMMENT:t_1:thread[\s\S]*$/u, "");

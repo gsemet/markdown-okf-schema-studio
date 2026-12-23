@@ -29,6 +29,8 @@ scenarios:
   title: Runs inside a list are shown
 - id: S6
   title: Nothing is shown
+- id: S7
+  title: Blank lines around thread blocks that hold one another
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -106,9 +108,16 @@ in reading mode or in the export.
 - WHEN the content is rendered
 - THEN no blank-line block exists, and the export drops data-okf-blank-runs and data-okf-blank-lines
 
+### Scenario S7 (boundary): Blank lines around thread blocks that hold one another
+
+- GIVEN a source with many openings of a thread block closed by one `-->`, and blank lines in and after them
+- WHEN the shown blank lines are listed
+- THEN they are the ones shown when each block is compared with each run, the line numbers counted for blocks that hold one another included, and the list is made without waiting
+
 ### Verification notes
 
 - Method: test/core/mapping/blankRuns.test.ts (the blank lines of a message in a thread block are no run; shownBlankLines: N-1 blocks, the end of the body, line 1, a body of only blank lines, quote runs, CR LF, lone CR, no-break space; a line of text then six blank lines), test/core/render/blankRunsList.test.ts (the hidden list of shown lines, the issue's case "2-7"), test/core/export (the attributes are dropped).
+- Method: test/core/mapping/blankRuns.test.ts (`blank lines around thread blocks that hold one another show as before`, `the runs outside thread blocks are those the former loop kept`, `blank lines around 30,000 openings closed by one --> are found without waiting`).
 - Method: test/page/runtimeBlankLines.test.ts (one block per line of a range, placement, folded and in-block runs skipped, a refresh after a patch), test/visual/capture_blank_lines_block.py (two blocks for three blank lines, six blocks for six).
 - Method: the list cases of test/page/runtimeBlankLines.test.ts, test/core/render/blankRunsInLists.test.ts (the ranges the page reads), test/visual/capture_blank_lines_block.py (the blocks in their items, none in a fence).
 - Criteria: only spaces and tabs are blank; the label is "Blank line" and no block shows a line count; the page never trusts authored data-okf-blank-lines.

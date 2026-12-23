@@ -1,7 +1,8 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isSafeSvgPresentationValue, sanitizeSvg, SVG_THEME_VARIABLES, type SvgNode } from "../../src/core/security/svgSanitizer";
+import { isSafeSvgPresentationValue, sanitizeSvg, SVG_THEME_VARIABLES, type SvgNode, withoutImportant } from "../../src/core/security/svgSanitizer";
+import { seededTexts, within } from "../shared/hostileInputs";
 
 function html(node: SvgNode): string {
   if (node.type === "text") return node.value;
@@ -214,4 +215,42 @@ test("a title with 3,000 nested tspans keeps all of its text", { timeout: 10_000
   const source = `<svg><title>${"<tspan>".repeat(3000)}deep text${"</tspan>".repeat(3000)}</title></svg>`;
   const { html: out } = sanitize(source, "p-");
   assert.equal(out, "<svg><title>deep text</title></svg>");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-024#S5
+test("!important is removed from a style value in any case, whatever white space comes before it", () => {
+  for (const suffix of ["!important", " !IMPORTANT", "\t!Important", "\n!important", "  !important  "]) {
+    const { html: out, removed } = sanitize(`<svg><rect style="fill: red${suffix}"/></svg>`);
+    assert.equal(out, '<svg><rect fill="red"></rect></svg>', JSON.stringify(suffix));
+    assert.deepEqual(removed, []);
+  }
+  assert.equal(sanitize('<svg><rect style="fill: red ! important"/></svg>').html, '<svg><rect fill="red ! important"></rect></svg>');
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-024#S5
+test("a value longer than 4,000 characters only through the spaces before !important is accepted", () => {
+  const { html: out, removed } = sanitize(`<svg><rect style="fill: red${" ".repeat(5_000)}!important"/></svg>`);
+  assert.equal(out, '<svg><rect fill="red"></rect></svg>');
+  assert.deepEqual(removed, []);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-024#S5
+test("a style value with a very long run of spaces is refused and listed, without waiting", () => {
+  const source = `<svg><rect style="fill: a${" ".repeat(200_000)}b"/></svg>`;
+  const { html: out, removed } = within(2_000, () => sanitize(source));
+  assert.equal(out, "<svg><rect></rect></svg>");
+  assert.deepEqual(removed, ["style: fill"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-024#S5
+test("removing !important gives what the former expression gave", () => {
+  const pieces = ["a", "red", " ", "  ", "\t", "\n", "\u00a0", "\u2003", "\uFEFF", "!important", "!IMPORTANT", "!Important", "! important", "!", "important", "İ", "ı"];
+  const values = seededTexts(pieces, 3_000, 6).flatMap((text) => [text, `${text} !important`, `${text}!Important`]);
+  let removed = 0;
+  for (const value of values) {
+    const former = value.replace(/\s*!important$/iu, "");
+    assert.equal(withoutImportant(value), former, JSON.stringify(value));
+    if (former !== value) removed += 1;
+  }
+  assert.ok(removed > 5_000, `only ${removed} values end with !important`);
 });

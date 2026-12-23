@@ -8,6 +8,7 @@
  */
 
 import { findThreadComments } from "../comments/inFileThreads";
+import { outermostComments } from "../comments/overlappingComments";
 import type { FindReplaceItem } from "../protocol/pageToHost";
 import { sourceLines, type EditRefusal, type TextEdit } from "./textEdit";
 
@@ -179,10 +180,11 @@ function hiddenSpans(text: string): Span[] {
     const start = end - found[1]!.length;
     if (!overlaps(code, start, end)) hidden.push({ start, end });
   }
-  // The markers and thread blocks of review threads render nothing.
-  for (const { start, end } of findThreadComments(text)) {
-    if (!overlaps(code, start, end)) hidden.push({ start, end });
-  }
+  // The markers and thread blocks of review threads render nothing. The code spans are looked at
+  // first: they may drop an outer comment and keep one inside it. A comment held by a kept one then
+  // hides nothing more.
+  const comments = findThreadComments(text).filter(({ start, end }) => !overlaps(code, start, end));
+  for (const { start, end } of outermostComments(comments)) hidden.push({ start, end });
   return hidden;
 }
 

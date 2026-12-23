@@ -27,6 +27,7 @@ import type { TextEdit } from "../edits/textEdit";
 import type { CodeTarget } from "./codeTarget";
 import { type ImageTarget, sameFrame, writtenFrames } from "./imageTarget";
 import { cleanThreadAuthor } from "./inlineThread";
+import { trimBlankEnd } from "./trimEnds";
 
 /** One message of a thread block, as the file holds it. */
 export interface ThreadComment {
@@ -251,7 +252,7 @@ const MESSAGE_LINE = /^<comment(?=[^<>]*[ \t]id=")(?:[ \t]+[a-z]+="[^"<>]*")+[ \
  */
 function draftEnd(value: string, bodyStart: number): number | undefined {
   const lines = value.slice(bodyStart).split("\n");
-  const trimmed = lines.map((line) => line.replace(/[ \t]+$/u, ""));
+  const trimmed = lines.map(trimBlankEnd);
   const nextText = (from: number): number => {
     let index = from;
     while (index < trimmed.length && trimmed[index] === "") index += 1;

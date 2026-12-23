@@ -35,6 +35,7 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/comments/inlineThread.ts
+- src/core/comments/trimEnds.ts
 - src/core/render/commentMarkers.ts
 - src/core/render/mystGridToctree.ts
 tested_in_files:
@@ -80,6 +81,9 @@ comment chip.
 | --- | --- |
 | A message indented with a tab and holding a blank line | The text is "first\n\nsecond" |
 | A line that is not indented | The line is kept as text |
+| A line holding a very long run of spaces followed by text | The text is kept as written and read without waiting |
+| A very long run of blank lines followed by text | The blank lines stay in the text, which is read without waiting |
+| A line ending with a non-breaking space, then spaces or tabs | The spaces and tabs are removed, the non-breaking space stays |
 
 ### Scenario S5 (refusal): A THREAD comment that is not a thread
 
@@ -103,6 +107,7 @@ comment chip.
 - Method: test/core/preview/previewStyles.test.ts (`an inline thread is a green chip with a bubble, a green titled box, and goes with the gray chips`).
 - Method: visual scenarios review-annotations/v11-inline-thread-light-900, v12-inline-thread-dark-900 and v13-inline-thread-cream-900 (v13 asserts only).
 - Criteria: The wrapper carries data-okf-comment-kind thread and the chip label follows the number of messages; the hidden body holds one entry per message with author, date and text elements; the parsed messages equal the expected author, date and text; parseThreadBody returns undefined and the chip kind is comment for what is not a thread.
+- Method: test/core/comments/inlineThread.test.ts (`trailing spaces and tabs and trailing blank lines go, a trailing non-breaking space and inner blank lines stay`, `a message line with a very long run of spaces is read without waiting`, `a message with a very long run of blank lines is read without waiting`, `removing trailing spaces, tabs and line breaks gives what the former expressions gave`).
 - Method: test/core/render/cardsTabs.test.ts, unit test `a comment and a thread in a tab item keep their own source line range` (A thread inside a tab item keeps its own source lines).
 - Detail: The inline form opens with <!-- THREAD.
 - Detail: The number of messages follows the label in parentheses when there are several.

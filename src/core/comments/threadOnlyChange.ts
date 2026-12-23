@@ -9,6 +9,7 @@ import { applyTextEdits, sourceLines, type SourceLines, type TextEdit } from "..
 import { shownBlankLines } from "../mapping/blankRuns";
 import { findThreadComments, type DocumentThread } from "./inFileThreads";
 import { threadTag } from "./inFileFormat";
+import { linesOfRanges } from "./overlappingComments";
 import { MAX_UPDATE_ENTRIES, type LineShift, type MarkerRemoval, type ThreadChangeUpdate } from "./threadChangeUpdate";
 
 /** The comment actions whose edits the rule can show thread-only. */
@@ -130,13 +131,11 @@ interface RemovedRun { first: number; last: number }
  */
 function neighboursStaySeparate(
   lines: SourceLines,
-  invisible: readonly InvisibleBlock[],
+  hidden: ReadonlySet<number>,
   removed: ReadonlySet<number>,
   run: RemovedRun,
   indent: number,
 ): boolean {
-  const hidden = new Set<number>();
-  for (const block of invisible) for (let index = block.first; index <= block.last; index += 1) hidden.add(index);
   const blank = (index: number): boolean => lines.text(index).trim() === "";
   const real = (index: number): boolean => !removed.has(index) && !hidden.has(index) && !blank(index);
   const end = lines.text(lines.count - 1) === "" ? lines.count - 1 : lines.count;
@@ -261,7 +260,9 @@ function deletionOnly(input: ThreadChangeInput, after: string, invisible: readon
   }
   if (!blockSeen || removals.length !== markers.length) return undefined;
   if (applyTextEdits(before, edits) !== after) return undefined;
-  const shown = invisible.filter((block) => !removedLines.has(block.first));
+  // The lines of the thread blocks that stay: the page shows nothing of them.
+  const hiddenLines = linesOfRanges(invisible.filter((block) => !removedLines.has(block.first))
+    .map((block) => [block.first, block.last] as const));
   for (const run of runsOf(removedLines)) {
     let first = run.first;
     while (first <= run.last && lines.text(first).trim() === "") first += 1;
@@ -274,12 +275,10 @@ function deletionOnly(input: ThreadChangeInput, after: string, invisible: readon
     for (const entry of ownMarkers) {
       if (indentOf(lines.text(entry.index)) !== indent || (indent > 0 && !blankAround(entry.index))) return undefined;
     }
-    if (!neighboursStaySeparate(lines, shown, removedLines, run, indent)) return undefined;
+    if (!neighboursStaySeparate(lines, hiddenLines, removedLines, run, indent)) return undefined;
   }
   // The marker that ends the page takes the line break the renderer wrote before it.
   const end = lines.text(lines.count - 1) === "" ? lines.count - 1 : lines.count;
-  const hiddenLines = new Set<number>();
-  for (const block of shown) for (let index = block.first; index <= block.last; index += 1) hiddenLines.add(index);
   for (const { index, removal } of markerLines) {
     let last = true;
     for (let next = index + 1; next < end && last; next += 1) {

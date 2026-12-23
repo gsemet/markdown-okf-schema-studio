@@ -169,3 +169,11 @@ test("an action the rule cannot show returns not thread-only", async () => {
   assert.equal(classifyThreadChange({ before: inlineDocument, edits: [], thread, kind: "reply" }), undefined);
   assert.equal(classifyThreadChange({ before: inlineDocument, edits: [{ start: 3, end: 2, text: "" }], thread, kind: "reply" }), undefined);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
+test("the lines of thread blocks that hold one another show nothing: a delete above them is thread-only", async () => {
+  const text = `# Title\n\n${START}\nLast.\n${END}\n\n${BLOCK}\n\n<!-- COMMENT:t_8:thread\n<!-- COMMENT:t_9:thread\n-->\n`;
+  const thread = (await readThreadSource(text)).threads.find((one) => one.id === "t_1")!;
+  const update = classifyThreadChange({ before: text, edits: planDelete(text, thread), thread, kind: "delete" });
+  assert.deepEqual(update?.remove.map((one) => one.lineBreak), ["after", "before"]);
+});

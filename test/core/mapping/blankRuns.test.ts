@@ -1,8 +1,11 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { blankRunAround, blankRuns, quoteBlankRuns, shownBlankLines } from "../../../src/core/mapping/blankRuns";
+import { threadTag } from "../../../src/core/comments/inFileFormat";
+import { findThreadComments } from "../../../src/core/comments/inFileThreads";
+import { type BlankRun, blankRunAround, blankRuns, quoteBlankRuns, shownBlankLines } from "../../../src/core/mapping/blankRuns";
 import { isCommonMarkBlank } from "../../../src/core/mapping/blockRange";
+import { seededTexts, within } from "../../shared/hostileInputs";
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
 test("a CommonMark blank line holds only spaces and tabs", () => {
@@ -132,4 +135,57 @@ test("blank lines inside a thread block are part of a message and offer no block
     assert.deepEqual(quoteBlankRuns(source), []);
     assert.equal(blankRunAround(source, 6), undefined);
   }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S7
+test("blank lines around thread blocks that hold one another show as before", () => {
+  const one = "<!-- COMMENT:t_1:thread\n";
+  const below = "\n\n\n-->\n\n\n\nend\n\n\nmore\n";
+  assert.deepEqual(shown(`${one}\n${below}`), ["8-9", "12-12"]);
+  // The second block is counted as ending further down than it does, which hides the run above "end".
+  assert.deepEqual(shown(`${one}<!-- COMMENT:t_2:thread\n${below}`), ["12-12"]);
+});
+
+/** The runs outside the thread blocks as they were found before: the text read again for every block, every block for every run. */
+function formerOutside(text: string, runs: BlankRun[]): BlankRun[] {
+  const blocks = findThreadComments(text).filter((comment) => threadTag(comment.body)?.kind === "thread");
+  let line = 1;
+  let counted = 0;
+  const lineOf = (offset: number): number => {
+    line += text.slice(counted, offset).match(/\r\n|\n|\r/gu)?.length ?? 0;
+    counted = offset;
+    return line;
+  };
+  const spans = blocks.map((block) => [lineOf(block.start), lineOf(block.end)] as const);
+  return runs.filter((run) => !spans.some(([first, last]) => run.line > first && run.endLine < last));
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S7
+test("the runs outside thread blocks are those the former loop kept", () => {
+  const pieces = [
+    "<!-- COMMENT:t_1:thread\n", "<!-- COMMENT:t_2:thread\r\n", "<!-- COMMENT:t_3:start -->\n",
+    "-->\n", "-->", "\n", "\n\n", "  \t\r\n", "\r", "text\n", ">\n", ">\r\n", "> quote\n",
+  ];
+  let dropped = 0;
+  let overlapping = 0;
+  for (const source of seededTexts(pieces, 3_000, 14)) {
+    // The same text without any thread comment, line for line, gives every run.
+    const disabled = source.replace(/COMMENT:/gu, "CIMMENT:");
+    for (const read of [blankRuns, quoteBlankRuns]) {
+      const all = read(disabled);
+      const expected = formerOutside(source, all);
+      assert.deepEqual(read(source), expected, JSON.stringify(source));
+      if (expected.length < all.length) dropped += 1;
+    }
+    const blocks = findThreadComments(source).filter((comment) => threadTag(comment.body)?.kind === "thread");
+    if (new Set(blocks.map(({ end }) => end)).size < blocks.length) overlapping += 1;
+  }
+  assert.ok(dropped > 200 && overlapping > 200, `${dropped} with a run dropped, ${overlapping} with overlapping blocks`);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S7
+test("blank lines around 30,000 openings closed by one --> are found without waiting", () => {
+  const source = `${"<!-- COMMENT:t_1:thread\n".repeat(30_000)}\n\n-->\n\n\n\nend\n`;
+  // The numbers of the overlapping blocks go past the run below the block, which stays hidden.
+  assert.deepEqual(within(2_000, () => shown(source)), []);
 });

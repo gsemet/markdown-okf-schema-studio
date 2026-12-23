@@ -1,5 +1,6 @@
 import { threadTag } from "../comments/inFileFormat";
 import { findThreadComments } from "../comments/inFileThreads";
+import { countBelow } from "../comments/overlappingComments";
 import { frontmatterLineCount, isCommonMarkBlank } from "./blockRange";
 import { splitLines } from "./blockMove";
 import { emptyQuoteLine, sameQuoteShape } from "./quoteLine";
@@ -18,16 +19,25 @@ export interface BlankRun {
 function outsideThreadBlocks(text: string, runs: BlankRun[]): BlankRun[] {
   const blocks = findThreadComments(text).filter((comment) => threadTag(comment.body)?.kind === "thread");
   if (blocks.length === 0) return runs;
+  // The line breaks of the text are found once.
+  const breaks = Array.from(text.matchAll(/\r\n|\n|\r/gu), (match) => match.index);
   let line = 1;
   let counted = 0;
-  // Called with offsets in rising order, so the text is read once.
+  // A block that overlaps the one before starts behind that one's end: going back counts nothing, and
+  // the lines up to its end are counted again. These numbers decide which blank lines show.
   const lineOf = (offset: number): number => {
-    line += text.slice(counted, offset).match(/\r\n|\n|\r/gu)?.length ?? 0;
+    if (offset > counted) line += countBelow(breaks, offset) - countBelow(breaks, counted);
     counted = offset;
     return line;
   };
   const spans = blocks.map((block) => [lineOf(block.start), lineOf(block.end)] as const);
-  return runs.filter((run) => !spans.some(([first, last]) => run.line > first && run.endLine < last));
+  const firsts = spans.map(([first]) => first);
+  // Neither the first nor the last lines go down: of the blocks that start before a run, the last one
+  // ends the furthest.
+  return runs.filter((run) => {
+    const before = countBelow(firsts, run.line);
+    return before === 0 || run.endLine >= spans[before - 1]![1];
+  });
 }
 
 /**

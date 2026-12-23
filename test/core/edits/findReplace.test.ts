@@ -187,3 +187,16 @@ test("a replacement with a dollar sign or regex characters is inserted as given"
   const result = plan([item(1, 1, "notes", 0, 1, "$1 (a|b) \\n")]);
   assert.equal(applyTextEdits(SOURCE, result.edits).split("\n")[0], "# Studio $1 (a|b) \\n");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
+test("comments that hold one another hide their text, a code span around the outer one aside", () => {
+  const rows: Array<[string, number]> = [
+    ["A <!-- COMMENT:t_1:thread studio <!-- COMMENT:t_2:start --> studio.\n", 1],
+    ["`x <!-- COMMENT:t_1:thread ` studio <!-- COMMENT:t_2:start --> studio.\n", 2],
+  ];
+  for (const [source, occurrences] of rows) {
+    const result = planFindReplace(source, [item(1, 1, "studio", occurrences - 1, occurrences, "atelier")]);
+    assert.ok(!isRefusal(result), source);
+    assert.equal(applyTextEdits(source, result.edits), source.replace("studio.", "atelier."), source);
+  }
+});
