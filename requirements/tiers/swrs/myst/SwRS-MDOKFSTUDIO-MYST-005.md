@@ -33,6 +33,8 @@ scenarios:
   title: A raw HTML block with tags and Markdown is split
 - id: S8
   title: Deeply nested context tags in one HTML block
+- id: S9
+  title: A tag name followed by a long run of spaces
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -41,7 +43,9 @@ implemented_in_files:
 tested_in_files:
 - test/core/render/contextTagDepth.test.ts
 - test/core/render/contextTagSplit.test.ts
+- test/core/render/linearScans.test.ts
 - test/core/render/mystFeatures.test.ts
+- test/core/render/scanEquivalence.test.ts
 - test/security/trustReq.pageBuild.requirements.test.ts
 - test/session/alertBlockEditOpen.test.ts
 - test/visual/scenarioDefinitions1.ts
@@ -109,11 +113,18 @@ When a document holds a lower-case context tag alone on its line with a matching
 | Nested context tag pairs 256 deep or less | Rendered as today: same page |
 | A heading, a label, an `include` directive and an unknown directive nested deeper than 256 levels | Not parsed: the heading is not in the outline, the label does not resolve, the include is not read, no warning is reported for them |
 
+### Scenario S9 (boundary): A tag name followed by a long run of spaces
+
+- GIVEN an HTML block holding `<a`, a long run of spaces and no `>`
+- WHEN the preview renders the document
+- THEN it is read as no context tag, in time proportional to the text
+
 ### Verification notes
 
 - Method: test/core/render/contextTagDepth.test.ts (4,000 nested pairs render with at most 257 parses; 5, 100 and 256 levels give one panel per level; Markdown below level 256 is not parsed); test/security/trustReq.pageBuild.requirements.test.ts (the page of a 4,000-deep block holds the depth marker)
 - Method: test/core/render/mystFeatures.test.ts (standalone, tag pattern and inline tag: "standalone hyphenated context tags render as mapped Markdown admonitions"; nested and nested unpaired inner tag: "nested context tags preserve each wrapper range"; unpaired and non-context tags: "unsupported context boundaries stay literal and fenced XML stays code")
 - Method: test/visual/scenarioDefinitions1.ts (grouping inside containers and split raw HTML block: visual scenario `context-tags-${theme}-wide`)
+- Method: test/core/render/linearScans.test.ts (scenario S9)
 - Criteria: Only the pattern `[a-z][a-z0-9_-]*` with a matching closing tag becomes a panel; each pair maps to its own lines; grouping works in all listed containers.
 
 <!-- okf:links:start -->

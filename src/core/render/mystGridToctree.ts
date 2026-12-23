@@ -13,6 +13,7 @@ import { advanceFence, frontmatterRange } from "../syntax/markdownSyntax";
 import { BoundedCache } from "./boundedCache";
 import { isCommentHtml } from "./commentMarkers";
 import type { MaybePromise } from "./mystTypes";
+import { atxHeading, cleanHeading, explicitTitle } from "./toctreeText";
 
 export interface GridNode {
   type: string;
@@ -601,17 +602,7 @@ export interface ToctreeContext {
 
 const MAX_TOCTREE_ENTRIES = 500;
 const DOCUMENT_EXTENSIONS = /\.(?:md|markdown|myst|rst)$/iu;
-const EXPLICIT_TITLE = /^(.+?)\s*<([^<>]+)>$/u;
 const EXTERNAL_URL = /^[a-z][a-z0-9+.-]*:\/\//iu;
-
-function cleanHeading(raw: string): string {
-  return raw
-    .replace(/\s+\{#[^}]*\}\s*$/u, "")
-    .replace(/\[([^\]]*)\]\([^)]*\)/gu, "$1")
-    .replace(/`([^`]*)`/gu, "$1")
-    .replace(/[*_~]/gu, "")
-    .trim();
-}
 
 // The first heading depends only on the text of the document. A target that did not change
 // between two renders is served from here. Bounded: 500 documents and about 2 M characters.
@@ -640,9 +631,9 @@ function scanFirstHeading(source: string): string | undefined {
     const wasInFence = fence !== undefined;
     fence = advanceFence(line, fence, true);
     if (wasInFence || fence !== undefined) continue;
-    const atx = /^ {0,3}#[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/u.exec(line);
-    if (atx) {
-      const heading = cleanHeading(atx[1]);
+    const atx = atxHeading(line);
+    if (atx !== undefined) {
+      const heading = cleanHeading(atx);
       if (heading) return heading;
       continue;
     }
@@ -690,9 +681,7 @@ async function toctreeEntries(node: GridNode, context: ToctreeContext): Promise<
   const entries: unknown[] = [];
   for (const raw of names) {
     if (entries.length >= MAX_TOCTREE_ENTRIES) break;
-    const explicit = EXPLICIT_TITLE.exec(raw);
-    const name = explicit ? explicit[2].trim() : raw;
-    const title = explicit ? explicit[1].trim() : undefined;
+    const { name, title } = explicitTitle(raw) ?? { name: raw, title: undefined };
     if (glob && /[*?[]/u.test(name) && !EXTERNAL_URL.test(name)) {
       const matches = [...new Set((await context.list?.(name)) ?? [])].sort();
       if (matches.length === 0) {

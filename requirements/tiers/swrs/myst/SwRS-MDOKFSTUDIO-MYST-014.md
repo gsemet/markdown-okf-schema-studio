@@ -28,17 +28,24 @@ scenarios:
   title: Glob scan limits
 - id: S6
   title: Missing documents show as warned text
+- id: S7
+  title: Long and repeated text in a toctree
+- id: S8
+  title: A glob class that starts with a closing bracket
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/render/documentGlob.ts
 - src/core/render/mystGridToctree.ts
+- src/core/render/toctreeText.ts
 tested_in_files:
 - test/core/render/contentCaches.test.ts
 - test/core/render/documentGlob.test.ts
 - test/core/render/gridToctree.test.ts
+- test/core/render/linearScans.test.ts
 - test/core/render/renderReq.myst.requirements.test.ts
+- test/core/render/scanEquivalence.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -97,9 +104,23 @@ A glob entry uses `*`, `**`, `?` or `[abc]` and lists the matching `.md`, `.mark
 
 No warning is added to the status region or the Problems view either way, and no diagnostic is raised.
 
+### Scenario S7 (boundary): Long and repeated text in a toctree
+
+- GIVEN a long run of spaces in a toctree entry or in the first heading of a target, `[` repeated many times in that heading, or a glob entry with many wildcards
+- WHEN the preview renders the document
+- THEN the toctree is listed in time proportional to the text, a glob entry matching the same documents as a short one would
+
+### Scenario S8 (refusal): A glob class that starts with a closing bracket
+
+- GIVEN a glob entry holding a class that starts with `]`, such as `[]a]*`
+- WHEN the preview renders the document
+- THEN it lists no document, no error is raised and the page renders
+
 ### Verification notes
 - Method: test/core/render/gridToctree.test.ts ("a toctree lists links labelled by the target H1, the file name or an explicit title": labelled links, entry kinds, caption and hidden; "a glob entry lists the matching documents sorted": glob entries; "listGlobDocuments returns the sorted matching Markdown documents below the folder": glob scan limits; "a missing target is shown with the warning style and no link": missing documents)
 - Method: test/core/render/renderReq.myst.requirements.test.ts ("a toctree with :reversed: flips the entry order and keeps the written order otherwise": reversed; "a toctree shows at most 500 entries and all of them when there are 500": 500 entries)
+- Method: test/core/render/linearScans.test.ts (scenario S7)
+- Method: test/core/render/documentGlob.test.ts (scenario S8)
 - Internal (cache): a document listed by several toctrees is read once per render, and the title taken from its first heading is kept in a bounded memory (500 documents, about 2 million characters) keyed by the text of the document, so an edited document gets its new title: test/core/render/contentCaches.test.ts (a target listed in two toctrees is read once; the first heading is found, absent and repeated).
 - Criteria: Reads follow the resource policy and the standalone preview reads its own folder; matches are Markdown documents, sorted; scan limits and skipped folders hold; no diagnostic either way.
 

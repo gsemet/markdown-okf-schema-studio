@@ -40,6 +40,8 @@ scenarios:
   title: The host answers with previewEditSource
 - id: S9
   title: An error or a malformed previewEditSource
+- id: S10
+  title: Many unclosed tags in one HTML block
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -57,6 +59,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/render/htmlTagLines.test.ts
 - test/core/render/includeMapping.test.ts
+- test/core/render/linearScans.test.ts
 - test/integration/realInput/editorWidgets.ts
 - test/page/blockReq.requirements.test.ts
 - test/page/imageFramesShownInChromium.test.ts
@@ -177,6 +180,12 @@ A link here is any link inside a mapped block: a link inside a paragraph, a para
 | previewEditSource with neither an error string nor a string originalText | ignored |
 | previewEditSource that arrives when the text box already exists | ignored |
 
+### Scenario S10 (boundary): Many unclosed tags in one HTML block
+
+- GIVEN an HTML block holding `<a ` many times and no `>`
+- WHEN the preview renders the document
+- THEN the lines of the blocks are mapped in time proportional to the text
+
 ### Verification notes
 
 - Method: test/page/runtimeBlockEditor.test.ts (`edit mode loads raw Markdown and saves changes when the block loses focus`: paragraph click and previewEditSource fills the text box; `fenced Markdown editors sit outside the rendered pre and preserve source when saving`: fenced code row). The reading mode paragraph row is not asserted here.
@@ -192,6 +201,7 @@ A link here is any link inside a mapped block: a link inside a paragraph, a para
 - Method: test/session/listItemEditOpen.test.ts on Markdown rendered and mapped like the preview (`a click on the first line, a paragraph or the code block of a list item opens that item only`, `a wrapped item of a tight list opens on all its lines`, `an item opens on all its lines whatever its content: an inline code span, an HTML block, a comment, an empty first line`, `a click in a nested list opens the nested item; the rest of the outer item opens the outer item`, `the list itself, outside its items, opens the whole list`: the list rows). test/page/blockReq.requirements.test.ts (`a list item is outlined and opened on its own lines, the list itself outlines and opens the whole list`, `a click on the list itself, outside its items, opens the whole list`: previewEditOpen in the fake DOM of the page runtime). test/page/runtimeContentPatch.test.ts (`a click on the first item of a list while another editor holds changes opens that item, not the list, once the save is rendered`: reopen row).
 - Method: test/core/render/includeMapping.test.ts and test/integration/previewEditing.test.ts (an included block maps to the directive lines and carries data-sphinx-preview-included; a changed include target renders only after the edit: include row).
 - Method: the previewEditSource scenarios (nominal answer, error and malformed rows) are not asserted by a dedicated test; the page receives the answer in the unit tests of test/page/runtimeBlockEditor.test.ts and in the integration flow of test/integration/previewEditing.test.ts.
+- Method: test/core/render/linearScans.test.ts (scenario S10)
 - Criteria: One previewEditOpen per click, carrying the mapped line range of the clicked block; the keydown listener opens the editor only for a mapped block outside the listed controls; the line range of a list item (sourceRangeForItem in src/page/features/mappedBlocks.ts) is the span of the item of the nearest list and of the mapped elements inside it that belong to the same source file and document; the pending reopen after a save matches the line and the tag of the clicked block, the line alone as a fallback; an edited item of an ordered list is collapsed and invisible but keeps display list-item, so it still counts in the list's numbering (display none would drop it, and Chromium ignores a list-item counter-increment on the editor); the line range of the list itself (sourceRangeForList) is the span of its mapped elements; an admonition is a mapped element carrying data-okf-github-alert, or an aside or details element of class admonition other than a context-tag panel (class myst-context-admonition, SwRS-MDOKFSTUDIO-MYST-005), of the same source file and document; editingElementFor opens the nearest admonition around the target on its own range only when the target is that element or lies in its title (.admonition-title, a direct child), and any other block of its body on its own lines, the list lookup staying inside that admonition; inside an admonition, a callout or a dropdown the renderer (mapBoxSourceLines in src/core/render/mystBoxLines.ts) maps a block only on lines that hold no fence line of a directive around it, gives what a directive builds without a position, a callout included, the lines of that directive, and extends a one-line block held directly by a list item over the blank lines under it when it has a position of its own, else to the line before the next block of the item or the end of the item, never across a fence (sourceRangeForInnerBlock in src/page/features/mappedBlocks.ts extends nothing inside an admonition), and maps no lines there to a formula whose rendered lines do not read as that formula (directly in a box, or in a paragraph of one line directly in it, a formula on one line need only start its line), nor to the paragraph wrapped around inline HTML in a definition of several lines, nor to an HTML element that holds a block below its own last line, nor to a node whose lines hold one of the two tag lines of an HTML element without the other (read by htmlTagLines from the HTML the parser finds, before the HTML passes), nor to anything under a list or a list item of that last kind, nor to anything in the body of a directive of a box (the box's own included) that starts with a `---` block of options and holds a later line reading `---`; the frame is never inside the pre and the rendered text of the fence is the raw source; the capture listener of bindEditModeCaptureClicks acts only for an IMG inside an anchor outside the properties table and the editors; linkActivationEdits (src/page/features/linkEditing.ts) is true only in edit mode, without Cmd or Ctrl, for a click, Enter or Space (never an auxclick) whose target is inside a link and inside a mapped block, outside the properties table, an open editor, a comment body, a chip, a label anchor and an okf-link value; while it is true the link navigation posts nothing and the page input opens the editor; the click handler returns before openMappedEditor for the excluded targets and openMappedEditor returns at once when the event target is inside [data-okf-properties]; the editor range equals the directive lines and the included file is never opened; the click target of Diagram source resolves to the figure through the mapped-block selector and event.preventDefault is called in edit mode.
 - Messages: the page posts previewEditOpen with the source lines of the block and the host answers previewEditSource with the text or the error (scenarios S8 and S9).
 

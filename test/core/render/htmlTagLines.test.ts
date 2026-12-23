@@ -40,6 +40,8 @@ function referenceTagLines(values: ReadonlyArray<readonly [string, number]>): Li
 function pieces(seed: number, count: number): string {
   const choices = [
     "<a>", "</a>", "<b x=\">\">", "</b>", "<C>", "</c>", "<br>", "<i/>", "<!-- <a>\n -->", "text", "\n", "\n\n", "< a>", "</d>",
+    "<a x=\"1\">", "<a ", "<b y=\"", "\"", "'", ">", "/", " x='>'", "</a >", "<div/>", "<div />", "</div>", "<x:y>", "</x:y>",
+    "<!-->", "-->",
   ];
   let state = seed;
   let value = "";
@@ -47,7 +49,8 @@ function pieces(seed: number, count: number): string {
     state = (state * 48_271) % 2_147_483_647;
     value += choices[state % choices.length];
   }
-  return value;
+  // An unclosed comment takes the rest of its block: one block in five ends with one.
+  return seed % 5 === 0 ? `${value}<!-- <a>\n</a>` : value;
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3

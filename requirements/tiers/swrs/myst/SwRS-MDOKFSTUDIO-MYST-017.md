@@ -28,6 +28,8 @@ scenarios:
   title: Nothing is reported for look-alikes, code, includes or a missing conf
 - id: S6
   title: At most 10 warnings are kept
+- id: S7
+  title: Many math spans and many unclosed div tags
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -36,9 +38,11 @@ implemented_in_files:
 - src/core/render/mystRenderer.ts
 - src/core/render/mystSyntaxDetect.ts
 tested_in_files:
+- test/core/render/linearScans.test.ts
 - test/core/render/mystSyntaxDetect.test.ts
 - test/core/render/renderPipeline.test.ts
 - test/core/render/renderReq.myst.requirements.test.ts
+- test/core/render/scanEquivalence.test.ts
 - test/page/modules/warningBanner.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
@@ -98,12 +102,25 @@ The detected extensions are colon_fence, dollarmath, amsmath, deflist, fieldlist
 | 11 missing extensions | 10 warnings are kept |
 | 10 or fewer missing | all are kept |
 
+### Scenario S7 (boundary): Many math spans and many unclosed div tags
+
+- GIVEN a paragraph holding many distinct `$...$` spans, or one HTML block holding `<div ` many times
+- WHEN the preview renders the document
+- THEN the warnings and their lines are found in time proportional to the text
+
 ### Verification notes
 - Method: test/core/render/mystSyntaxDetect.test.ts ("detects ${name}": first use of each extension; "only the first use per extension is reported": once per extension; "the line is the line of the syntax inside a long paragraph and counts the frontmatter": line; "nothing is detected inside code fences or inline code": look-alikes and code; "prices and ordinary braces are not math or substitutions": prices)
 - Method: test/core/render/renderPipeline.test.ts ("MyST syntax missing from the nearest conf.py warns once per extension, rendering unchanged": nominal detection, wording, no conf, rendering unchanged)
 - Method: test/core/render/renderReq.myst.requirements.test.ts ("at most 10 extension warnings are kept and 10 or fewer are all kept": cap; "an included file is not checked against conf.py while the document's own text is": includes)
 - Method: test/page/modules/warningBanner.test.ts ("CR 050: the status region marks the conf.py warnings with their code": status list code myst-extension)
+- Method: test/core/render/linearScans.test.ts (scenario S7)
 - Criteria: One warning per extension, capped at 10 (MAX_EXTENSION_WARNINGS). The wording is fixed. Only the document's own text is read. CRLF and CR line breaks have no dedicated assertion (untested).
+
+### Known issues
+
+- Known issue: finding the line of a strikethrough, display math, substitution or inline attribute
+  reads the block again from its start for each of them: a paragraph of 8,000 plain lines followed
+  by 8,000 lines with `~~a~~` takes about 1 second.
 
 <!-- okf:links:start -->
 ### Links

@@ -11,38 +11,102 @@ export const MAX_GLOB_MATCHES = 200;
 const MAX_GLOB_DIRECTORIES = 400;
 const MAX_GLOB_DEPTH = 8;
 
-/** Translates a Sphinx-style document glob (`*`, `**`, `?`, `[abc]`) into an anchored regular expression. */
-export function globToRegExp(pattern: string): RegExp {
-  let source = "";
+/** Whether one code point of a name is accepted. */
+type Accepts = (char: string) => boolean;
+
+/** One place of a glob: what it reads to stay there or to go on, and the places it reaches reading nothing. */
+interface GlobStep {
+  stay?: Accepts;
+  pass?: Accepts;
+  skips?: readonly number[];
+}
+
+const notSlash: Accepts = (char) => char !== "/";
+const notLineEnd: Accepts = (char) => !/[\n\r\u2028\u2029]/u.test(char);
+const slash: Accepts = (char) => char === "/";
+
+function inClass(set: string): Accepts {
+  let one: RegExp | undefined;
+  return (char) => (one ??= new RegExp(`^${set}$`, "u")).test(char);
+}
+
+/** Adds to `places` those reached from them by reading nothing; all of those lie further on. */
+function skipAhead(places: Uint8Array, steps: readonly GlobStep[]): void {
+  steps.forEach((step, at) => {
+    if (places[at]) for (const skip of step.skips ?? []) places[at + skip] = 1;
+  });
+}
+
+/** Reads `name` once, keeping every place of the glob it can be at: no backtracking. */
+function matchSteps(steps: readonly GlobStep[], name: string): boolean {
+  let places = new Uint8Array(steps.length + 1);
+  let next = new Uint8Array(steps.length + 1);
+  places[0] = 1;
+  skipAhead(places, steps);
+  for (const char of name) {
+    next.fill(0);
+    let alive = false;
+    for (let at = 0; at < steps.length; at += 1) {
+      if (!places[at]) continue;
+      const { stay, pass } = steps[at]!;
+      if (stay?.(char)) { next[at] = 1; alive = true; }
+      if (pass?.(char)) { next[at + 1] = 1; alive = true; }
+    }
+    if (!alive) return false;
+    skipAhead(next, steps);
+    [places, next] = [next, places];
+  }
+  return places[steps.length] === 1;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-MYST-014
+/**
+ * Compiles a Sphinx-style document glob (`*`, `**`, `**` followed by `/`, `?`, `[abc]`, `[!abc]`)
+ * into a test of a whole name, in time proportional to pattern length x name length. A glob with a
+ * class that starts with `]` matches nothing. An invalid class throws a `SyntaxError`.
+ */
+export function globMatcher(pattern: string): (name: string) => boolean {
+  // The same glob as an anchored expression: built to refuse what is not valid, never run.
+  let expression = "";
+  const steps: GlobStep[] = [];
   for (let index = 0; index < pattern.length; index += 1) {
-    const char = pattern[index];
+    const char = String.fromCodePoint(pattern.codePointAt(index)!);
     if (char === "*") {
       if (pattern[index + 1] === "*") {
         index += 1;
         if (pattern[index + 1] === "/") {
           index += 1;
-          source += "(?:.*/)?";
+          expression += "(?:.*/)?";
+          steps.push({ skips: [1, 2] }, { stay: notLineEnd, pass: slash });
         } else {
-          source += ".*";
+          expression += ".*";
+          steps.push({ stay: notLineEnd, skips: [1] });
         }
       } else {
-        source += "[^/]*";
+        expression += "[^/]*";
+        steps.push({ stay: notSlash, skips: [1] });
       }
     } else if (char === "?") {
-      source += "[^/]";
-    } else if (char === "[") {
-      const close = pattern.indexOf("]", index + 2);
+      expression += "[^/]";
+      steps.push({ pass: notSlash });
+    } else if (char === "[" && pattern[index + 1] === "]") {
+      return () => false;
+    } else {
+      const close = char === "[" ? pattern.indexOf("]", index + 2) : -1;
       if (close === -1) {
-        source += "\\[";
+        expression += char.replace(/[.+^${}()|[\\]/gu, "\\$&");
+        steps.push({ pass: (read) => read === char });
+        index += char.length - 1;
       } else {
-        source += `[${pattern.slice(index + 1, close).replace(/^!/u, "^").replace(/\\/gu, "\\\\")}]`;
+        const set = `[${pattern.slice(index + 1, close).replace(/^!/u, "^").replace(/\\/gu, "\\\\")}]`;
+        expression += set;
+        steps.push({ pass: inClass(set) });
         index = close;
       }
-    } else {
-      source += char.replace(/[.+^${}()|\\]/gu, "\\$&");
     }
   }
-  return new RegExp(`^${source}$`, "u");
+  new RegExp(`^${expression}$`, "u");
+  return (name) => matchSteps(steps, name);
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-MYST-014
@@ -66,7 +130,7 @@ export async function listGlobDocuments(
     if (/[*?[]/u.test(segment)) break;
     fixed.push(segment);
   }
-  const regex = globToRegExp(normalized);
+  const wanted = globMatcher(normalized);
   const recursive = normalized.includes("**");
   const depthLimit = recursive ? MAX_GLOB_DEPTH : segments.length - fixed.length;
   const matches: string[] = [];
@@ -98,7 +162,7 @@ export async function listGlobDocuments(
       const extension = path.extname(name).toLowerCase();
       if (kind !== "file" || !DOCUMENT_EXTENSIONS.has(extension) || name.startsWith(".")) continue;
       const docname = request.slice(0, request.length - extension.length);
-      if (!regex.test(docname) && !regex.test(request)) continue;
+      if (!wanted(docname) && !wanted(request)) continue;
       if (excludePath && path.resolve(baseDirectory, request) === path.resolve(excludePath)) continue;
       if (await isLink(request)) continue;
       if (await allow(request)) matches.push(request);

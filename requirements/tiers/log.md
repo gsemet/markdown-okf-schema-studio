@@ -1,5 +1,17 @@
 # Update Log
 
+## 2026-12-23
+
+### Crafted Markdown is read in linear time: one scenario added to eight SwRS
+
+Reason: CR-666 (finding cyber-medium-2). Scans of the renderer took time quadratic or worse on long runs of spaces, digits, brackets or unclosed tags and on toctree glob entries with many wildcards. They now take time proportional to the text and the pages are unchanged, with one exception: a glob entry with a class that starts with `]` now lists no document.
+
+- SwRS-MDOKFSTUDIO-MYST-017 S7, PREVIEW-014 S6, DIAG-021 S6, MYST-014 S7, MYST-005 S9, EDIT-005 S10, PREVIEW-012 S9, REVIEW-064 S9 (all proposed): new boundary scenarios, one per bounded scan.
+- SwRS-MDOKFSTUDIO-MYST-014 S8: new refusal scenario, the class that starts with `]`.
+- SwRS-MDOKFSTUDIO-MYST-017: new Known issue, the lines of strikethrough, display math, substitutions and inline attributes are still found by reading the block again for each of them.
+- SwRS-MDOKFSTUDIO-PREVIEW-012 and REVIEW-064: new Known issues, the Markdown parser is quadratic on many inline tags in one paragraph (closed, or never closed with attributes), and a few thousand elements never closed overflow the stack.
+- Verification: test/core/render/linearScans.test.ts, test/core/render/scanEquivalence.test.ts, test/core/render/documentGlob.test.ts and test/core/render/disallowedHtml.test.ts.
+
 ## 2026-12-22
 
 ### A diagram near the viewport is drawn before the ones that waited, a failed preparation does not repeat: SwRS-MDOKFSTUDIO-DIAG-003 S8 extended, S9 added

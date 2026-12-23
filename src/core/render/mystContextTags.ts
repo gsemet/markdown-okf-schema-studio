@@ -20,7 +20,7 @@ const CONTEXT_TAG_NAME = "[a-z][a-z0-9_-]*";
 const CONTEXT_TAG_OPEN = new RegExp(`^<(${CONTEXT_TAG_NAME})>$`, "u");
 const CONTEXT_TAG_CLOSE = new RegExp(`^</(${CONTEXT_TAG_NAME})>$`, "u");
 const UNSUPPORTED_CONTEXT_TAG = new RegExp(
-  `^</?(${CONTEXT_TAG_NAME})(?:\\s+[^>]*|\\s*/|/)>$`,
+  `^</?(${CONTEXT_TAG_NAME})(?:\\s[^>]*|/)>$`,
   "u",
 );
 

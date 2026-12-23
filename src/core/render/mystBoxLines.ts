@@ -4,6 +4,7 @@
  * its element and must hold no fence line of a directive around it.
  */
 
+import { TagEnds } from "./htmlTagScan";
 import { type MystNode, sourcePositionProperties } from "./mystNode";
 import { closes } from "./mystUnclosedFences";
 
@@ -99,8 +100,8 @@ function renderedLines(node: MystNode, inherited: number | undefined): Lines | u
   return start === undefined ? undefined : { start, end: node.position?.end?.line ?? start };
 }
 
-/** A comment, else an opening or closing tag: `/`, the name, and the `/` of a self-closed one. */
-const HTML_TAG = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-z][\w:-]*)(?:[\s/](?:"[^"]*"|'[^']*'|[^'">])*?)?(\/?)>/giu;
+/** The start of an opening or closing tag: `/`, then the name, which `>`, `/` or a space follows. */
+const TAG_START = /<(\/?)([a-z][\w:-]*)(?=[\s/>])/iuy;
 
 /** The elements that have no closing tag. */
 const VOID_ELEMENTS = new Set([
@@ -113,6 +114,45 @@ interface Tag {
   line: number;
 }
 
+/** A tag as written: where it starts, its name, and whether it closes an element or is self-closed. */
+interface WrittenTag {
+  index: number;
+  name: string;
+  closing: boolean;
+  selfClosed: boolean;
+}
+
+/**
+ * The opening and closing tags of `value`, in order, read once: comments are passed over, and an
+ * unclosed one takes the rest of the value.
+ */
+function writtenTags(value: string): WrittenTag[] {
+  const ends = new TagEnds(value);
+  const tags: WrittenTag[] = [];
+  let at = value.indexOf("<");
+  while (at >= 0) {
+    let next = at + 1;
+    if (value.startsWith("<!--", at)) {
+      const close = value.indexOf("-->", at + 4);
+      if (close < 0) break;
+      next = close + 3;
+    } else {
+      TAG_START.lastIndex = at;
+      const start = TAG_START.exec(value);
+      const afterName = TAG_START.lastIndex;
+      const end = start ? ends.endFrom(afterName) : -1;
+      if (start && end >= 0) {
+        // The `/` of `<div />` closes the element; one right after the name (`<div/>`) does not.
+        const selfClosed = value[end - 2] === "/" && end - 2 > afterName;
+        tags.push({ index: at, name: start[2]!, closing: start[1] === "/", selfClosed });
+        next = end;
+      }
+    }
+    at = value.indexOf("<", next);
+  }
+  return tags;
+}
+
 /** The tags of the HTML under `node`, in the order of the document; an included file has its own lines. */
 function htmlTags(node: MystNode): Tag[] {
   const under = (node.children ?? []).flatMap(htmlTags);
@@ -122,12 +162,11 @@ function htmlTags(node: MystNode): Tag[] {
   // The tags come in order, so each line end is counted once.
   let line = first;
   let lineEnd = value.indexOf("\n");
-  return [...value.matchAll(HTML_TAG)].flatMap((found) => {
-    const [, slash, written, selfClosed] = found;
-    const name = written?.toLowerCase();
-    if (name === undefined || selfClosed || VOID_ELEMENTS.has(name)) return [];
+  return writtenTags(value).flatMap((found) => {
+    const name = found.name.toLowerCase();
+    if (found.selfClosed || VOID_ELEMENTS.has(name)) return [];
     for (; lineEnd !== -1 && lineEnd < found.index; lineEnd = value.indexOf("\n", lineEnd + 1)) line += 1;
-    return [{ name, closing: slash === "/", line }];
+    return [{ name, closing: found.closing, line }];
   });
 }
 

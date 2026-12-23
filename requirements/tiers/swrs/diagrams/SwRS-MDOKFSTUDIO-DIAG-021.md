@@ -27,6 +27,8 @@ scenarios:
   title: A chart read from a file reads its data next to the file
 - id: S5
   title: The contents of a data file are data
+- id: S6
+  title: A long run of digits in a data cell
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -40,6 +42,8 @@ tested_in_files:
 - test/core/render/chartRendering.test.ts
 - test/core/render/diagramFileLimits.test.ts
 - test/core/render/diagramKindsShipped.test.ts
+- test/core/render/linearScans.test.ts
+- test/core/render/scanEquivalence.test.ts
 - test/page/chartCsp.test.ts
 - test/page/modules/vegaChart.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -91,6 +95,12 @@ When a Vega-Lite or Vega chart names a relative data url, Markdown OKF Studio SH
 | --- | --- |
 | A JSON data file whose rows name a `data` `url`, itself included | The rows are given to the chart as written; no further file is inlined; the preview does not hang |
 
+### Scenario S6 (boundary): A long run of digits in a data cell
+
+- GIVEN a data file with a cell made of a long run of digits followed by a letter
+- WHEN the preview renders the document
+- THEN the cell stays text, in time proportional to the text
+
 ### Verification notes
 
 - Method: test/core/render/chartData.test.ts (a data file that names itself and a row field that looks like a data source are kept as written)
@@ -98,6 +108,7 @@ When a Vega-Lite or Vega chart names a relative data url, Markdown OKF Studio SH
 - Method: test/core/render/chartData.test.ts (the data urls of a specification, remote urls, the CSV reader, the refusal messages)
 - Method: test/page/modules/vegaChart.test.ts (a chart draws the rows of a CSV file with new Function refused, the loader serves only what it was given)
 - Method: test/page/chartCsp.test.ts (the Vega chart of a real page draws data/series.csv)
+- Method: test/core/render/linearScans.test.ts (scenario S6)
 - Criteria: A relative data file inside the roots is drawn; every remote url and every refused file shows a message and loads nothing.
 - Detail: the data file is limited to 5 MiB and a symbolic link out of the allowed folders is not followed.
 

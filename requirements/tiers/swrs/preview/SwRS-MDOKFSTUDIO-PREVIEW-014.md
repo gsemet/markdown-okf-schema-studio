@@ -25,6 +25,8 @@ scenarios:
   title: A field without a value
 - id: S5
   title: Code that is not the form
+- id: S6
+  title: A long run of spaces inside a value
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -33,6 +35,8 @@ implemented_in_files:
 - src/core/render/frontmatterValues.ts
 tested_in_files:
 - test/core/render/frontmatterValue.test.ts
+- test/core/render/linearScans.test.ts
+- test/core/render/scanEquivalence.test.ts
 - test/core/render/writingSkill.test.ts
 - test/visual/frontmatterValueScenarios.ts
 default_owner_email: gaetan@xeberon.net
@@ -82,12 +86,19 @@ The form is inline code that holds exactly = this.field or =this.field, with at 
 - WHEN the preview renders the document
 - THEN it is unchanged and no warning is reported
 
+### Scenario S6 (boundary): A long run of spaces inside a value
+
+- GIVEN a field holding an object one of whose strings holds a long run of spaces
+- WHEN the preview renders the document
+- THEN the value is shown with the spaces as written, in time proportional to the text
+
 ### Verification notes
 
 - Method: test/core/render/frontmatterValue.test.ts (every type, the missing cases, the hostile value, the lookalikes, the next render after a change of the front matter, the page sanitizer)
 - Method: the writing skill example in test/core/render/writingSkill.test.ts
 - Method: the visual scenarios rendering-core/v32 and v33 (value, missing key, light and dark)
 - Method: only the front matter of the document itself is read; another document or a wikilink is not.
+- Method: test/core/render/linearScans.test.ts (scenario S6)
 - Criteria: the text of the page equals the formatted value, the page holds no element built from the value, and the warning style and the diagnostic appear exactly for the fields without a value.
 
 <!-- okf:links:start -->

@@ -6,7 +6,7 @@
  * `refresh()`. No host API, no Node built-ins.
  */
 
-import { globToRegExp } from "../core/render/documentGlob";
+import { globMatcher } from "../core/render/documentGlob";
 import type { FileKind, FileStat, FileSystem } from "../host-api/fileSystem";
 import type { FileSearch } from "../host-api/workspaceInfo";
 import type { StudioFileEntry, StudioFiles } from "./types";
@@ -78,10 +78,10 @@ function nameOf(appPath: string): string {
 }
 
 /** The globs of an exclude expression (`{a,b}` is a list of two). */
-function excludeMatchers(exclude: string | undefined): RegExp[] {
+function excludeMatchers(exclude: string | undefined): Array<(name: string) => boolean> {
   if (exclude === undefined) return [];
   const body = /^\{(.*)\}$/u.exec(exclude)?.[1] ?? exclude;
-  return body.split(",").filter((glob) => glob !== "").map((glob) => globToRegExp(glob));
+  return body.split(",").filter((glob) => glob !== "").map((glob) => globMatcher(glob));
 }
 
 /** The files port of the web host and what the rest of the host needs from it. */
@@ -260,7 +260,7 @@ export function createWebFiles(files: StudioFiles): WebFiles {
       if (baseApp === undefined) return [];
       const limit = Math.max(0, search.maxResults ?? 200);
       const excluded = excludeMatchers(search.exclude);
-      const wanted = (relative: string): boolean => !excluded.some((matcher) => matcher.test(relative));
+      const wanted = (relative: string): boolean => !excluded.some((matches) => matches(relative));
       const withinBase = (appPath: string): string | undefined => {
         if (baseApp === "") return appPath;
         return appPath.startsWith(`${baseApp}/`) ? appPath.slice(baseApp.length + 1) : undefined;
@@ -275,13 +275,13 @@ export function createWebFiles(files: StudioFiles): WebFiles {
       } else {
         // No search of the application: the folder of the document only, through one `list`.
         const folder = appPathOf(documentFolder);
-        const pattern = globToRegExp(search.pattern);
+        const pattern = globMatcher(search.pattern);
         if (folder !== undefined) {
           for (const entry of await entries(folder)) {
             if (entry.type !== "file") continue;
             const appPath = folder === "" ? entry.name : `${folder}/${entry.name}`;
             const relative = withinBase(appPath);
-            if (relative !== undefined && pattern.test(relative) && wanted(relative)) matches.push(appPath);
+            if (relative !== undefined && pattern(relative) && wanted(relative)) matches.push(appPath);
           }
         }
       }

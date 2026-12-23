@@ -49,25 +49,53 @@ function refine(lines: readonly string[], start: number, end: number, pattern: R
 }
 
 /**
- * The line of a real `$...$` span with this content, or undefined. The parser also makes math
- * from currency such as `$19 ... ($200)`; markdown-it-dollarmath does not: the opening `$` must
- * not be followed by whitespace, the closing `$` must not follow whitespace or precede a digit.
+ * A real `$...$` span. The parser also makes math from currency such as `$19 ... ($200)`;
+ * markdown-it-dollarmath does not: the opening `$` must not be followed by whitespace, the closing
+ * `$` must not follow whitespace or precede a digit.
  */
-function inlineDollarLine(
-  lines: readonly string[],
-  start: number,
-  end: number,
-  value: string,
-): number | undefined {
-  if (value === "") return undefined;
+const DOLLAR_SPAN = /\$(?![\s$])([^$]*?)(?<![\s$])\$(?!\d)/gu;
+
+/**
+ * The `$...$` spans of the block of lines [start, end]: each content (whitespace runs as one space)
+ * with the line of its first occurrence.
+ */
+function dollarLines(lines: readonly string[], start: number, end: number): Map<string, number> {
   const text = lines.slice(start - 1, end).join("\n");
-  const normalized = value.replace(/\s+/gu, " ");
-  for (const match of text.matchAll(/\$(?![\s$])([^$]*?)(?<![\s$])\$(?!\d)/gu)) {
-    if (match[1].replace(/\s+/gu, " ") === normalized) {
-      return start + (text.slice(0, match.index).match(/\n/gu)?.length ?? 0);
-    }
+  const found = new Map<string, number>();
+  // The spans come in order, so each line end is counted once.
+  let line = start;
+  let lineEnd = text.indexOf("\n");
+  for (const match of text.matchAll(DOLLAR_SPAN)) {
+    for (; lineEnd !== -1 && lineEnd < match.index; lineEnd = text.indexOf("\n", lineEnd + 1)) line += 1;
+    const content = match[1].replace(/\s+/gu, " ");
+    if (!found.has(content)) found.set(content, line);
   }
-  return undefined;
+  return found;
+}
+
+const ADMONITION_CLASS = /\bclass\s*=\s*["'][^"']*\badmonition\b/giu;
+const DIV_OPENING = /<div\b/giu;
+
+/**
+ * True when a `<div` is followed, before any `>`, by a class attribute that names `admonition`.
+ * The attributes, the `>` and the `<div` are each passed once, from left to right.
+ */
+function holdsDivAdmonition(value: string): boolean {
+  let nextClose = value.indexOf(">");
+  let lastClose = -1;
+  // The first `<div` after the last `>` passed.
+  let div = -1;
+  for (const found of value.matchAll(ADMONITION_CLASS)) {
+    for (; nextClose !== -1 && nextClose < found.index; nextClose = value.indexOf(">", nextClose + 1)) {
+      lastClose = nextClose;
+    }
+    if (div <= lastClose) {
+      DIV_OPENING.lastIndex = lastClose + 1;
+      div = DIV_OPENING.exec(value)?.index ?? Number.POSITIVE_INFINITY;
+    }
+    if (div < found.index) return true;
+  }
+  return false;
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-MYST-017
@@ -75,6 +103,18 @@ export function detectMystSyntax(root: DetectNode, source: string): MystSyntaxUs
   const lines = source.split(/\r\n|\r|\n/u);
   const first = new Map<string, MystSyntaxUse>();
   const codeRanges: Array<[number, number]> = [];
+  // The `$...$` spans of each block, by its line range, read on the block's first inline math.
+  const spans = new Map<string, Map<string, number>>();
+  const inlineDollarLine = (start: number, end: number, value: string): number | undefined => {
+    if (value === "") return undefined;
+    const range = `${start}:${end}`;
+    let found = spans.get(range);
+    if (!found) {
+      found = dollarLines(lines, start, end);
+      spans.set(range, found);
+    }
+    return found.get(value.replace(/\s+/gu, " "));
+  };
 
   const record = (ext: string, syntax: string, line: number): void => {
     const known = first.get(ext);
@@ -111,7 +151,7 @@ export function detectMystSyntax(root: DetectNode, source: string): MystSyntaxUs
         break;
       }
       case "inlineMath": {
-        const line = inlineDollarLine(lines, blockStart, blockEnd, node.value ?? "");
+        const line = inlineDollarLine(blockStart, blockEnd, node.value ?? "");
         if (line !== undefined) {
           record("dollarmath", "$...$", line);
         }
@@ -157,7 +197,7 @@ export function detectMystSyntax(root: DetectNode, source: string): MystSyntaxUs
         if (/<img\b/iu.test(value)) {
           record("html_image", "<img>", start ?? blockStart);
         }
-        if (/<div\b[^>]*\bclass\s*=\s*["'][^"']*\badmonition\b/iu.test(value)) {
+        if (holdsDivAdmonition(value)) {
           record("html_admonition", "<div class=\"admonition\">", start ?? blockStart);
         }
         return;
