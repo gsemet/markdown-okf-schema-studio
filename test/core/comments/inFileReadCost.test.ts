@@ -23,11 +23,18 @@ const block = (id: string): string => serializeThreadBlock(
   "\n",
 );
 
-/** `count` paragraphs, each with a thread on one of its words, and their thread blocks. */
-function manyThreads(tag: string, count: number): string {
+/** Thread `id` and the text it is on: paragraph `index` of the document. */
+type Passage = (id: string, index: number) => string;
+
+const IN_A_LINE: Passage = (id, index) => `Paragraph ${index} holds ${S(id)}some${E(id)} words.`;
+const ABOVE_A_PARAGRAPH_LINE: Passage = (id, index) => `${S(id)}\nWord${E(id)} of paragraph ${index}.`;
+const WHOLE_BLOCK: Passage = (id, index) => `${S(id)}\n\nWhole paragraph ${index}.\n\n${E(id)}`;
+
+/** `count` passages, each with a thread, written in the places of `places` in turn, and their thread blocks. */
+function manyThreads(tag: string, count: number, places: readonly Passage[] = [IN_A_LINE]): string {
   const ids = Array.from({ length: count }, (_, index) => `t_${tag}_${index}`);
-  const paragraphs = ids.map((id, index) => `Paragraph ${index} holds ${S(id)}some${E(id)} words.`);
-  return `# ${tag}\n\n${paragraphs.join("\n\n")}\n\n${ids.map(block).join("\n\n")}\n`;
+  const passages = ids.map((id, index) => places[index % places.length]!(id, index));
+  return `# ${tag}\n\n${passages.join("\n\n")}\n\n${ids.map(block).join("\n\n")}\n`;
 }
 
 /** The whole-document scans and comment listings `run` makes. */
@@ -53,10 +60,11 @@ test("CR 668: one read scans the document and lists its comments as often for 40
   assert.deepEqual(many, few);
 });
 
+// Only these three places: others in place, at the start of a heading for one, still cost a check per thread.
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-055#S2
-test("CR 668: the marker repair scans and lists as often for 40 threads as for 2, all markers in place", async (t) => {
+test("CR 668: the marker repair scans and lists as often for 40 threads as for 2, markers in a line, above a paragraph line or around a whole block", async (t) => {
   const repair = async (count: number) => {
-    const source = manyThreads(`repair${count}`, count);
+    const source = manyThreads(`repair${count}`, count, [IN_A_LINE, ABOVE_A_PARAGRAPH_LINE, WHOLE_BLOCK]);
     // The read of the source is counted by the test above: it is made and kept before the count.
     assert.equal((await readThreadSource(source)).threads.length, count);
     return work(t, async () => assert.deepEqual(await planMarkerRepair(source), []));

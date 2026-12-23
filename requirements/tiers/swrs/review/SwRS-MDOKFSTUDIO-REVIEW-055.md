@@ -84,7 +84,7 @@ sign, or alone before a titled container whose title the passage starts in. The 
 ### Verification notes
 
 - Method: test/core/comments/inFileRepair.test.ts (sources written as the old planner wrote them, repaired and compared with the fixed planner's output, the cases that get no edit), test/session/commentRepairOnSave.test.ts (a save through the memory host, the setting off, the workspace untrusted) and test/integration/commentWrite.test.ts (a save in a real VS Code window: the file on disk, the editor not dirty, one undo).
-- Method: test/core/comments/inFileReadCost.test.ts (S2: with all markers in place, the repair scans the document and lists its comments as many times for 40 threads as for 2).
+- Method: test/core/comments/inFileReadCost.test.ts (S2, for three places of markers already in place: a start marker before its word in the middle of a line, a start marker alone on the line above a paragraph line, and the markers of a whole-block passage; with these the repair scans the document and lists its comments as many times for 40 threads as for 2. It does not hold for every marker in place: at the start of a heading, after a footnote mark or after a task box, the repair still makes a full check for each thread).
 - Criteria: A start marker in an old form is moved to the place of its row and nothing else in the file changes; a document with none gets no edit.
 - Detail: Only blank lines, the opening lines and option lines of containers, and the marks of a line may lie between the marker and the word.
 - Detail: Review comments are on while the setting preview.showComments is on.

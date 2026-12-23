@@ -14,10 +14,10 @@ Reason: CR-666 (finding cyber-medium-2). Scans of the renderer took time quadrat
 
 ### The threads of a large Markdown source are read with one scan: SwRS-MDOKFSTUDIO-REVIEW-045 S9 added
 
-Reason: CR-668. Reading the threads scanned the whole document and listed its comments once per thread, and the marker repair on save listed them once per thread, so Save was slow with many threads stored in the Markdown. One scan and one list now serve all the threads; what is read and what is written are unchanged.
+Reason: CR-668. Reading the threads scanned the whole document and listed its comments once per thread, and the marker repair on save listed them once per thread, so Save was slow with many threads stored in the Markdown. One scan and one list now serve all the threads of a read, and the marker repair takes the same two; what is read and what is written are unchanged.
 
 - SwRS-MDOKFSTUDIO-REVIEW-045: new scenario S9, one read makes as many whole-document scans and comment listings for many threads as for a few.
-- SwRS-MDOKFSTUDIO-REVIEW-055 (text untouched): the marker repair is tested for the same.
+- SwRS-MDOKFSTUDIO-REVIEW-055 (normative text and scenarios untouched, verification note added): the repair's count does not grow with the threads for a start marker before its word in the middle of a line, a start marker alone on the line above a paragraph line, and a whole-block passage. It still grows for other markers already in place (at the start of a heading, after a footnote mark, after a task box), which get a full check each.
 - Verification: test/core/comments/inFileReadCost.test.ts.
 
 ## 2026-12-22
