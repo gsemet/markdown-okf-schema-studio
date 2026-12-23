@@ -245,3 +245,10 @@ test("an old start is repaired beside another thread's markers, each one moved t
   assert.equal(await repair(old), both);
   assert.deepEqual(await planMarkerRepair(both), []);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
+test("a marker is repaired beside thread blocks that hold one another", async () => {
+  const clean = "...scanner output.\n\n## Title here\n\nText.\n\n<!-- COMMENT:t_8:thread\n<!-- COMMENT:t_9:thread\n-->\n";
+  const fixed = await written(clean, words(3, TITLE, "Title", "here"));
+  assert.equal(await repair(oldPlacement(fixed, "...scanner output.")), fixed);
+});

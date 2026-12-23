@@ -46,6 +46,7 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/comments/inlineThread.ts
+- src/core/comments/trimEnds.ts
 - src/core/protocol/pageToHost.ts
 - src/session/features/sourceEdits.ts
 tested_in_files:
@@ -94,6 +95,8 @@ and leave the document unchanged.
 | A closing marker alone on its line | no line is split |
 | A reply "a --> b" | the line reads "  a -- > b" and the comment stays open; no reply line contains --> |
 | A reply without the marker | the text is written as typed |
+| A reply line holding a long run of spaces followed by text | the line keeps its text |
+| A last line of the thread holding a very long run of spaces before "-->" | the line is split before the reply, without waiting |
 
 ### Scenario S5 (refusal): Lines that are not exactly one thread
 
@@ -131,6 +134,7 @@ and leave the document unchanged.
 ### Verification notes
 
 - Method: test/core/comments/inlineThread.test.ts (unit tests `a reply goes above the closing marker and nothing else changes`, `the date is written in local time as YYYY-MM-DD HH:MM`, `a reply keeps the indentation and the text after the closing marker`, `a reply cannot close the comment early, and an empty reply or a non-thread is refused`, `a thread closed on the last message line is split before the reply`, `an author is written on one line`: scenarios reply above the closing marker, line break and indentation, author, closing marker position and marker in the text).
+- Method: test/core/comments/inlineThread.test.ts (unit tests `a reply with a long run of spaces keeps its text`, `a last line of the thread with a very long run of spaces is split before the reply, without waiting`: scenario closing marker position and marker in the text).
 - Method: test/core/edits/sourceEdits.test.ts (unit tests `thread lines are read only when they are exactly one thread comment`, `a thread reply replaces the closing line and uses the document's line break`: scenarios lines that are not exactly one thread, line break).
 - Method: test/integration/inlineThread.test.ts (reply appended, text before and after unchanged, LF and CRLF, author Bob Reviewer, lines that are not exactly the thread change nothing: scenarios reply above the closing marker, line break, author, lines that are not exactly one thread).
 - Method: test/session/reviewReqThreads.requirements.test.ts (unit test: a document that changes while the author is resolved gets the changed-meanwhile answer: scenario document changed while the author is resolved).

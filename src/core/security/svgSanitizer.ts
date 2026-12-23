@@ -184,6 +184,15 @@ function safeValue(value: string, ids: ReadonlySet<string>, run: Run): string | 
   return themedValue(renamed);
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-024
+/**
+ * A trimmed style value without its final `!important`, in any case. An expression such as
+ * `\s*!important$` is tried at every position of a long run of spaces inside the value.
+ */
+export function withoutImportant(value: string): string {
+  return value.slice(-10).toLowerCase() === "!important" ? value.slice(0, -10).trimEnd() : value;
+}
+
 /** The declarations of a `style` attribute that are presentation properties, in order. */
 function styleDeclarations(style: string, run: Run): Array<[string, string]> {
   const declarations: Array<[string, string]> = [];
@@ -192,7 +201,7 @@ function styleDeclarations(style: string, run: Run): Array<[string, string]> {
     if (separator < 0) continue;
     const property = declaration.slice(0, separator).trim().toLowerCase();
     if (PRESENTATION.has(property)) {
-      declarations.push([property, declaration.slice(separator + 1).trim().replace(/\s*!important$/iu, "")]);
+      declarations.push([property, withoutImportant(declaration.slice(separator + 1).trim())]);
     } else if (property !== "") {
       run.removed.add(`style: ${property}`);
     }

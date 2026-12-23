@@ -23,6 +23,16 @@ Reason: CR-661. The diagram queue chose the next diagram only inside the oldest 
 - Checked, no text change: SwRS-MDOKFSTUDIO-DIAG-009 (its order is the PlantUML renderer's own queue), DIAG-022 and DIAG-031 (redraw on a theme change).
 - Verification: test/page/modules/diagramQueue.test.ts (nine new tests), test/page/modules/mermaidPreviewEntry.test.ts unchanged.
 
+### A hostile comment thread or SVG style is read in bounded time: SwRS-MDOKFSTUDIO-DIAG-024, REVIEW-029, 031, 045 and EDIT-049 widened
+
+Reason: CR-665. A document written to be hostile could freeze the Studio while it read review threads or a style value of an SVG picture (backtracking expressions, and the same text read again for comments that hold one another). The output of each function is the same as before.
+
+- SwRS-MDOKFSTUDIO-DIAG-024: new scenario S5, a style value with a very long run of spaces.
+- SwRS-MDOKFSTUDIO-REVIEW-029 (S4) and SwRS-MDOKFSTUDIO-REVIEW-031 (S4): rows for very long runs of spaces and of blank lines.
+- SwRS-MDOKFSTUDIO-REVIEW-045: rows in S3 (many openings with one `-->`, elements with no closing line, a very long run of spaces) and in S6 (a typed message with such a line).
+- SwRS-MDOKFSTUDIO-EDIT-049: new scenario S7, blank lines around thread blocks that hold one another.
+- Verification: seeded comparisons with the former expressions and loops, and tests that measure the elapsed time, in test/security/svgSanitizer.test.ts, test/core/comments/, test/core/edits/findReplace.test.ts and test/core/mapping/blankRuns.test.ts.
+
 ### A MyST comment can no longer let markup into the preview: SwRS-MDOKFSTUDIO-PREVIEW-012 S8 added
 
 Reason: CR-655. The fast HTML writer wrote a `% text` comment as `<!--` + text + `-->` with no escaping, so a text that held `-->` closed the comment and let its markup out. The attack test found the escape real: through the sanitizer, a textarea, an image and the text of the comment reached the page, and a textarea or plaintext element swallowed the paragraphs after it (in Chromium, in the web host and in the webview page); no script ran and no dialog opened. The fix is a security fix.

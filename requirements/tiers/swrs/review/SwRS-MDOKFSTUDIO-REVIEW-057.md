@@ -34,8 +34,8 @@ default_owner_email: gaetan@xeberon.net
 derived_by: []
 implemented_in_files:
 - src/core/comments/codeTarget.ts
+- src/core/comments/inFileBlockRead.ts
 - src/core/comments/inFileFormat.ts
-- src/core/comments/inFileThreads.ts
 - src/core/comments/shownCode.ts
 - src/core/protocol/pageToHost.ts
 tested_in_files:

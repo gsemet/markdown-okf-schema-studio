@@ -14,6 +14,7 @@ import { containerPlaces, LINE_LEAD, markerLines, startPlaces, titleContainer } 
 import { afterRemoval, insertedAt } from "./inFileRemovals";
 import { readThreadSource } from "./inFileSource";
 import { ownLine, resolveStart } from "./inFileStart";
+import { linesOfRanges } from "./overlappingComments";
 import { endMarkerEdit, planDelete, startMarkerEdit, type DocumentThread } from "./inFileThreads";
 
 /** A start marker comment, as the source writes it. */
@@ -62,10 +63,7 @@ async function repairThread(source: string, thread: DocumentThread, scan: Return
     insertions = [startMarkerEdit(bare, start, thread.id, text), endMarkerEdit(bare, last, thread.id, source.slice(end.start, end.end))];
   } else {
     const blocks = (await readThreadSource(bare)).threads.map((one) => one.block);
-    const blockLines = new Set<number>();
-    for (const block of blocks) {
-      for (let line = lineOf(bareScan, block.start); line <= lineOf(bareScan, block.end - 1); line += 1) blockLines.add(line);
-    }
+    const blockLines = linesOfRanges(blocks.map((block) => [lineOf(bareScan, block.start), lineOf(bareScan, block.end - 1)] as const));
     const place = startPlaces(bare, bareScan, word, blockLines, markerLines(bare, bareScan))[0];
     if (!place) return [];
     // Right before the word, behind nothing but white space and other markers: where it is written.

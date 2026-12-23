@@ -7,21 +7,18 @@
  */
 
 import { sourceLines, type SourceLines, type TextEdit } from "../edits/textEdit";
-import { type CodeRange, type CodeTarget, isCodeTarget } from "./codeTarget";
-import { type ImageTarget, readImageTarget } from "./imageTarget";
-import { MAX_BODY_LENGTH, MAX_COMMENTS_PER_THREAD, MAX_THREADS } from "./commentModel";
+import type { CodeRange, CodeTarget } from "./codeTarget";
+import type { ImageTarget } from "./imageTarget";
+import { MAX_COMMENTS_PER_THREAD, MAX_THREADS } from "./commentModel";
+import { readThreadBlocks } from "./inFileBlockRead";
 import type { Written } from "./shownPictures";
 import {
   headerLine,
-  isThreadId,
   markerText,
   serializeComment,
   serializeThreadBlock,
-  threadHeader,
   threadTag,
   type ThreadComment,
-  unescapeThreadAttribute,
-  unescapeThreadBody,
 } from "./inFileFormat";
 
 /** One HTML comment `<!-- … -->` of a source, as offsets (`end` excluded). */
@@ -97,114 +94,15 @@ export interface DocumentThread {
  */
 export function findThreadComments(source: string): SourceComment[] {
   const found: SourceComment[] = [];
+  let close = -1;
   for (const match of source.matchAll(/<!--(?=[ \t]*COMMENT:)/gu)) {
-    const close = source.indexOf("-->", match.index + 4);
+    // The `-->` found last closes every opening before it: it is searched again only past it.
+    if (close < match.index + 4) close = source.indexOf("-->", match.index + 4);
     if (close < 0) break;
     const body = source.slice(match.index + 4, close);
     if (threadTag(body)) found.push({ start: match.index, end: close + 3, body });
   }
   return found;
-}
-
-const OPENING = /^<comment((?:[ \t]+[a-z]+="[^"<>]*")*)[ \t]*>$/u;
-const ATTRIBUTE = /([a-z]+)="([^"]*)"/gu;
-const UTC_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?Z$/u;
-
-/** An ISO 8601 date and time in UTC that names a real day. */
-function isUtcDate(value: string): boolean {
-  if (!UTC_DATE.test(value)) return false;
-  const time = Date.parse(value);
-  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value.slice(0, 10);
-}
-
-function openingTag(line: string): Omit<ThreadComment, "body"> | undefined {
-  const match = OPENING.exec(line);
-  if (!match) return undefined;
-  const attributes = new Map<string, string>();
-  for (const [, name, value] of match[1]!.matchAll(ATTRIBUTE)) {
-    if (attributes.has(name!)) return undefined;
-    attributes.set(name!, unescapeThreadAttribute(value!));
-  }
-  const id = attributes.get("id");
-  const author = attributes.get("name");
-  const createdAt = attributes.get("date");
-  if (attributes.size !== 3 || !isThreadId(id) || author === undefined || createdAt === undefined) return undefined;
-  // eslint-disable-next-line no-control-regex
-  if (/[\u0000-\u001f\u007f]/u.test(author) || !isUtcDate(createdAt)) return undefined;
-  return { id, author: author.trim() === "" ? "Anonymous" : author, createdAt };
-}
-
-const TARGET_OPENING = /^<target((?:[ \t]+[a-z]+="[^"<>]*")*)[ \t]*>$/u;
-const TARGET_POSITION = /^([1-9]\d*):([1-9]\d*)$/u;
-
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-057
-/** The target of an opening `<target>` line and its body lines, else `undefined`. */
-function readTarget(line: string, body: readonly string[]): CodeTarget | ImageTarget | undefined {
-  const attributes = new Map<string, string>();
-  for (const [, name, value] of TARGET_OPENING.exec(line)![1]!.matchAll(ATTRIBUTE)) {
-    if (attributes.has(name!)) return undefined;
-    attributes.set(name!, value!);
-  }
-  if (attributes.get("kind") === "image") return readImageTarget(attributes, body, unescapeThreadAttribute);
-  const position = (name: string) => {
-    const match = TARGET_POSITION.exec(attributes.get(name) ?? "");
-    return match ? { line: Number(match[1]), column: Number(match[2]) } : undefined;
-  };
-  const block = attributes.get("block") ?? "";
-  const target = {
-    kind: attributes.get("kind"),
-    block: /^[1-9]\d*$/u.test(block) ? Number(block) : 0,
-    start: position("start"),
-    end: position("end"),
-    text: unescapeThreadBody(body.join("\n")),
-  };
-  return attributes.size === 4 && isCodeTarget(target) ? target : undefined;
-}
-
-interface ThreadBlock {
-  resolved: boolean;
-  comments: ThreadComment[];
-  target?: CodeTarget | ImageTarget;
-  valid: boolean;
-}
-
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-045
-/** The target and messages of a thread block (`<!--` to `-->`), and whether every part of it could be read. */
-function readThreadBlock(text: string): ThreadBlock {
-  // The bodies are the file's own lines, trailing spaces included; the tags may be followed by spaces.
-  const raw = text.split(/\r\n?|\n/u);
-  const lines = raw.map((line) => line.replace(/[ \t]+$/u, ""));
-  const header = threadHeader(lines[0] ?? "");
-  const comments: ThreadComment[] = [];
-  let valid = header !== undefined && lines.length > 1 && lines[lines.length - 1] === "-->";
-  const stop = lines.length - 1;
-  let target: CodeTarget | ImageTarget | undefined;
-  let targets = 0;
-  for (let index = 1; index < stop; index += 1) {
-    if (lines[index] === "") continue;
-    // One target, before the first message.
-    if (TARGET_OPENING.test(lines[index]!)) {
-      const end = lines.indexOf("</target>", index + 1);
-      if (end > index && end < stop) {
-        target = readTarget(lines[index]!, raw.slice(index + 1, end));
-        targets += 1;
-        if (!target || targets > 1 || comments.length > 0) valid = false;
-        index = end;
-        continue;
-      }
-    }
-    const opening = openingTag(lines[index]!);
-    const close = opening ? lines.indexOf("</comment>", index + 1) : -1;
-    if (!opening || close < 0 || close >= stop) {
-      valid = false;
-      continue;
-    }
-    const body = unescapeThreadBody(raw.slice(index + 1, close).join("\n"));
-    if (body.length > MAX_BODY_LENGTH || comments.length >= MAX_COMMENTS_PER_THREAD) valid = false;
-    else comments.push({ ...opening, body });
-    index = close;
-  }
-  return { resolved: header?.resolved ?? false, comments, ...(target ? { target } : {}), valid };
 }
 
 function reasonOf(
@@ -239,8 +137,10 @@ export function readThreads(source: string, seen: readonly SeenComment[]): Docum
     if (!entry) markers.set(tag.id, entry = { starts: [], ends: [] });
     (tag.kind === "start" ? entry.starts : entry.ends).push(comment);
   }
-  return blocks.slice(0, MAX_THREADS).map(({ id, comment }) => {
-    const read = readThreadBlock(source.slice(comment.start, comment.end));
+  const kept = blocks.slice(0, MAX_THREADS);
+  const reads = readThreadBlocks(source, kept.map(({ comment }) => comment));
+  return kept.map(({ id, comment }, index) => {
+    const read = reads[index]!;
     const own = markers.get(id) ?? { starts: [], ends: [] };
     // A block inside a list, a quote or a paragraph is not one the format writes.
     const reason = reasonOf(read.valid && comment.topLevel, uses.get(id)!, own.starts, own.ends);

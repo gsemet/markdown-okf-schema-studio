@@ -9,6 +9,8 @@ import {
   threadDeleteRange,
   threadReplyEdit,
 } from "../../../src/core/comments/inlineThread";
+import { trimBlankEnd, trimLineFeedEnd } from "../../../src/core/comments/trimEnds";
+import { seededTexts, within } from "../../shared/hostileInputs";
 
 const BODY = [
   " THREAD",
@@ -102,4 +104,56 @@ test("deleting takes one surrounding blank line when both neighbours are blank",
   assert.deepEqual(threadDeleteRange(4, undefined, ""), { fromOffset: 0, count: 5 });
   assert.deepEqual(threadDeleteRange(4, "", undefined), { fromOffset: -1, count: 5 });
   assert.deepEqual(threadDeleteRange(4, undefined, undefined), { fromOffset: 0, count: 4 });
+});
+
+const HEAD = "THREAD\nAda (2026-10-16 10:47):\n";
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S4
+test("trailing spaces and tabs and trailing blank lines go, a trailing non-breaking space and inner blank lines stay", () => {
+  const messages = parseThreadBody(`${HEAD}  one \t \n\n  two\u00a0\t\n\n\nBob (2026-10-16 10:52):\n  three\n`);
+  assert.deepEqual(messages?.map((message) => message.text), ["one\n\ntwo\u00a0", "three"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S4
+test("a message line with a very long run of spaces is read without waiting", () => {
+  const spaces = " ".repeat(200_000);
+  const messages = within(3_000, () => parseThreadBody(`${HEAD}  a${spaces}b`));
+  assert.equal(messages?.[0]?.text, `a${spaces}b`);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S4
+test("a message with a very long run of blank lines is read without waiting", () => {
+  const messages = within(3_000, () => parseThreadBody(`${HEAD}  a\n${"\n".repeat(200_000)}  b`));
+  assert.equal(messages?.[0]?.text, `a${"\n".repeat(200_001)}b`);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-031#S4
+test("a reply with a long run of spaces keeps its text", () => {
+  const text = `a${" ".repeat(5_000)}b \t`;
+  const edit = threadReplyEdit(LINES, "Bob", "2026-10-17 08:00", text);
+  assert.deepEqual(edit?.lines, ["Bob (2026-10-17 08:00):", `  a${" ".repeat(5_000)}b`, "-->"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-031#S4
+test("a last line of the thread with a very long run of spaces is split before the reply, without waiting", () => {
+  const spaces = " ".repeat(200_000);
+  const lines = ["<!-- THREAD", "Ada (2026-10-16 10:47):", `  a${spaces}b -->`];
+  const edit = within(3_000, () => threadReplyEdit(lines, "Bob", "2026-10-17 08:00", "x"));
+  assert.deepEqual(edit, { fromLine: 2, lineCount: 1, lines: [`  a${spaces}b`, "Bob (2026-10-17 08:00):", "  x", "-->"] });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S4
+test("removing trailing spaces, tabs and line breaks gives what the former expressions gave", () => {
+  const pieces = ["a", "-->", " ", "  ", "\t", "\n", "\r\n", "\r", "\u00a0", "\u2003", "\u2028"];
+  let blankEnds = 0;
+  let lineEnds = 0;
+  for (const value of seededTexts(pieces, 5_000, 7)) {
+    const withoutBlanks = value.replace(/[ \t]+$/u, "");
+    const withoutLineFeeds = value.replace(/\n+$/u, "");
+    assert.equal(trimBlankEnd(value), withoutBlanks, JSON.stringify(value));
+    assert.equal(trimLineFeedEnd(value), withoutLineFeeds, JSON.stringify(value));
+    if (withoutBlanks !== value) blankEnds += 1;
+    if (withoutLineFeeds !== value) lineEnds += 1;
+  }
+  assert.ok(blankEnds > 1_000 && lineEnds > 500, `only ${blankEnds} blank ends and ${lineEnds} line ends`);
 });

@@ -38,14 +38,22 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/comments/inFileBlockRead.ts
 - src/core/comments/inFileFormat.ts
 - src/core/comments/inFileSource.ts
 - src/core/comments/inFileStart.ts
 - src/core/comments/inFileThreads.ts
+- src/core/comments/overlappingComments.ts
+- src/core/comments/trimEnds.ts
 tested_in_files:
 - test/core/comments/consecutiveThreads.test.ts
 - test/core/comments/imageTarget.test.ts
+- test/core/comments/inFilePlacement.test.ts
+- test/core/comments/inFileRepair.test.ts
 - test/core/comments/inFileThreads.test.ts
+- test/core/comments/placementCatalogue.test.ts
+- test/core/comments/threadOnlyChange.test.ts
+- test/core/edits/findReplace.test.ts
 - test/integration/consecutiveComments.test.ts
 - test/page/commentInContainerInChromium.test.ts
 - test/page/modules/editActions.test.ts
@@ -86,6 +94,9 @@ its start and end markers, and write texts that can end neither the comment nor 
 | A body of 10 000 characters, 200 comments in a block | The thread is read |
 | A body of 10 001 characters, or a comment element past the 200th | The thread block is not valid; the messages that can be read are kept |
 | More than 1000 thread blocks | Only the first 1000 are read as threads |
+| Many openings closed by one `-->` | Each thread block is read with the same result as if read alone, without waiting |
+| Many comment elements, or target elements, with no closing line | The thread is not valid and is read without waiting |
+| A line holding a very long run of spaces | The line is read as written, without waiting |
 
 ### Scenario S4 (refusal): Text that is not a thread
 
@@ -114,6 +125,10 @@ its start and end markers, and write texts that can end neither the comment nor 
 - THEN that message is written escaped, so the block still reads as one valid thread
 - AND escaping the same text again changes nothing, and no other text of the editor changes
 - AND a later message of the block, and a later marker or thread block of the editor, stay as they are
+
+| Input | Outcome |
+| --- | --- |
+| A typed message with a line holding a very long run of spaces | The message is escaped, without waiting |
 
 ### Scenario S7 (boundary): A block that shares its line with comment markers
 
@@ -146,6 +161,7 @@ its start and end markers, and write texts that can end neither the comment nor 
 - Method: test/core/comments/inFileStart.test.ts (S8: every row of the table, LF and CRLF) and test/core/comments/placementMatrix.test.ts (the passage read back for every case of the matrix).
 - Method: test/core/comments/consecutiveThreads.test.ts (S5 and S7: the shapes the format never writes stay refused, a block sharing its line with a marker is valid, the orphan reason is kept, reading changes nothing).
 - Method: test/core/comments/inFileThreads.test.ts and test/core/comments/imageTarget.test.ts (the picture target that cannot be read).
+- Method: test/core/comments/inFileThreads.test.ts (S3 and S6: overlapping blocks read as before, the seeded comparison with the former reading, the hostile inputs read in a bounded time); test/core/comments/imageTarget.test.ts, test/core/comments/inFilePlacement.test.ts, test/core/comments/inFileRepair.test.ts, test/core/comments/placementCatalogue.test.ts, test/core/comments/threadOnlyChange.test.ts and test/core/edits/findReplace.test.ts (S3: the other readers of comments that hold one another).
 - Criteria: Reading what was written gives the same thread, and each broken or foreign input gives the result of its row.
 - Detail: The comment form is COMMENT:<id>:thread.
 - Detail: The texts written are the message text and the author names.

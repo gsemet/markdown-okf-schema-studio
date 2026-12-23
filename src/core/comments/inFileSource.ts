@@ -15,6 +15,7 @@ import { prepareRawSvg } from "../render/svgPictures";
 import { findCodeTarget } from "./codeTarget";
 import { findThreadComments, readThreads, type DocumentThread, type SeenComment, type SourceComment } from "./inFileThreads";
 import { holds, ownLine, resolveStart, textRegionAt } from "./inFileStart";
+import { outermostComments } from "./overlappingComments";
 import { expandAsShown, shownCode } from "./shownCode";
 import { canonicalAddress, lonePicture, nodePictures, type ShownPicture, type Written } from "./shownPictures";
 
@@ -70,6 +71,8 @@ interface Walk {
   fixed?: boolean;
   /** Inside an image or a figure directive. */
   directive?: boolean;
+  /** Only the pictures are counted: the comments of the tree are not looked for. */
+  picturesOnly?: boolean;
   /**
    * For each code block or lone picture that stands among comments: the numbers of those right
    * before and after it, and whether no other block holds it.
@@ -154,15 +157,17 @@ function walk(node: MystNode, outer: Walk, depth: number, top: boolean): void {
     const value = (node.value ?? "").trim();
     // A thread block reads as top level when the node holds HTML comments only (a block can share its
     // line with a marker that follows it) and the probe opens one of them, not text inside one.
-    const opened = commentsOnly(node) ? commentOpenings(value) : new Set<number>();
-    for (const match of value.matchAll(PROBED)) {
-      const alone = opened.has(match.index);
-      found(Number(match[1]), top && alone, () => {
-        const ahead: ShownPicture[] = [];
-        const before = { ...node, value: value.slice(0, match.index) };
-        walk(before, { ...context, codes: undefined, found: () => undefined, pictures: ahead, fixed: true }, depth, false);
-        return ahead.length;
-      });
+    if (!context.picturesOnly) {
+      const opened = commentsOnly(node) ? commentOpenings(value) : new Set<number>();
+      for (const match of value.matchAll(PROBED)) {
+        const alone = opened.has(match.index);
+        found(Number(match[1]), top && alone, () => {
+          const ahead: ShownPicture[] = [];
+          const before = { ...node, value: value.slice(0, match.index) };
+          walk(before, { ...context, codes: undefined, found: () => undefined, pictures: ahead, fixed: true, picturesOnly: true }, depth, false);
+          return ahead.length;
+        });
+      }
     }
     const details = (codes || pictures) && depth < 8 ? rawDetailsBody(value) : undefined;
     // The body of a `<details>` is read as Markdown, its `<img>` tags with it.
@@ -317,7 +322,8 @@ async function parseThreadSource(source: string): Promise<ThreadSource> {
   const engine = await loadEngine();
   const { text, lineOffset } = parserText(marked(source, candidates));
   // The code blocks and pictures are only counted when a thread block names one.
-  const codes: string[] | undefined = candidates.some((candidate) => candidate.body.includes("<target")) ? [] : undefined;
+  // The body of an outer comment holds those of the inner ones.
+  const codes: string[] | undefined = outermostComments(candidates).some((candidate) => candidate.body.includes("<target")) ? [] : undefined;
   // A raw `<svg>` block is a picture the markers of a thread without a target may wrap.
   const svg = codes || /<svg/iu.test(text) ? prepareRawSvg(text) : undefined;
   const root = engine.mystParse(svg?.text ?? text, MYST_PARSE_OPTIONS);

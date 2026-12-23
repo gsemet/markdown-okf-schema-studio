@@ -24,6 +24,8 @@ scenarios:
   title: Inline svg and unreadable source
 - id: S4
   title: A deeply nested picture
+- id: S5
+  title: A style value with a very long run of spaces
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -86,10 +88,24 @@ When a document holds an svg fence or a raw svg element that fills a whole block
 | An svg fence of 20,000 nested `g` elements (under the 400,000-character limit) | The document renders; the picture is cut where the page cuts nesting deeper than 256 levels, with its marker |
 | A picture nested less than 250 levels deep | Rendered as today, warnings included |
 
+### Scenario S5 (boundary): A style value with a very long run of spaces
+
+- GIVEN an svg element with a style declaration whose value holds a very long run of spaces, and another that ends with `!important` after white space
+- WHEN the preview renders it
+- THEN the picture is read without waiting, the `!important` is removed whatever its case and the white space before it, and a value that is over 4,000 characters without it is refused and listed
+
+| Input | Outcome |
+| --- | --- |
+| A value ending with `!important` in any case, after nothing, spaces, tabs or line breaks | The `!important` and the white space before it are removed |
+| A value ending with `! important` | Kept as written |
+| A value over 4,000 characters only through the spaces before `!important` | Accepted |
+| A value holding 200,000 spaces between two letters | Refused and listed as `style: <property>`, without waiting |
+
 ### Verification notes
 
 - Method: test/security/svgSanitizer.test.ts (20,000 nested groups cut at 256 levels, a 200-level picture kept whole with its reference renamed, a removal below the cut still reported, 3,000 nested tspans in a title); test/security/trustReq.pageBuild.requirements.test.ts (the page of a 20,000-deep picture holds the depth marker)
 - Method: test/security/svgSanitizer.test.ts (one case per hostile input, id renaming, text-only title and desc)
+- Method: test/security/svgSanitizer.test.ts (`!important is removed from a style value in any case, whatever white space comes before it`, `a value longer than 4,000 characters only through the spaces before !important is accepted`, `a style value with a very long run of spaces is refused and listed, without waiting`, `removing !important gives what the former expression gave`)
 - Method: test/core/render/svgRendering.test.ts (fence, raw block, inline svg, hostile picture, two pictures with the same ids, unreadable source)
 - Method: test/page/svgBreakout.test.ts (Auto breaks out a picture wider than the column, keeps a narrower one and one sized in %)
 - Method: the visual scenarios diagrams/v19 to v21 (pictures drawn in Cream, White and Dark)

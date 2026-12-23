@@ -1,22 +1,35 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { isCodeTarget } from "../../../src/core/comments/codeTarget";
+import { MAX_BODY_LENGTH, MAX_COMMENTS_PER_THREAD } from "../../../src/core/comments/commentModel";
+import { readImageTarget } from "../../../src/core/comments/imageTarget";
+import { readThreadBlocks } from "../../../src/core/comments/inFileBlockRead";
 import {
+  isThreadId,
   markerText,
   sealThreadDrafts,
   serializeThreadBlock,
+  threadHeader,
+  threadTag,
   type ThreadComment,
+  unescapeThreadAttribute,
+  unescapeThreadBody,
 } from "../../../src/core/comments/inFileFormat";
 import { readThreadSource } from "../../../src/core/comments/inFileSource";
 import {
   editableThread,
+  findThreadComments,
   planDelete,
   planReply,
   planResolve,
+  readThreads,
   type DocumentThread,
   type OrphanReason,
+  type SourceComment,
 } from "../../../src/core/comments/inFileThreads";
 import { applyTextEdits, type TextEdit } from "../../../src/core/edits/textEdit";
+import { seededTexts, within } from "../../shared/hostileInputs";
 
 const DATE = "2026-12-03T13:00:00.000Z";
 const FIX = { refused: "Fix the thread block in the Markdown source first." };
@@ -259,4 +272,217 @@ test("sealing ends a typed message where the next message, thread block or marke
     sealThreadDrafts(two("<one>", "<two>"), new Map([["c_new", "t_1"], ["c_two", "t_2"]])),
     two("&lt;one&gt;", "&lt;two&gt;"),
   );
+});
+
+/** The threads of `source` without a parser: every comment is taken as a block of its own that the page sees. */
+const readAll = (source: string): DocumentThread[] =>
+  readThreads(source, findThreadComments(source).map((comment) => ({ ...comment, topLevel: true })));
+
+/** The list of the comments as it was made before: `-->` searched again from every opening. */
+function formerComments(source: string): SourceComment[] {
+  const found: SourceComment[] = [];
+  for (const match of source.matchAll(/<!--(?=[ \t]*COMMENT:)/gu)) {
+    const close = source.indexOf("-->", match.index + 4);
+    if (close < 0) break;
+    const body = source.slice(match.index + 4, close);
+    if (threadTag(body)) found.push({ start: match.index, end: close + 3, body });
+  }
+  return found;
+}
+
+const attributesOf = (written: string): Array<[string, string]> =>
+  Array.from(written.matchAll(/([a-z]+)="([^"]*)"/gu), (match): [string, string] => [match[1]!, match[2]!]);
+
+function formerOpening(line: string): Omit<ThreadComment, "body"> | undefined {
+  const match = /^<comment((?:[ \t]+[a-z]+="[^"<>]*")*)[ \t]*>$/u.exec(line);
+  if (!match) return undefined;
+  const written = attributesOf(match[1]!);
+  const values = new Map(written.map(([name, value]) => [name, unescapeThreadAttribute(value)]));
+  const id = values.get("id");
+  const author = values.get("name");
+  const createdAt = values.get("date");
+  if (written.length !== 3 || values.size !== 3 || !isThreadId(id) || author === undefined || createdAt === undefined) return undefined;
+  const time = Date.parse(createdAt);
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f]/u.test(author) || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?Z$/u.test(createdAt)
+    || Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== createdAt.slice(0, 10)) return undefined;
+  return { id, author: author.trim() === "" ? "Anonymous" : author, createdAt };
+}
+
+function formerTarget(written: string, body: string[]) {
+  const pairs = attributesOf(written);
+  const values = new Map(pairs);
+  if (values.size !== pairs.length) return undefined;
+  if (values.get("kind") === "image") return readImageTarget(values, body, unescapeThreadAttribute);
+  const position = (name: string) => {
+    const match = /^([1-9]\d*):([1-9]\d*)$/u.exec(values.get(name) ?? "");
+    return match ? { line: Number(match[1]), column: Number(match[2]) } : undefined;
+  };
+  const block = values.get("block") ?? "";
+  const target = {
+    kind: values.get("kind"),
+    block: /^[1-9]\d*$/u.test(block) ? Number(block) : 0,
+    start: position("start"),
+    end: position("end"),
+    text: unescapeThreadBody(body.join("\n")),
+  };
+  return values.size === 4 && isCodeTarget(target) ? target : undefined;
+}
+
+/** A thread block as it was read before: split, stripped and searched on its own. */
+function formerBlock(text: string) {
+  const raw = text.split(/\r\n?|\n/u);
+  const lines = raw.map((line) => line.replace(/[ \t]+$/u, ""));
+  const header = threadHeader(lines[0] ?? "");
+  const comments: ThreadComment[] = [];
+  let valid = header !== undefined && lines.length > 1 && lines[lines.length - 1] === "-->";
+  const stop = lines.length - 1;
+  let target: ReturnType<typeof formerTarget>;
+  let targets = 0;
+  for (let index = 1; index < stop; index += 1) {
+    if (lines[index] === "") continue;
+    const aim = /^<target((?:[ \t]+[a-z]+="[^"<>]*")*)[ \t]*>$/u.exec(lines[index]!);
+    if (aim) {
+      const end = lines.indexOf("</target>", index + 1);
+      if (end > index && end < stop) {
+        target = formerTarget(aim[1]!, raw.slice(index + 1, end));
+        targets += 1;
+        if (!target || targets > 1 || comments.length > 0) valid = false;
+        index = end;
+        continue;
+      }
+    }
+    const opening = formerOpening(lines[index]!);
+    const close = opening ? lines.indexOf("</comment>", index + 1) : -1;
+    if (!opening || close < 0 || close >= stop) {
+      valid = false;
+      continue;
+    }
+    const body = unescapeThreadBody(raw.slice(index + 1, close).join("\n"));
+    if (body.length > MAX_BODY_LENGTH || comments.length >= MAX_COMMENTS_PER_THREAD) valid = false;
+    else comments.push({ ...opening, body });
+    index = close;
+  }
+  return { resolved: header?.resolved ?? false, comments, ...(target ? { target } : {}), valid };
+}
+
+const CODE_TARGET = '<target kind="code" block="1" start="1:1" end="1:3">';
+const PIECES = [
+  "<!-- COMMENT:t_1:thread\n",
+  "<!-- COMMENT:t_2:thread resolved \r\n",
+  "<!-- COMMENT:t_3:start -->\n",
+  "-->\n",
+  "-->\r",
+  "--> \t\r\n",
+  `${element(attributes("c_1"), "a &lt;b&gt;\n\n c ")}\n`,
+  `${element(attributes("c_2"), "x &amp; y").replace(/\n/gu, "\r\n")}\r`,
+  `<comment ${attributes("c_3")}> \t\n`,
+  "</comment>\n",
+  "</comment> \r",
+  `${CODE_TARGET}\nabc\n</target>\n`,
+  '<target kind="image" image="1" src="a.png">\n<frame x="1" y="2" width="3" height="4"/>\n</target>\r\n',
+  "<target>\n",
+  "</target> \n",
+  "text\r",
+  "\n",
+  "  \t\r\n",
+  "<!-- ",
+];
+
+/** Blocks at the limits of a message, of a code target and of the number of messages, one opening inside another. */
+const AT_THE_LIMITS = [
+  element(attributes(), "&lt;".repeat(MAX_BODY_LENGTH)),
+  element(attributes(), `${"&lt;".repeat(MAX_BODY_LENGTH)}x`),
+  element(attributes(), Array(MAX_BODY_LENGTH / 2).fill("a").join("\r\n")),
+  element(attributes(), `${Array(MAX_BODY_LENGTH / 2).fill("a").join("\r\n")}\r\na`),
+  `${CODE_TARGET}\n${"&amp;".repeat(MAX_BODY_LENGTH)}\n</target>`,
+  `${CODE_TARGET}\n${"&amp;".repeat(MAX_BODY_LENGTH)}x\n</target>`,
+  Array(MAX_COMMENTS_PER_THREAD).fill(element(attributes())).join("\n"),
+  Array(MAX_COMMENTS_PER_THREAD + 1).fill(element(attributes())).join("\n"),
+].map((inner) => `<!-- COMMENT:t_2:thread\n${block(inner)}\n`);
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
+test("comments and thread blocks, overlapping ones included, are read as each was read before", () => {
+  let valid = 0;
+  let aimed = 0;
+  let overlapping = 0;
+  for (const source of [...seededTexts(PIECES, 4_000, 10), ...AT_THE_LIMITS]) {
+    const comments = findThreadComments(source);
+    assert.deepEqual(comments, formerComments(source), JSON.stringify(source));
+    const blocks = comments.filter((comment) => threadTag(comment.body)?.kind === "thread");
+    const read = readThreadBlocks(source, blocks);
+    assert.deepEqual(read, blocks.map(({ start, end }) => formerBlock(source.slice(start, end))), JSON.stringify(source));
+    valid += read.filter((one) => one.valid).length;
+    aimed += read.filter((one) => one.valid && one.target).length;
+    overlapping += blocks.length - new Set(blocks.map(({ end }) => end)).size;
+  }
+  assert.ok(valid > 200 && aimed > 30 && overlapping > 200, `${valid} valid, ${aimed} with a target, ${overlapping} overlapping`);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
+test("blocks that open one inside another give one thread each, messages after a broken line included", () => {
+  const source = `<!-- COMMENT:t_2:thread\n<!-- COMMENT:t_1:thread\n${element(attributes(), "hi")}\n-->\n`;
+  const threads = readAll(source);
+  assert.deepEqual(threads.map(({ id, reason, comments }) => ({ id, reason, comments })), [
+    { id: "t_2", reason: "the thread block is not valid", comments: [message("c_1", "hi")] },
+    { id: "t_1", reason: "both markers are missing", comments: [message("c_1", "hi")] },
+  ]);
+  assert.notEqual(threads[0]!.comments[0], threads[1]!.comments[0], "each thread has its own message");
+  const broken = `<comment id="x">\noops\n</comment>\n${element(attributes("c_2"), "after")}`;
+  assert.deepEqual(readAll(block(broken))[0]!.comments, [message("c_2", "after")]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
+test("an element without its closing line makes the thread invalid, a message and a target alike", async () => {
+  for (const inner of [`<comment ${attributes()}>\nhello`, `${CODE_TARGET}\nabc`]) {
+    const thread = await only(anchored(block(inner)));
+    assert.deepEqual([thread.reason, thread.comments, thread.target], ["the thread block is not valid", [], undefined], inner);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
+test("a code target is still found in a document with comments that hold one another", async () => {
+  const aim = { kind: "code", block: 1, start: { line: 1, column: 1 }, end: { line: 1, column: 3 }, text: "abc" } as const;
+  const threadBlock = serializeThreadBlock("t_1", false, [message("c_1", "why?")], "\n", aim);
+  const source = `<!-- COMMENT:t_2:thread\n<!-- COMMENT:t_3:start -->\n\n${START}\n\n\`\`\`\nabc\n\`\`\`\n\n${END}\n\n${threadBlock}\n`;
+  const thread = (await threadsOf(source)).find((one) => one.id === "t_1")!;
+  assert.deepEqual([thread.reason, thread.target, thread.found !== undefined], [undefined, aim, true]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
+test("60,000 openings closed by one --> are read without waiting", () => {
+  const source = `${"<!-- COMMENT:t_1:thread\n".repeat(60_000)}-->`;
+  const threads = within(3_000, () => readAll(source));
+  assert.equal(threads.length, 1_000);
+  assert.equal(threads[0]!.reason, "the thread block is not valid");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
+test("thousands of openings, each with an element that no line closes, are read without waiting", () => {
+  for (const [line, count] of [["<target>", 6_000], [`<comment ${attributes()}>`, 4_000]] as const) {
+    const source = `${`<!-- COMMENT:t_1:thread\n${line}\n`.repeat(count)}-->`;
+    const threads = within(2_000, () => readAll(source));
+    assert.equal(threads.length, 1_000, line);
+    assert.deepEqual([threads[0]!.reason, threads[0]!.comments], ["the thread block is not valid", []], line);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
+test("a block with 200,000 elements that no line closes is read without waiting", () => {
+  const threads = within(3_000, () => readAll(block(Array(200_000).fill("<target>").join("\n"))));
+  assert.deepEqual([threads.length, threads[0]!.reason], [1, "the thread block is not valid"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
+test("a block line with a very long run of spaces is read without waiting", () => {
+  const threads = within(3_000, () => readAll(block(`a${" ".repeat(200_000)}b`)));
+  assert.deepEqual([threads.length, threads[0]!.reason], [1, "the thread block is not valid"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S6
+test("a typed message with a very long run of spaces is escaped without waiting", () => {
+  const typed = (body: string): string => block(element(attributes("c_new"), body));
+  const spaces = " ".repeat(200_000);
+  const sealed = within(3_000, () => sealThreadDrafts(typed(`<b>${spaces}c`), new Map([["c_new", "t_1"]])));
+  assert.equal(sealed, typed(`&lt;b&gt;${spaces}c`));
 });

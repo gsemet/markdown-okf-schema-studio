@@ -20,6 +20,8 @@ import { imageOrAutolinkEnd } from "../mapping/rawCopyInline";
 import { lineOf, type LineInfo, type RawNode, type RawScan } from "../mapping/rawCopyScan";
 import { findThreadComments, lineEnding, type MarkerPlace } from "./inFileThreads";
 import { titleOffset } from "./inFileStart";
+import { outermostComments } from "./overlappingComments";
+import { trimBlankEnd } from "./trimEnds";
 
 /**
  * Only indentation and block markers before the offset: a comment there starts an HTML block. The
@@ -87,7 +89,8 @@ function openingAt(scan: RawScan, line: number): RawNode | undefined {
  * white space: they are no text of the paragraph around them.
  */
 export function markerLines(source: string, scan: RawScan): Set<number> {
-  const comments = findThreadComments(source);
+  // A comment held by an earlier one touches no other line and cuts nothing more out of one.
+  const comments = outermostComments(findThreadComments(source));
   const touched = new Set<number>();
   for (const comment of comments) {
     for (let index = lineOf(scan, comment.start); index <= lineOf(scan, Math.max(comment.start, comment.end - 1)); index += 1) touched.add(index);
@@ -121,7 +124,7 @@ function tablePipes(source: string, scan: RawScan, table: RawNode, skip: number)
     const from = line.start + line.textFrom;
     const text = source.slice(from, line.end);
     const lead = /^[ \t]*/u.exec(text)![0].length;
-    const trimmed = text.replace(/[ \t]+$/u, "");
+    const trimmed = trimBlankEnd(text);
     if (row !== skip && text[lead] !== "|") edits.push({ start: from + lead, end: from + lead, text: "| " });
     if (!(trimmed.endsWith("|") && !trimmed.endsWith("\\|"))) edits.push({ start: from + trimmed.length, end: from + trimmed.length, text: " |" });
   }
