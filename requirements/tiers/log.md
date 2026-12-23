@@ -2,6 +2,15 @@
 
 ## 2026-12-23
 
+### The comment box opens on a page that holds a MyST comment line: SwRS-MDOKFSTUDIO-REVIEW-014 S8 added
+
+Reason: CR-667. A MyST `% text` line leaves a comment node in the page, and the reading of a selection failed on it: on a page ending in such a line the Comment button showed and the box did not open, and the raw copy did not take over the copy.
+
+- SwRS-MDOKFSTUDIO-REVIEW-014 (proposed): new boundary scenario S8, the two ends are sent as on the same page without that line; the Known issue about this line is removed.
+- SwRS-MDOKFSTUDIO-EDIT-055 (proposed, normative text untouched): a Detail line, a `% text` line in the page does not stop the raw copy.
+- SwRS-MDOKFSTUDIO-REVIEW-046 (proposed, normative text untouched): new Known issue, a passage that ends in a paragraph, list, quote, `:::` note, definition list or table which a `% text` line follows, outside it and with no blank line, is refused.
+- Verification: test/page/percentCommentLineInChromium.test.ts and test/page/modules/commentCompose.test.ts.
+
 ### Crafted Markdown is read in linear time: one scenario added to eight SwRS
 
 Reason: CR-666 (finding cyber-medium-2). Scans of the renderer took time quadratic or worse on long runs of spaces, digits, brackets or unclosed tags and on toctree glob entries with many wildcards. They now take time proportional to the text and the pages are unchanged, with one exception: a glob entry with a class that starts with `]` now lists no document.

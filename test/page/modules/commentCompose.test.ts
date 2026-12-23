@@ -129,6 +129,18 @@ test("a selection in a paragraph is read although a % comment line stands betwee
   });
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-014#S8
+test("a selection in a paragraph opens the box on a page that ends in a % comment line", () => {
+  const { document, select, button, click, box, posted } = setup();
+  const first = document.add("p", mapped(1), document.content, "one");
+  document.content.appendChild(new FakeComment());
+  select([textOf(first), 0], [textOf(first), 3], "one");
+  saveComment(button, box, click);
+  assert.deepEqual(posted[0].fields.selection, {
+    kind: "range", start: { line: 1, endLine: 1, text: "one", offset: 0 }, end: { line: 1, endLine: 1, text: "one", offset: 3 },
+  });
+});
+
 /** Opens the box on the current selection, writes `body` and presses Save. */
 const saveComment = (button: () => FakeElement | null, box: () => FakeElement | null,
   click: (target: FakeElement) => unknown, body = "x") => {
