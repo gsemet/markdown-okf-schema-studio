@@ -2,6 +2,16 @@
 
 ## 2026-12-23
 
+### PlantUML's SVG has no failure mark: two Known issues added and one narrowed in SwRS-MDOKFSTUDIO-DIAG-008
+
+Reason: CR-672, following the investigation CR-525, which looked in the built-in engine's SVG for a more reliable failure signal than the words of its error picture and found none. The requirement did not say so, and one of its Known issues said that failing diagrams count as drawn that the Studio reports as failed.
+
+- SwRS-MDOKFSTUDIO-DIAG-008 (proposed): new Known issue, the engine writes no mark in its SVG that tells an error picture from a drawn diagram (examined with @plantuml/core 1.2026.9).
+- SwRS-MDOKFSTUDIO-DIAG-008: new Known issue, the engine's picture of one source can differ from one draw to the next (84 of 2842 renders with 1.2026.9).
+- SwRS-MDOKFSTUDIO-DIAG-008: the Known issue "A failed diagram counts as drawn when its source also writes its message" is narrowed, it now names some of the forms that still end in the state error, without claiming to be all of them.
+- Check of those seven forms with the bundled engine, @plantuml/core 1.2026.10, at commit ea6babe6, in the preview page, light and dark: the banner in the line that fails, on the @start line and in the link tooltip of a title, the unsupported kind on the @start line, and EBNF in a rule, a title and a comment after the rule that fails all end in the state error (14 renders of 14). All seven are kept in the sentence. They are not the only ones: a link tooltip in a message or a note before the failing line, and EBNF in a legend, a header or a caption after the failing rule, also end in the state error (10 renders of 10, same engine and commit).
+- No behaviour, statement, scenario or approved requirement changes.
+
 ### The comment box opens on a page that holds a MyST comment line: SwRS-MDOKFSTUDIO-REVIEW-014 S8 added
 
 Reason: CR-667. A MyST `% text` line leaves a comment node in the page, and the reading of a selection failed on it: on a page ending in such a line the Comment button showed and the box did not open, and the raw copy did not take over the copy.
