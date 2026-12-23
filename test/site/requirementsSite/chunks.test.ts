@@ -4,6 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import test, { after, type TestContext } from "node:test";
 
+import { parse } from "yaml";
+
 import { EXTENSION_ROOT } from "../../reportPaths";
 import { pageDir } from "./frame";
 import { CHUNKS_DIR, readManifestIfPresent, type Manifest } from "./manifest";
@@ -163,26 +165,46 @@ test("each path of a use case page has its tested and its accepted files, and th
   assert.ok(listed > 0, "at least one path lists a file");
 });
 
-test("the home shows a real requirement with the marker of its code and the marker of its test, each captioned with its file and line and shown as a plain code block", (t) => {
+/** The text of an excerpt line: its colour spans taken off and the characters HTML escapes written back. */
+function excerptText(html: string): string {
+  const escaped: Readonly<Record<string, string>> = { lt: "<", gt: ">", quot: '"', amp: "&", "#x27": "'" };
+  return html.replace(/<[^>]*>/gu, "").replace(/&(lt|gt|quot|amp|#x27);/gu, (_, name: string) => escaped[name] ?? "").replace(/\n$/u, "");
+}
+
+test("the home shows the requirement report_example names, with its code and test excerpts in coloured code, numbered as in their files and with the marker line highlighted", (t) => {
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S1
   const held = site(t);
   if (!held) return;
+  const config = parse(fs.readFileSync(path.join(EXTENSION_ROOT, "requirements", "config.yml"), "utf8")) as { report_example?: string };
+  const id = config.report_example ?? "";
+  assert.equal(id, "SwRS-MDOKFSTUDIO-MDEXT-005", "report_example names the radio choice list");
   const home = fs.readFileSync(path.join(held.site, "requirements", "index.html"), "utf8");
   const example = /<article class="req-example">([\s\S]*?)<\/article>/u.exec(home)?.[1] ?? assert.fail("the home has no real example");
-  const excerpts = [...example.matchAll(/<p class="req-kind">([^<]*)<code>([^<]+):(\d+)<\/code><\/p><pre tabindex="0" role="region" aria-label="Marker in ([^"]+)"><code>([^<]*)<\/code><\/pre>/gu)];
-  assert.equal(excerpts.length, 2, "two captioned plain code blocks: no element inside either code block");
-  const [code, test] = excerpts;
-  assert.match(code?.[1] ?? "", /^In the code/u, "the first is the marker of the code");
-  assert.match(test?.[1] ?? "", /^In the test/u, "the second is the marker of the test");
-  for (const excerpt of [code, test]) {
-    const [, , file = "", line = "", labelled = "", text = ""] = excerpt ?? [];
+  // okfreq shows another requirement, without failing, when it cannot show the one named.
+  const card = /^\s*<p class="req-kind"><a href="([^"]*)"><code>([^<]*)<\/code><\/a>/u.exec(example);
+  assert.deepEqual([card?.[1], card?.[2]], [`${held.manifest.requirements[id]?.path}/`, id], "the example card links to that requirement");
+
+  const excerpts = [...example.matchAll(/<p class="req-kind">([^<]*)<code>([^<]+):(\d+)<\/code><\/p><pre class="req-code" tabindex="0" role="region" aria-label="Marker in ([^"]+)"><code>([\s\S]*?)<\/code><\/pre>/gu)];
+  assert.equal(excerpts.length, 2, "two captioned code excerpts");
+  const kinds = [["In the code", "@implements_req"], ["In the test", "@tests_req"]] as const;
+  for (const [index, [kind, verb]] of kinds.entries()) {
+    const [, caption = "", file = "", line = "", labelled = "", body = ""] = excerpts[index] ?? [];
+    assert.ok(caption.startsWith(kind), `excerpt ${index + 1} is captioned "${kind}"`);
     assert.equal(labelled, file, "the block is labelled with the file of its caption");
-    assert.ok(Number(line) >= 1, `${file}:${line} names a line`);
-    assert.ok(fs.existsSync(path.join(EXTENSION_ROOT, ...file.split("/"))), `${file} is a file of the repository`);
-    assert.ok(text.length > 0, "the block holds the excerpt");
+    const rows = [...body.matchAll(/<span class="req-line( req-mark)?" data-line="(\d+)">((?:<span class="req-(?:comment|keyword|string|number|name)">[^<]*<\/span>|[^<])*)<\/span>/gu)];
+    assert.equal(rows.map((row) => row[0]).join(""), body, `${file}: the block holds numbered lines only`);
+    assert.ok(rows.length > 1, `${file}: the block holds the excerpt`);
+    const source = fs.readFileSync(path.join(EXTENSION_ROOT, ...file.split("/")), "utf8").split(/\r?\n/u);
+    const first = Number(rows[0]?.[2]);
+    for (const [offset, row] of rows.entries()) {
+      assert.equal(Number(row[2]), first + offset, `${file}: the line numbers follow each other`);
+      assert.equal(excerptText(row[3] ?? ""), source[Number(row[2]) - 1], `${file}:${row[2]} is that line of the file`);
+    }
+    const marked = rows.filter((row) => row[1]);
+    assert.deepEqual(marked.map((row) => row[2]), [line], `${file}: one line is highlighted, the one of the caption`);
+    assert.ok(excerptText(marked[0]?.[3] ?? "").includes(`${verb} ${id}`), `${file}:${line} holds ${verb} of the example`);
+    assert.match(body, /<span class="req-(?:comment|keyword|string|number|name)">/u, `${file}: the code is coloured`);
   }
-  assert.ok(code?.[5]?.includes("@implements_req"), "the code excerpt holds the implementation marker");
-  assert.ok(test?.[5]?.includes("@tests_req"), "the test excerpt holds the test marker");
 });
 
 test("on every use case page, each state shared by two paths is drawn once and each shared step is one group with one stroke and one step index per path", (t) => {

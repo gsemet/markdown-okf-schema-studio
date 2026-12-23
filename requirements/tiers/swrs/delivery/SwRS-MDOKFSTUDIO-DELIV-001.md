@@ -36,6 +36,7 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - test/site/requirementsSite/frame.ts
+- test/site/requirementsSite/theme.ts
 tested_in_files:
 - test/site/requirementsSite/chunks.test.ts
 - test/site/requirementsSite/frame.test.ts
@@ -61,9 +62,11 @@ not an okfreq report manifest.
   marker) and 2 retired SwRS, whose lifecycle is written in req_lifecycle
 - WHEN the site is built
 - THEN requirements/ shows the three layers and the areas, explains what the requirements are and
-  why they are kept, holds the chain diagram, the statement and a scenario of one real requirement
+  why they are kept, holds the chain diagram, the statement and a scenario of one real requirement,
+  the one the project names in its configuration,
   with the marker comment of its code and the marker comment of its test, each read from a source
-  file, captioned with its file and line (`<file>:<line>`) and shown as a plain code block (a marker
+  file, captioned with its file and line (`<file>:<line>`) and shown in coloured code with the line
+  numbers of the file and the marker line highlighted (a marker
   that names a scenario counts), and the CI checks that keep them in sync,
   shows 50% of the 2 marker targets implemented and 100% tested, counts the retired SwRS apart
   under "Retired requirements", and the Requirements link of every page of the site points to
@@ -126,9 +129,11 @@ not an okfreq report manifest.
 
 - Method: the tests that carry the markers of the scenarios, by scenario. S1: "the requirements home carries
   the title of the project, not the folder the chunks were generated in" in
-  test/site/siteLayout.browser.test.ts; "the home shows a real requirement with the marker of its code and the
-  marker of its test, each captioned with its file and line and shown as a plain code block" in
-  test/site/requirementsSite/chunks.test.ts; "the home takes the title of the project in place of the name of
+  test/site/siteLayout.browser.test.ts; "the home shows the requirement report_example names, with its code
+  and test excerpts in coloured code, numbered as in their files and with the marker line highlighted" in
+  test/site/requirementsSite/chunks.test.ts; "the excerpts of the real example on the requirements home: the
+  marker line stands out, the code is coloured and every colour is readable" in
+  test/site/siteLayout.browser.test.ts; "the home takes the title of the project in place of the name of
   the folder the chunks were written in" in test/site/requirementsSite/frame.test.ts; "the footer names the
   commit and when the chunks were written, or only the commit" in test/site/requirementsSite/frame.test.ts; "a
   manifest of the format this site reads is accepted" in test/site/requirementsSite/manifest.test.ts. S3: "a
@@ -149,8 +154,11 @@ not an okfreq report manifest.
   test/site/siteLayout.browser.test.ts. Where they run: the job `viewer-graph` (`just ci-viewer-graph`) runs
   chunks.test.ts on the real chunks, okfreqChunks.test.ts on scratch bundles and siteLayout.browser.test.ts,
   none of them skipped; `just check` skips chunks.test.ts, where no chunks are written.
-- Criteria: The home names the project and shows one real requirement with the excerpt of its code marker and
-  of its test marker, each captioned with its file and line, in a plain code block; the ten cards give the
+- Criteria: The home names the project and shows one real requirement, the one `report_example` of
+  requirements/config.yml names (SwRS-MDOKFSTUDIO-MDEXT-005, the radio choice list; when okfreq cannot show
+  it, it warns and shows another), with the excerpt of its code marker and of its test marker, each
+  captioned with its file and line, in coloured code with the line numbers of the file and the marker line
+  highlighted on the site's code background; the ten cards give the
   counts the markers name, the figures read n/a when no SwRS needs markers, and the declared counts stay with
   tested counts at 0 when no marker names a path or a scenario; the diagram of How it works has its three
   labelled rows; the build stops with the messages of the manifest check when the chunks are missing, are not
@@ -161,8 +169,6 @@ not an okfreq report manifest.
 
 - Known issue: the page counts a lifecycle other than superseded, deprecated and archived as
   active, so a new lifecycle value is counted active until the page is updated.
-- Known issue: the okfreq chunks give the excerpts of the real example no line numbers of the file and
-  no highlighted marker line.
 
 <!-- okf:links:start -->
 ### Links

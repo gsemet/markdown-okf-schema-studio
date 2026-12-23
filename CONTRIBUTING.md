@@ -63,7 +63,7 @@ public registry, upgrade the Python environment and lockfile, and refresh Playwr
 The Node.js runtime stays on the version selected by `.nvmrc`; its type declarations stay on
 Node 24, and the VS Code API declaration floor stays aligned with `engines.vscode`.
 The Python tools (docs, visual captures, release scripts) require Python 3.12 or later, the floor
-of okf-schema 0.20; the lockfile selects newer releases for newer interpreters.
+of okf-schema 0.21; the lockfile selects newer releases for newer interpreters.
 Run `just check` before pushing an update. `just preflight` and the longer targets stay available;
 they are not required when the pull request CI is green at the same commit.
 CI uses `STUDIO_NPM` to run the Node.js version selected by `actions/setup-node` without `fnm`.
@@ -644,7 +644,8 @@ poster; no video byte loads before a click, which plays that video.
 the site copies whole), and the published `out/site/requirements/` ("Requirements" in the site
 navigation) is those chunks in the frame of the site, written by `test/site/requirementsSite/`.
 okfreq writes every page body: the home (the three layers, the areas, the chain from use case to
-test, one real requirement as an example and the figures: ten cards and the table per area, the 13
+test, one real requirement as an example, which `report_example` of `requirements/config.yml` chooses,
+and the figures: ten cards and the table per area, the 13
 requirement scopes with `delivery` apart from the product areas), an area page, a use case page (its
 diagram, its map and its paths with the files that test or accept each one, with a "waived" badge and the
 reason in place of the accepted files when the StRS has an acceptance waiver and the project's

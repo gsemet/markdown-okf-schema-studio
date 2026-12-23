@@ -22,6 +22,9 @@ function settings(): string[] {
     ...named(SITE_FONTS),
     ...AREA_COLOURS.map((colour, index) => `--okfreq-area-${index + 1}:${colour}`),
     `--okfreq-area-apart:${APART_COLOUR}`,
+    // The marker line of a code excerpt: the site's code background in place of okfreq's grey.
+    // @implements_req SwRS-MDOKFSTUDIO-DELIV-001
+    `--okfreq-code-mark:${SITE_TOKENS["--code-bg"]}`,
   ];
 }
 

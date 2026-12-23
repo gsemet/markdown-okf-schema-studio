@@ -20,6 +20,14 @@ Reason: CR-670. On Windows `just check` did not end when a test file left its pr
 - SwRS-MDOKFSTUDIO-DELIV-019 (proposed): the release also adds the pull request number, prints each title, lists the lines with none and writes nothing when GitHub does not answer; title, statement, S1 and S2.
 - Verification: test/build/testFileLimit.test.ts and test/build/test_changelog_refs.py.
 
+### The requirements home shows the radio list as its example again, with coloured and numbered excerpts: SwRS-MDOKFSTUDIO-DELIV-001 S1 reworded
+
+Reason: CR-674. When okfreq started to write the home page, the example became the first requirement it could show and its excerpts plain code blocks. okf-schema 0.21.0 takes the example from `report_example` of `requirements/config.yml` and writes numbered, coloured excerpts with the marker line highlighted.
+
+- SwRS-MDOKFSTUDIO-DELIV-001 (proposed, normative text untouched): S1 says the example is the requirement the configuration names and how its excerpts show; the Known issue about line numbers and the highlighted line is removed; Verification notes updated.
+- SwRS-MDOKFSTUDIO-MDEXT-005 (text untouched): the implementation marker in `src/core/render/attributeShift.ts` moved below the doc comment of its function, so that the excerpt shows the function.
+- Verification: test/site/requirementsSite/chunks.test.ts and test/site/siteLayout.browser.test.ts.
+
 ### The comment box opens on a page that holds a MyST comment line: SwRS-MDOKFSTUDIO-REVIEW-014 S8 added
 
 Reason: CR-667. A MyST `% text` line leaves a comment node in the page, and the reading of a selection failed on it: on a page ending in such a line the Comment button showed and the box did not open, and the raw copy did not take over the copy.
