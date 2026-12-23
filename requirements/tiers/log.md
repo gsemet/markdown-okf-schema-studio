@@ -19,6 +19,7 @@ Reason: CR-670. On Windows `just check` did not end when a test file left its pr
 - SwRS-MDOKFSTUDIO-DELIV-048 (proposed, new, under StRS-MDOKFSTUDIO-DELIV-002): a test file of the unit, contract, security or clip-kit suite still running after 30 minutes is stopped with its processes and named.
 - SwRS-MDOKFSTUDIO-DELIV-019 (proposed): the release also adds the pull request number, prints each title, lists the lines with none and writes nothing when GitHub does not answer; title, statement, S1 and S2.
 - Verification: test/build/testFileLimit.test.ts and test/build/test_changelog_refs.py.
+
 ### The long CI jobs of a pull request are split: SwRS-MDOKFSTUDIO-DELIV-035 S5 extended, SwRS-MDOKFSTUDIO-DELIV-024 S7 added
 
 Reason: CR-669. The CI of a pull request waited for its two longest jobs, the last part of the visual stage with the edit equality tests and the Windows static job. The equality tests get their own job in four shards and each static job hands `unit` to a job of its own.
