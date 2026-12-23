@@ -22,6 +22,7 @@ Reason: CR-661. The diagram queue chose the next diagram only inside the oldest 
 - Known issue added: a function given to the queue that throws when it is read still makes the queue try again without end.
 - Checked, no text change: SwRS-MDOKFSTUDIO-DIAG-009 (its order is the PlantUML renderer's own queue), DIAG-022 and DIAG-031 (redraw on a theme change).
 - Verification: test/page/modules/diagramQueue.test.ts (nine new tests), test/page/modules/mermaidPreviewEntry.test.ts unchanged.
+
 ### The comment box and Save read less of a large page: no SwRS added or reworded
 
 Reason: CR-663. A selection is now read from its two ends instead of a numbering of the whole page, and a Save finds the threads whose blocks overlap by a sorted search instead of comparing every pair. The results are unchanged but for one difference, on a page that keeps the comment node of a MyST `% text` line: the comment box now opens when the reading of the selection does not reach that node, where the numbering, which visited every node, stopped on it.
