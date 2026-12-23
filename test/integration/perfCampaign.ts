@@ -9,7 +9,8 @@
  *     [--max-wait-minutes <n>] [--profile] [--profile-commits <n>] [--no-quiet-wait]
  *
  * With neither `--document` nor `--journey` it measures the KPIs only (`KPIS` of
- * perfCampaignReport.ts) within a time budget; every other case runs when it is named. A figure over
+ * perfCampaignReport.ts), after the `open` journey, within a time budget; every other case runs when it
+ * is named. A figure over
  * its threshold never fails it; a launch or a measure that fails, or a KPI the run asked for left
  * without a sample, gives exit code 1. A launch that the end of the budget cuts is not a failed launch:
  * what it had finished counts, and the reports mark it cut.
@@ -22,6 +23,7 @@ import * as path from "node:path";
 import { EXTENSION_ROOT, REPORTS_ROOT } from "../reportPaths";
 import { PERF_COMPLEX_DOCUMENTS, type PerfComplexSize, type PerfComplexVariant } from "../probe/perfComplexDocument";
 import { BUDGET_DEADLINE_VARIABLE } from "../shared/hangWatchdog";
+import { removeFolders } from "../shared/removeFolders";
 import {
   campaignMarkdown, fallbackCounts, JOURNEYS, journeysOver, kpiResults, KPIS, measureFailures, pooledFigures, receiptFigures,
   reloadCounts, resourcesOf, sessionSummary,
@@ -34,7 +36,8 @@ const DOCUMENTS = Object.keys(PERF_COMPLEX_DOCUMENTS) as DocumentName[];
 const MIXED: readonly DocumentName[] = ["500k", "2m"];
 /** What the KPIs need: the run that names neither a document nor a journey measures these. */
 const KPI_DOCUMENTS: readonly DocumentName[] = [...new Set(KPIS.map((kpi) => kpi.document))];
-const KPI_JOURNEYS: readonly Journey[] = JOURNEYS.filter((journey) => KPIS.some((kpi) => kpi.journey === journey));
+/** `open` runs first though it gives no KPI: the KPIs and their margins were measured after it. */
+const KPI_JOURNEYS: readonly Journey[] = JOURNEYS.filter((journey) => journey === "open" || KPIS.some((kpi) => kpi.journey === journey));
 
 /** The budget of the run that names nothing, waits and launches together; `just perf-kpi` has the rest of 45 min. */
 const DEFAULT_BUDGET_MINUTES = 38;
@@ -132,6 +135,8 @@ export interface LaunchRun {
 export interface CampaignIo {
   /** `out/reports/perf-campaign/`. */
   readonly root: string;
+  /** `test/integration/fixtures/`, where a launch writes its documents (realInput/harness.ts). */
+  readonly fixtures: string;
   readonly now: () => Date;
   readonly commit: () => { sha: string; dirty: boolean };
   readonly machine: () => CampaignReport["machine"];
@@ -145,6 +150,25 @@ export interface CampaignIo {
 }
 
 const stamp = (date: Date): string => date.toISOString().slice(0, 19).replace(/[-:]/gu, "").replace("T", "-");
+
+/**
+ * The document folders of the scenario `perf-complex` (perfComplex.ts). The scenario removes its own,
+ * but not when its window is killed (budget cut, hang): the campaign then does. Two campaigns of one
+ * checkout share their launch folders already, so a new folder here is the launch's own.
+ */
+const documentFolders = (fixtures: string): string[] => (fs.existsSync(fixtures) ? fs.readdirSync(fixtures) : [])
+  .filter((name) => name.startsWith("perf-complex-")).map((name) => path.join(fixtures, name));
+
+/** A launch report; null when the kill of its launch left the file cut short, undefined when there is none. */
+function readLaunchReport(file: string): NamedReport["report"] | null | undefined {
+  if (!fs.existsSync(file)) return undefined;
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8")) as NamedReport["report"];
+  } catch (error) {
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  }
+}
 
 /** Runs the campaign; resolves to the exit code. */
 export async function runPerfCampaign(options: CampaignOptions, io: CampaignIo): Promise<number> {
@@ -216,8 +240,14 @@ export async function runPerfCampaign(options: CampaignOptions, io: CampaignIo):
     const from = io.now().getTime();
     io.log(`perf-campaign: ${name}, load ${loadBefore} % after ${waitedSeconds} s of wait`);
     const logFile = path.join(folder, "launches", `${name}.log`);
+    const before = new Set(documentFolders(io.fixtures));
     const exit = io.launch(name, { ...run, output }, logFile, left);
     const milliseconds = io.now().getTime() - from;
+    try {
+      removeFolders(documentFolders(io.fixtures).filter((item) => !before.has(item)));
+    } catch (error) {
+      io.log(withoutHomePaths(`perf-campaign: ${name}: its documents were not removed: ${String(error)}`, home));
+    }
     longest.set(of, Math.max(needed, milliseconds));
     const seconds = Math.round(milliseconds / 1000);
     const noisy = loadBefore >= QUIET_LOAD_PERCENT;
@@ -225,17 +255,19 @@ export async function runPerfCampaign(options: CampaignOptions, io: CampaignIo):
     report.launches.push({ name, exit, seconds, waitedSeconds, loadBefore, loadAfter: await io.load(), noisy, cut });
     io.log(`perf-campaign: ${name} exit ${exit} in ${seconds} s`);
     if (exit !== 0 && !cut) report.failures.push(`${name}: the launch failed with exit code ${exit} (see launches/${name}.log)`);
-    const parsed = fs.existsSync(output) ? JSON.parse(fs.readFileSync(output, "utf8")) as NamedReport["report"] : undefined;
+    const read = readLaunchReport(output);
+    const parsed = read ?? undefined;
     if (cut) {
       // The scenario saves its report after each journey: what it holds was measured in full.
       const done = run.journeys.filter((journey) => (run.profile ? parsed?.profiles : parsed)?.[journey] !== undefined);
       const message = `perf-campaign: ${name} cut at the end of the ${options.budgetMinutes} min budget`
-        + (run.session ? "" : `, journeys finished: ${done.join(", ") || "none"}`);
+        + (run.session ? "" : `, journeys finished: ${done.join(", ") || "none"}`)
+        + (read === null ? " (its report is unreadable)" : "");
       report.cut.push({ name, message });
       io.log(message);
     }
     if (!parsed) {
-      if (!cut) report.failures.push(`${name}: the launch left no report`);
+      if (!cut) report.failures.push(`${name}: the launch left ${read === null ? "an unreadable" : "no"} report`);
       return undefined;
     }
     const { vscode, electron, node, extension, plantumlUseJar } = parsed.environment ?? {};
@@ -393,6 +425,7 @@ const git = (...args: string[]): string => execFileSync("git", args, { cwd: EXTE
 function machineIo(): CampaignIo {
   return {
     root: path.join(REPORTS_ROOT, "perf-campaign"),
+    fixtures: path.join(EXTENSION_ROOT, "test", "integration", "fixtures"),
     now: () => new Date(),
     commit: () => ({ sha: git("rev-parse", "HEAD"), dirty: git("status", "--porcelain").length > 0 }),
     machine: () => ({

@@ -280,7 +280,7 @@ only.
 
 - Command: `just perf-campaign`, by hand on an unlocked, idle machine; proven on Windows only. See
   "Performance campaign" in [CONTRIBUTING.md](../CONTRIBUTING.md).
-- Budget and result: 45 minutes at most with `just perf-kpi`, ending on the eight KPIs of the 2 MB
+- Budget and result: 45 minutes at most with `just perf-kpi`, ending on the six KPIs of the 2 MB
   document listed there.
 - CI job: none. It is not in `check` or `preflight`.
 - Marker: none; it proves no requirement.

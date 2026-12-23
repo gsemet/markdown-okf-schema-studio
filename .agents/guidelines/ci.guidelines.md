@@ -59,7 +59,7 @@ The CI only runs what a developer can run locally. All logic lives in the task r
       done`; a single VS Code call that must return is wrapped in `bounded()` so a timeout names the
       call; the extension host writes a heartbeat file every 5 s and the launcher kills a launch
       whose heartbeat is silent for 90 s or that passes its deadline (`STUDIO_LAUNCH_TIMEOUT_MS`,
-      15 min; a stress launch computes its own, 2 min plus 6 s per scenario run, at most 24 min, except the on-demand `reverse-migration` launches, which keep the integration job's deadline). Every timeout writes `out/reports/e2e/hang-dumps/<time>-<step>/` (processes, VS Code
+      15 min; a stress launch computes its own, 2 min plus 6 s per scenario run, at most 24 min, except the on-demand `reverse-migration` launches, which keep the integration job's deadline). Every timeout, except a deadline cut by the time budget of `just perf-campaign` (no hang, no dump), writes `out/reports/e2e/hang-dumps/<time>-<step>/` (processes, VS Code
       log tails, window state and tabs, heartbeat, screenshots). A new step gets a budget about
       twice its healthy duration; never raise one to make a run pass.
 12. **A flake is a bug, fixed at its cause and proved by repetition.** A test that fails without a
