@@ -32,8 +32,12 @@ function setup(options: { busy?: () => boolean; revision?: () => number } = {}) 
     clearTimeout: (id: number) => { timers.delete(id); },
   };
   const posted: Posted[] = [];
+  // What the host is told of a box itself, apart from what is written: see commentKeptText.test.ts.
+  const boxes: Posted[] = [];
   const hooks = {
-    post: (type: string, fields: Record<string, any>) => { posted.push({ type, fields }); },
+    post: (type: string, fields: Record<string, any>) => {
+      (type.startsWith("previewCommentBox") ? boxes : posted).push({ type, fields });
+    },
     busy: options.busy ?? (() => false),
     ...(options.revision ? { revision: options.revision } : {}),
     beforeOpen: () => undefined,
@@ -68,7 +72,7 @@ function setup(options: { busy?: () => boolean; revision?: () => number } = {}) 
   // The selection collapses, and the frame that would answer the change has not come yet.
   const collapseBeforeFrame = () => { selection = undefined; change(); };
   const textReads = () => reads;
-  return { fireTimers, timers, delays, document, compose, posted, select, button, box, click, clear, change, collapseBeforeFrame, textReads, frame, frames, scroll };
+  return { fireTimers, timers, delays, document, compose, posted, boxes, select, button, box, click, clear, change, collapseBeforeFrame, textReads, frame, frames, scroll };
 }
 
 const textOf = (element: FakeElement) => element.childNodes[0] as FakeText;

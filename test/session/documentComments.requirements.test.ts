@@ -7,6 +7,7 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { COMMENT_PASSAGE_UNSURE_ALERT as UNSURE, COMMENT_THREAD_REMOVED_ALERT as REMOVED } from "../../src/core/protocol/commentMessages";
 import { readThreadSource } from "../../src/core/comments/inFileSource";
 import { readPreviewConfiguration } from "../../src/core/configuration/previewConfiguration";
 import type { HostDocument } from "../../src/host-api/documentStore";
@@ -19,7 +20,6 @@ import {
 const OFF = "Review comments are turned off (preview.showComments).";
 const FIX = "Fix the thread block in the Markdown source first.";
 const OPEN_EDIT = "Save or cancel the open Markdown edit before changing a thread.";
-const CHANGED = "The document changed meanwhile. Try again.";
 const READ_ONLY = "This file is read-only in VS Code.";
 
 const element = (id: string, body: string): string =>
@@ -125,14 +125,14 @@ test("a comment the document cannot take is refused with its reason and changes 
     { reason: OPEN_EDIT, extra: { edits: { active: true } } },
     { reason: "the document holds too many threads.", source: many },
     {
-      reason: CHANGED,
+      reason: UNSURE,
       message: (document) => {
         const gone = (offset: number) => ({ line: 3, endLine: 3, text: "Words that are gone.", offset });
         return createBeta(document, { selection: { kind: "range", start: gone(0), end: gone(5) }, revision: Number(document.revision) - 1 });
       },
     },
     {
-      reason: CHANGED,
+      reason: UNSURE,
       arrange: (s) => {
         // The text moves on between the plan and the apply.
         let revision = 1;
@@ -161,7 +161,7 @@ test("a comment the document cannot take is refused with its reason and changes 
     const preview = s.preview(value.extra);
     await s.send("previewCommentCreate", (value.message ?? createBeta)(document), preview);
     assert.deepEqual(results(s), [[false, value.reason]]);
-    assert.deepEqual(s.warnings, [`The comment was not saved: ${value.reason}`]);
+    assert.deepEqual(s.warnings, [`Could not save the comment: ${value.reason}`]);
     assert.equal(opened.getText(), source, value.reason);
     assert.deepEqual(s.writes, []);
     s.controller.clear(preview);
@@ -175,7 +175,7 @@ test("a comment the document cannot take is refused with its reason and changes 
   await twins.send("previewCommentCreate", createBeta(twice, { revision: Number(twice.revision) - 1, selection: {
     kind: "range", start: { line: 5, endLine: 5, text: "Alpha beta gamma.", offset: 6 }, end: { line: 5, endLine: 5, text: "Alpha beta gamma.", offset: 10 },
   } }), twinsPreview);
-  assert.deepEqual(results(twins), [[false, CHANGED]]);
+  assert.deepEqual(results(twins), [[false, UNSURE]]);
   assert.doesNotMatch(twice.getText(), /COMMENT:/u);
   twins.controller.clear(twinsPreview);
 
@@ -234,7 +234,7 @@ test("an orphaned thread still takes actions, an invalid or duplicated thread bl
   assert.doesNotMatch(document.getText(), /COMMENT:/u);
   assert.match(document.getText(), /^One two\./u);
   await s.send("previewCommentReply", { threadId: "t_1", body: "gone" }, preview);
-  assert.deepEqual(results(s).at(-1), [false, "the thread no longer exists."]);
+  assert.deepEqual(results(s).at(-1), [false, REMOVED]);
   s.controller.clear(preview);
 
   const broken = [
@@ -250,7 +250,7 @@ test("an orphaned thread still takes actions, an invalid or duplicated thread bl
     await held.send("previewCommentResolve", { threadId: "t_1", resolved: false }, to);
     await held.send("previewCommentDelete", { threadId: "t_1" }, to);
     assert.deepEqual(results(held), Array.from({ length: 4 }, () => [false, FIX]), source);
-    assert.deepEqual(held.warnings[0], `The comment was not saved: ${FIX}`);
+    assert.deepEqual(held.warnings[0], `Could not send the reply: ${FIX}`);
     assertUntouched(held, unreadable, source);
     held.controller.clear(to);
   }
@@ -330,7 +330,8 @@ test("a delete removes a thread from the comments file only, an unknown or full 
   await s.send("previewCommentReply", { threadId: "t_ffffffff", body: "x" }, preview);
   await s.send("previewCommentResolve", { threadId: "t_ffffffff", resolved: true }, preview);
   await s.send("previewCommentDelete", { threadId: "t_ffffffff" }, preview);
-  assert.deepEqual(results(s), Array.from({ length: 3 }, () => [false, "the thread no longer exists."]));
+  const gone = [false, "the thread no longer exists."];
+  assert.deepEqual(results(s), [[false, REMOVED], gone, gone]);
   assert.deepEqual(s.posted.filter((value) => value.type === "previewCommentResult").map((value) => value.kind),
     ["reply", "resolve", "delete"]);
   assertUntouched(s, document, FOX, TWO());
@@ -400,7 +401,7 @@ test("a move that cannot be made leaves the document and the comments file uncha
     const [ok, reason] = results(s)[0]!;
     assert.equal(ok, false);
     assert.match(reason!, value.reason);
-    assert.deepEqual(s.warnings, [`The comment was not saved: ${reason}`]);
+    assert.deepEqual(s.warnings, [`Could not send the reply: ${reason}`]);
     assertUntouched(s, document, source, sidecar);
 
     // Once the cause is gone the change is made.
@@ -529,7 +530,7 @@ test("with review comments turned off every comment message is refused and both 
     await s.send("previewCommentDelete", { threadId }, preview);
   }
   assert.deepEqual(results(s), Array.from({ length: 7 }, () => [false, OFF]));
-  assert.equal(s.warnings[0], `The comment was not saved: ${OFF}`);
+  assert.equal(s.warnings[0], `Could not save the comment: ${OFF}`);
   assertUntouched(s, document, source, sidecar);
   assert.equal(s.store.applied.length, 0);
 

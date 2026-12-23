@@ -44,6 +44,18 @@ Reason: CR-675. Right after a height change, a scroll the page made itself (a fi
 - SwRS-MDOKFSTUDIO-PREVIEW-042, PREVIEW-038 and WORK-033 (normative text and scenarios untouched): verification notes.
 - Verification: test/page/ownScroll.test.ts and test/page/ownScrollInChromium.test.ts.
 
+### A comment typed while the document changes is kept: SwRS-MDOKFSTUDIO-REVIEW-084 and 085 added
+
+Reason: CR-671. A comment was refused, and the typed text stuck in its box, whenever the document had changed since the box was opened; a reload or a removed thread lost the text; the Copilot canvas stopped on a kept draft for a change of other lines.
+
+- SwRS-MDOKFSTUDIO-REVIEW-084 (new, proposed): a new comment follows its passage, else it is a conflict that writes nothing. A passage with no certain place is followed only when its own paragraph, list item, table row or code block was edited around it and keeps other words, never into another one; a replaced block, sentence, cell or line, and any doubt, is a conflict.
+- SwRS-MDOKFSTUDIO-REVIEW-085 (new, proposed): the typed text is kept through a conflict, a reload, a removed thread and hidden comments.
+- StRS-MDOKFSTUDIO-REVIEW-002 (approved): the sentence on a document that changed is replaced and one on kept text is added, as approved for CR-671.
+- StRS-MDOKFSTUDIO-DELIV-006 and SwRS-MDOKFSTUDIO-DELIV-044: a competing canvas save is applied again when certain, else the draft is kept; SwRS-MDOKFSTUDIO-DELIV-045 S1: such a comment is notified once.
+- SwRS-MDOKFSTUDIO-REVIEW-048: new scenarios S8 (an action is planned again on a moving document) and S9 (short reasons for file errors); the warnings name the action.
+- SwRS-MDOKFSTUDIO-REVIEW-013, 015, 017, 018, 027, 038, 049, 050, 069, TRUST-012, 013 and 016: the new refusals, messages and protocol messages.
+- Verification: test/core/comments/followPassage.test.ts, mergeEdit.test.ts, test/session/concurrentComments.test.ts, commentBoxes.test.ts, commentFailureMessages.test.ts, test/page/modules/commentKeptText.test.ts, test/page/runtimeCommentKeptText.test.ts, test/node-services/copilotCanvas.test.ts, test/embed/copilotCanvas.test.ts and test/integration/commentDraftWindow.ts.
+
 ### The comment box opens on a page that holds a MyST comment line: SwRS-MDOKFSTUDIO-REVIEW-014 S8 added
 
 Reason: CR-667. A MyST `% text` line leaves a comment node in the page, and the reading of a selection failed on it: on a page ending in such a line the Comment button showed and the box did not open, and the raw copy did not take over the copy.

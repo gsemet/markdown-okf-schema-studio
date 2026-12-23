@@ -30,7 +30,7 @@ derived_by: []
 implemented_in_files:
 - src/page/modules/commentCompose.ts
 - src/page/modules/commentEditorBehaviour.ts
-- src/page/modules/commentThreads.ts
+- src/page/modules/commentPopoverView.ts
 tested_in_files:
 - test/page/modules/commentEditorBehaviour.test.ts
 - test/page/modules/imageRetarget.test.ts

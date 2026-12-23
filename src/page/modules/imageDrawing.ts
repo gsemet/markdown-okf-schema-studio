@@ -42,6 +42,8 @@ interface Draft {
   src: string | undefined;
   native: Size;
   frames: ImageFrame[];
+  /** For a box brought back: the lines and rank its box was opened on, which the host follows. */
+  opened?: { image: number; line: number; endLine: number };
 }
 
 interface Press {
@@ -143,8 +145,17 @@ function nameOf(picture: Element): string {
   }
 }
 
+/** The frames of a kept comment box, put back on its picture. */
+export interface DrawingHandle {
+  restore(
+    opened: ImageTargetRequest, now: { image: number; line: number; endLine: number }, frames: ImageFrame[],
+  ): PictureDraft | undefined;
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-069
-export function installImageDrawing(document: Document, window: Window & typeof globalThis, hooks: DrawingHooks): void {
+export function installImageDrawing(
+  document: Document, window: Window & typeof globalThis, hooks: DrawingHooks,
+): DrawingHandle {
   let draft: Draft | undefined;
   let press: Press | undefined;
   let layer: HTMLElement | undefined;
@@ -228,12 +239,12 @@ export function installImageDrawing(document: Document, window: Window & typeof 
 
   const target = (): ImageTargetRequest | undefined => {
     if (!draft || draft.frames.length === 0) return undefined;
-    const { rank, anchor, src, native, frames } = draft;
+    const { rank, anchor, src, native, frames, opened } = draft;
     return {
       kind: "image",
-      image: rank,
-      line: anchor.line,
-      endLine: anchor.endLine,
+      image: opened?.image ?? rank,
+      line: opened?.line ?? anchor.line,
+      endLine: opened?.endLine ?? anchor.endLine,
       ...(src === undefined ? { picture: "svg" as const } : { src }),
       width: native.width,
       height: native.height,
@@ -249,6 +260,31 @@ export function installImageDrawing(document: Document, window: Window & typeof 
       last = { left, top, right, bottom };
     }
     return last;
+  };
+
+  const pictureDraft = (anchor: Anchor): PictureDraft => ({
+    selection: { kind: "block", line: anchor.line, endLine: anchor.endLine },
+    quote, live, target, closed: drop,
+  });
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
+  const restore: DrawingHandle["restore"] = (opened, now, frames) => {
+    if (draft) return undefined;
+    for (const attribute of ["data-line", FOOTNOTE_LINE, PICTURE_LINE] as const) {
+      const anchor: Anchor = { attribute, line: now.line, endLine: now.endLine };
+      const picture = picturesOf(document, anchor)[now.image - 1];
+      if (!picture) continue;
+      draft = {
+        picture, anchor, rank: now.image, native: { width: opened.width, height: opened.height },
+        frames: frames.map((frame) => ({ ...frame })),
+        src: isSvgPicture(picture) ? undefined : picture.getAttribute("src") ?? "",
+        opened: { image: opened.image, line: opened.line, endLine: opened.endLine },
+      };
+      stop = watchPictures(document, window, draw);
+      draw();
+      return pictureDraft(anchor);
+    }
+    return undefined;
   };
 
   const add = (from: Press, frame: ImageFrame): void => {
@@ -269,10 +305,7 @@ export function installImageDrawing(document: Document, window: Window & typeof 
       picture: from.picture, anchor, rank, native: from.native, frames: [frame],
       src: svg ? undefined : from.picture.getAttribute("src") ?? "",
     };
-    const opened = compose.openPicture({
-      selection: { kind: "block", line: anchor.line, endLine: anchor.endLine },
-      quote, live, target, closed: drop,
-    });
+    const opened = compose.openPicture(pictureDraft(anchor));
     if (!opened) {
       draft = undefined;
       return;
@@ -393,4 +426,6 @@ export function installImageDrawing(document: Document, window: Window & typeof 
     event.preventDefault();
     event.stopImmediatePropagation();
   }, true);
+
+  return { restore };
 }

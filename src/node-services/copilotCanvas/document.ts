@@ -5,7 +5,13 @@ import * as path from "node:path";
 import { readThreadSource } from "../../core/comments/inFileSource";
 import { editableThread, planReply, type DocumentThread } from "../../core/comments/inFileThreads";
 import { applyTextEdits } from "../../core/edits/textEdit";
-import { CanvasFileError, CanvasFiles, checkedCanvasBackup, decodeText, MAX_DOCUMENT_BYTES, saveCanvasFile, versionOf } from "./files";
+import { applyAgain } from "./applyAgain";
+import { CanvasConflictError, CanvasFileError, CanvasFiles, checkedCanvasBackup, decodeText, MAX_DOCUMENT_BYTES, saveCanvasFile, versionOf } from "./files";
+
+/** How many times a save is made while other saves compete with it. */
+export const SAVE_ATTEMPTS = 3;
+/** How many texts, served or received, a canvas keeps to apply a later save made on one of them. */
+export const REMEMBERED_TEXTS = 16;
 
 export interface CanvasNotification {
   prompt: string;
@@ -29,6 +35,8 @@ interface RendererStatus {
 }
 
 const commentKey = (thread: string, comment: string): string => `${thread}/${comment}`;
+const commentKeys = (threads: readonly DocumentThread[]): string[] =>
+  threads.flatMap((thread) => thread.comments.map((comment) => commentKey(thread.id, comment.id)));
 const missing = (error: unknown): boolean => (error as NodeJS.ErrnoException).code === "ENOENT";
 
 // @implements_req SwRS-MDOKFSTUDIO-DELIV-044
@@ -39,6 +47,8 @@ export class CanvasDocument {
   private draft?: string;
   private warning?: string;
   private readonly backupVersions = new Map<string, { stamp: string; version: string }>();
+  /** The texts served or received, by version, the least recently used first. */
+  private readonly texts = new Map<string, string>();
   public notifyComments = false;
   public instanceId = "";
   public renderer?: RendererStatus;
@@ -119,8 +129,10 @@ export class CanvasDocument {
       } catch (error) { if (!missing(error)) throw error; }
     }
     const text = decodeText(bytes);
+    const version = versionOf(bytes);
+    this.hold(version, text);
     return {
-      path: this.files.document, text, version: versionOf(bytes), resources: await this.files.resourceVersion(),
+      path: this.files.document, text, version, resources: await this.files.resourceVersion(),
       notifyComments: this.notifyComments, hasDraft: this.draft !== undefined && this.draft !== text,
       ...(this.warning ? { warning: this.warning } : {}),
       ...(this.renderer ? { renderer: this.renderer } : {}),
@@ -148,16 +160,46 @@ export class CanvasDocument {
     };
   }
 
+  private hold(version: string, text: string): void {
+    this.texts.delete(version);
+    this.texts.set(version, text);
+    if (this.texts.size > REMEMBERED_TEXTS) this.texts.delete(this.texts.keys().next().value!);
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-DELIV-044
+  /**
+   * Writes `text`, made on the version `expected`. When the file is another version, the difference
+   * between the text of `expected` and `text` is applied to the file (`applyAgain`); an unknown text
+   * or a doubt refuses the save. A save that competes with this one starts the same steps again.
+   */
+  private async write(expected: string, text: string): Promise<{ backup: string; replaced: string; before: string; base: string }> {
+    let base = this.texts.get(expected);
+    let before: string | undefined;
+    this.hold(versionOf(text), text);
+    for (let attempt = 1; ; attempt += 1) {
+      const bytes = await this.files.read(this.files.document, MAX_DOCUMENT_BYTES);
+      const replaced = versionOf(bytes);
+      const disk = decodeText(bytes);
+      before ??= disk;
+      if (replaced === expected) base ??= disk;
+      const written = replaced === expected ? text : base === undefined ? undefined : await applyAgain(base, text, disk);
+      if (written === undefined) throw new CanvasConflictError();
+      try {
+        return { backup: await saveCanvasFile(this.files, replaced, written), replaced, before, base: base! };
+      } catch (error) {
+        if (!(error instanceof CanvasConflictError) || attempt === SAVE_ATTEMPTS) throw error;
+      }
+    }
+  }
+
   public async save(expected: string, text: string, notify = true): Promise<void> {
     await this.keepDraft(text);
-    const old = await this.threads();
-    const backup = await saveCanvasFile(this.files, expected, text);
-    this.journal.backups.push({ file: backup, version: expected });
-    const seenBefore = new Set(this.journal.seen);
-    const oldKeys = new Set(old.flatMap((thread) => thread.comments.map((comment) => commentKey(thread.id, comment.id))));
-    const threads = await this.threads(text);
-    const added = threads.flatMap((thread) => thread.comments
-      .filter((comment) => !oldKeys.has(commentKey(thread.id, comment.id)) && !seenBefore.has(commentKey(thread.id, comment.id)))
+    const { backup, replaced, before, base } = await this.write(expected, text);
+    this.journal.backups.push({ file: backup, version: replaced });
+    // The writer's comments: in the text sent, neither in the text it was made on nor already in the file.
+    const known = new Set([...this.journal.seen, ...commentKeys(await this.threads(base)), ...commentKeys(await this.threads(before))]);
+    const added = (await this.threads(text)).flatMap((thread) => thread.comments
+      .filter((comment) => !known.has(commentKey(thread.id, comment.id)))
       .map((comment) => ({ thread, comment })));
     for (const { thread, comment } of added) this.remember(thread.id, comment.id);
     // At-most-once admission: persist before send. A crash or rejected send is reported, not replayed.

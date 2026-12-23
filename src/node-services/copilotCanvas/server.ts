@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import * as path from "node:path";
 
 import { CanvasDocument } from "./document";
-import { CanvasFileError, decodeText, MAX_DOCUMENT_BYTES } from "./files";
+import { CanvasFileError, decodeText, MAX_DOCUMENT_BYTES, versionOf } from "./files";
 
 const TYPES: Record<string, string> = {
   ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg",
@@ -138,8 +138,12 @@ export async function startCanvasServer(document: CanvasDocument, assets: string
         if (target === "notifications" && Object.keys(body).length === 1 && typeof body.enabled === "boolean") {
           document.notifyComments = body.enabled;
         } else if (target === "save" && Object.keys(body).length === 2 && typeof body.text === "string"
-          && typeof body.version === "string" && /^[a-f0-9]{64}$/u.test(body.version)) await document.save(body.version, body.text);
-        else if (target === "draft" && Object.keys(body).length === 1 && typeof body.text === "string") await document.keepDraft(body.text);
+          && typeof body.version === "string" && /^[a-f0-9]{64}$/u.test(body.version)) {
+          await document.save(body.version, body.text);
+          // The page holds the text it sent, which the file may have outgrown: it names that one next.
+          json({ ...await document.state(), held: versionOf(body.text) });
+          return;
+        } else if (target === "draft" && Object.keys(body).length === 1 && typeof body.text === "string") await document.keepDraft(body.text);
         else throw new CanvasFileError(400, "Invalid canvas message.");
         json(await document.state());
       });

@@ -1,6 +1,9 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
+import {
+  COMMENT_PASSAGE_CHANGED_ALERT, COMMENT_PASSAGE_UNSURE_ALERT, COMMENT_THREAD_REMOVED_ALERT,
+} from "../../../src/core/protocol/commentMessages";
 import type { PageIdentity } from "../../../src/core/protocol/envelope";
 import { createHostMessageFilter, MAX_PAGE_TEXT_LENGTH, type HostToPageType } from "../../../src/core/protocol/hostToPage";
 
@@ -45,6 +48,7 @@ const WELL_FORMED: { readonly [T in HostToPageType]: Record<string, unknown> } =
   previewBaselineDiff: { html: "<p>x</p>", hunks: [{ baseStart: 1, baseEnd: 1, start: 1, end: 1 }], available: true },
   previewComments: { threads: [] },
   previewCommentResult: { ok: true, kind: "create" },
+  previewCommentBoxLocateResult: { boxId: "b1", place: { line: 3, endLine: 4 } },
   previewThreadChange: { newRevision: 9, update: { lineMap: [{ from: 4, delta: 1 }], blankRuns: "1-2", remove: [], add: [] }, threads: [] },
   previewFlushEdit: { flushId: "flush-1" },
   navigateAnchor: { value: "#top" },
@@ -365,4 +369,34 @@ test("previewContentPatch refuses a delta that is incomplete, mistyped, or large
   ]) {
     assert.equal(send({ delta: bad }), false, JSON.stringify(bad)?.slice(0, 80));
   }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-084#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-085#S2
+test("CR 671: the page takes the place, the conflict and the kept outcome of a comment box, also from another render", () => {
+  const later = { ...page, revision: 8, requestId: 12 };
+  const locate = (fields: object): boolean =>
+    filter.accepts({ type: "previewCommentBoxLocateResult", ...later, boxId: "b1", ...fields }, page);
+  const result = (fields: object): boolean =>
+    filter.accepts({ type: "previewCommentResult", ...later, ok: false, kind: "reply", ...fields }, page);
+  const code = { kind: "code", block: 1, start: { line: 1, column: 1 }, end: { line: 1, column: 4 }, text: "let" };
+  for (const fields of [
+    {}, { conflict: true, reason: "changed" }, { outcome: { ok: true, threadId: "t_1" } }, { pending: true },
+    { place: { line: 3, endLine: 3, selection: { kind: "block", line: 3, endLine: 3 }, target: code } },
+  ]) {
+    assert.equal(locate(fields), true, JSON.stringify(fields));
+  }
+  for (const fields of [
+    { boxId: "" }, { boxId: undefined }, { place: { line: 0, endLine: 1 } }, { place: { line: 1, endLine: 1, target: {} } },
+    { conflict: false }, { reason: 1 }, { outcome: {} }, { outcome: { ok: false, conflict: "yes" } }, { pending: 1 },
+  ]) {
+    assert.equal(locate(fields), false, JSON.stringify(fields));
+  }
+  for (const reason of [COMMENT_PASSAGE_CHANGED_ALERT, COMMENT_PASSAGE_UNSURE_ALERT, COMMENT_THREAD_REMOVED_ALERT]) {
+    assert.equal(locate({ conflict: true, reason }), true, reason);
+    assert.equal(result({ conflict: true, boxId: "b1", reason }), true, reason);
+  }
+  assert.equal(result({ conflict: "yes" }), false);
+  assert.equal(result({ boxId: "" }), false);
+  assert.equal(filter.accepts({ type: "previewCommentResult", ...page, documentId: "file:///other.md", ok: true, kind: "create" }, page), false);
 });

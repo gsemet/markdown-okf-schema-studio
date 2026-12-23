@@ -10,11 +10,11 @@ import { test } from "node:test";
 import { codeTargetAt } from "../../src/core/comments/codeTarget";
 import { markerText, serializeThreadBlock } from "../../src/core/comments/inFileFormat";
 import { readThreadSource } from "../../src/core/comments/inFileSource";
+import { COMMENT_PASSAGE_UNSURE_ALERT as UNSURE } from "../../src/core/protocol/commentMessages";
 import { isPageToHostMessage } from "../../src/core/protocol/pageToHost";
 import type { HostDocument } from "../../src/host-api/documentStore";
 import { lastThreads, postNow, results, setup, type Setup } from "./commentHarness";
 
-const CHANGED = "The document changed meanwhile. Try again.";
 const SOURCE = "# Title\n\n```py\nfirst = 1\nanswer = 42\n```\n";
 const CODE = "first = 1\nanswer = 42";
 const AIM = codeTargetAt(CODE, 1, 10, 16);
@@ -66,13 +66,13 @@ test("a comment on a code passage writes markers around the block and a target, 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-050#S3
 test("a comment on a code passage that is not at its positions, or cannot be written, changes nothing", async () => {
   const cases: Array<{ reason: string; extra?: Record<string, unknown>; message?: Record<string, unknown>; arrange?: (s: Setup) => void }> = [
-    { reason: CHANGED, message: { target: { ...AIM, text: "reply!" } } },
+    { reason: UNSURE, message: { target: { ...AIM, text: "reply!" } } },
     // The text is there, but not at the sent positions.
-    { reason: CHANGED, message: { target: { ...AIM, start: { line: 1, column: 1 }, end: { line: 1, column: 6 } } } },
-    { reason: CHANGED, message: { target: { ...AIM, end: { line: 2, column: 7 } } } },
+    { reason: UNSURE, message: { target: { ...AIM, start: { line: 1, column: 1 }, end: { line: 1, column: 6 } } } },
+    { reason: UNSURE, message: { target: { ...AIM, end: { line: 2, column: 7 } } } },
     // The markers would go around a block that holds no code.
-    { reason: CHANGED, message: { selection: { kind: "block", line: 1, endLine: 1 } } },
-    { reason: CHANGED, message: { revision: 0 } },
+    { reason: UNSURE, message: { selection: { kind: "block", line: 1, endLine: 1 } } },
+    { reason: UNSURE, message: { revision: 0 } },
     { reason: "Save or cancel the open Markdown edit before changing a thread.", extra: { edits: { active: true } } },
     { reason: "Review comments are turned off (preview.showComments).", extra: { configuration: { showComments: false } } },
     { reason: "This file is read-only in VS Code.", arrange: (s) => { s.store.applyEdits = async () => true; } },
@@ -140,7 +140,7 @@ test("a passage that left its code block is never written onto another block wit
     await s.send("previewCommentCreate",
       createOnCode(document, { selection: fenceLines(source, selected), target: { ...AIM, block: sent } }), preview);
 
-    assert.deepEqual(results(s), [[false, CHANGED]], source);
+    assert.deepEqual(results(s), [[false, UNSURE]], source);
     assert.equal(document.getText(), source);
     s.controller.clear(preview);
   }

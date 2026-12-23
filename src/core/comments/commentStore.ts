@@ -7,6 +7,7 @@
  * creates therefore both land. An invalid existing file is never overwritten.
  */
 
+import { commentFailureReason, CommentsFileError } from "./commentFailures";
 import { MAX_SIDECAR_BYTES, parseSidecar, serializeSidecar, type CommentThread } from "./commentModel";
 import { sha256Hex } from "./sha256";
 
@@ -24,7 +25,8 @@ export interface CommentFileIo {
 
 export type CommentUpdateResult =
   | { ok: true; text: string; hash: string }
-  | { ok: false; reason: string };
+  /** `error`: what was thrown, for the log; `reason` is then the plain one. */
+  | { ok: false; reason: string; error?: unknown };
 
 /** A change returns the new threads, or a string: the reason for refusing. */
 export type CommentChange = (threads: CommentThread[]) => CommentThread[] | string;
@@ -103,7 +105,8 @@ export function createCommentStore(io: CommentFileIo): {
       await writeAtomically(io, path, text);
       return { ok: true, text, hash: hashText(text) };
     } catch (error) {
-      return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+      // Every file this step touches is the comments file.
+      return { ok: false, reason: commentFailureReason(new CommentsFileError(error)), error };
     }
   };
 

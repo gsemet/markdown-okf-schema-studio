@@ -30,7 +30,7 @@ default_owner_email: gaetan@xeberon.net
 derived_by: []
 implemented_in_files:
 - src/page/modules/commentPlan.ts
-- src/page/modules/commentThreads.ts
+- src/page/modules/commentPopoverView.ts
 - src/session/features/documentComments.ts
 tested_in_files:
 - test/integration/commentWrite.test.ts

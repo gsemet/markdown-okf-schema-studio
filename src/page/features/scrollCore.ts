@@ -19,6 +19,7 @@ import {
   type PinFields,
   type ScrollCore,
 } from "./pageRuntime";
+import { DRAFTS_STATE_KEY } from "../modules/commentDrafts";
 
 /**
  * How long after the last input of the reader (wheel, touch, scroll bar, autoscroll, scrolling key)
@@ -113,8 +114,12 @@ export function installScrollCore(rt: PageRuntime): ScrollCore {
       ...((host.getState?.() as { viewToolbarHintShown?: unknown } | undefined)?.viewToolbarHintShown === true
         ? { viewToolbarHintShown: true } : {}),
     };
-    if (throttled) rt.pageHost.setStateThrottled(snapshot);
-    else host.setState?.(snapshot);
+    // The typed comment texts stay in the saved state; the message to the host does not carry them.
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
+    const drafts = (host.getState?.() as { [DRAFTS_STATE_KEY]?: unknown } | undefined)?.[DRAFTS_STATE_KEY];
+    const saved = drafts === undefined ? snapshot : { ...snapshot, [DRAFTS_STATE_KEY]: drafts };
+    if (throttled) rt.pageHost.setStateThrottled(saved);
+    else host.setState?.(saved);
     return snapshot;
   }
 

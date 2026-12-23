@@ -39,6 +39,13 @@ let ready = false;
 let polling = false;
 let pending = 0;
 let writes = Promise.resolve();
+/**
+ * The version of the text the page holds: a change is saved with the version of the text it was made
+ * on. The version of a text of the page's own is known once the host has received it.
+ */
+let holding = { version: "" };
+/** How many changes the Studio has made. */
+let changes = 0;
 let reloading = false;
 
 async function request<T>(route: string, body?: object): Promise<T> {
@@ -67,12 +74,20 @@ function failure(error: unknown): void {
 function onChange(text: string): void {
   if (reloading) return;
   pending += 1;
+  changes += 1;
+  const madeOn = holding;
+  const made = { version: madeOn.version };
+  holding = made;
   writes = writes.then(async () => {
-    const next = blocked
-      ? await request<State>("draft", { text })
-      : await request<State>("save", { text, version: state.version });
+    if (blocked) {
+      state = { ...state, ...await request<State>("draft", { text }) };
+      return;
+    }
+    // The file may hold more than this text: the host applied it to a newer version.
+    const next = await request<State & { held: string }>("save", { text, version: madeOn.version });
+    made.version = next.held;
     state = { ...state, ...next };
-    if (!blocked) show(state.warning ?? "Saved.");
+    show(state.warning ?? "Saved.");
   }).catch(failure).finally(() => { pending -= 1; });
 }
 
@@ -139,6 +154,7 @@ async function mount(): Promise<void> {
     storeChange = parts.internals.store.onDidChange(() => {
       if (offeredText !== undefined && studioDocument.getText() === offeredText) {
         state = { ...state, version: offeredVersion, text: offeredText };
+        holding = { version: offeredVersion };
         offeredVersion = "";
         offeredText = undefined;
       }
@@ -178,6 +194,7 @@ async function reload(): Promise<void> {
     storeChange = undefined;
     await studio.dispose();
     state = { ...state, ...await request<State>("state") };
+    holding = { version: state.version };
     offeredVersion = "";
     offeredText = undefined;
     blocked = false;
@@ -186,10 +203,47 @@ async function reload(): Promise<void> {
   } finally { reloading = false; }
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-044
+/** Takes the saved file and resources into the page, which keeps what the reader types. */
+async function refresh(): Promise<void> {
+  // A resource refresh also replaces the page: the block being typed is written before either kind of
+  // refresh. Limited, not read-only, so that a comment saved at this moment is still taken.
+  await studio.setMode("limited");
+  await writes;
+  if (blocked) {
+    await studio.setMode("readonly");
+    return;
+  }
+  const made = changes;
+  const fresh = await request<State>("state");
+  // A change made while the file was read may not be in it: the next turn reads again.
+  if (changes === made) {
+    const documentChanged = fresh.version !== holding.version;
+    const resourcesChanged = fresh.resources !== resources;
+    if (documentChanged) studio.setText(fresh.text);
+    if (!documentChanged || studioDocument.getText() === fresh.text) {
+      state = { ...state, ...fresh };
+      holding = { version: fresh.version };
+      offeredVersion = "";
+      offeredText = undefined;
+    } else {
+      state = { ...state, notifyComments: fresh.notifyComments, hasDraft: fresh.hasDraft, warning: fresh.warning };
+      offeredVersion = fresh.version;
+      offeredText = fresh.text;
+    }
+    if (resourcesChanged) {
+      studio.refresh();
+      resources = fresh.resources;
+    }
+  }
+  await studio.setMode("readwrite");
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-DELIV-043
 async function start(): Promise<void> {
   element<HTMLButtonElement>("reload").onclick = () => { location.reload(); };
   state = await request<State>("state");
+  holding = { version: state.version };
   const pathLabel = element("path");
   pathLabel.textContent = state.path;
   pathLabel.title = state.path;
@@ -215,29 +269,8 @@ async function start(): Promise<void> {
     polling = true;
     void (async () => {
       const next = await request<State>("state");
-      if ((next.version !== state.version && next.version !== offeredVersion) || next.resources !== resources) {
-        // A resource refresh also replaces the page; flush before either kind of refresh.
-        await studio.setMode("readonly");
-        await writes;
-        if (blocked) return;
-        const fresh = await request<State>("state");
-        const documentChanged = fresh.version !== state.version;
-        const resourcesChanged = fresh.resources !== resources;
-        if (documentChanged) studio.setText(fresh.text);
-        if (!documentChanged || studioDocument.getText() === fresh.text) {
-          state = { ...state, ...fresh };
-          offeredVersion = "";
-          offeredText = undefined;
-        } else {
-          state = { ...state, notifyComments: fresh.notifyComments, hasDraft: fresh.hasDraft, warning: fresh.warning };
-          offeredVersion = fresh.version;
-          offeredText = fresh.text;
-        }
-        if (resourcesChanged) {
-          studio.refresh();
-          resources = fresh.resources;
-        }
-        await studio.setMode("readwrite");
+      if ((next.version !== holding.version && next.version !== offeredVersion) || next.resources !== resources) {
+        await refresh();
       }
       if (next.warning) { state.warning = next.warning; show(next.warning); }
     })().catch(failure).finally(() => { polling = false; });

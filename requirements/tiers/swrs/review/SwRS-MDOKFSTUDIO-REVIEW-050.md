@@ -36,7 +36,6 @@ implemented_in_files:
 - src/page/modules/editActions.ts
 - src/page/modules/imageDrawing.ts
 - src/page/modules/imageRetarget.ts
-- src/session/features/comments.ts
 - src/session/features/sourceEdits.ts
 tested_in_files:
 - test/integration/reviewComments.test.ts
@@ -77,12 +76,13 @@ delete and retarget message with the reason that review comments are turned off,
 | Cmd+Alt+M or Ctrl+Alt+M is pressed | No comment box |
 | An editor palette or the slash menu is opened | No Thread action |
 | A passage of a code block is selected, or a thread was open on one | No grip and no Set target |
+| A comment box or a popover held typed text | It closes without a question and the text comes back once the setting is on again (SwRS-MDOKFSTUDIO-REVIEW-085) |
 
 ### Scenario S3 (refusal): The host refuses every comment and thread message
 
 - GIVEN preview.showComments off
 - WHEN the host receives previewCommentCreate, previewCommentReply, previewCommentResolve, previewCommentDelete, previewCommentRetarget, previewThreadReply or previewThreadDelete
-- THEN it refuses with "Review comments are turned off (preview.showComments)."
+- THEN it refuses with "Review comments are turned off (preview.showComments).", which the warning of a comment action puts after what it could not do (SwRS-MDOKFSTUDIO-REVIEW-048)
 - AND the document and the comments file are unchanged byte for byte
 
 ### Scenario S4 (nominal): No thread is shown and ordinary chips stay hidden

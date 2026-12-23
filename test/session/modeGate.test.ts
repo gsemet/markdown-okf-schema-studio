@@ -381,3 +381,15 @@ test("a limited session moves the edges of a text thread, a read-only one refuse
   const answer = readOnly.posted.find((message) => message.type === "previewCommentResult");
   assert.equal(answer?.ok, false, "the page is answered, so the highlight goes back");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-085#S1
+test("a create or a reply the mode refuses is answered with the comment box that sent it", async () => {
+  const readOnly = fixture("readonly");
+  const selection = { kind: "block", line: 5, endLine: 5 };
+  await readOnly.send("previewCommentCreate", { selection, body: "why?", boxId: "b1" });
+  await readOnly.send("previewCommentReply", { threadId: "t_00000001", body: "because", boxId: "b2" });
+  await settle();
+  const answers = readOnly.posted.filter((message) => message.type === "previewCommentResult");
+  assert.deepEqual(answers.map((answer) => [answer.kind, answer.ok, answer.boxId]), [["create", false, "b1"], ["reply", false, "b2"]]);
+  assert.deepEqual(readOnly.edits, []);
+});

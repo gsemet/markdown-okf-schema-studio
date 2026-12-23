@@ -63,9 +63,10 @@ import { installTabs } from "./modules/tabs";
 import { installExportSnapshot } from "./modules/exportSnapshot";
 import { installCodeCopy } from "./modules/codeCopy";
 import { installCommentCompose } from "./modules/commentCompose";
+import { createCommentDrafts } from "./modules/commentDrafts";
 import { installCommentThreads } from "./modules/commentThreads";
 import { installCommentsToggle } from "./modules/commentsToggle";
-import { installImageDrawing } from "./modules/imageDrawing";
+import { installImageDrawing, type DrawingHandle } from "./modules/imageDrawing";
 import { installContentMorph, morphKey, planKeyedMorph } from "./modules/contentMorph";
 import { installDiagramRuntime } from "./modules/diagramRuntime";
 import { createEditActions } from "./modules/editActions";
@@ -202,17 +203,24 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   // The block editor, a save in flight or a block selection: no new comment then.
   const commentingBusy = (): boolean =>
     Boolean(editInFlight(state) || state.activeFrontmatterEdit || blockSelection.isActive());
+  // The typed texts of the comment editors, kept in the saved state of the page until saved or discarded.
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
+  const commentDrafts = createCommentDrafts(document, window, {
+    ...(commentsEnabled ? { state: vscode } : {}),
+    documentId: () => context.documentId,
+    revision: () => context.revision,
+    post: postCommentMessage,
+  });
   // Installed first: a drag on a picture draws a comment frame, and its click reaches no one else.
-  if (commentsEnabled) {
-    installImageDrawing(document, window, {
-      compose: () => commentCompose,
-      popoverOpen: () => commentThreads.isOpen(),
-      busy: commentingBusy,
-    });
-  }
+  const drawing: DrawingHandle | undefined = commentsEnabled ? installImageDrawing(document, window, {
+    compose: () => commentCompose,
+    popoverOpen: () => commentThreads.isOpen(),
+    busy: commentingBusy,
+  }) : undefined;
   const commentThreads = installCommentThreads(document, window, commentsEnabled
     ? {
-      reply: (threadId, body) => postCommentMessage("previewCommentReply", { threadId, body }),
+      reply: (threadId, body, boxId) => postCommentMessage("previewCommentReply", { threadId, body, boxId }),
+      drafts: commentDrafts,
       resolve: (threadId, resolved) => postCommentMessage("previewCommentResolve", { threadId, resolved }),
       remove: (threadId) => postCommentMessage("previewCommentDelete", { threadId }),
       retarget: (threadId, target) => postCommentMessage("previewCommentRetarget", { threadId, target }),
@@ -229,7 +237,9 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
     post: postCommentMessage,
     revision: () => context.revision,
     busy: commentingBusy,
-    beforeOpen: () => commentThreads.close(),
+    beforeOpen: () => commentThreads.makeWay(),
+    drafts: commentDrafts,
+    picture: (opened, now, frames) => drawing?.restore(opened, now, frames),
     selection: commentThreads.selected,
   }) : undefined;
   bindEditModeCaptureClicks(rt);
@@ -332,6 +342,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   // expanding a chip does; the thread module closes its popover and updates the Tab order.
   installCommentsToggle(document, vscode, context, () => {
     commentThreads.visibilityChanged();
+    commentCompose?.visibilityChanged();
     keepReadingLine();
   });
   const historyControls = installHistoryControls(document, vscode, context,
@@ -504,7 +515,8 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   // The tooltip of frontmatter links (features/linkTooltip.ts).
   const linkTooltip = installLinkTooltip(document, window);
   rt.parts = {
-    contentMorph, stickyBand, statusRegion, commentThreads, commentCompose, linkNavigation, firstClearance,
+    contentMorph, stickyBand, statusRegion, commentDrafts, commentThreads, commentCompose, linkNavigation,
+    firstClearance,
     codeCopy, labelRename, hostRequests, plantUmlFileRequests, pasteImage, pasteHtml, pasteUrl, warningBanner,
     figureEditButton, chipToggle, tabs, exportHtml, incomingChanges, sideBySide, motion, historyControls, viewControls, widthMode,
     tocColumn, headingFold, find: findBar, themeMode, anchorMode, checkboxes, inlineThreads, linkTooltip,
@@ -533,4 +545,6 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   rt.scroll.observeContent();
   rt.contentPatch.initializeContent({ restore: true });
   rt.contentPatch.postPreviewReady();
+  // A page that replaced another one asks where the editors it kept a text of go.
+  if (commentsEnabled) commentDrafts.resume();
 }

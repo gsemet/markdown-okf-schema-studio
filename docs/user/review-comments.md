@@ -51,13 +51,34 @@ Each action edits the open document, as one undo step. The Studio does not save 
 yourself, or let autosave do it. It writes through the editor only, so a change another program
 saved to the same file meanwhile is never overwritten; VS Code reports the conflict. An action is
 refused, with the reason, when it cannot be applied, for example while a Markdown edit is open in
-the preview, when the file is read-only, or in a new document that was never saved. A comment you
-typed stays in its box.
+the preview, when the file is read-only, or in a new document that was never saved. The message
+reads "Could not <action>: <reason>", and what you typed stays in its box or popover.
 
-A new comment is also refused ("The document changed meanwhile. Try again.") when the document
-changed while its box was open, unless the selected text is still where it was and appears nowhere
-else. Saving again from the same box is refused again: copy what you typed, close the box and select
-the passage again.
+### When the document changes while you write
+
+A new comment follows its passage. When the document changed while the box was open, for example
+because another program or an agent added a reply or wrote lines above, **Save** puts the comment on
+the same passage at its new place, as long as the changes did not touch the passage and its new
+place is certain.
+
+When the passage itself changed, or its place cannot be told for sure (identical table rows with a
+row added, for example), nothing is written. The box keeps your text, says why, and offers **Select
+again** and **Cancel**. Press **Select again**, select the passage and open a comment box as usual
+(the button, the shortcut, **Thread** or frames on a picture): your text is in it.
+
+### What happens to text you typed
+
+- **The preview is reloaded** (the **Refresh** button, the **Refresh Preview** command): the box or
+  the reply field comes back with your text.
+- **The thread you reply to is removed**, or its comments file is deleted: the popover stays with
+  your text, says "This thread was removed. Your reply was not sent." and offers **Select again**, to
+  send the text as a new comment, and **Cancel**. When the thread comes back, the popover is the
+  usual one again.
+- **Comments are hidden** (the **Comments** button or the setting below): the box or popover closes
+  without a question, and comes back with your text when comments are shown again.
+
+Two actions on a document that changed are still refused with "The document changed meanwhile. Try
+again.": moving a comment (a grip or **Set target**), and a reply on a `<!-- THREAD` chip.
 
 The markers go exactly around the selected text where this cannot change how the document renders:
 in a paragraph, a heading, a table cell, a list item, a quote, a note, a card, a tab or a footnote.

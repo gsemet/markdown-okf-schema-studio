@@ -48,7 +48,8 @@ function composeSetup() {
   const posted: Array<{ type: string; fields: Record<string, any> }> = [];
   provideGlobalElement(FakeElement);
   const compose = installCommentCompose(document as never, window as never, {
-    post: (type, fields) => { posted.push({ type, fields }); },
+    // What the host is told of a box itself is left out: these tests read what is written.
+    post: (type, fields) => { if (!type.startsWith("previewCommentBox")) posted.push({ type, fields }); },
     busy: () => false,
   });
   const paragraph = document.add("p", { "data-line": "2" }, document.content, "some selectable text");

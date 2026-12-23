@@ -9,6 +9,13 @@ export class CanvasFileError extends Error {
   public constructor(public readonly status: number, message: string) { super(message); }
 }
 
+/** The file is not the version the save was made on, or another save competed with it. */
+export class CanvasConflictError extends CanvasFileError {
+  public constructor(message = "The document changed externally. Your draft is kept; reload the saved file before editing again.") {
+    super(409, message);
+  }
+}
+
 export const versionOf = (bytes: Uint8Array | string): string => createHash("sha256").update(bytes).digest("hex");
 export const decodeText = (bytes: Uint8Array): string => new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
 
@@ -111,7 +118,7 @@ export async function saveCanvasFile(files: CanvasFiles, expected: string, text:
   if (Buffer.byteLength(text) > MAX_DOCUMENT_BYTES) throw new CanvasFileError(413, "The Markdown file exceeds 4 MiB.");
   const file = await files.checked(files.document);
   if (versionOf(await files.read(files.document, MAX_DOCUMENT_BYTES)) !== expected) {
-    throw new CanvasFileError(409, "The document changed externally. Your draft is kept; reload the saved file before editing again.");
+    throw new CanvasConflictError();
   }
   const recovery = path.join(files.root, ".studio-recovery");
   await fs.mkdir(recovery, { recursive: true, mode: 0o700 });
@@ -123,17 +130,20 @@ export async function saveCanvasFile(files: CanvasFiles, expected: string, text:
   const mode = (await fs.stat(file)).mode & 0o777;
   await fs.rename(file, backup);
   try {
-    if (versionOf(await fs.readFile(await checkedCanvasBackup(files, backup))) !== expected) throw new CanvasFileError(409, "A competing save was preserved in recovery.");
+    if (versionOf(await fs.readFile(await checkedCanvasBackup(files, backup))) !== expected) throw new CanvasConflictError("A competing save was preserved in recovery.");
     const handle = await fs.open(file, "wx", mode);
     try { await handle.writeFile(text, "utf8"); await handle.sync(); }
     finally { await handle.close(); }
     if (versionOf(await files.read(files.document, MAX_DOCUMENT_BYTES)) !== versionOf(text)) {
-      throw new CanvasFileError(409, "Another editor saved during this save. Your draft and the previous file are kept.");
+      throw new CanvasConflictError("Another editor saved during this save. Your draft and the previous file are kept.");
     }
     return backup;
   } catch (error) {
     try { await fs.copyFile(backup, file, constants.COPYFILE_EXCL); }
     catch (restore) { if ((restore as NodeJS.ErrnoException).code !== "EEXIST") throw new AggregateError([error, restore], `Save and recovery failed. Previous file: ${backup}`); }
-    throw new CanvasFileError(409, `${error instanceof Error ? error.message : String(error)} Previous file: ${backup}`);
+    const message = `${error instanceof Error ? error.message : String(error)} Previous file: ${backup}`;
+    // The destination exists again: another editor created it while the previous file was set aside.
+    if (error instanceof CanvasConflictError || (error as NodeJS.ErrnoException).code === "EEXIST") throw new CanvasConflictError(message);
+    throw new CanvasFileError(409, message);
   }
 }

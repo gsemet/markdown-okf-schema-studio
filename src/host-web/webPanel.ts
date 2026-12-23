@@ -275,7 +275,9 @@ export function createWebPanel(options: WebPanelOptions): WebPanel {
    * A copy; anything that is no picture target, or has no address the panel gave, is returned as is.
    */
   const withPlaceholderAddress = (payload: object, type: unknown): object => {
-    if (type !== "previewCommentCreate" && type !== "previewCommentRetarget") return payload;
+    if (type !== "previewCommentCreate" && type !== "previewCommentRetarget" && type !== "previewCommentBoxLocate") {
+      return payload;
+    }
     const target = (payload as { target?: unknown }).target;
     if (typeof target !== "object" || target === null) return payload;
     const { kind, src } = target as { kind?: unknown; src?: unknown };

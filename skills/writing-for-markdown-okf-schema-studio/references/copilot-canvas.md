@@ -46,10 +46,12 @@ guessing:
   starts unchecked by default; comments already in the file on open and comments saved externally
   do not send notifications.
 - **Sync and conflict safety**: saves from another editor or from Copilot refresh the panel within
-  about one second. If the file changes on disk before a canvas save completes, the panel pauses
-  saving without overwriting the newer file, offers **Download kept draft**, and lets the user
-  click **Reload** to load the latest saved version. Previous versions are kept under
-  `.studio-recovery/` at the workspace root.
+  about one second. If the file changes on disk before a canvas save completes, the panel applies
+  the user's edit to the newer file when the outside change touched other lines (a reply of the
+  user and one of Copilot in the same thread are both kept). Otherwise it pauses saving without
+  overwriting the newer file, offers **Download kept draft**, and lets the user click **Reload** to
+  load the latest saved version. Previous versions are kept under `.studio-recovery/` at the
+  workspace root.
 
 ## 3. Interact with the open panel
 

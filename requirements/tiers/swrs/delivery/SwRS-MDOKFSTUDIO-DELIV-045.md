@@ -46,7 +46,7 @@ While annotation notifications are enabled, Markdown OKF Studio SHALL persist co
 
 - GIVEN a canvas panel where the writer has turned on annotation notifications
 - WHEN the writer saves a new Markdown comment
-- THEN the host persists the comment identifier in the anti-replay journal before admitting one identifier-only notification to the owning conversation, and does not re-emit it across resaves or reloads
+- THEN the host persists the comment identifier in the anti-replay journal before admitting one identifier-only notification to the owning conversation, and does not re-emit it across resaves or reloads, and a comment whose save is applied again on a file written meanwhile is notified once
 
 ### Scenario S2 (nominal): An agent reads comment threads and saves an idempotent attributed Copilot reply in the same open thread
 

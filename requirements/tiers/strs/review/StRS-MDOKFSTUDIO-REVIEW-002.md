@@ -13,10 +13,10 @@ scope: review
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-17T22:30:00+01:00'
+approved_at: '2026-12-23T20:00:00+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-17T22:30:00+01:00'
+  at: '2026-12-23T20:00:00+01:00'
 origin: native
 tier: StRS
 derives_from: []
@@ -80,6 +80,8 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-079
 - SwRS-MDOKFSTUDIO-REVIEW-082
 - SwRS-MDOKFSTUDIO-REVIEW-083
+- SwRS-MDOKFSTUDIO-REVIEW-084
+- SwRS-MDOKFSTUDIO-REVIEW-085
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -109,7 +111,7 @@ was saved at the same moment, so that a review conversation never costs a commen
 - Deleting asks for confirmation inside the thread.
 - Deleting the last thread of a comments file keeps the file with an empty list.
 - Reasons a change cannot be saved include a damaged comments file, a comments file with unsaved changes in an editor and a document that is not saved yet.
-- A change is also refused while a Markdown edit is open, when the document changed meanwhile and for a file that is read-only in VS Code.
+- A change is also refused while a Markdown edit is open and for a file that is read-only in VS Code. When the document changed meanwhile, the change is kept if its passage or thread is still found without doubt; otherwise it is refused, and the reviewer can select a passage again with the typed text. Moving the target of a comment, and a reply in a thread written as chips, are still refused when the document changed meanwhile.
 - When the editor gives no answer in time, the text is kept and the reviewer can try again.
 - Every change of the comments file reads the latest file first, so a change made by another tool in between is kept too.
 - The author is the name the reviewer configured in a setting or, without one, the name known to Git or to the operating system; when no name can be found at all, the comment is stored as Anonymous.
@@ -234,4 +236,6 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-079](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-079.md): Changes of one comments file run in turn and are written in one step
   - [SwRS-MDOKFSTUDIO-REVIEW-082](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-082.md): Grips at both ends of a text comment's highlight drag its edges
   - [SwRS-MDOKFSTUDIO-REVIEW-083](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-083.md): The host moves the two markers of a text thread to the dragged passage
+  - [SwRS-MDOKFSTUDIO-REVIEW-084](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-084.md): A new comment follows its passage when the document changes
+  - [SwRS-MDOKFSTUDIO-REVIEW-085](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-085.md): A typed comment or reply is kept until it is saved or discarded
 <!-- okf:links:end -->

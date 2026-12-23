@@ -514,6 +514,8 @@ export class PreviewManager {
     this.disposeSession(session, false);
     const replacement = this.createSession(panel, document, workspaceFolder, restoredState, followsActiveEditor);
     replacement.inStudioTab = inStudioTab;
+    // The page keeps its comment boxes across the replacement: the host keeps what it knows of them.
+    replacement.comments.boxes = session.comments.boxes;
     // A line requested for this document (a jump) waits for the replacement's page.
     if (session.scroll.pendingRevealLine?.documentId === document.id) {
       replacement.scroll.pendingRevealLine = session.scroll.pendingRevealLine;

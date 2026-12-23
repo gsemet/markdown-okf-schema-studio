@@ -6,8 +6,9 @@
  */
 
 import { type CommentSelection, planImageTarget, type ThreadComment } from "../../core/comments/inFileFormat";
+import { isUnreadableFile } from "../../core/comments/commentFailures";
 import { CANNOT_PLACE_COMMENT, planNewThread, type SourceRange } from "../../core/comments/inFilePlacement";
-import { readShownPictures, readThreadSource, topLevelBlocks } from "../../core/comments/inFileSource";
+import { readShownPictures, readThreadSource, type TopBlock, topLevelBlocks } from "../../core/comments/inFileSource";
 import { editableThread } from "../../core/comments/inFileThreads";
 import { type ImageRetarget, type ImageTargetRequest, isInside, sameFrame } from "../../core/comments/imageTarget";
 import { canonicalAddress, type ShownPicture, writtenAddress } from "../../core/comments/shownPictures";
@@ -35,7 +36,9 @@ async function shows({ files, documentPath, resources }: ShownAddresses, src: st
   if (!src.endsWith(resourceReferenceSuffix(url))) return false;
   try {
     return await files.realpath(path.resolve(path.dirname(documentPath), canonicalAddress(resourcePathPart(url)))) === file;
-  } catch {
+  } catch (error) {
+    // A picture that may not be read is said as such; one that is not there is not the one asked for.
+    if (isUnreadableFile(error)) throw error;
     return false;
   }
 }
@@ -47,9 +50,15 @@ async function isRequested(
 ): Promise<boolean> {
   if (request.picture === "svg") return picture.svg === true;
   if (picture.svg) return false;
+  let unreadable: { error: unknown } | undefined;
   for (const url of [picture.url!, ...(picture.others ?? [])]) {
-    if (await shows(addresses, request.src!, url)) return true;
+    try {
+      if (await shows(addresses, request.src!, url)) return true;
+    } catch (error) {
+      unreadable = { error };
+    }
   }
+  if (unreadable) throw unreadable.error;
   return false;
 }
 
@@ -73,6 +82,49 @@ function writtenSpan(source: string, from: number, to: number, rank: number, cou
 
 /** What two pictures with the same frames cannot be told apart by. */
 const identity = (picture: ShownPicture): string => picture.svg ? "svg" : `url:${canonicalAddress(picture.url!)}`;
+
+/**
+ * The source span that writes `picture`, one of the `pictures` of `source`, by its block; none for a
+ * directive and an SVG picture, which take no marker inside a line.
+ */
+function inlineSpan(
+  source: string,
+  blocks: readonly TopBlock[],
+  pictures: readonly ShownPicture[],
+  picture: ShownPicture,
+): SourceRange | undefined {
+  if (picture.svg || picture.directive) return undefined;
+  const block = blocks.filter((one) => one.line <= picture.line).at(-1);
+  if (!block) return undefined;
+  const written = pictures
+    .filter((one) => one.line >= block.line && one.line <= block.endLine)
+    .sort((left, right) => left.line - right.line);
+  const lines = sourceLines(source);
+  return writtenSpan(
+    source, lines.start(block.line), lines.end(Math.min(block.endLine, lines.count - 1)), written.indexOf(picture), written.length,
+  );
+}
+
+/** What writes a shown picture: its own characters where they can be told, and the lines of its block. */
+export interface WrittenPicture {
+  picture: ShownPicture;
+  span?: SourceRange;
+  /** 1-based, inclusive. */
+  lines: { start: number; end: number };
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-084
+/** The pictures of `source` with what writes each, in the order the page counts them. */
+export async function writtenPictures(source: string): Promise<WrittenPicture[]> {
+  const pictures = await readShownPictures(source);
+  const blocks = await topLevelBlocks(source);
+  return pictures.map((picture) => {
+    const block = blocks.filter((one) => one.line <= picture.line).at(-1);
+    const span = inlineSpan(source, blocks, pictures, picture);
+    const end = Math.max(picture.line, block?.endLine ?? picture.line);
+    return { picture, ...(span ? { span } : {}), lines: { start: (block?.line ?? picture.line) + 1, end: end + 1 } };
+  });
+}
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-069
 /**
@@ -124,18 +176,9 @@ export async function planImageThread(
     // The markers must hold the picture they name.
     return (await read(planned.edits))?.pictureFound ? planned : { refused: CANNOT_PLACE_COMMENT };
   };
-  // A directive and an SVG picture take no marker inside a line.
-  if (!picture.svg && !picture.directive) {
-    const block = (await topLevelBlocks(source)).filter((one) => one.line <= picture.line).at(-1);
-    const written = block && pictures
-      .filter((one) => one.line >= block.line && one.line <= block.endLine)
-      .sort((left, right) => left.line - right.line);
-    const span = written && writtenSpan(
-      source, lines.start(block.line), lines.end(at(block.endLine)), written.indexOf(picture), written.length,
-    );
-    const inLine = span && await around(span);
-    if (inLine && !("refused" in inLine)) return inLine;
-  }
+  const span = inlineSpan(source, await topLevelBlocks(source), pictures, picture);
+  const inLine = span && await around(span);
+  if (inLine && !("refused" in inLine)) return inLine;
   return around({ kind: "block", line: picture.line + 1, endLine: picture.line + 1 });
 }
 

@@ -77,7 +77,8 @@ the target in one undo step, or refuse and change nothing.
 
 - GIVEN a picture of that rank whose address is not the one sent, an open Markdown edit, a read-only file, comments turned off in the settings, or an older render naming an address the document shows twice
 - WHEN the create reaches the host
-- THEN nothing is written and the page shows the refusal of today, "The document changed meanwhile. Try again." for a changed picture
+- THEN nothing is written and the page shows the refusal; a picture that changed is a conflict with its alert, and the box keeps its text (SwRS-MDOKFSTUDIO-REVIEW-084, S3)
+- AND a picture that only moved in the document takes the comment at its new place
 
 ### Scenario S4 (refusal): A malformed message is dropped
 
@@ -114,6 +115,7 @@ the target in one undo step, or refuse and change nothing.
 - GIVEN an open Comment box with drawn frames
 - WHEN the reviewer cancels, presses Escape or presses outside, a typed draft being asked about as for a selection
 - THEN every drawn frame goes with the box
+- AND a reload of the preview brings the box of a typed comment back with its frames (SwRS-MDOKFSTUDIO-REVIEW-085)
 
 ### Verification notes
 

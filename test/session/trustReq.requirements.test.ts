@@ -114,8 +114,14 @@ test("each page message type has one gate, which decides on the identifiers it c
       "previewPickImage", "previewPasteImage", "previewPasteHtml",
     ],
     comment: ["previewCommentCreate", "previewCommentReply", "previewCommentResolve", "previewCommentDelete"],
-    document: ["previewCopyText", "previewPlantUmlInclude", "previewShowProblems", "previewWarningBannerClosed"],
-    "own-id": ["previewEditClosed", "previewEditFlushed", "previewThreadChangeApplied", "previewThreadChangeRefused"],
+    document: [
+      "previewCopyText", "previewPlantUmlInclude", "previewShowProblems", "previewWarningBannerClosed",
+      "previewCommentBoxOpen", "previewCommentBoxLocate",
+    ],
+    "own-id": [
+      "previewEditClosed", "previewEditFlushed", "previewThreadChangeApplied", "previewThreadChangeRefused",
+      "previewCommentBoxClose",
+    ],
     "page-state": [
       "previewReady", "previewScroll", "previewReveal", "previewState", "previewLink", "previewLinkDiscover",
       "previewThemeModeChanged", "previewRefresh", "previewAnchorModeChanged", "previewEditModeChanged",

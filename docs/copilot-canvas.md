@@ -105,9 +105,14 @@ thread format; this canvas does not read or modify legacy `.comments.json` files
 Saved changes in another editor refresh within approximately one second, including resources
 already read for diagrams, schemas and includes. A change to an open block is flushed against its
 old revision before either a text or resource refresh replaces the page; the saved state is read
-again after that flush. A conflict pauses saving and keeps the draft.
-**Download kept draft** retrieves it; **Reload** explicitly takes the saved document
-without deleting the kept draft. Unsaved buffers in other editors are not visible.
+again after that flush. Unsaved buffers in other editors are not visible.
+
+When the file changed on disk before a canvas save completes (another editor, or a reply of
+Copilot), the canvas reads it again and applies your edit to it, when the outside change touched
+other lines and the place of each of your changes is certain. A reply of yours and a reply of
+Copilot in the same thread are both kept. Otherwise the file is left untouched, your text is kept as
+a draft and saving pauses: **Download kept draft** retrieves it, and **Reload** takes the saved
+document without deleting the kept draft.
 
 ## Conversation and review threads
 

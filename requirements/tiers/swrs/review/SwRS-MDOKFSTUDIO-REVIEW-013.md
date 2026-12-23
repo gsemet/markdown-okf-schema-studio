@@ -60,7 +60,7 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/page/modules/commentCompose.ts
-- src/page/modules/commentThreads.ts
+- src/page/modules/commentPopoverView.ts
 - src/session/features/comments.ts
 tested_in_files:
 - test/core/comments/commentEditing.test.ts
@@ -105,7 +105,7 @@ When the comment box opens, the page shows a dialog named New comment holding th
 | --- | --- |
 | An open box with no text and the reader presses Escape, wherever the focus is | The box closes and nothing is sent |
 | An open box with typed text and the reader presses Escape | The box asks Discard or Keep editing and nothing is sent (SwRS-MDOKFSTUDIO-REVIEW-038) |
-| An open box and the reader presses Cancel | The box closes, nothing is sent, and the selection state is looked at again |
+| An open box and the reader presses Cancel | The box closes, nothing is sent, and the selection state is looked at again; a box that was in a conflict first asks "Discard this comment?" (SwRS-MDOKFSTUDIO-REVIEW-085) |
 
 ### Scenario S5 (boundary): Keys typed in the box stay in the box
 
@@ -131,6 +131,7 @@ When the comment box opens, the page shows a dialog named New comment holding th
 | Input | Outcome |
 | --- | --- |
 | The answer ok false has no reason | The alert reads "The comment was not saved." |
+| The answer ok false has conflict true | Select again and Cancel replace Save and Cancel, and the text stays (SwRS-MDOKFSTUDIO-REVIEW-085) |
 
 ### Scenario S8 (refusal): No answer from the host after 15 seconds
 
@@ -227,6 +228,7 @@ When a create or reply message passes the protocol with a body that is blank or 
 - SwRS-MDOKFSTUDIO-REVIEW-015: the host writes the comment and refuses it with the reasons shown here.
 - SwRS-MDOKFSTUDIO-REVIEW-037: where the box sits and how it follows its text.
 - SwRS-MDOKFSTUDIO-REVIEW-038: Escape and a press outside, and the Discard question.
+- SwRS-MDOKFSTUDIO-REVIEW-085: the text kept through a conflict, a reload and hidden comments.
 
 <!-- okf:links:start -->
 ### Links

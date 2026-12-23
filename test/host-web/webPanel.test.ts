@@ -328,6 +328,20 @@ test("CR-645: the address of an image target goes back to the placeholder of its
   assert.equal(lastTarget(received).src, placeholder);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-085#S2
+test("CR-671: the picture address a reopened comment box asks about goes back to its placeholder", async () => {
+  const app = fakeApp();
+  app.urls.set("a.png", () => "https://cdn.test/a.png");
+  const { frame, panel, received } = panelFixture(app);
+  panel.html = PAGE(IMAGE("/project/a.png"));
+  await settle();
+  frame.emit({
+    type: "previewCommentBoxLocate", ...IDENTITY, boxId: "b1", selection: { kind: "block", line: 1, endLine: 1 },
+    target: imageTarget({ line: 1, endLine: 1, src: "https://cdn.test/a.png" }),
+  });
+  assert.equal(lastTarget(received).src, assetUrlOf("/project/a.png"));
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-EMBED-026#S3
 test("CR-645: a data, unknown or missing image address is forwarded unchanged, and the frame's payload is not mutated", async () => {
   const app = fakeApp();

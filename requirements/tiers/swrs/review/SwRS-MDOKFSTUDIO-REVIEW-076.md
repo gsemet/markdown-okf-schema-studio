@@ -53,6 +53,7 @@ implemented_in_files:
 - src/core/comments/threadCreateChange.ts
 - src/core/comments/threadHtmlLocate.ts
 - src/core/comments/threadOnlyChange.ts
+- src/core/protocol/commentMessages.ts
 - src/core/protocol/hostToPage.ts
 - src/core/protocol/pageToHost.ts
 - src/core/protocol/pageToHostMessages.ts

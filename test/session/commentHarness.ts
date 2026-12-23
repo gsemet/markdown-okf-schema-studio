@@ -38,6 +38,8 @@ export interface Setup {
   readonly directories: Set<string>;
   readonly links: Set<string>;
   readonly warnings: string[];
+  /** What the extension log was told: the message and the error. */
+  readonly logged: Array<[string, unknown]>;
   readonly renames: Array<[string, string]>;
   readonly writes: string[];
   readonly reads: string[];
@@ -51,8 +53,8 @@ export interface Setup {
   readonly watching: { watchers: number; subscriptions: number };
   readonly hooks: {
     readFile?: (path: string) => Promise<Uint8Array> | undefined;
-    /** Makes a write of this path fail. */
-    failWrite?: (path: string) => boolean;
+    /** Makes a write of this path fail, with the returned error or a plain one. */
+    failWrite?: (path: string) => boolean | Error;
   };
   preview(extra?: Record<string, unknown>): any;
   /** Opens the document of the preview with this text, saved on disk. */
@@ -67,6 +69,7 @@ export function setup(): Setup {
   const directories = new Set<string>();
   const links = new Set<string>();
   const warnings: string[] = [];
+  const logged: Array<[string, unknown]> = [];
   const renames: Array<[string, string]> = [];
   const writes: string[] = [];
   const reads: string[] = [];
@@ -82,6 +85,10 @@ export function setup(): Setup {
     return { dispose: () => { if (live) { live = false; watching.subscriptions -= 1; } } };
   };
   const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
+  const failWrite = (path: string): void => {
+    const failure = hooks.failWrite?.(path);
+    if (failure) throw failure === true ? new Error("disk full") : failure;
+  };
   const documents = {
     idOf: (path: string) => `file://${path}`,
     get: (id: string) => open.get(id) ?? store.get(id),
@@ -104,13 +111,13 @@ export function setup(): Setup {
         return encode(text);
       },
       writeFile: async (path: string, data: Uint8Array) => {
-        if (hooks.failWrite?.(path)) throw new Error("disk full");
+        failWrite(path);
         // The store writes a temporary file and renames it: the write counts when it lands on its path.
         files.set(path, new TextDecoder().decode(data));
         if (!path.endsWith(".tmp")) writes.push(path);
       },
       rename: async (from: string, to: string) => {
-        if (hooks.failWrite?.(to)) throw new Error("disk full");
+        failWrite(to);
         files.set(to, files.get(from)!);
         files.delete(from);
         if (from.endsWith(".tmp")) writes.push(to);
@@ -121,7 +128,11 @@ export function setup(): Setup {
       realpath: async (path: string) => path,
     },
     ui: { showWarning: (text: string) => { warnings.push(text); return Promise.resolve(); } },
-    logger: { error: () => undefined, warn: () => undefined, info: () => undefined },
+    logger: {
+      error: (message: string, error?: unknown) => { logged.push([message, error]); },
+      warn: () => undefined,
+      info: () => undefined,
+    },
     documents,
     paths: { userName: () => "Os Name" },
     settings: { section: () => ({ get: (_key: string, fallback: unknown) => fallback }) },
@@ -176,7 +187,7 @@ export function setup(): Setup {
   const send = (type: string, message: Record<string, unknown>, to: any): Promise<void> =>
     handlers.get(type)!(message, to);
   return {
-    files, sizes, directories, links, warnings, renames, writes, reads, posted, open, store, previews, controller, hooks,
+    files, sizes, directories, links, warnings, logged, renames, writes, reads, posted, open, store, previews, controller, hooks,
     watching, preview, openDocument, send,
   };
 }
