@@ -13,9 +13,9 @@ import { lineOf, scanSource } from "../mapping/rawCopyScan";
 import { containerPlaces, LINE_LEAD, markerLines, startPlaces, titleContainer } from "./inFileCatalogue";
 import { afterRemoval, insertedAt } from "./inFileRemovals";
 import { readThreadSource } from "./inFileSource";
-import { ownLine, resolveStart } from "./inFileStart";
+import { commentsByStart, ownLine, resolveStart, type ScannedSource } from "./inFileStart";
 import { linesOfRanges } from "./overlappingComments";
-import { endMarkerEdit, planDelete, startMarkerEdit, type DocumentThread } from "./inFileThreads";
+import { endMarkerEdit, findThreadComments, planDelete, startMarkerEdit, type DocumentThread } from "./inFileThreads";
 
 /** A start marker comment, as the source writes it. */
 const START_MARKER = /<!--[ \t]*COMMENT:[^\s:]+:start\b/u;
@@ -39,10 +39,10 @@ function plainlyRight(source: string, thread: DocumentThread, rs: number, scan: 
 }
 
 /** The edits that bring the start marker of `thread` to the catalogue's place, or none when it is there, or cannot be moved. */
-async function repairThread(source: string, thread: DocumentThread, scan: ReturnType<typeof scanSource>): Promise<TextEdit[]> {
+async function repairThread(source: string, thread: DocumentThread, { scan, comments }: ScannedSource): Promise<TextEdit[]> {
   const marker = thread.starts[0]!;
   const end = thread.ends[0]!;
-  const rs = resolveStart(source, thread, scan);
+  const rs = resolveStart(source, thread, scan, comments);
   // A whole-block passage, or one that has no start: nothing moves.
   if (rs === undefined || ownLine(source, end)) return [];
   const titled = titleContainer(source, scan, rs);
@@ -101,11 +101,11 @@ export async function planMarkerRepair(source: string): Promise<TextEdit[]> {
   const { threads } = await readThreadSource(source);
   const candidates = threads.filter((thread) => !thread.reason && thread.starts.length === 1 && thread.ends.length === 1);
   if (candidates.length === 0) return [];
-  const scan = scanSource(source);
+  const scanned: ScannedSource = { scan: scanSource(source), comments: commentsByStart(findThreadComments(source)) };
   const edits: TextEdit[] = [];
   const inOrder = [...candidates].sort((a, b) => a.starts[0]!.start - b.starts[0]!.start);
   for (const thread of inOrder) {
-    const one = await repairThread(source, thread, scan);
+    const one = await repairThread(source, thread, scanned);
     // A repair that would touch what an earlier one wrote is left for the next save.
     const overlaps = one.some((edit) => edits.some((other) => edit.start < other.end && other.start < edit.end && (edit.end > edit.start || other.end > other.start)));
     if (one.length > 0 && !overlaps) edits.push(...one);

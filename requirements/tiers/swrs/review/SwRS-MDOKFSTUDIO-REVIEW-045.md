@@ -34,6 +34,8 @@ scenarios:
   title: A block that shares its line with comment markers
 - id: S8
   title: Where a passage starts
+- id: S9
+  title: The reads of the whole document do not grow with the threads
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -49,6 +51,7 @@ tested_in_files:
 - test/core/comments/consecutiveThreads.test.ts
 - test/core/comments/imageTarget.test.ts
 - test/core/comments/inFilePlacement.test.ts
+- test/core/comments/inFileReadCost.test.ts
 - test/core/comments/inFileRepair.test.ts
 - test/core/comments/inFileThreads.test.ts
 - test/core/comments/placementCatalogue.test.ts
@@ -156,8 +159,15 @@ its start and end markers, and write texts that can end neither the comment nor 
 | An old form: `Intro.[S]`, a blank line, `:::{note}`, `:::{tip}`, then `Inner[E] ...` | `Inner` |
 | An old form: `Intro.[S]`, a blank line, `:::{admonition} Title two`, then `Inner[E] ...` | `Title` |
 
+### Scenario S9 (boundary): The reads of the whole document do not grow with the threads
+
+- GIVEN a Markdown source with a few threads on text, and one with many
+- WHEN the threads of each are read once
+- THEN the read makes as many whole-document scans and comment listings for the many as for the few
+
 ### Verification notes
 
+- Method: test/core/comments/inFileReadCost.test.ts (S9: the scans and listings of one read are counted for 2 and for 40 threads; S8: in documents with LF, CRLF and CR line endings, each thread reads the same with the scan shared between threads as alone).
 - Method: test/core/comments/inFileStart.test.ts (S8: every row of the table, LF and CRLF) and test/core/comments/placementMatrix.test.ts (the passage read back for every case of the matrix).
 - Method: test/core/comments/consecutiveThreads.test.ts (S5 and S7: the shapes the format never writes stay refused, a block sharing its line with a marker is valid, the orphan reason is kept, reading changes nothing).
 - Method: test/core/comments/inFileThreads.test.ts and test/core/comments/imageTarget.test.ts (the picture target that cannot be read).

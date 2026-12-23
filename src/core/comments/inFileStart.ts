@@ -14,6 +14,18 @@ import { findThreadComments, type DocumentThread, type SourceComment } from "./i
 /** A thread whose markers are read: only its first start and its first end marker count. */
 export type StartMarkers = Pick<DocumentThread, "starts" | "ends">;
 
+/** The thread comments of a source, by their offset. */
+export type CommentsByStart = ReadonlyMap<number, SourceComment>;
+
+export const commentsByStart = (comments: readonly SourceComment[]): CommentsByStart =>
+  new Map(comments.map((comment) => [comment.start, comment]));
+
+/** The line scan and the thread comments of one same source, made once by a caller that reads many of its threads. */
+export interface ScannedSource {
+  scan: RawScan;
+  comments: CommentsByStart;
+}
+
 /** Directives whose first line holds a title the page shows: admonitions, dropdowns, cards and tabs. */
 const TITLED = new Set([
   "admonition", "attention", "caution", "danger", "error", "important", "hint", "note", "seealso", "tip", "warning",
@@ -65,7 +77,7 @@ export function holds(source: string, offset: number): boolean {
 }
 
 /** Where `at` goes after the thread comments and the white space that stand on it, up to `limit`. */
-function passed(source: string, comments: ReadonlyMap<number, SourceComment>, at: number, limit: number): number {
+function passed(source: string, comments: CommentsByStart, at: number, limit: number): number {
   for (;;) {
     const comment = comments.get(at);
     if (comment && comment.end <= limit) at = comment.end;
@@ -125,13 +137,20 @@ function contentOf(source: string, scan: RawScan, index: number, line: LineInfo)
  * markers and blocks of other threads. A title is visible content: the passage starts in it. In
  * every other case, a whole-block comment included, the passage starts at the first character after
  * the marker that is not white space.
+ *
+ * `scan` and `found` are those of `source`; each is made here when the caller does not give it.
  */
-export function resolveStart(source: string, thread: StartMarkers, scan: RawScan = scanSource(source)): number | undefined {
+export function resolveStart(
+  source: string,
+  thread: StartMarkers,
+  scan: RawScan = scanSource(source),
+  found?: CommentsByStart,
+): number | undefined {
   const marker = thread.starts[0];
   const end = thread.ends[0];
   if (!marker || !end || end.start <= marker.end) return undefined;
   const limit = end.start;
-  const comments = new Map(findThreadComments(source).map((comment) => [comment.start, comment]));
+  const comments = found ?? commentsByStart(findThreadComments(source));
   const first = passed(source, comments, marker.end, limit);
   if (first >= limit) return undefined;
   const line = scan.lines[lineOf(scan, marker.end)]!;
@@ -149,7 +168,7 @@ function headingText(source: string, first: number): number {
 }
 
 /** The next visible content from `from`, line by line, as the rule of `resolveStart` reads it. */
-function visibleAfter(source: string, scan: RawScan, comments: ReadonlyMap<number, SourceComment>, from: number, limit: number): number | undefined {
+function visibleAfter(source: string, scan: RawScan, comments: CommentsByStart, from: number, limit: number): number | undefined {
   let at = from;
   for (let guard = 0; guard <= scan.lines.length * 4 + 8; guard += 1) {
     at = passed(source, comments, at, limit);
