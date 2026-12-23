@@ -31,6 +31,8 @@ scenarios:
   title: A passage inside one code block
 - id: S7
   title: Frames on a picture
+- id: S8
+  title: A page that holds a MyST comment line
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -44,6 +46,7 @@ tested_in_files:
 - test/page/commentInContainerInChromium.test.ts
 - test/page/imageFramesInChromium.test.ts
 - test/page/modules/commentCompose.test.ts
+- test/page/percentCommentLineInChromium.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -102,20 +105,23 @@ of the end in it, and the lines of the blocks where it cannot read an end this w
 - WHEN the comment is saved
 - THEN the page sends the lines of the element that holds the picture and a target: the rank of the picture among those of that element, the address the page shows or that it is an inline SVG picture, its native width and height and the frames in native pixels
 
+### Scenario S8 (boundary): A page that holds a MyST comment line
+
+- GIVEN a page that holds a `% text` line: between two blocks, as its last line, or at the end of a list item or a definition
+- WHEN a comment is saved on a selection
+- THEN the two ends are sent as on the same page without that line, but for the source line numbers
+
 ### Verification notes
 
 - Method: test/page/modules/commentCompose.test.ts, unit tests `T43: a selection across blocks names the block and the offset of each end` (Selection across blocks), `T43: a selection inside one block shows the Comment button near the range and posts its two ends` (Selection inside one block), `T43: a triple-click selection that ends at offset 0 of the next block stays in its own block` and `a selection that ends at offset 0 of a block finds the block before it among nested blocks, without a search of the document` (Triple click), `T43: the box shows the quote whitespace-collapsed and capped at 500` (the long quote row) and `a selection inside one table posts its two ends like any block, and a block without source lines its line range` (table and unreadable rows), and `the create names the render the box opened on, whatever the page shows at Save` (The document changes while the box is open).
 - Method: test/page/modules/commentCompose.test.ts (`a selection over lines and token spans of a code block posts its exact passage and rank`, `a code passage is named by the lines of its block and by the rank of the block in its block of the page` and `a triple click on the last line of a code block, and a selection ending on its pre, stay in the block`).
 - Method: test/page/imageFramesInChromium.test.ts (Frames on a picture).
+- Method: test/page/percentCommentLineInChromium.test.ts (A page that holds a MyST comment line: the box opens on real selections with the line between two paragraphs, as the last line of the page, in a tight list item and in a definition, and Save posts the selected passage) and test/page/modules/commentCompose.test.ts (`a selection in a paragraph is read although a % comment line stands between two other blocks` and `a selection in a paragraph opens the box on a page that ends in a % comment line`).
 - Untested: the 200 000 characters row.
 - Criteria: The posted selection holds the data-line and data-end-line of each end's element, its rendered text and the offset in that text; the box quote is at most 500 characters.
 - Detail: A selection inside one table is read this way too.
 - Detail: A selection inside one code block sends the lines of that block and the exact passage.
 - Detail: A comment on frames of a picture sends the lines of the picture's element, the picture and the frames.
-
-### Known issues
-
-- Known issue: A MyST `% text` comment line can stay in the page as a comment node, which the reading of a selection cannot read: the Comment button shows, and the box does not open when the reading reaches that node. It does so for every selection on a page ending in such a line, and for a triple click on a list item or a definition that ends in one (checked in headless Chromium). A selection whose reading does not reach the node is read (test/page/modules/commentCompose.test.ts, `a selection in a paragraph is read although a % comment line stands between two other blocks`).
 
 ### Related requirements
 

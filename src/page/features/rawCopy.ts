@@ -31,14 +31,20 @@ export function isPageChrome(probe: ChromeProbe): boolean {
       || name === "data-okf-sbs-replaced" || name === "data-okf-comment-popover");
 }
 
-/** The page's live DOM, as the rules that place a selection edge in the source read it. */
+const isElement = (node: Node): node is Element => node.nodeType === 1;
+
+/**
+ * The page's live DOM, as the rules that place a selection edge in the source read it. A node that is
+ * neither a text nor an element (the comment a MyST `% text` line leaves) has no name, class or
+ * attribute. It stays a child: the offset of a selection point counts it.
+ */
 export const domTree: RawCopyTreeAdapter<Node> = {
   isText: (node) => node.nodeType === 3,
   data: (node) => (node as Text).data,
-  tagName: (node) => (node as Element).tagName.toLowerCase(),
-  hasClass: (node, name) => (node as Element).classList.contains(name),
-  attributeNames: (node) => (node as Element).getAttributeNames(),
-  attribute: (node, name) => (node as Element).getAttribute(name),
+  tagName: (node) => isElement(node) ? node.tagName.toLowerCase() : "",
+  hasClass: (node, name) => isElement(node) && node.classList.contains(name),
+  attributeNames: (node) => isElement(node) ? node.getAttributeNames() : [],
+  attribute: (node, name) => isElement(node) ? node.getAttribute(name) : null,
   parent: (node) => node.parentNode ?? undefined,
   children: (node) => Array.from(node.childNodes),
 };

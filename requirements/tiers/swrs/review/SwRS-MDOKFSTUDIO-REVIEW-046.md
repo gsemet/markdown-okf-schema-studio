@@ -236,6 +236,10 @@ The picture is unchanged, the rendered page keeps its look, both markers are on 
 - Detail: An end inside a code span, a role, inline math, an image or an autolink is written just outside that construct.
 - Detail: An end is widened to its whole top-level block where no inline marker fits.
 
+### Known issues
+
+- Known issue: A passage is refused with "The comment cannot be placed here." when the top-level block it ends in is a paragraph, a list, a quote, a `:::` note, a definition list or a table, and a MyST `% text` line comes right after that block, outside it and with no blank line: a word of `Alpha words here.` when the next line is `% a comment line`, a word of the first item of a list with such a line right under it, not indented, or a cell of a table with such a line right under it. With a blank line before the `% text` line the passage is placed. It is placed too when the line is inside the quote (after `>`), inside the note, or indented inside the list item, the definition or the footnote, and when the block right above the line is a heading, a code block, a backtick-fenced note or a footnote (checked with probes of the planner on the selection the page sends, not by a test).
+
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-045: the written form of the markers and the thread block.

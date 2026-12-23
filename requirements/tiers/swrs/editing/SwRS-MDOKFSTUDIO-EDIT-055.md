@@ -26,6 +26,7 @@ implemented_in_files:
 - src/page/features/rawCopy.ts
 tested_in_files:
 - test/integration/realInput/rawCopy.ts
+- test/page/percentCommentLineInChromium.test.ts
 - test/page/runtimeRawCopy.test.ts
 - test/visual/capture_raw_copy.py
 default_owner_email: gaetan@xeberon.net
@@ -52,8 +53,9 @@ put the source text of that selection on the clipboard and cancel the browser's 
 
 ### Verification notes
 
-- Method: unit tests of the page in test/page/runtimeRawCopy.test.ts (a copy with the source text of the shown render puts the Markdown on the clipboard and cancels the browser's copy; a copy before the text arrived, a collapsed selection, a selection outside the content and one in a text control stay native; with a block selection in edit mode the copy is the block copy's, in reading mode a leftover block selection does not block it); real VS Code input test test/integration/realInput/rawCopy.ts; visual capture test/visual/capture_raw_copy.py.
+- Method: unit tests of the page in test/page/runtimeRawCopy.test.ts (a copy with the source text of the shown render puts the Markdown on the clipboard and cancels the browser's copy; a copy before the text arrived, a collapsed selection, a selection outside the content and one in a text control stay native; with a block selection in edit mode the copy is the block copy's, in reading mode a leftover block selection does not block it); real VS Code input test test/integration/realInput/rawCopy.ts; visual capture test/visual/capture_raw_copy.py; test/page/percentCommentLineInChromium.test.ts (a copy on a page that holds a `% text` line).
 - Detail: an edge that cannot be placed snaps to its element (SwRS-MDOKFSTUDIO-EDIT-069).
+- Detail: a `% text` line in the page does not stop the raw copy.
 - Criteria: each native case leaves the clipboard to the browser
 
 <!-- okf:links:start -->
