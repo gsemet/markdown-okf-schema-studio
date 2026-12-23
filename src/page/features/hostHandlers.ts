@@ -51,12 +51,15 @@ export function registerHostHandlers(rt: PageRuntime): void {
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-027
     parts.commentThreads.visibilityChanged();
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-050
+    parts.commentCompose?.visibilityChanged();
     parts.commentCompose?.refresh();
   });
   hostMessages.on("previewCommentResult", (message) => {
     // The answer to a create or a reply: the compose box and the reply box keep the text until ok.
     if (!parts.commentCompose?.result(message)) parts.commentThreads.result(message);
   });
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
+  hostMessages.on("previewCommentBoxLocateResult", (message) => parts.commentDrafts.located(message));
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-044
   hostMessages.on("previewComments", (message) => {
     // Measured again only when a block can have moved (commentPlacements.ts).

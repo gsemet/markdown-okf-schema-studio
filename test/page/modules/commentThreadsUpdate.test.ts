@@ -314,7 +314,10 @@ test("an open popover keeps its draft and its Delete question when the threads a
     assert.equal((document.querySelector("[data-okf-comment-reply-input]") as unknown as { value: string }).value, "half a reply");
     assert.ok(document.querySelector("[data-okf-comment-confirm]"), "the question stays");
     comments.setThreads(pick("g"));
-    assert.equal(document.querySelectorAll("[data-okf-comment-popover]").length, 0, "the thread is gone");
+    // The thread is gone: its typed reply stays, its messages and the Delete question do not (REVIEW-085).
+    assert.equal((document.querySelector("[data-okf-comment-reply-input]") as unknown as { value: string }).value, "half a reply");
+    assert.equal(document.querySelector("[data-okf-comment-error]")!.textContent, "This thread was removed. Your reply was not sent.");
+    assert.equal(document.querySelector("[data-okf-comment-confirm]"), null);
   }
 });
 

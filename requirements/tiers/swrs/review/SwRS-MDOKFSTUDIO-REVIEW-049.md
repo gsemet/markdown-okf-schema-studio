@@ -37,6 +37,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/comments/inFilePlacement.test.ts
 - test/integration/commentWrite.test.ts
+- test/session/commentFailureMessages.test.ts
 - test/session/documentComments.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -83,7 +84,7 @@ from the file only once that edit is applied, and remove a deleted thread from t
 - GIVEN a move whose document edit is applied and whose removal from the comments file fails
 - WHEN the host finishes the action
 - THEN the thread stays in the document, which the page shows, and the entry stays in the file
-- AND a warning says the entry is left in the comments file
+- AND a warning says the entry is left in the comments file, with the short reason of SwRS-MDOKFSTUDIO-REVIEW-048 (S9), never the raw error
 
 ### Scenario S6 (refusal): A refused move leaves the file unchanged
 
@@ -95,7 +96,7 @@ from the file only once that edit is applied, and remove a deleted thread from t
 
 ### Verification notes
 
-- Method: test/session/documentComments.requirements.test.ts, test/core/comments/inFilePlacement.test.ts and test/integration/commentWrite.test.ts.
+- Method: test/session/documentComments.requirements.test.ts, test/session/commentFailureMessages.test.ts, test/core/comments/inFilePlacement.test.ts and test/integration/commentWrite.test.ts.
 - Criteria: After each action the document and the comments file hold what its row says, and the document edit comes before the removal.
 
 ### Related requirements

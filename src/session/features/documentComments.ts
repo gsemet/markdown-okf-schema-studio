@@ -29,8 +29,11 @@ export const DOCUMENT_CHANGED = "The document changed meanwhile. Try again.";
 const NOT_APPLIED = "VS Code could not apply the change.";
 export const UNSAVED_DOCUMENT = "save the document first.";
 
-/** `unchanged`: the action asked for what the document already holds, so nothing was written. */
-export type CommentOutcome = { ok: true; unchanged?: true } | { ok: false; reason: string };
+/**
+ * `unchanged`: the action asked for what the document already holds, so nothing was written.
+ * `conflict`: the passage of a new comment, or the thread of a reply, is gone or in doubt.
+ */
+export type CommentOutcome = { ok: true; unchanged?: true } | { ok: false; reason: string; conflict?: true };
 
 /** The thread an action changes and how: what the classifier of a thread-only change needs. */
 export interface ThreadChange {
@@ -51,7 +54,7 @@ export type PlannedComment =
     /** The markers of a text thread move: `rendered` holds the page before (of the text as it is) and after. */
     moved?: true;
   }
-  | { refused: string };
+  | { refused: string; conflict?: true };
 
 /** A comment action's change the session may show without a render (CR 602). */
 export interface ThreadChangeClaim {
@@ -184,22 +187,30 @@ export function commentDocument(preview: PreviewSession): HostDocument | string 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-048
 /**
  * Plans on the current text and applies the edits as one undo step, leaving the document unsaved.
- * Refused while a Markdown edit is open, when the text moved between the plan and the apply, and
- * when VS Code does not write the change (a read-only file).
+ * A text that moved between the plan and the apply is planned on again, `attempts` times in all.
+ * Refused while a Markdown edit is open, when the text still moved at the last attempt, and when
+ * VS Code does not write the change (a read-only file).
  */
 export async function editDocument(
   documents: DocumentStore,
   preview: PreviewSession,
   plan: (document: HostDocument, source: string) => Promise<PlannedComment>,
   hold?: ClaimHolder,
+  attempts = 1,
 ): Promise<CommentOutcome> {
   const document = commentDocument(preview);
   if (typeof document === "string") return { ok: false, reason: document };
   const revision = document.revision;
   const source = document.getText();
   const planned = await plan(document, source);
-  if ("refused" in planned) return { ok: false, reason: planned.refused };
   const current = commentDocument(preview);
+  // What was planned on an older text, a refusal included, says nothing about the current one.
+  if (attempts > 1 && typeof current !== "string" && current.id === document.id && current.revision !== revision) {
+    return editDocument(documents, preview, plan, hold, attempts - 1);
+  }
+  if ("refused" in planned) {
+    return { ok: false, reason: planned.refused, ...(planned.conflict ? { conflict: true as const } : {}) };
+  }
   if (typeof current === "string") return { ok: false, reason: current };
   if (current.id !== document.id || current.revision !== revision) return { ok: false, reason: DOCUMENT_CHANGED };
   // Nothing to write (a move to the passage the thread holds): no change, no undo step.

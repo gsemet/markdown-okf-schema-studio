@@ -20,7 +20,7 @@ export const TRUSTED_PART_STEPS = {
     "preview-history", "export-html", "palette-mode", "label-rename", "inline-thread", "block-move",
     "block-clipboard", "empty-blocks", "blank-lines", "myst-pickers", "image-picker", "image-paste",
     "incoming-changes", "update-glow", "review-comments", "comment-write", "consecutive-comments",
-    "stale-record-after-thread-change", "comment-contrast", "comment-title",
+    "stale-record-after-thread-change", "comment-contrast", "comment-title", "comment-draft",
     "readme-html", "toc", "myst-blocks", "comment-anchors", "generic-markdown", "dirty-snapshots",
     "source-mapping", "diff-preview", "diff-preview-scroll", "side-preview-jump", "lifecycle",
     "myst-diagnostics", "restricted-settings", "serializer", "workspace-disposal",

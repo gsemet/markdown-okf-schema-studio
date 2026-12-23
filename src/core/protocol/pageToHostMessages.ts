@@ -411,12 +411,43 @@ export interface PreviewCommentCreateMessage extends PageMessageBase<"previewCom
    * or frames drawn on a picture (`selection` is then the picture).
    */
   target?: CodeTarget | ImageTargetRequest;
+  /** The comment box that saves: the host follows its passage from the text it was opened on. */
+  boxId?: string;
 }
 
 /** A reply to a review comment thread. */
 export interface PreviewCommentReplyMessage extends PageMessageBase<"previewCommentReply"> {
   threadId: string;
   body: string;
+  /** The reply editor that sends: the host keeps how the reply ended until the editor closes. */
+  boxId?: string;
+}
+
+/**
+ * A new comment box opened. The `revision` of the message is that of the render its passage was
+ * read from: the host keeps that text until the box closes.
+ */
+export interface PreviewCommentBoxOpenMessage extends PageMessageBase<"previewCommentBoxOpen"> {
+  boxId: string;
+}
+
+/**
+ * A comment box or reply editor is done (saved, discarded, cancelled, closed empty, or folded to
+ * select again), not merely hidden or replaced by a reload: the host forgets what it kept for it.
+ */
+export interface PreviewCommentBoxCloseMessage extends PageMessageBase<"previewCommentBoxClose"> {
+  boxId: string;
+}
+
+/**
+ * A reloaded page asks, for a box it kept, where its passage is now and how its last Save or
+ * Reply ended. `selection` and `target` are those of the box as it was opened; a reply editor
+ * sends neither.
+ */
+export interface PreviewCommentBoxLocateMessage extends PageMessageBase<"previewCommentBoxLocate"> {
+  boxId: string;
+  selection?: CommentSelection;
+  target?: CodeTarget | ImageTargetRequest;
 }
 
 /** Resolve or reopen a review comment thread. */
@@ -577,6 +608,9 @@ export type PageToHostMessage =
   | PreviewDropFilesMessage
   | PreviewCommentCreateMessage
   | PreviewCommentReplyMessage
+  | PreviewCommentBoxOpenMessage
+  | PreviewCommentBoxCloseMessage
+  | PreviewCommentBoxLocateMessage
   | PreviewCommentResolveMessage
   | PreviewCommentDeleteMessage
   | PreviewCommentRetargetMessage

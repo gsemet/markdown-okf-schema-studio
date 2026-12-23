@@ -2,8 +2,12 @@ import type { CodeTarget } from "../../core/comments/codeTarget";
 import type { ImageRetarget } from "../../core/comments/imageTarget";
 import type { TextRetarget } from "../../core/comments/textRetarget";
 import { GRIP, installCodeRetarget, RETARGET } from "./codeRetarget";
-import { MAX_TEXT, sanitize, type PageCommentThread } from "./commentThreadData";
-import { DISCARD, DISCARD_KEEP, DISCARD_YES, discardQuestion, floatingTop } from "./commentEditorBehaviour";
+import { sanitize, type PageCommentThread } from "./commentThreadData";
+import { ACTIONS, buildThreadPopover, paintThreadActions, positionPopover } from "./commentPopoverView";
+import { type CommentDraft, type CommentDrafts, createCommentDrafts, hasText } from "./commentDrafts";
+import { COMMENTS_TOGGLE, REPLY_CANCEL, SELECT_AGAIN } from "./commentEditorParts";
+import { createCommentReplies, REPLY_INPUT, REPLY_SEND, type ReplyThread } from "./commentReply";
+import { DISCARD, DISCARD_KEEP, DISCARD_YES, discardQuestion } from "./commentEditorBehaviour";
 import { createCommentPlacements } from "./commentPlacements";
 import { BADGE, MARK, ORPHAN, POPOVER } from "./commentPlan";
 import { FRAME, OUTLINE } from "./imageOverlay";
@@ -40,7 +44,9 @@ import { WHOLE_CHANGE, type ContentChange } from "./contentChange";
  * the thread id and the trimmed text (1 to 10 000 characters) to the hook. The text stays in the
  * box until the host answers `ok: true` through `result()`; a refusal shows its reason
  * (`textContent`, role="alert") and keeps the text, and so does a missing answer after 15 seconds.
- * A reply draft survives the threads being posted again while its thread exists.
+ * A reply draft (commentReply.ts) survives the threads being posted again, a render that replaces the
+ * page and hidden comments. Once its thread is gone, or a reply is refused with `conflict`, the
+ * popover shows the text, why, "Select again" and Cancel.
  *
  * T44: `hooks.resolve` and `hooks.remove` (writable previews only) add Resolve / Reopen and Delete
  * to the popover. Delete asks "Delete thread?" with Yes / No inside the popover (no
@@ -80,14 +86,16 @@ import { WHOLE_CHANGE, type ContentChange } from "./contentChange";
  * While comments are hidden (`<html>` carries `data-sphinx-preview-comments="off"` from the toolbar
  * Comments button or `data-okf-show-comments="false"` from the setting; the stylesheet hides the
  * paint) every mark is plain text: clicks and keys pass through to the page, highlights leave the
- * Tab order and no popover opens. `visibilityChanged()` closes an open popover and updates the Tab
- * order after either attribute changed.
+ * Tab order and no popover opens. `visibilityChanged()` closes an open popover, keeping a typed
+ * reply for when comments show again, and updates the Tab order after either attribute changed.
  */
 export function installCommentThreads(
   document: Document,
   window: Window & typeof globalThis,
   hooks?: {
-    reply?: (threadId: string, body: string) => void;
+    reply?: (threadId: string, body: string, boxId?: string) => void;
+    /** The kept texts; absent: they live as long as this page. */
+    drafts?: CommentDrafts;
     resolve?: (threadId: string, resolved: boolean) => void;
     remove?: (threadId: string) => void;
     retarget?: (threadId: string, target: CodeTarget | ImageRetarget | TextRetarget) => void;
@@ -124,20 +132,26 @@ export function installCommentThreads(
   /** The comments were hidden or shown: closes an open popover when hidden, updates the Tab order. */
   visibilityChanged(): void;
   /** Feeds a `previewCommentResult` of the host; true when it answered a reply. */
-  result(message: { kind?: unknown; threadId?: unknown; ok?: unknown; reason?: unknown }): boolean;
+  result(message: {
+    kind?: unknown; threadId?: unknown; ok?: unknown; reason?: unknown; conflict?: unknown; boxId?: unknown;
+  }): boolean;
+  /**
+   * A comment box is about to open: closes the popover, unless it holds a typed reply, which it
+   * then asks about. False when it asked: the box must not open.
+   */
+  makeWay(): boolean;
   /** The selection the Comment button is shown for, where "Set target" is offered beside it. */
   selected(at?: { range: Range; left: number; top: number }): void;
 } {
-  const REPLY_INPUT = "data-okf-comment-reply-input";
-  const REPLY_SEND = "data-okf-comment-reply-send";
-  const ACTIONS = "data-okf-comment-thread-actions";
-  const ACTION_ERROR = "data-okf-comment-action-error";
   let threads: PageCommentThread[] = [];
   let popover: Element | undefined;
   let openId: string | undefined;
   const ANSWER_TIMEOUT_MS = 15000;
-  // The reply waiting for the host's answer; it outlives a rebuilt popover (threads posted again).
-  let sent: { threadId: string; body: string; timer?: number; waiting: boolean; error: string } | undefined;
+  // The host's ID of the open popover's thread, and whether that popover shows a thread that is gone.
+  let openHost: string | undefined;
+  let goneOpen = false;
+  // A list of the threads of the document was posted: a thread that is not in it is gone.
+  let threadsPosted = false;
 
   // The resolve or delete waiting for the host's answer, and the thread whose Delete is being asked.
   let act: { threadId: string; kind: "resolve" | "delete"; timer?: number; waiting: boolean; error: string } | undefined;
@@ -214,6 +228,13 @@ export function installCommentThreads(
   /** The ID the host knows a thread by (the page keys a repeated ID apart). */
   const hostId = (key: string): string => threads.find((thread) => thread.id === key)?.hostId ?? key;
 
+  const drafts = hooks?.drafts ?? createCommentDrafts(document, window, { post: () => undefined });
+  const replies = createCommentReplies(document, window, {
+    drafts,
+    ...(hooks?.reply ? { send: hooks.reply } : {}),
+    repaint: () => paintReply(),
+  });
+
   const replyInput = (): { value: string } | undefined =>
     (popover?.querySelector(`[${REPLY_INPUT}]`) ?? undefined) as unknown as { value: string } | undefined;
 
@@ -230,11 +251,10 @@ export function installCommentThreads(
     const reply = popover.querySelector("[data-okf-comment-reply]");
     const send = popover.querySelector(`[${REPLY_SEND}]`);
     if (!reply || !send) return;
-    const mine = sent !== undefined && sent.threadId === openId;
     if (pendingFor(openId)) send.setAttribute("disabled", "true");
     else send.removeAttribute("disabled");
     let line = popover.querySelector("[data-okf-comment-error]");
-    const text = mine ? sent!.error : "";
+    const text = (openHost === undefined ? undefined : drafts.replyTo(openHost)?.error) ?? "";
     if (text === "") {
       line?.remove();
       return;
@@ -251,48 +271,22 @@ export function installCommentThreads(
   // A resolve, a delete or a reply of this thread is waiting for the host: the others wait too.
   const pendingFor = (threadId: string | undefined): boolean =>
     (act !== undefined && act.threadId === threadId && act.timer !== undefined)
-    || (sent !== undefined && sent.threadId === threadId && sent.timer !== undefined)
+    || (threadId !== undefined && replies.pending(hostId(threadId)))
     || retarget.pending(threadId) || image.pending(threadId) || textGrips.pending(threadId);
-
-  const actionButton = (label: string, attribute: string, disabled: boolean): Element => {
-    const element = document.createElement("button");
-    element.setAttribute("type", "button");
-    element.setAttribute(attribute, "true");
-    element.textContent = label;
-    if (disabled) element.setAttribute("disabled", "true");
-    return element;
-  };
 
   // Resolve / Reopen and Delete, or the Delete question, plus the alert line of a refused action.
   const paintActions = (): void => {
-    if (!popover) return;
-    const row = popover.querySelector(`[${ACTIONS}]`);
+    const row = popover?.querySelector(`[${ACTIONS}]`);
     if (!row) return;
-    const thread = threads.find((candidate) => candidate.id === openId);
-    row.textContent = "";
-    const busy = pendingFor(openId);
-    if (confirming !== undefined && confirming === openId) {
-      const ask = document.createElement("span");
-      ask.setAttribute("data-okf-comment-confirm", "true");
-      ask.textContent = "Delete thread?";
-      row.appendChild(ask);
-      row.appendChild(actionButton("Yes", "data-okf-comment-delete-yes", busy));
-      row.appendChild(actionButton("No", "data-okf-comment-delete-no", busy));
-    } else {
-      if (hooks?.resolve) {
-        row.appendChild(actionButton(thread?.resolved ? "Reopen" : "Resolve", "data-okf-comment-resolve", busy));
-      }
-      if (hooks?.remove) row.appendChild(actionButton("Delete", "data-okf-comment-delete", busy));
-    }
-    const message = retarget.alert(openId) || image.alert(openId) || textGrips.alert(openId)
-      || (act !== undefined && act.threadId === openId ? act.error : "");
-    if (message !== "") {
-      const line = document.createElement("div");
-      line.setAttribute(ACTION_ERROR, "true");
-      line.setAttribute("role", "alert");
-      line.textContent = message;
-      row.appendChild(line);
-    }
+    paintThreadActions(document, row, {
+      confirming: confirming !== undefined && confirming === openId,
+      busy: pendingFor(openId),
+      resolve: Boolean(hooks?.resolve),
+      remove: Boolean(hooks?.remove),
+      resolved: threads.find((candidate) => candidate.id === openId)?.resolved === true,
+      message: retarget.alert(openId) || image.alert(openId) || textGrips.alert(openId)
+        || (act !== undefined && act.threadId === openId ? act.error : ""),
+    });
     if (openTarget) position(openTarget);
   };
 
@@ -322,12 +316,28 @@ export function installCommentThreads(
     send(hostId(threadId));
   };
 
+  const replyThread = (): ReplyThread | undefined => {
+    if (openHost === undefined) return undefined;
+    const anchor = threads.find((thread) => thread.id === openId)?.anchor;
+    return { threadId: openHost, line: anchor?.line ?? 0, endLine: anchor?.endLine ?? 0 };
+  };
+
+  /** Keeps what the reply box holds now. */
+  const syncReply = (): void => {
+    const thread = replyThread();
+    const field = replyInput();
+    if (thread && typeof field?.value === "string") replies.typed(thread, field.value);
+  };
+
   const close = (why?: string): void => {
     if (why !== undefined && popover) trace?.("comment popover closed", `${why}, thread ${openId ?? "none"}`);
     const closing = openId;
+    const host = openHost;
     popover?.remove();
     popover = undefined;
     openId = undefined;
+    openHost = undefined;
+    goneOpen = false;
     confirming = undefined;
     discarding = undefined;
     openTarget = undefined;
@@ -336,6 +346,13 @@ export function installCommentThreads(
     // Without `why` the popover is only built again: a refused frame change keeps its reason.
     if (why !== undefined) image.dismiss();
     image.paint();
+    if (why === undefined || host === undefined) return;
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
+    // Hidden comments keep a typed reply; every other close was asked for, or had nothing to keep.
+    const draft = drafts.replyTo(host);
+    if (draft && (why !== "comments hidden" || !hasText(draft))) replies.discard(host);
+    // A text kept behind this popover comes back once the event is over.
+    if (why !== "comments hidden") drafts.restoreLater();
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-038
@@ -384,8 +401,9 @@ export function installCommentThreads(
     return moved;
   };
   const placeAgain = (afresh: boolean, change?: ContentChange): boolean => {
+    syncReply();
     const reopen = hidden() ? undefined : openId;
-    const draft = replyInput()?.value;
+    const host = openHost;
     const asking = confirming;
     const discardAsked = discarding;
     retarget.cancelDrag();
@@ -394,143 +412,105 @@ export function installCommentThreads(
     close();
     if (afresh) placements.pruneDisconnected();
     const moved = placeShown(change);
-    if (reopen === undefined) return moved;
-    if (threads.length === 0) {
-      trace?.("comment popover closed", `re-apply without threads, thread ${reopen}`);
+    if (reopen === undefined || host === undefined) return moved;
+    const thread = threads.find((candidate) => (candidate.hostId ?? candidate.id) === host);
+    const holder = thread && placements.holders().find((candidate) => idOf(candidate) === thread.id);
+    const draft = drafts.replyTo(host);
+    const typed = draft !== undefined && hasText(draft);
+    if (thread && (holder || typed)) {
+      open(thread, holder ?? replies.anchor(thread.anchor));
+      confirming = asking === reopen ? asking : undefined;
+    } else if (typed) {
+      openGone(draft);
+    } else {
+      const without = threads.length === 0 ? "without threads" : `without ${thread ? "a holder" : "the thread"}`;
+      trace?.("comment popover closed", `re-apply ${without}, thread ${reopen}`
+        + (threads.length === 0 ? "" : `, ${threads.length} thread(s)`));
       return moved;
     }
-    const holder = placements.holders().find((candidate) => idOf(candidate) === reopen);
-    const thread = threads.find((candidate) => candidate.id === reopen);
-    if (holder && thread) {
-      open(thread, holder);
-      const input = replyInput();
-      if (input && typeof draft === "string") input.value = draft;
-      confirming = asking === reopen ? asking : undefined;
-      discarding = discardAsked === reopen ? discardAsked : undefined;
-      paintReply();
-      paintActions();
-    } else {
-      trace?.("comment popover closed", `re-apply without ${thread ? "a holder" : "the thread"}, `
-        + `thread ${reopen}, ${threads.length} thread(s)`);
-    }
+    discarding = discardAsked === reopen ? openId : undefined;
+    paintReply();
+    paintActions();
     return moved;
   };
 
-  const formatDate = (iso: string): string => {
-    const time = Date.parse(iso);
-    if (Number.isNaN(time)) return iso;
-    try {
-      return new Date(time).toLocaleString();
-    } catch {
-      return iso;
-    }
-  };
-
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-037
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-072
   const position = (target: Element): void => {
     if (!popover) return;
     openTarget = target;
-    // A thread whose frames can be changed leaves its whole picture within reach: the popover goes
-    // beside it, else above or below it.
-    const framing = image.area();
-    const rectangle = framing ?? target.getBoundingClientRect();
-    const width = Math.min(360, Math.max(200, (window.innerWidth || 800) - 16));
-    const beside = framing !== undefined && framing.right + 8 + width <= (window.innerWidth || 800);
-    const left = beside ? framing.right + 8
-      : Math.max(8, Math.min(rectangle.left, (window.innerWidth || 800) - width - 8));
-    const style = (popover as HTMLElement).style;
-    // Before the height is read: it depends on the width.
-    style.setProperty("width", `${width}px`);
-    style.setProperty("left", `${left}px`);
-    style.setProperty("max-height", "");
-    if (framing && !beside) {
-      // Room above or below the picture that the popover can scroll in: it does not cover the picture.
-      const room = Math.max(framing.top, (window.innerHeight || 600) - framing.bottom) - 14;
-      if (room >= 96 && (popover.getBoundingClientRect?.().height ?? 0) > room) style.setProperty("max-height", `${room}px`);
-    }
-    const viewport = window.innerHeight || 600;
-    // Beside a picture in view, it goes up as far as it takes to stay inside the window.
-    const top = beside && rectangle.bottom >= 0 && rectangle.top <= viewport
-      ? Math.max(8, Math.min(rectangle.top, viewport - (popover.getBoundingClientRect?.().height ?? 0) - 8))
-      : floatingTop(popover, rectangle, viewport);
-    style.setProperty("top", `${top}px`);
+    positionPopover(window, popover, target, image.area());
   };
 
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-013
-  // @implements_req SwRS-MDOKFSTUDIO-TRUST-001
   const open = (thread: PageCommentThread, target: Element): void => {
     close();
-    const root = document.createElement("div");
-    root.setAttribute(POPOVER, thread.id);
-    root.setAttribute("role", "dialog");
-    root.setAttribute("aria-label", "Comment thread");
-    if (thread.resolved) root.setAttribute("data-okf-comment-resolved", "true");
-    if (thread.resolved) {
-      const state = document.createElement("div");
-      state.setAttribute("data-okf-comment-state", "resolved");
-      state.textContent = "Resolved";
-      root.appendChild(state);
+    const draft = drafts.replyTo(thread.hostId ?? thread.id);
+    if (draft?.conflict !== undefined) {
+      openGone(draft, target);
+      return;
     }
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-060
-    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-071
-    if (thread.targetNotFound) {
-      const line = document.createElement("div");
-      line.setAttribute("data-okf-comment-target", "not-found");
-      line.textContent = thread.target?.kind === "image"
-        ? "Target not found: the framed image is no longer here."
-        : "Target not found: the commented passage is no longer in this code block.";
-      root.appendChild(line);
-    }
-    for (const comment of thread.comments) {
-      const item = document.createElement("div");
-      item.setAttribute("data-okf-comment-entry", "true");
-      const head = document.createElement("div");
-      head.setAttribute("data-okf-comment-head", "true");
-      const author = document.createElement("strong");
-      author.textContent = comment.author;
-      const date = document.createElement("span");
-      date.textContent = formatDate(comment.createdAt);
-      head.appendChild(author);
-      head.appendChild(date);
-      const body = document.createElement("div");
-      body.setAttribute("data-okf-comment-body", "true");
-      body.textContent = comment.body;
-      item.appendChild(head);
-      item.appendChild(body);
-      root.appendChild(item);
-    }
-    if (hooks && (typeof hooks.resolve === "function" || typeof hooks.remove === "function"
-      || typeof hooks.retarget === "function")) {
-      const row = document.createElement("div");
-      row.setAttribute(ACTIONS, "true");
-      root.appendChild(row);
-    }
-    if (hooks && typeof hooks.reply === "function") {
-      const reply = document.createElement("div");
-      reply.setAttribute("data-okf-comment-reply", "true");
-      const input = document.createElement("textarea");
-      input.setAttribute(REPLY_INPUT, "true");
-      input.setAttribute("maxlength", String(MAX_TEXT));
-      input.setAttribute("rows", "2");
-      input.setAttribute("aria-label", "Reply to this thread");
-      input.setAttribute("placeholder", "Reply");
-      const send = document.createElement("button");
-      send.setAttribute("type", "button");
-      send.setAttribute(REPLY_SEND, "true");
-      send.textContent = "Reply";
-      reply.appendChild(input);
-      reply.appendChild(send);
-      root.appendChild(reply);
-    }
+    const root = buildThreadPopover(document, thread, {
+      actions: Boolean(hooks && (typeof hooks.resolve === "function" || typeof hooks.remove === "function"
+        || typeof hooks.retarget === "function")),
+      reply: typeof hooks?.reply === "function",
+      typed: draft?.text ?? "",
+    });
+    if (draft) replies.resume(draft);
     document.body.appendChild(root);
     popover = root;
     openId = thread.id;
+    openHost = thread.hostId ?? thread.id;
     position(target);
     paintReply();
     retarget.opened();
     image.paint();
   };
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
+  /** The popover of a typed reply whose thread is gone, where the thread was. */
+  const openGone = (draft: CommentDraft, target: Element = replies.anchor(draft)): void => {
+    close();
+    const root = replies.gone(draft);
+    document.body.appendChild(root);
+    popover = root;
+    openId = draft.threadId;
+    openHost = draft.threadId;
+    goneOpen = true;
+    position(target);
+    image.paint();
+  };
+
+  /** Opens the popover of a kept reply: after a reload, or once comments show again. */
+  const show = (draft: CommentDraft): boolean => {
+    if (popover || hidden()) return false;
+    const thread = threads.find((candidate) => (candidate.hostId ?? candidate.id) === draft.threadId);
+    if (thread) {
+      const holder = placements.holders().find((candidate) => idOf(candidate) === thread.id);
+      open(thread, holder ?? replies.anchor(thread.anchor));
+      return true;
+    }
+    // Until the threads of a loaded page had time to arrive, nothing says this one is gone.
+    if (!threadsPosted && !draft.absent && !drafts.settled(draft.boxId)) return false;
+    openGone(draft);
+    return true;
+  };
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
+  /** An answer changed the draft: the open popover of its thread follows. */
+  const changed = (draft: CommentDraft, sent?: string): void => {
+    if (!popover || openHost !== draft.threadId) return;
+    const kept = drafts.replyTo(draft.threadId!);
+    const field = replyInput();
+    if (!kept) {
+      // Saved. Only the text that was sent is removed; anything typed since stays.
+      if (goneOpen) close("reply saved");
+      else {
+        if (field && (sent === undefined || field.value.trim() === sent)) field.value = "";
+        paintReply();
+      }
+    } else if (goneOpen || kept.conflict !== undefined) {
+      openGone(kept, openTarget);
+    } else paintReply();
+  };
+  drafts.use("reply", { isOpen: () => popover !== undefined, show, changed: (draft) => changed(draft) });
 
   const holderOf = (target: Element): Element | null => target.closest(`[${MARK}], [${BADGE}], [${ORPHAN}]`);
   const idOf = (holder: Element): string | null =>
@@ -578,25 +558,26 @@ export function installCommentThreads(
   // Sends the text of the reply box of the open popover. The text stays until the host says ok.
   const sendReply = (input: Element): void => {
     const field = input as unknown as { value: string };
-    const body = typeof field.value === "string" ? field.value.trim() : "";
-    if (body === "" || body.length > MAX_TEXT || openId === undefined || !hooks?.reply) return;
-    if (pendingFor(openId)) return;
-    const threadId = openId;
-    sent = {
-      threadId,
-      body,
-      waiting: true,
-      error: "",
-      timer: window.setTimeout(() => {
-        if (!sent || sent.threadId !== threadId) return;
-        sent.timer = undefined;
-        sent.error = "No answer from the editor. Your text is kept: try Reply again.";
-        paintReply();
-      }, ANSWER_TIMEOUT_MS),
-    };
-    paintReply();
-    hooks.reply(hostId(threadId), body);
+    const thread = replyThread();
+    if (!thread || goneOpen || typeof field.value !== "string" || pendingFor(openId)) return;
+    if (replies.send(thread, field.value)) paintReply();
   };
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
+  /** "Select again" of a popover whose thread is gone: the reply waits for the next comment box. */
+  const selectAgain = (): void => {
+    syncReply();
+    const draft = openHost === undefined ? undefined : drafts.replyTo(openHost);
+    if (draft && draft.text.trim() !== "") {
+      replies.stopWaiting(draft);
+      drafts.fold(draft);
+    }
+    close("selected again");
+  };
+  document.addEventListener("input", (event) => {
+    const target = event.target;
+    if (target instanceof Element && target.closest(`[${REPLY_INPUT}]`)) syncReply();
+  }, true);
   document.addEventListener("click", (event) => {
     const target = event.target;
     const send = target instanceof Element ? target.closest(`[${REPLY_SEND}]`) : null;
@@ -636,6 +617,12 @@ export function installCommentThreads(
     } else if (popover && target instanceof Element && hit(DISCARD_KEEP) && target.closest(`[${POPOVER}]`)) {
       event.preventDefault();
       keepEditing();
+    } else if (popover && goneOpen && hit(SELECT_AGAIN)) {
+      event.preventDefault();
+      selectAgain();
+    } else if (popover && goneOpen && hit(REPLY_CANCEL)) {
+      event.preventDefault();
+      closeOrAsk("cancelled");
     }
   }, true);
   document.addEventListener("click", intercept, true);
@@ -663,6 +650,13 @@ export function installCommentThreads(
     const field = target instanceof Element ? target.closest(`[${REPLY_INPUT}]`) : null;
     if (field) {
       undoKeyInField(event, isApplePlatform(), document);
+      // A new comment box does not drop a typed reply: the popover asks first.
+      const commentKey = (event.metaKey || event.ctrlKey) && event.altKey && !event.shiftKey
+        && (event.key === "m" || event.key === "M" || event.code === "KeyM");
+      if (commentKey && draftChanged()) {
+        event.preventDefault();
+        closeOrAsk("comment shortcut");
+      }
       if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.isComposing) {
         event.preventDefault();
         sendReply(field);
@@ -681,7 +675,9 @@ export function installCommentThreads(
     if (!popover || discarding !== undefined) return;
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-038
     if (target instanceof Element) {
-      if (target.closest(`[${POPOVER}], [${GRIP}], [${RETARGET}], [${TEXT_GRIP}]`) || image.owns(target)) return;
+      // The Comments button hides the popover and keeps its reply: that press is not one outside.
+      if (target.closest(`[${POPOVER}], [${GRIP}], [${RETARGET}], [${TEXT_GRIP}], [${COMMENTS_TOGGLE}]`)
+        || image.owns(target)) return;
       const holder = holderOf(target);
       // A text, a badge or an entry opens its own thread; so do a picture or a frame of this one, but
       // a press on a picture or a frame of another thread is a press outside this popover.
@@ -720,39 +716,52 @@ export function installCommentThreads(
         paintReply();
         return true;
       }
-      if (message.kind !== "reply" || !sent || !sent.waiting || message.threadId !== hostId(sent.threadId)) return false;
-      if (sent.timer !== undefined) window.clearTimeout(sent.timer);
-      sent.timer = undefined;
-      sent.waiting = false;
-      if (message.ok === true) {
-        const answered = sent;
-        sent = undefined;
-        const input = replyInput();
-        // Only the text that was sent is removed; anything typed since stays.
-        if (input && openId === answered.threadId && input.value.trim() === answered.body) input.value = "";
-      } else {
-        sent.error = typeof message.reason === "string" && message.reason !== ""
-          ? message.reason.slice(0, 500) : "The reply was not saved.";
-      }
-      paintReply();
+      if (message.kind !== "reply") return false;
+      const draft = replies.answeredBy(message);
+      if (!draft) return drafts.answered(message);
+      const sent = draft.sent;
+      replies.stopWaiting(draft);
+      if (openHost === draft.threadId) syncReply();
+      drafts.settle(draft, message);
+      changed(draft, sent);
       return true;
     },
     setThreads(next) {
+      syncReply();
       threads = sanitize(next);
+      // The list posted while the setting turns comments off is empty, whatever the threads; the toolbar
+      // button only hides them.
+      threadsPosted = document.documentElement?.getAttribute("data-okf-show-comments") !== "false";
+      if (threadsPosted) replies.posted(new Set(threads.map((thread) => thread.hostId ?? thread.id)));
       textGrips.threadsPosted();
-      return place(false);
+      const moved = place(false);
+      drafts.restore();
+      return moved;
     },
     apply: (change) => { place(true, change ?? WHOLE_CHANGE); },
     close: () => close("closed by the page"),
     isOpen: () => popover !== undefined,
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-027
     visibilityChanged() {
-      if (hidden()) close("comments hidden");
+      if (hidden()) {
+        syncReply();
+        close("comments hidden");
+      } else drafts.restore();
       placements.marks().forEach(paintFocus);
       retarget.paint();
       image.paint();
     },
     openThread: (id) => openById(id),
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
+    makeWay() {
+      if (!popover) return true;
+      if (draftChanged()) {
+        if (discarding === undefined) closeOrAsk("a comment box opens");
+        return false;
+      }
+      close("closed by the page");
+      return true;
+    },
     modeChanged: () => textGrips.modeChanged(),
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-083
     withdraw(ids) {

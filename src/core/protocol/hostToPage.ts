@@ -15,11 +15,16 @@
  * The page imports {@link createHostMessageFilter} through its bundle (`src/page/main.ts`).
  */
 
-import type { CommentThread } from "../comments/commentModel";
 import type { ImageTarget } from "../comments/imageTarget";
-import { isMovedStatusDiagnostics, isThreadChangeUpdate, type MovedStatusDiagnostic, type ThreadChangeUpdate } from "../comments/threadChangeUpdate";
+import { isMovedStatusDiagnostics, isThreadChangeUpdate } from "../comments/threadChangeUpdate";
 import { isBoundedString, type PageIdentity, type RenderIdentity } from "./envelope";
 import { isStudioMode, type StudioMode } from "./studioMode";
+import {
+  isValidBoxLocateResult, isValidCommentResult, type PreviewCommentBoxLocateResultMessage,
+  type PreviewCommentResultMessage, type PreviewCommentsMessage, type PreviewThreadChangeMessage,
+} from "./commentMessages";
+
+export type * from "./commentMessages";
 
 /** A message addressed to the exact render a page shows. */
 export interface RenderMessage<T extends string> extends PageIdentity {
@@ -298,61 +303,6 @@ export interface PreviewBaselineDiffMessage extends RenderMessage<"previewBaseli
   available: boolean;
 }
 
-/**
- * A review thread as the page gets it: kept in the Markdown file (`document`) or read from its
- * `.comments.json` file (`json`). An orphaned thread of the document says why.
- */
-export type PostedCommentThread = CommentThread & {
-  source: "document" | "json";
-  orphaned?: boolean;
-  reason?: string;
-  /**
-   * The target of an anchored thread of the document. A code block passage: the rank of the code
-   * block between its markers, and where the passage is in the content of that block (absent: not
-   * found). Frames on a picture: the target as the file holds it.
-   */
-  target?: { kind: "code"; block: number; from?: number; to?: number } | ImageTarget;
-  targetNotFound?: boolean;
-  /**
-   * The thread's code target can be set: its markers stand on lines of their own around a code
-   * block that no other block holds, around a code block inside such a block, or around other
-   * content. Sent for a thread with a target or on a code block.
-   */
-  retarget?: "codeBlock" | "innerCodeBlock" | "content" | "text";
-  /** The thread has no target and its markers wrap one picture and nothing else. */
-  wrapsOnePicture?: true;
-};
-
-/** The review comment threads of the document (T42), orphaned ones flagged. */
-export interface PreviewCommentsMessage extends RenderMessage<"previewComments"> {
-  threads: readonly PostedCommentThread[];
-}
-
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
-/**
- * A comment action changed nothing of the page but its comments: the page moves to `newRevision`
- * in place (its source lines renumbered, markers removed and added) and places `threads`. The
- * message is addressed to the render the page shows; the page answers `previewThreadChangeApplied`
- * or `previewThreadChangeRefused` with the same new revision.
- */
-export interface PreviewThreadChangeMessage extends RenderMessage<"previewThreadChange"> {
-  newRevision: number;
-  update: ThreadChangeUpdate;
-  threads: readonly PostedCommentThread[];
-  /** The lines of the status region whose line number the action moved; absent when none did. */
-  movedDiagnostics?: readonly MovedStatusDiagnostic[];
-}
-
-/** How a comment create, reply, resolve, delete or retarget ended. */
-export interface PreviewCommentResultMessage extends RenderMessage<"previewCommentResult"> {
-  ok: boolean;
-  reason?: string;
-  /** A retarget of a text thread that left both markers where they were: nothing was written. */
-  unchanged?: true;
-  kind: string;
-  threadId?: string;
-}
-
 /** The host is about to replace the page: post the final saves, then `previewEditFlushed`. */
 export interface PreviewFlushEditMessage extends RenderMessage<"previewFlushEdit"> {
   flushId: string;
@@ -515,6 +465,7 @@ export type HostToPageMessage =
   | PreviewCommentsMessage
   | PreviewThreadChangeMessage
   | PreviewCommentResultMessage
+  | PreviewCommentBoxLocateResultMessage
   | PreviewFlushEditMessage
   | NavigateAnchorMessage
   | PreviewEditorWatchMessage
@@ -748,7 +699,8 @@ export function createHostMessageFilter(): HostMessageFilter {
         && isThreadChangeUpdate(message.update) && Array.isArray(message.threads)
         && (message.movedDiagnostics === undefined || isMovedStatusDiagnostics(message.movedDiagnostics)),
     },
-    previewCommentResult: render,
+    previewCommentResult: { addressing: "document", isValid: isValidCommentResult },
+    previewCommentBoxLocateResult: { addressing: "document", isValid: isValidBoxLocateResult },
     // @implements_req SwRS-MDOKFSTUDIO-TRUST-012
     // The host is about to switch document: the flush id is the match.
     previewFlushEdit: { addressing: "own-id", isValid: (message) => typeof message.flushId === "string" },

@@ -151,7 +151,7 @@ export function getActivePreviewForTests():
      * Review comment threads posted to the page (T42), and the milliseconds the last comment writes
      * waited for the Git user name.
      */
-    comments: { posts: number; last?: PostedCommentThread[]; result?: { ok: boolean; reason?: string; kind: string; threadId?: string }; authorWaitsMs: number[] };
+    comments: { posts: number; last?: PostedCommentThread[]; result?: { ok: boolean; reason?: string; conflict?: true; kind: string; threadId?: string }; authorWaitsMs: number[] };
     /** True while the host holds an open block edit (its final save has not completed). */
     blockEditOpen: boolean;
     /** True while the page has an inline editor open that page updates wait for (STAB-03). */

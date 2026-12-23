@@ -30,7 +30,7 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
-- src/page/modules/commentThreads.ts
+- src/page/modules/commentPopoverView.ts
 - src/page/modules/imageRetarget.ts
 tested_in_files:
 - test/integration/realInput/imageFrames.ts

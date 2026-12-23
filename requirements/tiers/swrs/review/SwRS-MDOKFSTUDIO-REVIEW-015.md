@@ -51,6 +51,7 @@ implemented_in_files:
 - src/core/comments/commentStore.ts
 - src/core/comments/inFilePlacement.ts
 - src/core/comments/shownCode.ts
+- src/core/protocol/commentMessages.ts
 - src/core/protocol/pageToHost.ts
 - src/host-vscode/vscodeHost.ts
 - src/session/features/comments.ts
@@ -103,10 +104,10 @@ When the host refuses a comment change, it answers the page ok false with the re
 | The document is not a saved file (an untitled document, a uri that does not start with file:) | "save the document first." |
 | A Markdown edit is open in the preview | "Save or cancel the open Markdown edit before changing a thread." |
 | The document holds 1000 threads | "the document holds too many threads." |
-| The selected text of an older render is not found at the sent lines or renders at more than one place of the document, a selection of whole blocks of an older render, or the document changes while the change is planned | "The document changed meanwhile. Try again." |
+| The passage of a new comment changed, is in doubt, or the document changes at every attempt to write | a conflict with its alert (SwRS-MDOKFSTUDIO-REVIEW-084, S3) |
 | The file is read-only in VS Code | "This file is read-only in VS Code." |
-| The passage of a code target is not at its positions in the named code block | "The document changed meanwhile. Try again." |
-| No place keeps the page as it was with the markers | "The comment cannot be placed here." |
+| The passage of a code target is not at its positions in the named code block | a conflict, "The document changed and this passage can no longer be found for sure. Your text is kept." |
+| No place keeps the page as it was with the markers | "The comment cannot be placed here.", as a conflict |
 | A change of the comments file while it is open in an editor with unsaved changes | "{name} has unsaved changes in an editor; save or close it first." |
 | A change that makes the serialized comments file larger than 2 MiB (the UTF-8 length above MAX_SIDECAR_BYTES) | "the comments file would become too large." |
 | A change of a comments file that is not valid | "the comments file is not valid ({first problem}) and is left untouched." |
@@ -116,7 +117,8 @@ When the host refuses a comment change, it answers the page ok false with the re
 
 - GIVEN a comments file with unsaved changes in an editor
 - WHEN a reply to one of its threads is sent
-- THEN the warning "The comment was not saved: {reason}" names the reason and the page is told the same reason
+- THEN the warning "Could not send the reply: {reason}" names the reason and the page is told the same reason
+- AND the warning of a refused new comment starts with "Could not save the comment:"
 - AND WHEN a comment is saved normally, THEN no warning is shown
 
 ### Scenario S8 (boundary): The change is written once the cause is gone
@@ -160,7 +162,7 @@ When the host refuses a comment change, it answers the page ok false with the re
 - GIVEN a page that shows the code of several source blocks in one element (raw HTML holding Markdown, a `+++` section) and a create message whose target counts its rank in that element
 - WHEN the host places the markers
 - THEN the rank written is the sent rank less the number of code blocks that element holds before the start marker
-- AND the create is refused with "The document changed meanwhile. Try again." when the code block of that rank between the markers is missing or does not hold the passage at its positions, even when another code block holds the same text at the same positions
+- AND the create is refused as a conflict, "The document changed and this passage can no longer be found for sure. Your text is kept.", when the code block of that rank between the markers is missing or does not hold the passage at its positions, even when another code block holds the same text at the same positions
 
 ### Scenario S13 (boundary): A retarget message carries a target under the same rules
 
@@ -193,6 +195,7 @@ When the host refuses a comment change, it answers the page ok false with the re
 - SwRS-MDOKFSTUDIO-REVIEW-046: where the markers and the thread block are written.
 - SwRS-MDOKFSTUDIO-REVIEW-048: how a change of the document is applied and refused.
 - SwRS-MDOKFSTUDIO-REVIEW-050: the setting off refuses every change.
+- SwRS-MDOKFSTUDIO-REVIEW-084: the passage is followed when the document changed.
 - SwRS-MDOKFSTUDIO-REVIEW-063: the validation of a retarget message.
 
 <!-- okf:links:start -->

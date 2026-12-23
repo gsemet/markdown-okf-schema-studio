@@ -145,9 +145,10 @@ is not in the Tab order, and ignore a message that names another document, revis
 
 | Given | When | Then |
 | --- | --- | --- |
-| a thread popover open | the reader presses the Comments button, or the setting turns false | the popover closes |
+| a thread popover open | the reader presses the Comments button, or the setting turns false | the popover closes without a question; a typed reply is kept and comes back with the comments (SwRS-MDOKFSTUDIO-REVIEW-085) |
+| a new comment box open | the reader presses the Comments button, or the setting turns false | the box closes without a question; typed text is kept and comes back with the comments |
 | comments hidden by the Comments button | the threads are posted again (a render, a new thread made with the text-selection Comment button) | the new marks are hidden too and no popover reopens |
-| comments hidden after a closed popover | comments are shown again | no popover opens by itself |
+| comments hidden after a popover with no typed reply closed | comments are shown again | no popover opens by itself |
 | comments hidden | the layout moves because a badge after a block is no longer displayed | the reading line is kept by the same layout callback as the chips |
 
 ### Scenario S10 (nominal): Current show-comments message

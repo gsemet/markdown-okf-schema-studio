@@ -8,6 +8,7 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { markerText, serializeThreadBlock } from "../../src/core/comments/inFileFormat";
+import { COMMENT_PASSAGE_CHANGED_ALERT } from "../../src/core/protocol/commentMessages";
 import { DISPOSE_FLUSH_FAILED, RELOAD_LABEL, SET_TEXT_CONFLICT } from "../../src/host-web/webStudio";
 import { bootContextOf, fakeApp, settle, settleRender, startStudio, type StartedStudio } from "./harness";
 
@@ -518,4 +519,44 @@ test("CR-645: a comment on frames of an image the application gives an https add
   assert.match(changed, /<frame x="0" y="0" width="8" height="8\.5"\/>/u, changed);
   assert.equal(started.changes.length, 2, "the new frames are given to the application");
   await started.studio.dispose();
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-084#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-084#S3
+test("CR-671: a comment box open when the application calls setText follows its passage, or keeps the text of a changed one", async () => {
+  const written = "# Title\n\nFirst.\n\nSecond paragraph.\n";
+  const added = "# Title\n\nAdded by the application.\n\nFirst.\n\nSecond paragraph.\n";
+  for (const [outside, expected] of [
+    [added, [true, undefined]],
+    [added.replace("Second paragraph.", "Rewritten."), [false, COMMENT_PASSAGE_CHANGED_ALERT]],
+  ] as const) {
+    const started = await startStudio({ text: written, mode: "readwrite" });
+    const opened = started.frame.identity();
+    started.frame.send("previewCommentBoxOpen", { boxId: "b1" });
+    await settle();
+    started.studio.setText(outside);
+    await settleRender();
+    // The page takes the content patch of the new text.
+    const patch = started.frame.of("previewContentPatch").at(-1)!;
+    started.frame.emit({ type: "previewContentPatchReceived", documentId: patch.documentId, ...patch.next });
+    started.frame.emit({ type: "previewReady", documentId: patch.documentId, ...patch.next, blockEditOpen: false });
+    await settle();
+    // Save carries the render the passage was selected on, from the render the page shows.
+    started.frame.emit({
+      type: "previewCommentCreate", ...opened, requestId: patch.next.requestId,
+      boxId: "b1", selection: { kind: "block", line: 5, endLine: 5 }, body: "Why?",
+    });
+    await settleRender();
+
+    assert.deepEqual(started.frame.of("previewCommentResult").map((message) => [message.ok, message.reason]), [expected]);
+    if (expected[0]) {
+      assert.match(textOf(started), /^<!-- COMMENT:(t_\w+):start -->\n+Second paragraph\.\n+<!-- COMMENT:\1:end -->$/mu);
+      assert.deepEqual(started.changes, [textOf(started)], "the application is given the text with the comment, once");
+      started.internals.store.undo(started.internals.document.id);
+    } else {
+      assert.deepEqual(started.changes, []);
+    }
+    assert.equal(textOf(started), outside, "what the application set is kept byte for byte");
+    await started.studio.dispose();
+  }
 });

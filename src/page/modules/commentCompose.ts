@@ -1,10 +1,13 @@
 import type { CommentSelection } from "../../core/comments/inFileFormat";
 import type { CodeTarget } from "../../core/comments/codeTarget";
-import type { ImageTargetRequest } from "../../core/comments/imageTarget";
+import type { ImageFrame, ImageTargetRequest } from "../../core/comments/imageTarget";
 import type { RawCopyPoint } from "../../core/mapping/rawCopyTree";
 import { codePassage } from "./codeSelection";
 import { selectionBetween } from "./selectionBetween";
+import { BOX, buildCommentBox, CANCEL, INPUT, MAX_BODY, paintCommentBox, SAVE, setBoxAlert } from "./commentBoxView";
+import { type CommentDraft, type CommentDrafts, createCommentDrafts, hasText } from "./commentDrafts";
 import { DISCARD_KEEP, DISCARD_YES, discardQuestion, floatingTop, isGone } from "./commentEditorBehaviour";
+import { COMMENTS_TOGGLE, linesRect, type Rect, SELECT_AGAIN } from "./commentEditorParts";
 import { watchShownContent } from "./shownContent";
 import { isApplePlatform } from "../pageSettings";
 import { undoKeyInField } from "./fieldUndoKey";
@@ -41,6 +44,11 @@ import { undoKeyInField } from "./fieldUndoKey";
  * `previewCommentResult`. `ok: true` closes the box; `ok: false` keeps the box and the text and
  * shows the reason (`textContent`, role="alert") so Save can be pressed again. If no answer comes
  * within 15 seconds the box says so and Save works again; the text stays.
+ *
+ * The box is a view of a draft (commentDrafts.ts), which outlives it: a render that replaces the
+ * page, hidden comments and "Select again" close the box, not the draft. `conflict` in an answer
+ * means the passage is gone or in doubt: "Select again" folds the box, and the next one opened on
+ * the document takes its text.
  */
 /** The comment the frames drawn on a picture are written in. */
 export interface PictureDraft {
@@ -62,14 +70,25 @@ export function installCommentCompose(
     /** The revision of the render the page shows now. */
     revision?(): number;
     busy(): boolean;
-    beforeOpen?(): void;
+    /** Closes what the box replaces; false when that keeps a typed text and asks first. */
+    beforeOpen?(): boolean | void;
+    /** The kept texts; absent: they live as long as the box. */
+    drafts?: CommentDrafts;
+    /** The frames of a kept box, on its picture where it is now. */
+    picture?(
+      opened: ImageTargetRequest, now: { image: number; line: number; endLine: number }, frames: ImageFrame[],
+    ): PictureDraft | undefined;
     /** The selection the Comment button is shown for, and where the button is; none when it goes. */
     selection?(at?: { range: Range; left: number; top: number }): void;
   },
 ): {
   refresh(): void;
   /** Feeds a `previewCommentResult` of the host; true when it answered the box. */
-  result(message: { kind?: unknown; threadId?: unknown; ok?: unknown; reason?: unknown }): boolean;
+  result(message: {
+    kind?: unknown; threadId?: unknown; ok?: unknown; reason?: unknown; conflict?: unknown; boxId?: unknown;
+  }): boolean;
+  /** Comments were hidden or shown again: the box goes, or comes back. */
+  visibilityChanged(): void;
   open(): boolean;
   /** Opens the box for a comment on a whole block (the Thread action of a nested block's editor). */
   openBlock(block: Element, line: number, endLine: number): boolean;
@@ -83,10 +102,6 @@ export function installCommentCompose(
   dismiss(): void;
 } {
   const BUTTON = "data-okf-comment-create";
-  const BOX = "data-okf-comment-compose";
-  const INPUT = "data-okf-comment-compose-input";
-  const SAVE = "data-okf-comment-compose-save";
-  const CANCEL = "data-okf-comment-compose-cancel";
   // "Set target" (codeRetarget.ts): pressed like the Comment button, it keeps the selection.
   const BESIDE = "data-okf-comment-retarget";
   const SKIP = "pre, code, script, style, textarea, svg, .katex, .math, .math-inline, .math-display, "
@@ -95,12 +110,14 @@ export function installCommentCompose(
     + `[data-sphinx-preview-included], [data-okf-comment-popover], [${BOX}], [${BUTTON}], [${BESIDE}]`;
   const MAX_QUOTE = 500;
   const CONTENT_ID = "sphinx-myst-preview-content";
-  const MAX_BODY = 10000;
   const ANSWER_TIMEOUT_MS = 15000;
   let button: Element | undefined;
   let box: Element | undefined;
   let pointerDown = false;
-  type Rect = { left: number; top: number; right: number; bottom: number };
+  const drafts = hooks.drafts ?? createCommentDrafts(document, window, { post: hooks.post, revision: hooks.revision });
+  // The text the open box shows, and where a box was when comments were hidden.
+  let draft: CommentDraft | undefined;
+  const left = new Map<string, { live: () => Rect; revision: number | undefined }>();
   /** The selected passage as last read: its text, its range, and the mapped blocks of its two ends. */
   interface Picked {
     quote: string;
@@ -284,18 +301,38 @@ export function installCommentCompose(
     hooks.selection?.({ range: current.range, ...at });
   };
 
-  const close = (): void => {
-    if (sending !== undefined) window.clearTimeout(sending);
-    sending = undefined;
-    awaiting = false;
+  /** Takes the box away, and its frames; the draft is left as it is. */
+  const removeView = (): void => {
+    settle();
     box?.remove();
     box = undefined;
+    draft = undefined;
     question = undefined;
+    actionsRow = undefined;
     anchorRect = undefined;
     lastRect = undefined;
-    const draft = picture;
+    const drawn = picture;
     picture = undefined;
-    draft?.closed();
+    drawn?.closed();
+  };
+
+  /** Saved, discarded or closed blank: the box and its text go. */
+  const close = (): void => {
+    const gone = draft;
+    removeView();
+    if (gone) drafts.drop(gone);
+  };
+
+  /** Discards the box; a text kept behind it comes back once the event is over. */
+  const discard = (): void => {
+    close();
+    refresh();
+    drafts.restoreLater();
+  };
+
+  const syncText = (): void => {
+    const input = box?.querySelector(`[${INPUT}]`) as unknown as { value: string } | null | undefined;
+    if (draft && typeof input?.value === "string") draft.text = input.value;
   };
 
   const draftChanged = (): boolean => {
@@ -319,11 +356,9 @@ export function installCommentCompose(
   const dismiss = (): void => {
     if (!box || question) return;
     if (!draftChanged()) {
-      close();
-      refresh();
+      discard();
       return;
     }
-    actionsRow = box.querySelector("[data-okf-comment-actions]") ?? undefined;
     question = discardQuestion(document, "Discard this comment?");
     if (actionsRow) box.removeChild(actionsRow);
     box.appendChild(question);
@@ -409,29 +444,21 @@ export function installCommentCompose(
   });
 
   let sending: number | undefined;
-  // True from Save until the host answers, even after the safety timeout (a late answer counts).
-  let awaiting = false;
 
   const setError = (text: string): void => {
-    if (!box) return;
-    let line = box.querySelector("[data-okf-comment-error]");
-    if (text === "") {
-      line?.remove();
-      return;
-    }
-    if (!line) {
-      line = document.createElement("div");
-      line.setAttribute("data-okf-comment-error", "true");
-      line.setAttribute("role", "alert");
-      const actions = box.querySelector("[data-okf-comment-actions]");
-      box.insertBefore(line, actions);
-    }
-    line.textContent = text;
+    if (!box || !actionsRow) return;
+    setBoxAlert(document, box, actionsRow, text);
+    placeBox();
+  };
+
+  const paint = (): void => {
+    if (!box || !actionsRow || !draft) return;
+    paintCommentBox(document, box, actionsRow, draft);
     placeBox();
   };
 
   const setSending = (value: boolean): void => {
-    const save = box?.querySelector(`[${SAVE}]`);
+    const save = actionsRow?.querySelector(`[${SAVE}]`);
     if (!save) return;
     if (value || (picture && !picture.target())) save.setAttribute("disabled", "true");
     else save.removeAttribute("disabled");
@@ -442,46 +469,60 @@ export function installCommentCompose(
     sending = undefined;
   };
 
-  const submit = (): void => {
-    const input = box?.querySelector(`[${INPUT}]`) as unknown as { value: string } | null | undefined;
-    const body = input && typeof input.value === "string" ? input.value.trim() : "";
-    const target = picture ? picture.target() : pendingTarget;
-    if (body === "" || body.length > MAX_BODY || !pendingSelection || sending !== undefined || (picture && !target)) return;
-    setError("");
+  // The draft stays marked as sent after the timeout: a late answer counts.
+  const waitAnswer = (): void => {
     setSending(true);
-    awaiting = true;
     sending = window.setTimeout(() => {
       sending = undefined;
       setSending(false);
       setError("No answer from the editor. Your text is kept: try Save again.");
     }, ANSWER_TIMEOUT_MS);
+  };
+
+  const submit = (): void => {
+    const input = box?.querySelector(`[${INPUT}]`) as unknown as { value: string } | null | undefined;
+    const body = input && typeof input.value === "string" ? input.value.trim() : "";
+    const target = picture ? picture.target() : draft?.target;
+    if (!draft || draft.conflict !== undefined || body === "" || body.length > MAX_BODY || !draft.selection
+      || sending !== undefined || (picture && !target)) return;
+    delete draft.error;
+    setError("");
+    syncText();
+    draft.sent = body;
+    drafts.save(draft);
+    waitAnswer();
     // The revision of the render the selection names, not of the one shown at Save: the host then
     // knows the lines may have moved under the open box.
     hooks.post("previewCommentCreate", {
-      selection: pendingSelection, body,
+      selection: draft.selection, body,
       ...(target ? { target } : {}),
-      ...(pendingRevision === undefined ? {} : { revision: pendingRevision }),
+      ...(draft.revision === undefined ? {} : { revision: draft.revision }),
+      boxId: draft.boxId,
     });
   };
 
-  const result = (message: { kind?: unknown; threadId?: unknown; ok?: unknown; reason?: unknown }): boolean => {
-    if (message.kind !== "create" || !box || !awaiting) return false;
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
+  const result = (message: {
+    kind?: unknown; ok?: unknown; reason?: unknown; conflict?: unknown; boxId?: unknown;
+  }): boolean => {
+    if (message.kind !== "create") return false;
+    const answered = draft;
+    if (!box || answered?.sent === undefined
+      || (message.boxId !== undefined && message.boxId !== answered.boxId)) return drafts.answered(message);
     settle();
-    awaiting = false;
     if (message.ok === true) {
-      close();
-      pendingSelection = undefined;
+      removeView();
+      drafts.settle(answered, message);
       window.getSelection?.()?.removeAllRanges?.();
       refresh();
+      drafts.restoreLater();
     } else {
+      drafts.settle(answered, message);
       setSending(false);
-      setError(typeof message.reason === "string" && message.reason !== "" ? message.reason.slice(0, 500) : "The comment was not saved.");
+      paint();
     }
     return true;
   };
-  let pendingSelection: CommentSelection | undefined;
-  let pendingTarget: CodeTarget | undefined;
-  let pendingRevision: number | undefined;
   // The frames the open box comments, in place of a selection.
   let picture: PictureDraft | undefined;
 
@@ -493,77 +534,150 @@ export function installCommentCompose(
     if (unanswered) refresh();
     current = readSelection() ?? current;
     if (!current || hooks.busy() || turnedOff()) return false;
-    return showBox(current.quote, selectionOf(current), current.live, current.revision, current.target);
+    openNew({
+      quote: current.quote, selection: selectionOf(current), revision: current.revision, target: current.target,
+    }, current.live);
+    return true;
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-092
   const openBlock = (block: Element, line: number, endLine: number): boolean => {
     if (box || hooks.busy() || turnedOff()) return false;
     const quote = (block.textContent ?? "").replace(/\s+/gu, " ").trim().slice(0, MAX_QUOTE);
-    return showBox(quote, { kind: "block", line, endLine }, () => {
+    openNew({ quote, selection: { kind: "block", line, endLine }, revision: hooks.revision?.() }, () => {
       const now = block.getBoundingClientRect();
       return { left: now.left, top: now.top, right: now.right, bottom: now.bottom };
-    }, hooks.revision?.());
+    });
+    return true;
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-069
-  const openPicture = (draft: PictureDraft): boolean => {
+  const openPicture = (drawn: PictureDraft): boolean => {
     if (box || hooks.busy() || turnedOff()) return false;
-    showBox(draft.quote(), draft.selection, draft.live, hooks.revision?.());
-    picture = draft;
-    return true;
+    const target = drawn.target();
+    const opened = openNew({
+      quote: drawn.quote(), selection: drawn.selection, revision: hooks.revision?.(), target, frames: target?.frames,
+    }, drawn.live);
+    if (opened) picture = drawn;
+    return opened;
   };
 
   const pictureChanged = (): void => {
     const quote = box?.querySelector("[data-okf-comment-quote]");
-    if (!quote || !picture) return;
+    if (!quote || !picture || !draft) return;
     quote.textContent = picture.quote();
+    const target = picture.target();
+    draft.quote = picture.quote();
+    draft.frames = target?.frames ?? [];
+    if (target) draft.target = target;
+    drafts.save(draft);
     setSending(sending !== undefined);
     placeBox();
   };
 
-  const showBox = (quoted: string, selection: CommentSelection, live: () => Rect, revision: number | undefined,
-    target?: CodeTarget): boolean => {
-    hooks.beforeOpen?.();
-    pendingSelection = selection;
-    pendingTarget = target;
-    pendingRevision = revision;
-    const root = document.createElement("div");
-    root.setAttribute(BOX, "true");
-    root.setAttribute("role", "dialog");
-    root.setAttribute("aria-label", "New comment");
-    const quote = document.createElement("div");
-    quote.setAttribute("data-okf-comment-quote", "true");
-    quote.textContent = quoted;
-    const input = document.createElement("textarea");
-    input.setAttribute(INPUT, "true");
-    input.setAttribute("maxlength", String(MAX_BODY));
-    input.setAttribute("rows", "3");
-    input.setAttribute("aria-label", "Comment");
-    input.setAttribute("placeholder", "Write a comment");
-    const actions = document.createElement("div");
-    actions.setAttribute("data-okf-comment-actions", "true");
-    const save = document.createElement("button");
-    save.setAttribute("type", "button");
-    save.setAttribute(SAVE, "true");
-    save.textContent = "Save";
-    const cancel = document.createElement("button");
-    cancel.setAttribute("type", "button");
-    cancel.setAttribute(CANCEL, "true");
-    cancel.textContent = "Cancel";
-    actions.appendChild(save);
-    actions.appendChild(cancel);
-    root.appendChild(quote);
-    root.appendChild(input);
-    root.appendChild(actions);
-    hideButton();
-    document.body.appendChild(root);
-    box = root;
-    anchorRect = live;
-    placeBox();
-    (input as HTMLElement).focus?.();
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
+  /** A box on a new passage: it takes the oldest text waiting for one. False when it cannot open. */
+  const openNew = (
+    passage: Pick<CommentDraft, "quote" | "selection" | "revision" | "target" | "frames">, live: () => Rect,
+  ): boolean => {
+    if (hooks.beforeOpen?.() === false) return false;
+    const waiting = drafts.takeFolded();
+    const next = waiting ?? drafts.create("comment", {});
+    delete next.folded;
+    Object.assign(next, passage, { hosted: true });
+    drafts.save(next);
+    hooks.post("previewCommentBoxOpen", {
+      boxId: next.boxId, ...(passage.revision === undefined ? {} : { revision: passage.revision }),
+    });
+    showBox(next, live);
+    (box!.querySelector(`[${INPUT}]`) as HTMLElement | null)?.focus?.();
     return true;
   };
+
+  const showBox = (shown: CommentDraft, live: () => Rect): void => {
+    const built = buildCommentBox(document, shown);
+    hideButton();
+    document.body.appendChild(built.root);
+    box = built.root;
+    actionsRow = built.actions;
+    draft = shown;
+    anchorRect = live;
+    paint();
+    placeBox();
+  };
+
+  /** Opens the box of a kept text: after a reload, or once comments show again. */
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
+  const show = (kept: CommentDraft): boolean => {
+    if (box || hooks.busy() || turnedOff()) return false;
+    const before = left.get(kept.boxId);
+    left.delete(kept.boxId);
+    // The page was rendered again while the box was away: the host says where its passage is now.
+    if (before && before.revision !== hooks.revision?.()) {
+      drafts.locate(kept);
+      return false;
+    }
+    const found = drafts.place(kept.boxId);
+    const selection = kept.selection;
+    const line = found?.line ?? (selection?.kind === "range" ? selection.start.line : selection?.line) ?? 1;
+    const endLine = found?.endLine
+      ?? (selection?.kind === "range" ? selection.end.endLine : selection?.endLine) ?? line;
+    const opened = kept.target;
+    const drawn = kept.conflict === undefined && opened?.kind === "image"
+      ? hooks.picture?.(opened, found?.target?.kind === "image" ? found.target : { image: opened.image, line, endLine },
+        kept.frames ?? opened.frames) : undefined;
+    showBox(kept, drawn?.live ?? before?.live ?? linesRect(document, line, endLine));
+    picture = drawn;
+    if (drawn) setSending(false);
+    if (kept.sent !== undefined) waitAnswer();
+    return true;
+  };
+  drafts.use("comment", { isOpen: () => box !== undefined, show });
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
+  /** Hidden comments take the box away without a question; its text is kept, unless blank. */
+  const hide = (): void => {
+    if (!box || !draft) return;
+    syncText();
+    if (!hasText(draft)) {
+      close();
+      return;
+    }
+    const kept = draft;
+    if (anchorRect) left.set(kept.boxId, { live: anchorRect, revision: hooks.revision?.() });
+    removeView();
+    drafts.save(kept);
+  };
+
+  let wasHidden = drafts.hidden();
+  const visibilityChanged = (): void => {
+    const now = drafts.hidden();
+    if (now && !wasHidden) hide();
+    wasHidden = now;
+    if (!now) drafts.restore();
+  };
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
+  const selectAgain = (): void => {
+    if (!draft) return;
+    syncText();
+    if (draft.text.trim() === "") {
+      discard();
+      return;
+    }
+    const folded = draft;
+    removeView();
+    drafts.fold(folded);
+    refresh();
+    drafts.restoreLater();
+  };
+
+  document.addEventListener("input", (event) => {
+    const target = event.target;
+    if (!draft || !(target instanceof Element) || !target.closest(`[${INPUT}]`)) return;
+    syncText();
+    drafts.save(draft);
+  }, true);
 
   document.addEventListener("mousedown", (event) => {
     const target = event.target;
@@ -574,12 +688,14 @@ export function installCommentCompose(
     }
     if (target instanceof Element && target.closest(`[${BOX}]`)) return;
     pointerDown = true;
-    dismiss();
+    // The Comments button hides the box and keeps its text: that press is not a press outside.
+    if (!(target instanceof Element && target.closest(`[${COMMENTS_TOGGLE}]`))) dismiss();
   }, true);
   // A press outside the box as a pointer event (a mouse also sends mousedown right after).
   document.addEventListener("pointerdown", (event) => {
     const target = event.target;
-    if (!box || !(target instanceof Element) || target.closest(`[${BOX}], [${BUTTON}], [${BESIDE}]`)) return;
+    if (!box || !(target instanceof Element)
+      || target.closest(`[${BOX}], [${BUTTON}], [${BESIDE}], [${COMMENTS_TOGGLE}]`)) return;
     dismiss();
   }, true);
   // The mouse release the selection KPI times (the Comment button shown after it):
@@ -615,12 +731,15 @@ export function installCommentCompose(
       submit();
     } else if (target.closest(`[${CANCEL}]`)) {
       event.preventDefault();
-      close();
-      refresh();
+      // A text that was once in conflict is asked about.
+      if (draft?.kept && draftChanged()) dismiss();
+      else discard();
+    } else if (box && target.closest(`[${SELECT_AGAIN}]`) && target.closest(`[${BOX}]`)) {
+      event.preventDefault();
+      selectAgain();
     } else if (box && target.closest(`[${DISCARD_YES}]`) && target.closest(`[${BOX}]`)) {
       event.preventDefault();
-      close();
-      refresh();
+      discard();
     } else if (box && target.closest(`[${DISCARD_KEEP}]`) && target.closest(`[${BOX}]`)) {
       event.preventDefault();
       keepEditing();
@@ -657,5 +776,8 @@ export function installCommentCompose(
     }
   }, true);
 
-  return { refresh, result, open, openBlock, close, isOpen: () => box !== undefined, openPicture, pictureChanged, dismiss };
+  return {
+    refresh, result, visibilityChanged, open, openBlock, close, isOpen: () => box !== undefined,
+    openPicture, pictureChanged, dismiss,
+  };
 }

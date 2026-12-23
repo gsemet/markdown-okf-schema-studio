@@ -64,7 +64,7 @@ test("a comment for a document that is not a file is refused with 'save the docu
   assert.deepEqual(results(s), [[false, "save the document first."]]);
   assert.equal(document.getText(), "x\n", "nothing is written");
   assert.deepEqual(s.writes, []);
-  assert.deepEqual(s.warnings, ["The comment was not saved: save the document first."]);
+  assert.deepEqual(s.warnings, ["Could not save the comment: save the document first."]);
 
   const saved = s.preview();
   await s.send("previewCommentCreate", createLine(document.revision), saved);

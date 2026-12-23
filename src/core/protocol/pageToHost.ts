@@ -23,7 +23,7 @@
 import { isCodeTarget } from "../comments/codeTarget";
 import { isImageRetarget, isImageTargetRequest } from "../comments/imageTarget";
 import { MAX_BODY_LENGTH } from "../comments/commentModel";
-import { MAX_SELECTION_TEXT } from "../comments/inFileFormat";
+import { isCommentBoxId, isCommentSelection } from "./commentMessages";
 import { MAX_EDIT_TEXT_LENGTH, MAX_FIELD_NAME_LENGTH } from "./editLimits";
 import { isExportSnapshot } from "../export/exportSnapshot";
 import { MAX_THREAD_REPLY_LENGTH } from "../comments/inlineThread";
@@ -129,24 +129,6 @@ const isCommentBody = (value: unknown): boolean =>
 
 const isLineRange = (value: Record<string, unknown>): boolean =>
   isSourceLine(value.line) && isSourceLine(value.endLine) && (value.endLine as number) >= (value.line as number);
-
-const isSelectionEdge = (edge: unknown): boolean => {
-  if (typeof edge !== "object" || edge === null) return false;
-  const value = edge as Record<string, unknown>;
-  return isLineRange(value) && isBoundedString(value.text, MAX_SELECTION_TEXT)
-    && Number.isSafeInteger(value.offset) && (value.offset as number) >= 0
-    && (value.offset as number) <= (value.text as string).length;
-};
-
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
-/** The passage of a new comment: two ends of a selection, or a range of whole source lines. */
-const isCommentSelection = (selection: unknown): boolean => {
-  if (typeof selection !== "object" || selection === null) return false;
-  const value = selection as Record<string, unknown>;
-  if (value.kind === "block") return isLineRange(value);
-  return value.kind === "range" && isSelectionEdge(value.start) && isSelectionEdge(value.end)
-    && (value.end as { endLine: number }).endLine >= (value.start as { line: number }).line;
-};
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-083
 /** The new passage of a thread on text: a range selection, never whole lines. */
@@ -401,10 +383,20 @@ export const PAGE_TO_HOST_VALIDATORS: { readonly [T in PageToHostType]: MessageV
   previewCommentCreate: (message) => isCommentSelection(message.selection) && isCommentBody(message.body)
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-057
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-069
-    && (message.target === undefined || isCodeTarget(message.target) || isImageTargetRequest(message.target)),
+    && (message.target === undefined || isCodeTarget(message.target) || isImageTargetRequest(message.target))
+    && (message.boxId === undefined || isCommentBoxId(message.boxId)),
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-017
   previewCommentReply: (message) => isBoundedString(message.threadId, MAX_BODY_LENGTH)
-    && message.threadId !== "" && isCommentBody(message.body),
+    && message.threadId !== "" && isCommentBody(message.body)
+    && (message.boxId === undefined || isCommentBoxId(message.boxId)),
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-084
+  previewCommentBoxOpen: (message) => isCommentBoxId(message.boxId),
+  previewCommentBoxClose: (message) => isCommentBoxId(message.boxId),
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
+  // A new comment box names its passage (and what it frames); a reply editor names neither.
+  previewCommentBoxLocate: (message) => isCommentBoxId(message.boxId)
+    && (message.selection === undefined ? message.target === undefined : isCommentSelection(message.selection))
+    && (message.target === undefined || isCodeTarget(message.target) || isImageTargetRequest(message.target)),
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-017
   // Resolve, reopen and delete a thread (T44). The host answers.
   previewCommentResolve: (message) => isBoundedString(message.threadId, MAX_BODY_LENGTH)

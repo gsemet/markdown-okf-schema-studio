@@ -18,6 +18,7 @@ import type { installTabs } from "../modules/tabs";
 import type { installExportSnapshot } from "../modules/exportSnapshot";
 import type { installCodeCopy } from "../modules/codeCopy";
 import type { installCommentCompose } from "../modules/commentCompose";
+import type { CommentDrafts } from "../modules/commentDrafts";
 import type { installCommentThreads } from "../modules/commentThreads";
 import type { ContentMorph } from "../modules/contentMorph";
 import type { EditActionRegistry } from "../modules/editActions";
@@ -203,6 +204,7 @@ export interface PageParts {
   contentMorph: ContentMorph;
   stickyBand: StickyHeadings;
   statusRegion: StatusRegion;
+  commentDrafts: CommentDrafts;
   commentThreads: ReturnType<typeof installCommentThreads>;
   commentCompose: ReturnType<typeof installCommentCompose> | undefined;
   linkNavigation: ReturnType<typeof installLinkNavigation>;

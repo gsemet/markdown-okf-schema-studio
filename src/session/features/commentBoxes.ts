@@ -1,0 +1,164 @@
+/**
+ * The host side of the comment boxes of the page (see `core/protocol/commentMessages.ts`): the text
+ * each open box was opened on, how its last Save or Reply ended, and the answer to a reloaded page
+ * that asks where its box goes.
+ */
+
+import {
+  COMMENT_PASSAGE_UNSURE_ALERT,
+  type CommentOutcomeFields,
+  type PreviewCommentBoxLocateResultMessage,
+} from "../../core/protocol/commentMessages";
+import type { PageMessageOf } from "../../core/protocol/pageToHost";
+import type { RenderStage } from "../../core/render/renderPipeline";
+import { fireAndForget, type Logger } from "../../host-api/logger";
+import type { PageMessageRouter } from "../pageMessages";
+import type { PreviewSession } from "../previewSession";
+import { revisionOfStage } from "../sessionDocuments";
+import { type PagePassage, placeOf, type PlanEnvironment, planPassage } from "./commentPassage";
+
+/** What the host keeps of one box, from the first message that names it until its close. */
+export interface CommentBox {
+  documentId: string;
+  /** The text of the render a new-comment box was opened on; absent when the host does not hold it. */
+  text?: string;
+  /** How its last Save or Reply ended; absent while none did. */
+  outcome?: CommentOutcomeFields;
+  /** The Save or Reply that runs. */
+  running?: symbol;
+}
+
+/** A text a render of the preview showed. */
+interface ShownText {
+  documentId: string;
+  revision: number;
+  text: string;
+}
+
+/** The boxes of one preview, and the texts of its last renders: a box can open one render behind. */
+export interface CommentBoxes {
+  boxes: Map<string, CommentBox>;
+  shown: ShownText[];
+}
+
+/** The most boxes kept; the oldest goes, and its comment is then judged by today's rule. */
+const MAX_BOXES = 32;
+/** How many texts of the last renders are kept for a box that opens late. */
+const MAX_SHOWN_TEXTS = 4;
+
+export const createCommentBoxes = (): CommentBoxes => ({ boxes: new Map(), shown: [] });
+
+/** Keeps the text of the render `stage`, the newest one of the preview. */
+export function rememberShownText({ shown }: CommentBoxes, stage: RenderStage | undefined): void {
+  if (!stage || typeof stage.sourceText !== "string") return;
+  const next = { documentId: stage.activeDocumentIdentity, revision: revisionOfStage(stage), text: stage.sourceText };
+  const last = shown.at(-1);
+  if (last && last.documentId === next.documentId && last.revision === next.revision && last.text === next.text) return;
+  shown.push(next);
+  if (shown.length > MAX_SHOWN_TEXTS) shown.shift();
+}
+
+/** The box `boxId` of the document `documentId`, created when the host holds none. */
+export function commentBox({ boxes }: CommentBoxes, boxId: string, documentId: string): CommentBox {
+  const held = boxes.get(boxId);
+  if (held?.documentId === documentId) return held;
+  const box: CommentBox = { documentId };
+  boxes.delete(boxId);
+  boxes.set(boxId, box);
+  if (boxes.size > MAX_BOXES) boxes.delete(boxes.keys().next().value!);
+  return box;
+}
+
+/** Marks a Save or a Reply of `box` as running; the returned function records how it ended. */
+export function startBoxAction(box: CommentBox): (outcome: CommentOutcomeFields) => void {
+  const running = Symbol("comment box action");
+  box.running = running;
+  box.outcome = undefined;
+  return (outcome) => {
+    if (box.running !== running) return;
+    box.running = undefined;
+    box.outcome = outcome;
+  };
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-084
+/** A new-comment box opened: keeps the text of the render its passage was read from. */
+function openBox(preview: PreviewSession, { boxId, documentId, revision }: PageMessageOf<"previewCommentBoxOpen">): void {
+  const state = preview.comments.boxes;
+  rememberShownText(state, preview.stage);
+  // A second open of the same box replaces what was kept.
+  state.boxes.delete(boxId);
+  const box = commentBox(state, boxId, documentId);
+  box.text = state.shown.filter((one) => one.documentId === documentId && one.revision === revision).at(-1)?.text;
+}
+
+/** Where the passage of a box is in the text the page shows, or why it cannot be told. */
+async function locatePassage(
+  env: PlanEnvironment,
+  source: string,
+  held: string | undefined,
+  passage: PagePassage,
+  logger: Logger,
+): Promise<Pick<PreviewCommentBoxLocateResultMessage, "place" | "conflict" | "reason">> {
+  // The same text: the passage is where the box was opened.
+  if (held === source) return { place: placeOf(source, passage) };
+  try {
+    // The plan a Save would make, on a thread that is never written.
+    const planned = await planPassage(env, source, passage, { id: "t_00000000", resolved: false, comments: [] }, {
+      ...(held !== undefined ? { text: held } : {}),
+      stale: true,
+    });
+    return "planned" in planned ? { place: placeOf(source, planned.passage) } : { conflict: true, reason: planned.refused };
+  } catch (error) {
+    logger.error("The passage of a comment box could not be located.", error);
+    return { conflict: true, reason: COMMENT_PASSAGE_UNSURE_ALERT };
+  }
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
+/**
+ * A reloaded page asks about a box it kept: where its passage is now (a new-comment box) and how its
+ * last Save or Reply ended.
+ */
+async function locate(
+  preview: PreviewSession,
+  message: PageMessageOf<"previewCommentBoxLocate">,
+  env: PlanEnvironment,
+  logger: Logger,
+): Promise<void> {
+  const { boxId, documentId, selection, target } = message;
+  const stage = preview.stage;
+  if (!stage || preview.disposed || typeof stage.sourceText !== "string") return;
+  const found = preview.comments.boxes.boxes.get(boxId);
+  const box = found?.documentId === documentId ? found : undefined;
+  const passage = selection && !box?.outcome?.ok
+    ? await locatePassage(env, stage.sourceText, box?.text, { selection, ...(target ? { target } : {}) }, logger)
+    : {};
+  if (preview.disposed) return;
+  // Read now: a Save that ended meanwhile is told as an outcome.
+  const outcome = box?.outcome;
+  fireAndForget(logger, preview.postToPage({
+    type: "previewCommentBoxLocateResult",
+    documentId,
+    revision: revisionOfStage(stage),
+    requestId: stage.requestId,
+    boxId,
+    // A new comment that is saved has no box to place.
+    ...(selection && outcome?.ok ? {} : passage),
+    ...(outcome ? { outcome } : {}),
+    ...(box?.running ? { pending: true as const } : {}),
+  }), "postToPage");
+}
+
+/** Registers the handlers of the messages of the comment boxes. */
+export function registerCommentBoxes(
+  router: PageMessageRouter,
+  environment: (preview: PreviewSession) => PlanEnvironment,
+  logger: Logger,
+): void {
+  router.on("previewCommentBoxOpen", (message, preview) => openBox(preview, message));
+  router.on("previewCommentBoxClose", (message, preview) => {
+    preview.comments.boxes.boxes.delete(message.boxId);
+  });
+  router.on("previewCommentBoxLocate", (message, preview) => locate(preview, message, environment(preview), logger));
+}

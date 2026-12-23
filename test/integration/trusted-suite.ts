@@ -25,6 +25,7 @@ import { run as runUpdateGlow } from "./updateGlow.test";
 import { run as runCommentAnchors } from "./commentAnchors.test";
 import { run as runCommentContrast } from "./commentContrastWindow";
 import { run as runCommentTitle } from "./commentTitleWindow";
+import { run as runCommentDraft } from "./commentDraftWindow";
 import { run as runReadmeHtml } from "./readmeHtmlWindow";
 import { run as runToc } from "./tocWindow";
 import { run as runMystBlocks } from "./mystBlocksWindow";
@@ -214,6 +215,7 @@ async function runRealInputScenario(): Promise<void> {
   const scenario = process.env.STUDIO_REAL_INPUT_SCENARIO;
   if (scenario === "comment-contrast") await runCommentContrast();
   else if (scenario === "comment-title") await runCommentTitle();
+  else if (scenario === "comment-draft") await runCommentDraft();
   else if (scenario === "readme-html") await runReadmeHtml();
   else if (scenario === "toc") await runToc();
   else if (scenario === "myst-blocks") await runMystBlocks();
@@ -273,6 +275,7 @@ const STEP_RUNNERS: Readonly<Record<TrustedStepName, () => Promise<unknown>>> = 
   "stale-record-after-thread-change": runStaleRecordAfterThreadChange,
   "comment-contrast": runCommentContrast,
   "comment-title": runCommentTitle,
+  "comment-draft": runCommentDraft,
   "readme-html": runReadmeHtml,
   "toc": runToc,
   "myst-blocks": runMystBlocks,

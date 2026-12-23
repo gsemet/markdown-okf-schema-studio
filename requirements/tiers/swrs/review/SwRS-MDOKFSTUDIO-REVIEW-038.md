@@ -80,7 +80,8 @@ inside the editor, dropping the text only on Discard.
 | another press outside | the one question stays, no second one is added |
 | the threads are posted again while the popover asks | the popover for the same thread asks again |
 | the reader presses the highlight of the same thread, or of another thread, while the popover holds a changed draft | the popover asks and does not close or switch |
-| Cancel in the new comment box | the box closes without a question (Cancel is the explicit answer) |
+| Cancel in the new comment box | the box closes without a question (Cancel is the explicit answer); a box that was in a conflict asks "Discard this comment?" first (SwRS-MDOKFSTUDIO-REVIEW-085) |
+| Cmd+Alt+M or Ctrl+Alt+M over a typed reply | the popover asks "Discard this reply?" and no new box opens |
 
 ### Scenario S4 (boundary): A reply draft keeps Set target offered
 

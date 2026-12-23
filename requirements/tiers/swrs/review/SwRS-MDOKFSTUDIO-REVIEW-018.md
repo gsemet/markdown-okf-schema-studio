@@ -71,6 +71,7 @@ thread only when the thread is posted again, and run one such action at a time.
 | a resolve or a delete answered ok false without a reason | the alert reads "The change was not saved." |
 | a resolve or a delete waiting for the host, no answer in 15 seconds | the alert reads "No answer from the editor. Nothing changed here: try again." and the reader can retry |
 | a delete answered ok false with a reason | the thread stays, the reason is shown and the question is replaced by the Resolve and Delete buttons |
+| a resolve or a delete that fails on a file, such as a read-only comments file | the alert shows the short reason of SwRS-MDOKFSTUDIO-REVIEW-048 (S9), without the start of the warning |
 | a delete with no answer in 15 seconds | the question is replaced by the buttons and the alert reads "No answer from the editor. Nothing changed here: try again." |
 
 ### Scenario S4 (boundary): One action at a time
@@ -95,6 +96,7 @@ thread only when the thread is posted again, and run one such action at a time.
 - SwRS-MDOKFSTUDIO-TRUST-003: the host handles a thread write whatever the trust
 - SwRS-MDOKFSTUDIO-TRUST-016: the answer of the host is matched by its id and result type, or ends with a readable error
 - SwRS-MDOKFSTUDIO-EDIT-009: an open editor blocks the change
+- SwRS-MDOKFSTUDIO-REVIEW-085: a thread removed while a reply is typed takes Resolve and Delete away
 
 <!-- okf:links:start -->
 ### Links

@@ -79,7 +79,7 @@ payload is within the bounds of its type.
 | Addressing | Message must name | Types |
 | --- | --- | --- |
 | render | the document id, revision and request id of the render the page shows | previewEditSource, previewBlockMoveResult and previewBlocksResult (another requestId, or another document or revision: the page ignores it; an answer for the page's render: the page handles it), themeChanged, previewPropertiesTable, previewContentPatch, previewLinkTargets and the other render-addressed types |
-| document | the document id only; the render may differ | previewPlantUmlIncludesChanged |
+| document | the document id only; the render may differ | previewPlantUmlIncludesChanged, previewCommentResult, previewCommentBoxLocateResult |
 | own-id | no render identity; matched by an identifier of its own (editId, flushId), because the host may already follow the next document or render | the results of the host round trips, previewFlushEdit and previewEditorWatch |
 
 ### Scenario S6 (refusal): The payload of a type is within its bounds
@@ -88,6 +88,8 @@ payload is within the bounds of its type.
 | --- | --- | --- |
 | previewContentPatch | next holds integer revision and requestId, a finite initialAnchor if present, an initialPin with finite line and viewportTop if present, a contentHtml string of at most 20 MiB, a known status (pending, success, stale, error, missing-source or recovery), a label string of at most 500 characters, an optional message string of at most 20 000 characters, and at most 500 diagnostics, each with a severity of at most 50 characters, a text of at most 20 000 characters and, when present, a code of at most 100 characters | refused, not applied: 501 diagnostics, a content over 20 MiB, an unknown status, a non-finite anchor, a diagnostic code of 101 characters; a valid patch is applied and each status line keeps its code attribute |
 | previewPropertiesTable | its markup is a string | goes to unhandled (markup null) |
+| previewCommentResult | the conflict field is absent or true and the box id, when present, is a string of 1 to 100 characters | goes to unhandled |
+| previewCommentBoxLocateResult | it has a box id, and its place, conflict, reason of at most 2000 characters, outcome and pending fields are well formed when present | goes to unhandled |
 | previewLinkTargets | its targets are an array and it names the render of the page | goes to unhandled (an object, or the previous request id: no link changes) |
 | previewFlushEdit, previewEditorWatch | its flushId or its editId is a string, whatever the document the message names (own-id addressing) | goes to unhandled and the page ignores it; a watch naming the next document is answered |
 

@@ -318,6 +318,37 @@ test("T43: previewCommentCreate and previewCommentReply validate selection, id a
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-084#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-085#S2
+test("CR 671: a comment box is opened, closed and located by its id, and a create or a reply names it", () => {
+  const envelope = { documentId: "doc", revision: 1, requestId: 1 };
+  const selection = { kind: "block", line: 3, endLine: 4 };
+  const code = { kind: "code", block: 1, start: { line: 1, column: 1 }, end: { line: 1, column: 4 }, text: "let" };
+  const picture = { kind: "image", image: 1, line: 3, endLine: 3, src: "a.png", width: 9, height: 9, frames: [{ x: 1, y: 1, width: 2, height: 2 }] };
+  const accepted = (message: object): boolean => isRegisteredPreviewMessage({ ...envelope, ...message });
+  const create = { type: "previewCommentCreate", selection, body: "Q" };
+  const reply = { type: "previewCommentReply", threadId: "t_0a0b0c0d", body: "A" };
+  const locate = { type: "previewCommentBoxLocate", boxId: "b1" };
+  for (const message of [
+    { type: "previewCommentBoxOpen", boxId: "b1" }, { type: "previewCommentBoxClose", boxId: "b".repeat(100) },
+    locate, { ...locate, selection }, { ...locate, selection, target: code }, { ...locate, selection, target: picture },
+    { ...create, boxId: "b1" }, { ...reply, boxId: "b1" },
+  ]) {
+    assert.equal(accepted(message), true, JSON.stringify(message));
+  }
+  for (const boxId of ["", "b".repeat(101), 1, null]) {
+    for (const type of ["previewCommentBoxOpen", "previewCommentBoxClose", "previewCommentBoxLocate"]) {
+      assert.equal(accepted({ type, boxId }), false, `${type} ${String(boxId)}`);
+    }
+    assert.equal(accepted({ ...create, boxId }), false, `create ${String(boxId)}`);
+    assert.equal(accepted({ ...reply, boxId }), false, `reply ${String(boxId)}`);
+  }
+  assert.equal(accepted({ type: "previewCommentBoxOpen" }), false, "an open names its box");
+  for (const patch of [{ selection: { kind: "block", line: 0, endLine: 1 } }, { selection, target: { kind: "code" } }, { target: code }]) {
+    assert.equal(accepted({ ...locate, ...patch }), false, JSON.stringify(patch));
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S6
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S10
 test("T44: previewCommentResolve and previewCommentDelete validate the thread id and the flag", () => {

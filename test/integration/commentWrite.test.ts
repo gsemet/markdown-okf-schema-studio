@@ -176,14 +176,15 @@ export async function run(): Promise<void> {
 
     // Unknown threads and invalid messages change nothing.
     let text = document.getText();
-    for (const [type, fields] of [
-      ["previewCommentReply", { threadId: "t_ffffffff", body: "Lost" }],
-      ["previewCommentResolve", { threadId: "t_ffffffff", resolved: true }],
-      ["previewCommentDelete", { threadId: "t_ffffffff" }],
+    // A reply keeps its text in the page: it says so. Nothing is typed for the other actions.
+    for (const [type, fields, reason] of [
+      ["previewCommentReply", { threadId: "t_ffffffff", body: "Lost" }, /^This thread was removed\. Your reply was not sent\.$/u],
+      ["previewCommentResolve", { threadId: "t_ffffffff", resolved: true }, /no longer exists/u],
+      ["previewCommentDelete", { threadId: "t_ffffffff" }, /no longer exists/u],
     ] as const) {
       outcome = await act(document, type, fields);
       assert.deepEqual([outcome.ok, outcome.threadId], [false, "t_ffffffff"]);
-      assert.match(outcome.reason ?? "", /no longer exists/u);
+      assert.match(outcome.reason ?? "", reason);
     }
     const selection = selectionOf(document, "The second paragraph.", "second");
     await act(document, "previewCommentCreate", { selection, body: "" });
@@ -201,7 +202,8 @@ export async function run(): Promise<void> {
       end: { ...selection.end, text: "Nothing like this.", offset: 7 },
     };
     await send("previewCommentCreate", { selection: gone, body: "Stale" }, document.version - 1);
-    assert.equal(result()?.reason, "The document changed meanwhile. Try again.");
+    assert.deepEqual([result()?.conflict, result()?.reason],
+      [true, "The document changed and this passage can no longer be found for sure. Your text is kept."]);
     assert.equal(document.getText(), text);
     await send("previewCommentCreate", { selection, body: "Sent with an old version" }, document.version - 1);
     assert.deepEqual([result()?.ok, result()?.kind], [true, "create"]);

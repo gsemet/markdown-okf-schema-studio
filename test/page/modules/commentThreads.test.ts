@@ -324,7 +324,10 @@ test("T43 r2: a reply draft survives the threads being posted again while the th
   comments.setThreads([thread({ resolved: true })]);
   assert.equal((popoverOf(document).querySelector("textarea") as any).value, "Half typed");
   comments.setThreads([thread({ id: "other" })]);
-  assert.equal(document.querySelector("[data-okf-comment-popover]"), null, "thread gone: closed");
+  // A typed reply outlives its thread (REVIEW-085); without one the popover closes, as above.
+  assert.equal((popoverOf(document).querySelector("textarea") as any).value, "Half typed", "thread gone: kept");
+  assert.equal(popoverOf(document).querySelector("[data-okf-comment-error]")!.textContent,
+    "This thread was removed. Your reply was not sent.");
 });
 
 test("T43: Cmd/Ctrl+Enter sends a reply and keys typed in the reply box stay there", () => {

@@ -78,7 +78,7 @@ the new resolved flag, or remove it from the file for a delete, and change no ot
 
 | Input | Outcome |
 | --- | --- |
-| A reply to the thread t_ffffffff | The page is told "the thread no longer exists." and the document and the file are unchanged |
+| A reply to the thread t_ffffffff | The page is told conflict true and "This thread was removed. Your reply was not sent." and the document and the file are unchanged |
 | A reply to a thread that holds 200 comments | The page is told "the thread has too many comments." and nothing changes |
 
 ### Scenario S3 (nominal): Resolve and reopen

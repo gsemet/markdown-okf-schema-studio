@@ -146,12 +146,13 @@ matching result or end it with a readable error after its timeout.
 
 | Request | Result message | Content | Page timeout |
 | --- | --- | --- | --- |
-| previewCommentCreate | previewCommentResult | ok, kind create, reason when ok is false | 15 seconds: No answer from the editor. Your text is kept: try Save again. |
-| previewCommentReply | previewCommentResult | ok, kind reply, the thread id, reason when ok is false | 15 seconds: No answer from the editor. Your text is kept: try Reply again. |
+| previewCommentCreate | previewCommentResult | ok, kind create, reason when ok is false, conflict when the passage is gone or in doubt, the box id when the request named one | 15 seconds: No answer from the editor. Your text is kept: try Save again. |
+| previewCommentReply | previewCommentResult | ok, kind reply, the thread id, reason when ok is false, conflict when the thread was removed, the box id when the request named one | 15 seconds: No answer from the editor. Your text is kept: try Reply again. |
 | previewCommentResolve, previewCommentDelete | previewCommentResult | ok, kind, the thread id, reason when ok is false | 15 seconds: No answer from the editor. Nothing changed here: try again. |
 
-- The host answers each handled comment message with exactly one previewCommentResult, also after an unexpected error (then ok false with the message of the error), and the page keeps the typed text until ok is true.
-- A previewCommentResult is addressed to the shown render and has no edit id; the page gives it to the compose box (kind create) or to the thread that waits.
+- The host answers each handled comment message with exactly one previewCommentResult, also after an unexpected error (then ok false with a short reason of SwRS-MDOKFSTUDIO-REVIEW-048, never the message of the error), and the page keeps the typed text until ok is true.
+- A previewCommentResult is addressed to the shown document, whatever its render, and has no edit id; the page gives it to the box it names, the compose box (kind create) or the thread that waits.
+- A reloaded page asks about each box it kept with previewCommentBoxLocate, answered by previewCommentBoxLocateResult with the same box id; after 15 seconds without an answer the box opens where it was (SwRS-MDOKFSTUDIO-REVIEW-085).
 - A late previewCommentResult after the 15 seconds still counts for the compose box that waits (Save stays awaiting).
 
 ### Scenario S8 (refusal): Closing the editor forgets the pending requests

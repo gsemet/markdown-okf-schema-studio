@@ -93,6 +93,11 @@ export const PAGE_MESSAGE_GATES: { readonly [T in PageToHostType]: PageMessageGa
   previewCommentResolve: "comment",
   previewCommentDelete: "comment",
   previewCommentRetarget: "comment",
+  // A comment box talks whatever the render (its open names an older one on purpose), and its
+  // close is taken whatever document the preview shows: what the host kept is always released.
+  previewCommentBoxOpen: "document",
+  previewCommentBoxClose: "own-id",
+  previewCommentBoxLocate: "document",
   previewPlantUmlInclude: "document",
   previewShowProblems: "document",
   previewSaveRequest: "document",
@@ -253,6 +258,7 @@ export class PageMessageDispatcher {
           ok: false,
           reason,
           kind: value.type.slice("previewComment".length).toLowerCase(),
+          ...("boxId" in value && value.boxId !== undefined ? { boxId: value.boxId } : {}),
         }), "postToPage");
         return;
       default:

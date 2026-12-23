@@ -7,6 +7,7 @@ import { setTimeout } from "node:timers/promises";
 
 import { webkit, type Frame } from "playwright-core";
 
+import { serializeThreadBlock } from "../../src/core/comments/inFileFormat";
 import { CanvasDocument, type CanvasNotification } from "../../src/node-services/copilotCanvas/document";
 import { CanvasFiles } from "../../src/node-services/copilotCanvas/files";
 import { startCanvasServer } from "../../src/node-services/copilotCanvas/server";
@@ -19,6 +20,14 @@ const chart = (value: number) => JSON.stringify({
   encoding: { x: { field: "label", type: "nominal" }, y: { field: "value", type: "quantitative" } },
 });
 const BOX = "textarea[aria-label='Raw Markdown block']";
+const COMMENT_BOX = "[data-okf-comment-compose-input]";
+const REPLY_BOX = "[data-okf-comment-reply-input]";
+/** The text of `setup` with one thread, on the first paragraph. */
+const THREADED = `${TEXT.replace("First paragraph.", "First <!-- COMMENT:t_review:start -->paragraph<!-- COMMENT:t_review:end -->.")}
+${serializeThreadBlock("t_review", false, [
+  { id: "c_user", author: "Reviewer", body: "Check the first paragraph.", createdAt: "2026-07-31T10:00:00.000Z" },
+], "\n")}
+`;
 
 async function saved(file: string, text: string): Promise<string> {
   for (let attempt = 0; attempt < 160; attempt += 1) {
@@ -67,6 +76,28 @@ async function edit(frame: Frame, text: string): Promise<void> {
   await frame.click("p:has-text('First paragraph.')");
   await frame.waitForSelector(BOX);
   await frame.fill(BOX, text);
+}
+
+/** Selects the paragraph or heading that reads `passage` and types `body` in the box of a new comment on it. */
+async function compose(frame: Frame, passage: string, body: string): Promise<void> {
+  await frame.evaluate((wanted) => {
+    const element = [...document.querySelectorAll("p, h1")].find((element) => element.textContent === wanted)!;
+    element.scrollIntoView({ block: "center" });
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    window.getSelection()!.removeAllRanges();
+    window.getSelection()!.addRange(range);
+  }, passage);
+  await frame.click("[data-okf-comment-create]");
+  await frame.fill(COMMENT_BOX, body);
+}
+
+/** Waits until the field `selector` is shown with `value`, across a replaced page. */
+async function shows(frame: Frame, selector: string, value: string): Promise<void> {
+  await frame.waitForFunction(
+    ([selector, value]) => document.querySelector<HTMLTextAreaElement>(selector!)?.value === value,
+    [selector, value], { timeout: 20_000 },
+  );
 }
 
 // @accepts_req StRS-MDOKFSTUDIO-DELIV-005#S1
@@ -210,6 +241,121 @@ test("the canvas refreshes external Markdown and diagram saves and preserves a c
   const refreshed = page.frames().find((frame) => frame.parentFrame() === page.mainFrame())!;
   await refreshed.waitForSelector("p:has-text('The other editor won.')");
   assert.match(await model.draftText(), /kept draft/u);
+  assert.deepEqual(errors, []);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-044#S3
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-045#S1
+test("comments saved before the canvas shows what Copilot wrote keep its change in the file", { timeout: 90_000 }, async (t) => {
+  const fixture = await setup(t);
+  if (!fixture) return;
+  const { page, frame, file, sent, errors } = fixture;
+  await page.waitForFunction(() => document.getElementById("status")!.hidden);
+  await page.check("#notifications");
+  await page.waitForFunction(() => document.getElementById("status")!.textContent!.includes("Saved annotations notify"));
+  // The canvas does not see the file before the end: both saves are made on what it already holds.
+  let release!: () => void;
+  const unseen = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/state", async (route) => { await unseen; await route.continue(); });
+  await page.route("**/save", async (route) => {
+    await fs.writeFile(file, TEXT.replace("First paragraph.", "Copilot rewrote the first paragraph."));
+    await route.continue();
+  }, { times: 1 });
+  const send = async (passage: string, body: string) => {
+    await compose(frame, passage, body);
+    const answered = page.waitForResponse((response) => response.url().endsWith("/save"));
+    await frame.click("[data-okf-comment-compose-save]");
+    assert.equal((await answered).status(), 200);
+  };
+  await send("Second paragraph.", "A first remark.");
+  await frame.waitForSelector("mark[data-okf-comment-thread]");
+  await send("Canvas document", "A second remark.");
+  const disk = await fs.readFile(file, "utf8");
+  for (const kept of ["Copilot rewrote the first paragraph.", "A first remark.", "A second remark."]) assert.ok(disk.includes(kept), kept);
+  await page.waitForFunction(() => document.getElementById("status")!.textContent === "Saved.");
+  assert.equal(await page.locator("#draft").isVisible(), false);
+  assert.equal(sent.length, 2, "one notification for each comment of the writer");
+  release();
+  await frame.waitForSelector("p:has-text('Copilot rewrote the first paragraph.')");
+  assert.deepEqual(errors, []);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-044#S3
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-044#S5
+test("Copilot's reply arrives while the box is open and Save is pressed during the refresh", { timeout: 90_000 }, async (t) => {
+  const fixture = await setup(t);
+  if (!fixture) return;
+  const { page, frame, file, document: model, errors } = fixture;
+  await page.waitForFunction(() => document.getElementById("status")!.hidden);
+  await fs.writeFile(file, THREADED);
+  await frame.waitForSelector("mark[data-okf-comment-thread]");
+  await compose(frame, "Second paragraph.", "Typed while Copilot answers.");
+  let release!: () => void;
+  let caught!: () => void;
+  const released = new Promise<void>((resolve) => { release = resolve; });
+  const refreshing = new Promise<void>((resolve) => { caught = resolve; });
+  let replied = 0;
+  await page.route("**/state", async (route) => {
+    const response = await route.fetch();
+    // The first answer with the reply starts the refresh, the second is what the refresh reads.
+    if (((await response.json()) as { text: string }).text.includes("Copilot answers here.") && ++replied === 2) {
+      caught();
+      await released;
+    }
+    await route.fulfill({ response });
+  });
+  await model.serial(() => model.reply("t_review", "c_user", "Copilot answers here."));
+  await refreshing;
+  const answered = page.waitForResponse((response) => response.url().endsWith("/save"), { timeout: 15_000 });
+  await frame.click("[data-okf-comment-compose-save]");
+  assert.equal((await answered).status(), 200);
+  const disk = await fs.readFile(file, "utf8");
+  for (const kept of ["Copilot answers here.", "Typed while Copilot answers."]) assert.ok(disk.includes(kept), kept);
+  release();
+  await frame.waitForSelector(COMMENT_BOX, { state: "detached" });
+  await frame.waitForFunction(() => document.querySelectorAll("mark[data-okf-comment-thread]").length === 2);
+  assert.equal(await page.locator("#draft").isVisible(), false);
+  assert.deepEqual(errors, []);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-044#S5
+test("a comment box, then a typed reply, keep their text through refreshes of the resources, alone and with a new text", { timeout: 120_000 }, async (t) => {
+  const fixture = await setup(t);
+  if (!fixture) return;
+  const { page, frame, file, workspace, errors } = fixture;
+  await page.waitForFunction(() => document.getElementById("status")!.hidden);
+  await fs.writeFile(file, THREADED);
+  await frame.waitForSelector("mark[data-okf-comment-thread]");
+  // Changes a resource the page read, and the heading of the document when one is given, then waits
+  // until the canvas shows both.
+  const refresh = async (value: number, heading?: string) => {
+    await frame.waitForSelector(".myst-vega-view svg");
+    const diagram = await frame.locator(".myst-vega-view svg").first().innerHTML();
+    await fs.writeFile(path.join(workspace, "chart.vl.json"), chart(value));
+    if (heading) await fs.writeFile(file, (await fs.readFile(file, "utf8")).replace(/^# .*$/mu, `# ${heading}`));
+    await frame.waitForFunction((previous) => {
+      const svg = document.querySelector(".myst-vega-view svg");
+      return Boolean(svg && svg.innerHTML !== previous);
+    }, diagram, { timeout: 20_000 });
+    if (heading) await frame.waitForSelector(`h1:has-text('${heading}')`);
+  };
+  await compose(frame, "Second paragraph.", "Typed in the box.");
+  await refresh(7);
+  await shows(frame, COMMENT_BOX, "Typed in the box.");
+  await refresh(8, "Canvas document, again");
+  await shows(frame, COMMENT_BOX, "Typed in the box.");
+  await frame.click("[data-okf-comment-compose-save]");
+  await saved(file, "Typed in the box.");
+  await frame.waitForSelector(COMMENT_BOX, { state: "detached" });
+  await frame.click("p:has-text('First paragraph.') mark[data-okf-comment-thread]");
+  await frame.fill(REPLY_BOX, "Typed as a reply.");
+  await refresh(9);
+  await shows(frame, REPLY_BOX, "Typed as a reply.");
+  await refresh(11, "Canvas document, once more");
+  await shows(frame, REPLY_BOX, "Typed as a reply.");
+  await frame.click("[data-okf-comment-reply-send]");
+  const disk = await saved(file, "Typed as a reply.");
+  assert.ok(disk.includes("Typed in the box."));
   assert.deepEqual(errors, []);
 });
 

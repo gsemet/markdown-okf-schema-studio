@@ -2,6 +2,7 @@ import { DEFAULT_PREVIEW_CONTENT_WIDTH } from "../../configuration/previewConfig
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-002
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-082
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
 /** Review comment highlights, badges, popover, comment box and reply box; their text colors keep the 4.5:1 contrast on every theme. */
 export const COMMENT_REVIEW_POPOVER_CSS = `/* Review comments: a highlighted quote (or a badge on its block) opens a popover with the thread.
    The popover is out of the flow. A highlight or a badge can move blocks: a highlight can wrap its
@@ -455,6 +456,7 @@ html[data-okf-frame-dragging] [data-okf-comment-popover] {
 }
 
 [data-okf-comment-compose] [data-okf-comment-actions],
+[data-okf-comment-popover] [data-okf-comment-actions],
 [data-okf-comment-popover] [data-okf-comment-reply] {
   display: flex;
   flex-wrap: wrap;
@@ -466,6 +468,13 @@ html[data-okf-frame-dragging] [data-okf-comment-popover] {
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px solid var(--studio-editorWidget-border, rgba(128, 128, 128, 0.4));
+}
+
+/* The popover of a thread that is gone starts with the reply: no message above it to separate. */
+[data-okf-comment-popover] [data-okf-comment-reply]:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 
 [data-okf-comment-popover] [data-okf-comment-reply] textarea {
@@ -483,6 +492,7 @@ html[data-okf-frame-dragging] [data-okf-comment-popover] {
 }
 
 [data-okf-comment-compose] button,
+[data-okf-comment-popover] [data-okf-comment-actions] button,
 [data-okf-comment-popover] [data-okf-comment-reply] button,
 [data-okf-comment-popover] [data-okf-comment-discard] button {
   padding: 2px 10px;
@@ -495,6 +505,8 @@ html[data-okf-frame-dragging] [data-okf-comment-popover] {
 }
 
 [data-okf-comment-compose] button[data-okf-comment-compose-save],
+[data-okf-comment-compose] button[data-okf-comment-select-again],
+[data-okf-comment-popover] button[data-okf-comment-select-again],
 [data-okf-comment-popover] button[data-okf-comment-reply-send] {
   background: var(--studio-button-background);
   color: var(--studio-button-foreground);
@@ -531,6 +543,8 @@ html[data-okf-frame-dragging] [data-okf-comment-popover] {
   color: var(--studio-button-foreground);
 }
 
+/* Why a comment or a reply was not written: the text stays above it, to edit or to place again. */
+[data-okf-comment-compose] [data-okf-comment-error],
 [data-okf-comment-popover] [data-okf-comment-action-error],
 [data-okf-comment-popover] [data-okf-comment-error] {
   flex: 1 1 100%;

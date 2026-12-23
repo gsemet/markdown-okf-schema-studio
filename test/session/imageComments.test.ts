@@ -10,6 +10,7 @@ import { test } from "node:test";
 import { codeTargetAt } from "../../src/core/comments/codeTarget";
 import { markerText } from "../../src/core/comments/inFileFormat";
 import { readThreadSource } from "../../src/core/comments/inFileSource";
+import { COMMENT_PASSAGE_UNSURE_ALERT as UNSURE } from "../../src/core/protocol/commentMessages";
 import { isPageToHostMessage } from "../../src/core/protocol/pageToHost";
 import type { HostDocument } from "../../src/host-api/documentStore";
 import { lastThreads, postNow, results, setup, w, type Setup } from "./commentHarness";
@@ -174,13 +175,13 @@ test("a frame comment that cannot be written, or names no such picture, changes 
   const source = "![A](a.png)\n\n![A](a.png)\n";
   const image = { line: 1, endLine: 1, src: shownAs("a.png") };
   const cases: Array<{ reason: string; extra?: Record<string, unknown>; image?: Record<string, unknown>; message?: Record<string, unknown> }> = [
-    { reason: CHANGED, image: { src: shownAs("b.png") } },
-    { reason: CHANGED, image: { src: "https://elsewhere.test/a.png" } },
-    { reason: CHANGED, image: { image: 2 } },
-    { reason: CHANGED, image: { line: 2, endLine: 2 } },
-    { reason: CHANGED, image: { src: undefined, picture: "svg" } },
+    { reason: UNSURE, image: { src: shownAs("b.png") } },
+    { reason: UNSURE, image: { src: "https://elsewhere.test/a.png" } },
+    { reason: UNSURE, image: { image: 2 } },
+    { reason: UNSURE, image: { line: 2, endLine: 2 } },
+    { reason: UNSURE, image: { src: undefined, picture: "svg" } },
     // An older render, and two pictures of one address: the one meant cannot be told.
-    { reason: CHANGED, message: { revision: 0 } },
+    { reason: UNSURE, message: { revision: 0 } },
     { reason: "Save or cancel the open Markdown edit before changing a thread.", extra: { edits: { active: true } } },
     { reason: "Review comments are turned off (preview.showComments).", extra: { configuration: { showComments: false } } },
   ];

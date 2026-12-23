@@ -29,7 +29,7 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/page/modules/commentPlan.ts
-- src/page/modules/commentThreads.ts
+- src/page/modules/commentPopoverView.ts
 - src/page/modules/imageOverlay.ts
 - src/session/features/documentComments.ts
 tested_in_files:

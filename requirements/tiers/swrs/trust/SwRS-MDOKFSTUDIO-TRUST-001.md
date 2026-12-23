@@ -44,7 +44,7 @@ implemented_in_files:
 - src/page/features/blockSourceEditor.ts
 - src/page/features/editMode.ts
 - src/page/features/pageInput.ts
-- src/page/modules/commentThreads.ts
+- src/page/modules/commentPopoverView.ts
 - src/page/runtime.ts
 - src/session/features/viewState.ts
 - src/session/hostEvents.ts
