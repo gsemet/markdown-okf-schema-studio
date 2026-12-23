@@ -44,7 +44,7 @@ export function parseDelimited(text: string, delimiter: string): Row[] {
 function typed(cell: string): unknown {
   const value = cell.trim();
   if (value === "") return null;
-  if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/iu.test(value)) return Number(value);
+  if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/iu.test(value)) return Number(value);
   if (value === "true") return true;
   if (value === "false") return false;
   return cell;

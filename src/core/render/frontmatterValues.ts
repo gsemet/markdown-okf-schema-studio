@@ -42,7 +42,9 @@ function valueAt(data: Record<string, unknown>, path: string): unknown {
 function oneLine(value: unknown): string {
   if (typeof value === "string") return value;
   if (value === null || typeof value !== "object") return String(value);
-  return stringify(value, { collectionStyle: "flow", lineWidth: 0 }).trim().replace(/\s*\n\s*/gu, " ");
+  const flow = stringify(value, { collectionStyle: "flow", lineWidth: 0 }).trim();
+  // Each run of blanks that holds a line end becomes one space, read once.
+  return flow.split("\n").map((line) => line.trim()).filter((line) => line !== "").join(" ");
 }
 
 /**

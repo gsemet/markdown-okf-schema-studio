@@ -318,8 +318,9 @@ test("an incremental update of a large document shows the tags as text, as a who
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S7
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S9
 test("100 000 characters of unclosed tags stay linear: under 3 seconds", async () => {
-  for (const unit of ["<script>", "<script ", "<xmp>x ", "</title>", "<textarea a=\"b"]) {
+  for (const unit of ["<script>", "<script ", "<xmp>x ", "</title>", "<textarea a=\"b", "<div "]) {
     const source = `${unit.repeat(Math.ceil(100_000 / unit.length))}\n`;
     const started = Date.now();
     await renderMyst(source);

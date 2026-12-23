@@ -1,0 +1,358 @@
+/**
+ * The scans of the renderer that read a text once are checked here against the expressions and loops
+ * they stand for, kept as references, on short texts joined in a fixed pseudo-random order.
+ */
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { stringify } from "yaml";
+
+import { parseDelimited } from "../../../src/core/render/chartInline";
+import { showFrontmatterValues } from "../../../src/core/render/frontmatterValues";
+import { detailsCloses, normalizeRawDetailsAndKbd, rawDetailsBody } from "../../../src/core/render/mystBlockTransforms";
+import { normalizeContextTagContainers } from "../../../src/core/render/mystContextTags";
+import type { MystNode } from "../../../src/core/render/mystNode";
+import { detectMystSyntax } from "../../../src/core/render/mystSyntaxDetect";
+import { atxHeading, cleanHeading, explicitTitle } from "../../../src/core/render/toctreeText";
+
+/** A generator of texts and choices that is the same on every run. */
+function random(seed: number) {
+  let state = seed;
+  const below = (limit: number): number => {
+    state = (state * 48_271) % 2_147_483_647;
+    return state % limit;
+  };
+  const joined = (choices: readonly string[], most: number): string =>
+    Array.from({ length: 1 + below(most) }, () => choices[below(choices.length)]!).join("");
+  return { below, joined };
+}
+
+const oneLine = { start: { line: 1 }, end: { line: 1 } };
+const html = (value: string): MystNode => ({ type: "html", value, position: oneLine });
+const rootOf = (...children: MystNode[]): MystNode => ({ type: "root", children });
+
+// The line of a `$...$` span, read again for each span of the block.
+function referenceDollarLine(lines: readonly string[], value: string): number | undefined {
+  if (value === "") return undefined;
+  const text = lines.join("\n");
+  const normalized = value.replace(/\s+/gu, " ");
+  for (const match of text.matchAll(/\$(?![\s$])([^$]*?)(?<![\s$])\$(?!\d)/gu)) {
+    if (match[1]!.replace(/\s+/gu, " ") === normalized) {
+      return 1 + (text.slice(0, match.index).match(/\n/gu)?.length ?? 0);
+    }
+  }
+  return undefined;
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-MYST-017#S3
+test("the line of a math span is the one found by reading the block again for it", () => {
+  const pieces = ["$", "$", "$a$", "$b$ ", " $c d$", "$a\nb$", "a", "b", " ", "  ", "\n", "3", "(", "c d"];
+  const values = ["a", "b", "ab", "a b", "a\nb", "3", "c d", "(a", ""];
+  let found = 0;
+  for (let seed = 1; seed <= 600; seed += 1) {
+    const { below, joined } = random(seed);
+    const source = joined(pieces, 30);
+    const lines = source.split("\n");
+    const asked = Array.from({ length: 4 }, () => values[below(values.length)]!);
+    const paragraph: MystNode = {
+      type: "paragraph",
+      position: { start: { line: 1 }, end: { line: lines.length } },
+      children: asked.map((value) => ({ type: "inlineMath", value })),
+    };
+    const expected = asked.map((value) => referenceDollarLine(lines, value)).filter((line) => line !== undefined);
+    const first = expected.length > 0 ? Math.min(...expected) : undefined;
+    const uses = detectMystSyntax(rootOf(paragraph), source);
+    assert.equal(uses.find((use) => use.ext === "dollarmath")?.line, first, JSON.stringify({ source, asked }));
+    found += expected.length;
+  }
+  assert.ok(found > 200, `${found} spans checked`);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-MYST-017#S1
+test("an HTML admonition is found where the single expression found one", () => {
+  const reference = /<div\b[^>]*\bclass\s*=\s*["'][^"']*\badmonition\b/iu;
+  const pieces = [
+    "<div", "<DIV ", "<div>", "<divx ", " ", "\n", ">", "class", " = ", "=", "\"", "'", "admonition", " note ", "x", "-",
+  ];
+  const openings = ["<div ", "<div ", "<div ", "<div>", "<p ", "", "<div a='>' "];
+  const attributes = [
+    "class=\"admonition\"", "class = 'note admonition", " CLASS=\"admonition tip\"", "class=\"x\"", "class=admonition", "id=\"a\"",
+  ];
+  let found = 0;
+  const runs = 3000;
+  for (let seed = 1; seed <= runs; seed += 1) {
+    const { below, joined } = random(seed);
+    const value = seed % 2 === 0
+      ? joined(pieces, 14)
+      : `${joined(pieces, 4)}${openings[below(openings.length)]}${joined(attributes, 2)}${joined(pieces, 3)}`;
+    const expected = reference.test(value);
+    const uses = detectMystSyntax(rootOf(html(value)), "x");
+    assert.equal(uses.some((use) => use.ext === "html_admonition"), expected, JSON.stringify(value));
+    if (expected) found += 1;
+  }
+  assert.ok(found > runs / 10 && found < runs, `${found} of ${runs} match`);
+});
+
+/** What `= this.o` shows for the front matter object `o`. */
+function shownObject(object: Record<string, unknown>): string {
+  const code: MystNode = { type: "inlineCode", value: "= this.o" };
+  // JSON is YAML, and gives every string back as it is.
+  showFrontmatterValues(rootOf(code), `---\no: ${JSON.stringify(object)}\n---\n`, []);
+  return code.value!;
+}
+
+const referenceOneLine = (value: unknown): string =>
+  stringify(value, { collectionStyle: "flow", lineWidth: 0 }).trim().replace(/\s*\n\s*/gu, " ");
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-014#S3
+test("an object is shown on one line as the single expression wrote it, consecutive newlines included", () => {
+  const pieces = ["a", "b", " ", "  ", "\n", "\n", "\n\n", "\n\n\n", "\t", ":", ",", "\"", "- "];
+  let multiline = 0;
+  for (let seed = 1; seed <= 300; seed += 1) {
+    const { joined } = random(seed);
+    // Long enough for a string holding a newline to be written on several lines.
+    const object = { k: joined(pieces, 40), list: [joined(pieces, 30)] };
+    assert.equal(shownObject(object), referenceOneLine(object), JSON.stringify(object));
+    if (stringify(object, { collectionStyle: "flow", lineWidth: 0 }).trim().includes("\n")) multiline += 1;
+  }
+  assert.ok(multiline > 100, `${multiline} of 300 are written on several lines`);
+  const newlines = { a: "x\n\n\ny", b: "  \n\n  " };
+  assert.equal(shownObject(newlines), referenceOneLine(newlines));
+});
+
+function referenceTyped(cell: string): unknown {
+  const value = cell.trim();
+  if (value === "") return null;
+  if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/iu.test(value)) return Number(value);
+  if (value === "true") return true;
+  if (value === "false") return false;
+  return cell;
+}
+
+const readCell = (cell: string): unknown => parseDelimited(`a,b\n${cell},1\n`, ",")[0]!.a;
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-021#S5
+test("a data cell is a number where the former expression read one", () => {
+  const pieces = ["1", "23", "0", ".", "e", "E", "+", "-", " ", "x"];
+  let numbers = 0;
+  const runs = 2000;
+  for (let seed = 1; seed <= runs; seed += 1) {
+    const cell = random(seed).joined(pieces, 5);
+    const expected = referenceTyped(cell);
+    assert.deepStrictEqual(readCell(cell), expected, JSON.stringify(cell));
+    if (typeof expected === "number") numbers += 1;
+  }
+  assert.ok(numbers > runs / 10 && numbers < runs, `${numbers} of ${runs} are numbers`);
+  assert.deepStrictEqual(["1.", ".5", "1e3", "1.x"].map(readCell), [1, 0.5, 1000, "1.x"]);
+});
+
+function referenceExplicitTitle(entry: string): { name: string; title: string } | undefined {
+  const found = /^(.+?)\s*<([^<>]+)>$/u.exec(entry);
+  return found ? { name: found[2]!.trim(), title: found[1]!.trim() } : undefined;
+}
+
+const referenceCleanHeading = (raw: string): string => raw
+  .replace(/\s+\{#[^}]*\}\s*$/u, "")
+  .replace(/\[([^\]]*)\]\([^)]*\)/gu, "$1")
+  .replace(/`([^`]*)`/gu, "$1")
+  .replace(/[*_~]/gu, "")
+  .trim();
+
+// @tests_req SwRS-MDOKFSTUDIO-MYST-014#S2
+test("a toctree entry has a title where the former expression found one", () => {
+  const pieces = ["a", "Title", " ", " ", "<", ">", "doc", "\n", "\u2028", "/"];
+  let titled = 0;
+  const runs = 3000;
+  for (let seed = 1; seed <= runs; seed += 1) {
+    const { below, joined } = random(seed);
+    const entry = (below(2) === 0 ? joined(pieces, 10) : `${joined(pieces, 5)}<${joined(pieces, 2)}>`).trim();
+    const expected = referenceExplicitTitle(entry);
+    assert.deepStrictEqual(explicitTitle(entry), expected, JSON.stringify(entry));
+    if (expected) titled += 1;
+  }
+  assert.ok(titled > runs / 10 && titled < runs, `${titled} of ${runs} have a title`);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-MYST-014#S2
+test("an ATX heading is read as the former expression read it", () => {
+  const starts = ["# ", "#\t", "   # ", "    # ", "## ", "#", ""];
+  const pieces = ["a", "b", " ", "  ", "\t", "#", "##", "\r", "\u2029"];
+  let headings = 0;
+  const runs = 3000;
+  for (let seed = 1; seed <= runs; seed += 1) {
+    const { below, joined } = random(seed);
+    const line = `${starts[below(starts.length)]}${joined(pieces, 8)}`;
+    const expected = /^ {0,3}#[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/u.exec(line)?.[1];
+    assert.equal(atxHeading(line), expected, JSON.stringify(line));
+    if (expected !== undefined) headings += 1;
+  }
+  assert.ok(headings > runs / 10 && headings < runs, `${headings} of ${runs} are headings`);
+  assert.equal(atxHeading("# ##"), "##");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-MYST-014#S2
+test("a heading loses its id, links and marks as the former expressions removed them", () => {
+  const pieces = ["a", "T", " ", "  ", "\n", "{", "#", "{#", "}", "[", "]", "(", ")", "](", "`", "*", "_"];
+  let changed = 0;
+  const runs = 4000;
+  for (let seed = 1; seed <= runs; seed += 1) {
+    const { below, joined } = random(seed);
+    const raw = below(2) === 0 ? joined(pieces, 14) : `${joined(pieces, 6)} {#${joined(pieces, 3)}}${below(2) ? "  " : ""}`;
+    const expected = referenceCleanHeading(raw);
+    assert.equal(cleanHeading(raw), expected, JSON.stringify(raw));
+    if (expected !== raw.trim()) changed += 1;
+  }
+  assert.ok(changed > runs / 4 && changed < runs, `${changed} of ${runs} change`);
+  assert.equal(cleanHeading("T {#a {#b}"), "T");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S2
+test("a lone tag is made literal where the former expression took it for a context tag", () => {
+  const reference = /^<\/?([a-z][a-z0-9_-]*)(?:\s+[^>]*|\s*\/|\/)>$/u;
+  const paired = /^<\/?[a-z][a-z0-9_-]*>$/u;
+  const starts = ["<", "</", ""];
+  const names = ["x-y", "note_2", "example"];
+  const pieces = [" ", "  ", "\t", "\n", "/", "a", "=", "\"", "<", ">"];
+  let literal = 0;
+  const runs = 3000;
+  for (let seed = 1; seed <= runs; seed += 1) {
+    const { below, joined } = random(seed);
+    const rest = below(4) === 0 ? "" : joined(pieces, 5);
+    const value = `${starts[below(starts.length)]}${names[below(names.length)]}${rest}>`;
+    const tree = rootOf(html(value));
+    normalizeContextTagContainers(tree);
+    const expected = reference.test(value) || paired.test(value);
+    assert.equal(tree.children![0]!.type, expected ? "paragraph" : "html", JSON.stringify(value));
+    if (expected) literal += 1;
+  }
+  assert.ok(literal > runs / 4 && literal < runs, `${literal} of ${runs} match`);
+});
+
+const DETAILS_HEAD = /^<details((?:\s+open(?:=(?:""|"open"))?)?)\s*>\s*(?:<summary>([^<]*)<\/summary>)?\s*$/iu;
+const DETAILS_WHOLE = /^<details((?:\s+open(?:=(?:""|"open"))?)?)\s*>\s*(?:<summary>([^<]*)<\/summary>)?([\s\S]*?)<\/details>\s*$/iu;
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S2
+test("the body of a <details> written in one block is the one the former expression captured", () => {
+  const openings = ["<details", "<DETAILS", "<details open", "<details open=\"\"", ""];
+  const pieces = [" ", "  ", "\n", ">", "<summary>", "</summary>", "a", "</details>", "<details>"];
+  let matched = 0;
+  const runs = 3000;
+  for (let seed = 1; seed <= runs; seed += 1) {
+    const { below, joined } = random(seed);
+    const end = below(2) === 0 ? "</details>" : "";
+    const value = `${openings[below(openings.length)]}>${joined(pieces, 8)}${end}`;
+    const body = DETAILS_WHOLE.exec(value)?.[3];
+    const expected = body === undefined || /<details/iu.test(body) ? undefined : body.trim();
+    assert.equal(rawDetailsBody(value), expected, JSON.stringify(value));
+    if (expected !== undefined) matched += 1;
+  }
+  assert.ok(matched > runs / 10 && matched < runs, `${matched} of ${runs} match`);
+});
+
+/** A block of a sibling list: an HTML tag, or text. */
+const sibling = (value: string): MystNode => value.startsWith("<") ? html(value) : { type: "text", value };
+
+/** The kind and content of each block, wrappers included. */
+function shape(nodes: readonly MystNode[]): unknown[] {
+  return nodes.map((node) => {
+    if (node.type === "html" || node.type === "text") return node.value;
+    if (node.type === "rawSummary") return "summary";
+    return { [node.type]: shape(node.children ?? []) };
+  });
+}
+
+const trimmed = (node: MystNode): string => node.type === "html" ? (node.value ?? "").trim() : "";
+
+function referenceDetailsClose(siblings: readonly MystNode[], at: number): number {
+  if (!DETAILS_HEAD.test(trimmed(siblings[at]!))) return -1;
+  let depth = 1;
+  for (let scan = at + 1; scan < siblings.length; scan += 1) {
+    if (DETAILS_HEAD.test(trimmed(siblings[scan]!))) depth += 1;
+    else if (/^<\/details>$/iu.test(trimmed(siblings[scan]!))) depth -= 1;
+    if (depth === 0) return scan;
+  }
+  return -1;
+}
+
+function referenceSpanClose(siblings: readonly MystNode[], at: number): number {
+  let depth = 1;
+  for (let scan = at + 1; scan < siblings.length; scan += 1) {
+    if (/^<span(?:\s[^<>]*)?>$/iu.test(trimmed(siblings[scan]!))) depth += 1;
+    else if (/^<\/span>$/iu.test(trimmed(siblings[scan]!))) depth -= 1;
+    if (depth === 0) return scan;
+  }
+  return -1;
+}
+
+/** The shape the former loops gave, which searched each closing tag again in each wrapper. */
+function referenceShape(siblings: readonly MystNode[]): unknown[] {
+  const output: unknown[] = [];
+  for (let index = 0; index < siblings.length; index += 1) {
+    const value = trimmed(siblings[index]!);
+    if (DETAILS_HEAD.test(value)) {
+      const close = referenceDetailsClose(siblings, index);
+      if (close !== -1) {
+        output.push({ rawDetails: ["summary", ...referenceShape(siblings.slice(index + 1, close))] });
+        index = close;
+        continue;
+      }
+    }
+    if (/^<kbd>$/iu.test(value)) {
+      const close = siblings.findIndex((node, at) => at > index && /^<\/kbd>$/iu.test(trimmed(node)));
+      if (close !== -1) {
+        output.push({ rawKbd: shape(siblings.slice(index + 1, close)) });
+        index = close;
+        continue;
+      }
+    }
+    if (/^<span\s+style\s*=\s*(?:"([^"<>]*)"|'([^'<>]*)')\s*>$/iu.test(value)) {
+      const close = referenceSpanClose(siblings, index);
+      if (close !== -1) {
+        output.push({ rawColourSpan: referenceShape(siblings.slice(index + 1, close)) });
+        index = close;
+        continue;
+      }
+    }
+    output.push(siblings[index]!.value);
+  }
+  return output;
+}
+
+const wrappedShape = (values: readonly string[]): unknown[] => {
+  const tree = rootOf(...values.map(sibling));
+  normalizeRawDetailsAndKbd(tree, () => rootOf(), () => undefined);
+  return shape(tree.children!);
+};
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S5
+test("opening and closing tag blocks wrap what the former loops wrapped, crossed and unclosed ones too", () => {
+  const tags = [
+    "<details>", "<details open>", "<details><summary>s</summary>", "</details>", "</details>",
+    "<kbd>", "</kbd>", "<span style=\"color:red\">", "<span style='x'>", "<span>", "<span class=\"a\">",
+    "</span>", "</span>", "text",
+  ];
+  let wrapping = 0;
+  const runs = 3000;
+  for (let seed = 1; seed <= runs; seed += 1) {
+    const { below } = random(seed);
+    const values = Array.from({ length: 2 + below(14) }, () => tags[below(tags.length)]!);
+    const nodes = values.map(sibling);
+    const expected = referenceShape(nodes);
+    assert.deepStrictEqual(wrappedShape(values), expected, JSON.stringify(values));
+    const closes = detailsCloses(nodes);
+    nodes.forEach((_, at) => {
+      assert.equal(closes.get(at) ?? -1, referenceDetailsClose(nodes, at), JSON.stringify(values));
+    });
+    if (expected.some((entry) => typeof entry === "object")) wrapping += 1;
+  }
+  assert.ok(wrapping > runs / 4 && wrapping < runs, `${wrapping} of ${runs} wrap something`);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S2
+test("a colour span that opens inside a <details> and closes after it wraps nothing", () => {
+  const values = ["<details>", "<span style=\"color:red\">", "text", "</details>", "</span>"];
+  assert.deepStrictEqual(wrappedShape(values), [
+    { rawDetails: ["summary", "<span style=\"color:red\">", "text"] }, "</span>",
+  ]);
+});

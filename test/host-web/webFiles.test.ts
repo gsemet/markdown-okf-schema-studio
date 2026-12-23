@@ -199,5 +199,8 @@ test("without a find, one listing of the document's folder is filtered by the pa
   assert.deepEqual(app.calls.find, []);
   assert.deepEqual(await files.findFiles({ pattern: "*.md", base: "/project/docs", exclude: "a.*", maxResults: 10 }, "/project/docs"), []);
   assert.deepEqual(await files.findFiles({ pattern: "*.md", base: "/project/docs", maxResults: 0 }, "/project/docs"), []);
+  assert.deepEqual(await files.findFiles({ pattern: "*.md", base: "/project/docs", exclude: "{b*,a*}", maxResults: 10 }, "/project/docs"), []);
+  assert.deepEqual(await files.findFiles({ pattern: "*.md", base: "/project/docs", exclude: "{b*,c*}", maxResults: 10 }, "/project/docs"), found);
+  assert.deepEqual(await files.findFiles({ pattern: "*.md", base: "/project/docs", exclude: "[]*[a]", maxResults: 10 }, "/project/docs"), found, "a class that starts with ] excludes nothing");
   assert.deepEqual(app.calls.list, ["docs"], "the listing is cached");
 });

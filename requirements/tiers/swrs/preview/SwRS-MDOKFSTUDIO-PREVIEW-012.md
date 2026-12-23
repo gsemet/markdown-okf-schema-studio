@@ -34,6 +34,8 @@ scenarios:
   title: Nothing active survives
 - id: S8
   title: A comment cannot close itself
+- id: S9
+  title: Long runs and many unclosed elements
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -46,10 +48,12 @@ implemented_in_files:
 - src/core/render/mystRenderer.ts
 tested_in_files:
 - test/core/render/disallowedHtml.test.ts
+- test/core/render/linearScans.test.ts
 - test/core/render/mystPaletteRendering.test.ts
 - test/core/render/mystRawHtml.test.ts
 - test/core/render/renderReq.gfm.requirements.test.ts
 - test/core/render/renderReq.renderingCore.requirements.test.ts
+- test/core/render/scanEquivalence.test.ts
 - test/host-web/commentEscapeInChromium.test.ts
 - test/integration/readmeHtmlWindow.ts
 - test/page/commentEscapeInChromium.test.ts
@@ -133,6 +137,12 @@ block rendered, and show the title, textarea, style, xmp, iframe, noembed, nofra
 | a comment text with `-->`, `--!>`, a leading `>` or `->`, a trailing `<!-`, or an inner `<!--` | the renderer writes the whole text inside one comment: the `<` and `>` of each such sequence are written as character references, as the stock MyST writer does |
 | the same lines in a document long enough to be cut in chunks | the page the chunked sanitizer builds equals the page the whole-page sanitizer builds, or the document goes to the whole-page sanitizer |
 
+### Scenario S9 (boundary): Long runs and many unclosed elements
+
+- GIVEN `<details>` followed by a long run of spaces, `<div ` many times in one HTML block, or many `<details>`, `<kbd>` or colour `<span>` blocks never closed, too few to reach the stack limit of the known issues
+- WHEN the preview renders the document
+- THEN the document is read in time proportional to the text, and a block never closed wraps nothing
+
 ### Verification notes
 
 - Method: test/core/render/mystRawHtml.test.ts (structure, Markdown inside an HTML block, source lines, picture themes, refusals), test/core/preview/previewStyles.test.ts (align, theme and edit-mode frame rules).
@@ -140,8 +150,22 @@ block rendered, and show the title, textarea, style, xmp, iframe, noembed, nofra
 - Method: test/core/render/disallowedHtml.test.ts (the nine tags in each place, the export, the incremental update and the time limit of 100 000 unclosed tags; the nine tags inside a removed raw block and inside an SVG picture). The limit of the last row of the table (one of the nine tags inside a removed container written in a sentence or cut by a blank line, shown as text with the text between the tags) is pinned for each of the seven containers in both forms and for `svg` in a sentence; the blank-line form of an `svg` block is pinned as an SVG picture.
 - Method: test/security/mystCommentEscape.test.ts (fourteen hostile comment texts, in a small document and in the middle of a chunked one, wall by wall: the renderer's HTML, the sanitized page, the chunked page against the whole page), test/page/commentEscapeInChromium.test.ts and test/host-web/commentEscapeInChromium.test.ts (the page of the VS Code webview with its policy, and the web host: no dialog, no page error, no element from the comments, the paragraphs after them shown), test/core/render/fastMystToHtml.test.ts (the fast writer writes the comments as the stock writer does).
 - Method: real-window scenario test/integration/readmeHtmlWindow.ts (the painted layout in read mode, the titles in edit mode, a click that edits the block source).
+- Method: test/core/render/linearScans.test.ts (scenario S9)
 - Criteria: the rendered tree and CSS match the table above, no unsafe attribute or element survives, and the painted page shows a centred image and heading.
 - README-style HTML: div and p with align, br, img with width, height and alt, a around img, picture with colour-scheme sources, sub, sup and kbd; a details element with an optional open attribute and a plain summary element is a collapsible section, and a kbd element without attributes is a key cap.
+
+### Known issues
+
+- Known issue: many inline tags in one paragraph, such as `<span>`, `<kbd>`, `<details>` or `<b>`,
+  take time quadratic in their number in the Markdown parser when they are closed, with or without
+  attributes, or never closed and with attributes. On Node 24, Windows: 2,000 colour spans, closed
+  or not, take about 1 to 2 seconds and 4,000 closed ones about 6; 2,000 `<details open>` or
+  `<kbd class="k">` never closed take about 0.5 seconds; 4,000 closed `<span>` or `<kbd>` without
+  attributes take about 2 seconds. `<a>` tags stay fast.
+- Known issue: about 2,300 `<details>`, `<kbd>` or `<span>` elements never closed, as separate
+  blocks, as lines of one HTML block or in one paragraph, can make the render fail with "Maximum call
+  stack size exceeded". The number that fails grows with the stack left (between about 2,300 and
+  4,500 on Node 24, Windows).
 
 ### Related requirements
 

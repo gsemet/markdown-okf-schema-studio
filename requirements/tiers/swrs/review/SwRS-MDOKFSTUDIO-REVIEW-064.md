@@ -33,6 +33,8 @@ scenarios:
   title: A thread block that is not valid
 - id: S8
   title: The write in a real window
+- id: S9
+  title: Many unclosed details elements beside a comment thread
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -43,6 +45,7 @@ implemented_in_files:
 - src/session/features/documentComments.ts
 tested_in_files:
 - test/core/comments/retargetPlan.test.ts
+- test/core/render/linearScans.test.ts
 - test/integration/realInput/codeRetarget.ts
 - test/session/imageComments.test.ts
 - test/session/retargetComments.test.ts
@@ -114,10 +117,23 @@ Each refusal answers the page ok false with the reason and changes nothing.
 - WHEN the reader changes the target of a thread
 - THEN the open document holds the new target element and its code is unchanged
 
+### Scenario S9 (boundary): Many unclosed details elements beside a comment thread
+
+- GIVEN a document with a comment thread and many `<details>` lines never closed, too few to reach the stack limit of the known issue
+- WHEN the preview renders the document
+- THEN the thread is read in time proportional to the text
+
 ### Verification notes
 
 - Method: test. `test/core/comments/retargetPlan.test.ts` (S1, S2), `test/session/retargetComments.test.ts` (S3 to S7), `test/session/imageComments.test.ts` (the picture target row) and `test/integration/realInput/codeRetarget.ts` (S8).
+- Method: test/core/render/linearScans.test.ts (scenario S9)
 - Criteria: The document differs from the one before only in the target element of the thread block; each refusal leaves it byte for byte.
+
+### Known issues
+
+- Known issue: about 2,300 `<details>` lines never closed can make the render of the document fail
+  with "Maximum call stack size exceeded", with a comment thread or without one
+  (SwRS-MDOKFSTUDIO-PREVIEW-012).
 
 ### Related requirements
 

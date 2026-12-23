@@ -118,8 +118,8 @@ export function labelLinkRoles(node: MystNode): void {
   }
 }
 
-const RAW_DETAILS_HEAD = /^<details((?:\s+open(?:=(?:""|"open"))?)?)\s*>\s*(?:<summary>([^<]*)<\/summary>)?\s*$/iu;
-const RAW_DETAILS_WHOLE = /^<details((?:\s+open(?:=(?:""|"open"))?)?)\s*>\s*(?:<summary>([^<]*)<\/summary>)?([\s\S]*?)<\/details>\s*$/iu;
+const RAW_DETAILS_HEAD = /^<details((?:\s+open(?:=(?:""|"open"))?)?)\s*>\s*(?:<summary>([^<]*)<\/summary>\s*)?$/iu;
+const RAW_DETAILS_WHOLE = /^<details((?:\s+open(?:=(?:""|"open"))?)?)\s*>\s*(?!\s)(?:<summary>([^<]*)<\/summary>)?([\s\S]*?)<\/details>\s*$/iu;
 
 /** The Markdown inside a `<details>` element written in one HTML block, else `undefined`. */
 export function rawDetailsBody(value: string): string | undefined {
@@ -127,21 +127,62 @@ export function rawDetailsBody(value: string): string | undefined {
   return body === undefined || /<details/iu.test(body) ? undefined : body.trim();
 }
 
+const DETAILS_CLOSE = /^<\/details>$/iu;
+const KBD_OPEN = /^<kbd>$/iu;
+const KBD_CLOSE = /^<\/kbd>$/iu;
+const SPAN_OPEN = /^<span(?:\s[^<>]*)?>$/iu;
+const SPAN_CLOSE = /^<\/span>$/iu;
+
+/** The tag of each sibling that is raw HTML, else "". */
+const rawTags = (siblings: readonly MystNode[]): string[] =>
+  siblings.map((node) => node.type === "html" ? (node.value ?? "").trim() : "");
+
+/** Adds to `closes` the block that closes each opening one, elements of the same kind nested: one pass. */
+function pairNested(tags: readonly string[], opening: RegExp, closing: RegExp, closes: Map<number, number>): Map<number, number> {
+  const open: number[] = [];
+  tags.forEach((tag, index) => {
+    if (opening.test(tag)) {
+      open.push(index);
+    } else if (closing.test(tag)) {
+      const head = open.pop();
+      if (head !== undefined) closes.set(head, index);
+    }
+  });
+  return closes;
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-012
 /**
- * The index of the `</details>` block that closes the `<details>` head block at `at` among
- * `siblings`, or -1 when that block is no head or is never closed.
+ * For each `<details>` head block among `siblings` that is closed: the index of the `</details>`
+ * block that closes it, by the index of the head block.
  */
-export function detailsClose(siblings: readonly MystNode[], at: number): number {
-  const html = (index: number): string => (siblings[index]!.type === "html" ? (siblings[index]!.value ?? "").trim() : "");
-  if (!RAW_DETAILS_HEAD.test(html(at))) return -1;
-  let depth = 1;
-  for (let scan = at + 1; scan < siblings.length; scan += 1) {
-    if (RAW_DETAILS_HEAD.test(html(scan))) depth += 1;
-    else if (/^<\/details>$/iu.test(html(scan))) depth -= 1;
-    if (depth === 0) return scan;
-  }
-  return -1;
+export function detailsCloses(siblings: readonly MystNode[]): Map<number, number> {
+  return pairNested(rawTags(siblings), RAW_DETAILS_HEAD, DETAILS_CLOSE, new Map());
+}
+
+/**
+ * The block that closes each `<details>` head, `<span>` and `<kbd>` among `siblings`, by the index
+ * of the opening block. `<kbd>` does not nest: it closes at the next `</kbd>`.
+ */
+function closingTags(siblings: readonly MystNode[]): Map<number, number> {
+  const tags = rawTags(siblings);
+  const closes = pairNested(tags, SPAN_OPEN, SPAN_CLOSE, detailsCloses(siblings));
+  let keys: number[] = [];
+  tags.forEach((tag, index) => {
+    if (KBD_OPEN.test(tag)) {
+      keys.push(index);
+    } else if (KBD_CLOSE.test(tag)) {
+      for (const key of keys) closes.set(key, index);
+      keys = [];
+    }
+  });
+  return closes;
+}
+
+/** The pairs of a sibling list, seen from a part of it that starts `offset` blocks into it. */
+interface HandedPairs {
+  closes: ReadonlyMap<number, number>;
+  offset: number;
 }
 
 function rawDetailsNode(
@@ -177,17 +218,36 @@ export function normalizeRawDetailsAndKbd(
   mystParse: MystEngine["mystParse"],
   convertParsed: ConvertParsed,
 ): void {
+  wrapRawElements(node, mystParse, convertParsed, undefined);
+}
+
+/**
+ * {@link normalizeRawDetailsAndKbd} of one node. The content of a wrapper is a part of the list it
+ * was cut from: its closing tags are those already paired there (`handed`), not paired again.
+ */
+function wrapRawElements(
+  node: MystNode,
+  mystParse: MystEngine["mystParse"],
+  convertParsed: ConvertParsed,
+  handed: HandedPairs | undefined,
+): void {
   if (!node.children) {
     return;
   }
   const source = node.children;
+  const { closes, offset } = handed ?? { closes: closingTags(source), offset: 0 };
+  // The index in `source` of the block that closes the one at `at`; a close past its end is none.
+  const closeOf = (at: number): number => {
+    const close = closes.get(offset + at);
+    return close !== undefined && close - offset < source.length ? close - offset : -1;
+  };
   const output: MystNode[] = [];
   for (let index = 0; index < source.length; index += 1) {
     const child = source[index];
     const value = child.type === "html" ? (child.value ?? "").trim() : "";
     const head = RAW_DETAILS_HEAD.exec(value);
     if (head) {
-      const close = detailsClose(source, index);
+      const close = closeOf(index);
       if (close !== -1) {
         const body = source.slice(index + 1, close);
         const closeEnd = source[close].position?.end;
@@ -195,7 +255,8 @@ export function normalizeRawDetailsAndKbd(
           ...(child.position?.start ? { start: { ...child.position.start } } : {}),
           ...(closeEnd ? { end: { ...closeEnd } } : {}),
         });
-        normalizeRawDetailsAndKbd(wrapper, mystParse, convertParsed);
+        // Its first child is the summary: the body starts at its second one.
+        wrapRawElements(wrapper, mystParse, convertParsed, { closes, offset: offset + index });
         // The blocks between two tag lines stay blocks of the document (`tagLines`, for `markPictureLines`).
         wrapper.data = { ...wrapper.data, tagLines: true };
         output.push(wrapper);
@@ -214,9 +275,8 @@ export function normalizeRawDetailsAndKbd(
       output.push(rawDetailsNode(whole[1] !== "", whole[2], body.children ?? [], child.position));
       continue;
     }
-    if (child.type === "html" && /^<kbd>$/iu.test(value)) {
-      const close = source.findIndex((candidate, at) =>
-        at > index && candidate.type === "html" && /^<\/kbd>$/iu.test((candidate.value ?? "").trim()));
+    if (KBD_OPEN.test(value)) {
+      const close = closeOf(index);
       if (close !== -1) {
         const key: MystNode = {
           type: "rawKbd",
@@ -230,19 +290,7 @@ export function normalizeRawDetailsAndKbd(
     }
     const colourSpan = /^<span\s+style\s*=\s*(?:"([^"<>]*)"|'([^'<>]*)')\s*>$/iu.exec(value);
     if (colourSpan) {
-      let depth = 1;
-      let close = -1;
-      for (let scan = index + 1; scan < source.length && close === -1; scan += 1) {
-        const text = source[scan].type === "html" ? (source[scan].value ?? "").trim() : "";
-        if (/^<span(?:\s[^<>]*)?>$/iu.test(text)) {
-          depth += 1;
-        } else if (/^<\/span>$/iu.test(text)) {
-          depth -= 1;
-          if (depth === 0) {
-            close = scan;
-          }
-        }
-      }
+      const close = closeOf(index);
       if (close !== -1) {
         // The sanitizer keeps only restricted colours from the style (data-okf-color/-background).
         const colours: MystNode = {
@@ -250,13 +298,13 @@ export function normalizeRawDetailsAndKbd(
           data: { hName: "span", hProperties: { style: colourSpan[1] ?? colourSpan[2] ?? "" }, tagLines: true },
           children: source.slice(index + 1, close),
         };
-        normalizeRawDetailsAndKbd(colours, mystParse, convertParsed);
+        wrapRawElements(colours, mystParse, convertParsed, { closes, offset: offset + index + 1 });
         output.push(colours);
         index = close;
         continue;
       }
     }
-    normalizeRawDetailsAndKbd(child, mystParse, convertParsed);
+    wrapRawElements(child, mystParse, convertParsed, undefined);
     output.push(child);
   }
   node.children = output;

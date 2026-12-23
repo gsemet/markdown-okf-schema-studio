@@ -6,7 +6,7 @@
 
 import { matchFrontmatterBlock } from "../frontmatter/frontmatterParse";
 import { RAW_DIRECTIVES, scanSource } from "../mapping/rawCopyScan";
-import { detailsClose, rawDetailsBody } from "../render/mystBlockTransforms";
+import { detailsCloses, rawDetailsBody } from "../render/mystBlockTransforms";
 import { loadEngine, MYST_PARSE_OPTIONS, type MystEngine } from "../render/mystEngine";
 import { bareAddresses } from "../render/bareAddresses";
 import { prepareDollarAmounts } from "../render/mystInlineTransforms";
@@ -115,10 +115,11 @@ function commentsApart(node: MystNode): MystNode[] {
 function noteWrapped(siblings: readonly MystNode[], around: Walk["around"], top: boolean): void {
   const nodes = siblings.flatMap(commentsApart);
   const comments = nodes.map(commentsOnly);
+  const closes = detailsCloses(nodes);
   // Where the last `<details>` opened so far ends: what stands before is held by it.
   let detailsEnd = -1;
   nodes.forEach((node, at) => {
-    detailsEnd = Math.max(detailsEnd, detailsClose(nodes, at));
+    detailsEnd = Math.max(detailsEnd, closes.get(at) ?? -1);
     if (comments[at]) return;
     const before = new Set<number>();
     const after = new Set<number>();
