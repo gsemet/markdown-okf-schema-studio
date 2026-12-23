@@ -50,21 +50,21 @@ come in this order:
    [release-process.guidelines.md](release-process.guidelines.md)).
 2. `CR-<number> <short name>`: the change request, when the change has one (a pull request opened
    directly has none).
-3. The pull request in the forge's notation: `PR #476` on GitHub, `MR !476` on GitLab.
+3. The pull request in the forge's notation: `PR #476` on GitHub, `MR !476` on GitLab. Like the
+   commit, `PR #476` is added by the release, not by the author.
 4. `issue <ref>` for the linked issue, when there is one: `issue #413` (GitHub or GitLab),
    `issue PROJ-12` (Jira). Several issues: one `issue` item each.
 
 A piece that does not exist is left out. Examples:
 
-- GitHub, as the author writes it: `(CR-463 change-bar-tooltip, PR #476, issue #413)`; after the
-  release: `(commit 1a5b98b, CR-463 change-bar-tooltip, PR #476, issue #413)`.
+- GitHub, as the author writes it: `(CR-463 change-bar-tooltip, issue #413)`; after the release:
+  `(commit 1a5b98b, CR-463 change-bar-tooltip, PR #476, issue #413)`.
 - GitLab: `(commit 1a5b98b, CR-463 change-bar-tooltip, MR !476, issue #413)`.
 - Jira issue, no change request: `(commit 1a5b98b, PR #476, issue PROJ-12)`.
-- Minimum: `(PR #476)`, then `(commit 1a5b98b, PR #476)`.
+- Minimum: no group as the author writes it, then `(commit 1a5b98b, PR #476)`.
 
-Whoever opens the pull request writes the CR item and the issue item with the line, and adds the
-pull request (merge request on GitLab) item right after opening it, because the forge gives the
-number only then: in a commit on the same branch, before the pull request is marked ready.
+Whoever opens the pull request writes the CR item and the issue item with the line, and nothing else:
+no commit is made after opening the pull request for a reference.
 
 No check enforces the format; it is read in review like the rest of the diff. The CHANGELOG line is
 not the PR body: the rule "no CR numbers in the body text" still holds for the body, and the
@@ -76,8 +76,7 @@ A pull request is a draft until it is mergeable.
 
 - Open it with `gh pr create --draft`.
 - Mark it ready with `gh pr ready <n>` only when CI is green at its head, the review is approved,
-  the Verifier's verdict at that head is `Verdict: VERIFIED`, the CHANGELOG line, when there is
-  one, names its pull request, and `ready` is reported.
+  the Verifier's verdict at that head is `Verdict: VERIFIED`, and `ready` is reported.
 - When a CR goes back for a new round, put it back to draft with `gh pr ready <n> --undo`.
 - In a stack, each PR turns ready on its own, as soon as it is mergeable, without waiting for the
   rest of the stack.
@@ -89,9 +88,13 @@ A pull request is a draft until it is mergeable.
 A pull request or merge request branch is updated by rebase only, never by merge: history is
 linear (constitution, section 4).
 
-- Allowed: the forge's rebase action (for example GitHub's "Update with rebase", or GitLab's
-  "Rebase" on a merge request), or a local rebase on the base branch followed by
-  `git push --force-with-lease`.
+- Allowed: a local rebase on the base branch followed by `git push --force-with-lease`, or, for a
+  branch that does not change `requirements/tiers/log.md`, the forge's rebase action (for example
+  GitHub's "Update with rebase", or GitLab's "Rebase" on a merge request).
+- After a local rebase and before the push, put the requirements log in form and include what it
+  changes in the commits being pushed
+  (["Log headings"](../../requirements/guidelines/project.guidelines.md#log-headings)). The forge's
+  rebase action cannot run this step, so a branch that changes the log is rebased locally.
 - Forbidden: any action that merges the base into the branch, for example GitHub's plain "Update
   branch" button or a local `git merge origin/main`.
 - If you cannot rebase the branch yourself, ask whoever owns it to rebase it.

@@ -64,7 +64,8 @@ The Node.js runtime stays on the version selected by `.nvmrc`; its type declarat
 Node 24, and the VS Code API declaration floor stays aligned with `engines.vscode`.
 The Python tools (docs, visual captures, release scripts) require Python 3.12 or later, the floor
 of okf-schema 0.20; the lockfile selects newer releases for newer interpreters.
-Run `just preflight` after updating.
+Run `just check` before pushing an update. `just preflight` and the longer targets stay available;
+they are not required when the pull request CI is green at the same commit.
 CI uses `STUDIO_NPM` to run the Node.js version selected by `actions/setup-node` without `fnm`.
 
 ### Security scan environments
@@ -470,10 +471,18 @@ When a token is added to `THEME_TOKEN_NAMES`, give it a value in both standalone
 
 [How we test](docs/how-we-test.md) explains each test level and the requirement it proves.
 
-Run the package-local checks before opening a pull request:
+Run `just check` once before the push, on the rebased head:
 
 ```bash
 just check
+```
+
+The longer targets below are available, not required, when the pull request CI is green at the same
+commit, which counts as `just preflight` ([constitution](.agents/constitution.md), section 4). The
+version pull request of a release is the exception: it keeps its local `just preflight` (see "How to
+Release").
+
+```bash
 just sphinx-check
 just security-scan
 just e2e
@@ -496,7 +505,9 @@ the whole log of that step follows it, between `check: ---- begin <step> log ---
 needed a failed one (`unit`, `contracts` and `security` after a failed `compile`) is reported `not run
 (compile failed)`. The last line is `check: FAILED (<steps>)` and the exit status is 1. To run one step
 alone, run it as a target: `just unit`. `just release-tests` needs pytest-xdist, which `just dev`
-installs. `Ctrl+C` stops the process tree of every running step.
+installs. `Ctrl+C` stops the process tree of every running step. In `unit`, `contracts`, `security`
+and `clip-kit-test`, a test file still running after 30 minutes is stopped with every process it
+started and named in the log; the other files run to their end.
 
 The full integration and screenshot campaigns require a local VS Code installation and the
 Playwright browser runtime. They can be run with `just integration`, `just visual`, and `just e2e`.
@@ -1231,10 +1242,16 @@ release guideline).
 	Explicit versions must be stable `X.Y.Z`, newer than the baseline, and not already tagged.
 
 	The commands leave `CHANGELOG.md` alone. First run `just changelog-refs`, which adds the commit
-	of each line of `## Unreleased` (`just changelog-refs origin/main --skip-missing` when the version
-	PR tops a stack, whose commits are not on `main` yet). Then add a `## X.Y.Z - YYYY-MM-DD` heading (the version
-	just computed, today's date) right under `## Unreleased`, so the lines move under it and
-	`## Unreleased` stays empty, then amend the version commit. The version commit carries no
+	and the pull request of each line of `## Unreleased` (`just changelog-refs origin/main
+	--skip-missing` when the version PR tops a stack, whose commits are not on `main` yet). It reads
+	the pull requests with `gh`, which must be signed in, and writes nothing when GitHub does not
+	answer. Then check by hand: compare each title it prints with its line, and correct or add the
+	numbers in the version commit. GitHub links no pull request to some commits, and a line that a
+	later pull request reworded gets that one's number. The lines with no number are listed apart;
+	with `--skip-missing` they include the stack's own lines, whose numbers you add. Then add a
+	`## X.Y.Z - YYYY-MM-DD` heading (the version just computed, today's date) right under
+	`## Unreleased`, so the lines move under it and `## Unreleased` stays empty, then amend the
+	version commit. The version commit carries no
 	`Signed-off-by` trailer, so the amend has no `-s`:
 
 	```bash
@@ -1243,7 +1260,9 @@ release guideline).
 
 4. Push the version branch and open its release PR. Prepare the Copilot plugin candidate and
 	promote it before the owner merges the PR, as described in step 7. The release PR itself carries
-	the catalog tag; its static check refuses a missing, stale or unpromoted build. Then validate:
+	the catalog tag; its static check refuses a missing, stale or unpromoted build. The general gate
+	rule does not apply to this pull request: its green CI does not replace the local
+	`just preflight`. Then validate:
 
 	```bash
 	just preflight

@@ -39,6 +39,13 @@ stop pushing once their PR is in the stack. Changing a lower PR means restacking
 it. That agent pushes with `--force-with-lease`, opens each PR against the branch below, links them
 with `gh stack link --base main …` and watches CI.
 
+After every restack, before the push, put the requirements log of each rebased branch in form and
+include what it changes in that branch's commits (["Log headings"](../../requirements/guidelines/project.guidelines.md#log-headings)):
+
+```bash
+uv run --no-sync --group requirements python scripts/requirements_log.py requirements/tiers/log.md
+```
+
 When a rebase conflicts on generated blocks of the requirements bundle, rerun
 `just requirements-update` instead of hand-merging them.
 

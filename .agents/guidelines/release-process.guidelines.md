@@ -46,8 +46,9 @@ named by the date of the pull request (the date may differ from the tag's; nothi
 2. The stack of the release lands on `main` first (or the version PR tops it: see "The version PR
    on top of a stack"). Every PR with a `feat` or `fix` commit adds one user-facing line to
    `CHANGELOG.md` `## Unreleased`, in that PR, appended at the end of the list and ending with its
-   references, written as in "CHANGELOG line" of
-   [pull-request.guidelines.md](pull-request.guidelines.md); a rebase conflict
+   change request and issue references, when it has them, written as in "CHANGELOG line" of
+   [pull-request.guidelines.md](pull-request.guidelines.md); the release adds the commit and the
+   pull request (step 5); a rebase conflict
    on that block keeps both lines. PRs that are only `test`, `ci`, `build`, `docs` or `chore` add
    no line and tick the template checkbox with "No user-facing change". A `feat` or `fix` PR that
    landed without its line is a gap of that PR: a fix PR adds the line before the version commit.
@@ -80,8 +81,10 @@ named by the date of the pull request (the date may differ from the tag's; nothi
    awaited. A flake: re-run once (`gh run rerun <run-id> --failed`); if it fails again, treat it as
    red.
 5. **Only then** the version commit: `just bump-version`, then `just changelog-refs` (adds the commit
-   item to every line of `## Unreleased`), then the changelog heading, the version pull
-   request (notes folder and version commit in one `chore: version X.Y.Z` commit, body following
+   and pull request items to every line of `## Unreleased`; then check by hand: compare each title it
+   prints with its line, and correct or add the numbers in the version commit, since GitHub links no
+   pull request to some commits and a reworded line gets the later one), then the changelog heading,
+   the version pull request (notes folder and version commit in one `chore: version X.Y.Z` commit, body following
    `.github/PULL_REQUEST_TEMPLATE.md`; see "How to Release" in CONTRIBUTING.md). `just check` fails
    without valid notes, so the PR cannot merge without them. The owner reviews the folder in the
    PR. Prepare the Copilot plugin candidate and pin its immutable tag in this same PR before
@@ -97,6 +100,8 @@ named by the date of the pull request (the date may differ from the tag's; nothi
    The version commit carries no `Signed-off-by` trailer: amend it without `-s`.
    The SHA-1 of a line is known only once its commit is on `main`, and the release adds it in the
    version commit, so no follow-up commit on `main` is ever needed for it.
+   Run `just preflight` locally on the version pull request. The general rule of section 4 of the
+   constitution does not apply here: the green pull request CI does not replace it.
    If the local `just preflight` stops at `ci-integration` because the screen is locked, do not
    wait: dispatch `gh workflow run ci.yml --ref <branch> -f heavy=true` at once on the release branch
    and go on; its `integration (1)`, `integration (2)` and `integration (3)` legs and `acceptance` shards are the real-window proof.
@@ -190,7 +195,8 @@ The version PR may be the top PR of a stack that is ready to merge:
    folder) is made on the top branch, so Commitizen sees the commits of the stack.
    Run `just changelog-refs origin/main --skip-missing` before the heading: the commits of the stack
    are not on `main` yet (and a rebase merge rewrites their SHA-1), so the stack's own lines ship
-   without their commit item.
+   without their commit item. The script lists them with the lines that have no pull request number:
+   add their numbers by hand in the version commit.
 2. From here until the release is published, every other merge is held.
 3. Dispatch the heavy run on the top branch:
    `gh workflow run ci.yml --ref <top-branch> -f heavy=true`. Find it with
