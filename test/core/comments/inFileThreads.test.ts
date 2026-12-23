@@ -458,6 +458,45 @@ test("60,000 openings closed by one --> are read without waiting", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
+test("a thread read given again equals the first one, and no change to a result reaches the next", async () => {
+  const aim = { kind: "code", block: 1, start: { line: 1, column: 1 }, end: { line: 1, column: 3 }, text: "abc" } as const;
+  const threadBlock = serializeThreadBlock("t_1", false, [message("c_1", "why?")], "\n", aim);
+  const source = `Read twice.\n\n${START}\n\n\`\`\`\nabc\n\`\`\`\n\n${END}\n\n${threadBlock}\n`;
+  const first = await readThreadSource(source);
+  const expected = structuredClone(first);
+  const change = ({ seen, threads }: typeof first): void => {
+    const thread = threads[0]!;
+    thread.comments[0]!.body = "changed";
+    thread.comments.push(message("c_2", "added"));
+    (thread.target as { start: { line: number } }).start.line = 9;
+    thread.found!.from = 9;
+    (thread.codes as string[]).pop();
+    thread.block.start = 9;
+    thread.starts[0]!.start = 9;
+    threads.pop();
+    seen.length = 0;
+  };
+  change(first);
+  const again = await readThreadSource(source);
+  assert.deepStrictEqual(again, expected);
+  // The marker of a thread is the comment of the list, in the copy too.
+  assert.equal(again.threads[0]!.starts[0], again.seen[0]);
+  change(again);
+  assert.deepStrictEqual(await readThreadSource(source), expected);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
+test("40,000 openings closed by one --> are read with the list of their comments, again too, without waiting", async () => {
+  const source = `${"<!--COMMENT:a:thread\n".repeat(40_000)}-->\n`;
+  const started = Date.now();
+  // The bodies of these comments add up to gigabytes: a read that copies each of them runs out of memory.
+  const reads = [await readThreadSource(source), await readThreadSource(source)];
+  const took = Date.now() - started;
+  assert.ok(took < 10_000, `took ${took} ms, the limit is 10000 ms`);
+  for (const { seen, threads } of reads) assert.deepEqual([seen.length, threads.length], [40_000, 1_000]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
 test("thousands of openings, each with an element that no line closes, are read without waiting", () => {
   for (const [line, count] of [["<target>", 6_000], [`<comment ${attributes()}>`, 4_000]] as const) {
     const source = `${`<!-- COMMENT:t_1:thread\n${line}\n`.repeat(count)}-->`;
