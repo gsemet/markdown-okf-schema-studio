@@ -12,6 +12,14 @@ Reason: CR-666 (finding cyber-medium-2). Scans of the renderer took time quadrat
 - SwRS-MDOKFSTUDIO-PREVIEW-012 and REVIEW-064: new Known issues, the Markdown parser is quadratic on many inline tags in one paragraph (closed, or never closed with attributes), and a few thousand elements never closed overflow the stack.
 - Verification: test/core/render/linearScans.test.ts, test/core/render/scanEquivalence.test.ts, test/core/render/documentGlob.test.ts and test/core/render/disallowedHtml.test.ts.
 
+### The threads of a large Markdown source are read with one scan: SwRS-MDOKFSTUDIO-REVIEW-045 S9 added
+
+Reason: CR-668. Reading the threads scanned the whole document and listed its comments once per thread, and the marker repair on save listed them once per thread, so Save was slow with many threads stored in the Markdown. One scan and one list now serve all the threads; what is read and what is written are unchanged.
+
+- SwRS-MDOKFSTUDIO-REVIEW-045: new scenario S9, one read makes as many whole-document scans and comment listings for many threads as for a few.
+- SwRS-MDOKFSTUDIO-REVIEW-055 (text untouched): the marker repair is tested for the same.
+- Verification: test/core/comments/inFileReadCost.test.ts.
+
 ## 2026-12-22
 
 ### A diagram near the viewport is drawn before the ones that waited, a failed preparation does not repeat: SwRS-MDOKFSTUDIO-DIAG-003 S8 extended, S9 added

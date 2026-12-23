@@ -14,7 +14,7 @@ import type { MystNode } from "../render/mystNode";
 import { prepareRawSvg } from "../render/svgPictures";
 import { findCodeTarget } from "./codeTarget";
 import { findThreadComments, readThreads, type DocumentThread, type SeenComment, type SourceComment } from "./inFileThreads";
-import { holds, ownLine, resolveStart, textRegionAt } from "./inFileStart";
+import { commentsByStart, holds, ownLine, resolveStart, textRegionAt, type ScannedSource } from "./inFileStart";
 import { outermostComments } from "./overlappingComments";
 import { expandAsShown, shownCode } from "./shownCode";
 import { canonicalAddress, lonePicture, nodePictures, type ShownPicture, type Written } from "./shownPictures";
@@ -306,6 +306,8 @@ function findRetargetable(
 ): void {
   const numbers = numbered(candidates);
   const codes = around.filter((block) => !block.picture);
+  // Made when the first thread needs it, then used for all: a scan reads the whole document.
+  let scanned: ScannedSource | undefined;
   for (const thread of threads) {
     // The passage of a picture target is never set again.
     if (thread.reason || thread.target?.kind === "image") continue;
@@ -314,16 +316,24 @@ function findRetargetable(
     const own = ownLine(source, start) && ownLine(source, end);
     const wraps = own ? wrappedBy(thread, numbers, codes) : undefined;
     if (wraps) thread.retarget = wraps.top ? "codeBlock" : "innerCodeBlock";
-    else if (!thread.target && !thread.lonePicture && textBetween(source, thread)) thread.retarget = "text";
+    else if (!thread.target && !thread.lonePicture
+      && textBetween(source, thread, scanned ??= { scan: scanSource(source), comments: commentsByStart(candidates) })) thread.retarget = "text";
     else if (own) thread.retarget = "content";
   }
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-083
-/** The key of the text block that holds the visible text between the markers of a thread, if one block holds it all. */
-export function textBetween(source: string, thread: Pick<DocumentThread, "starts" | "ends">): string | undefined {
-  const scan = scanSource(source);
-  const first = resolveStart(source, thread, scan);
+/**
+ * The key of the text block that holds the visible text between the markers of a thread, if one block holds it all.
+ * `scanned` is that of `source`, given by a caller that asks for many threads.
+ */
+export function textBetween(
+  source: string,
+  thread: Pick<DocumentThread, "starts" | "ends">,
+  scanned?: ScannedSource,
+): string | undefined {
+  const scan = scanned?.scan ?? scanSource(source);
+  const first = resolveStart(source, thread, scan, scanned?.comments);
   if (first === undefined) return undefined;
   let last = thread.ends[0]!.start - 1;
   while (last > first && holds(source, last)) last -= 1;
