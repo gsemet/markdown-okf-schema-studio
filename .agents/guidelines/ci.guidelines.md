@@ -51,8 +51,13 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     internal ids in the text (see
     [pull-request.guidelines.md](pull-request.guidelines.md)).
 11. **Every job has a `timeout-minutes`** (about twice its healthy duration: 30 for each leg of the VS Code
-    integration and stress jobs, 5 for each `acceptance` shard, 12 for `static` and `static-unit`, 18 for each `equality` shard, 20 for `static-windows-unit` (`unit` alone takes up to about 11 min on a slow Windows runner), 15 for the others (the four `visual` jobs and `static-windows` included), 10 for the report
-    job; the `perf` job has 13 and its step 11, from the slowest healthy job and step of the three calibration runs (6m05s and 5m20s); the `acceptance` job and step timeouts come from the slowest shard's measured healthy
+    integration and stress jobs, 5 for each `acceptance` shard, 8 for `static`, 10 for
+    `static-unit`, 11 for `static-windows`, 15 for `static-windows-unit`, 14 for each `equality` shard, 12 for
+    each of the four `visual` jobs, 15 for the others, 10 for the report job; the limits of the static,
+    equality and visual jobs come from the five attempts of CI run 51417121416, median / maximum minutes:
+    `static` 3.4 / 4.6, `static-unit` 4.5 / 6.3, `static-windows` 5.4 / 5.7, `static-windows-unit` 6.7 / 8.2, the
+    four `equality` shards medians 5.0 to 6.8 and maximum 7.8, the four `visual` jobs medians 4.6 to 5.6 and
+    maximum 7.0; the `perf` job has 13 and its step 11, from the slowest healthy job and step of the three calibration runs (6m05s and 5m20s); the `acceptance` job and step timeouts come from the slowest shard's measured healthy
     duration and are never above 30 and 20). A hung job must fail fast and name
     where it stopped, never run to the platform default of six hours. Never raise a timeout to
     make a slow or flaky run pass: find what waits.

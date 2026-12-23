@@ -419,7 +419,7 @@ def test_the_visual_stage_runs_in_four_jobs_each_within_its_time_budget() -> Non
     names = ("visual", "visual-2", "visual-3", "visual-4")
     for name, part in zip(names, (1, 2, 3, 4), strict=True):
         job = jobs[name]
-        assert job["timeout-minutes"] == 15
+        assert job["timeout-minutes"] == 12
         # Side by side: each needs only the scope job, and none needs another part. No matrix: four named jobs.
         assert "strategy" not in job
         assert next(s for s in job["steps"] if UPLOAD in str(s.get("uses", "")))["if"] == "always()"
