@@ -46,6 +46,7 @@ implemented_in_files:
 - src/page/features/frontmatterListEditor.ts
 - src/page/features/scrollCore.ts
 - src/page/modules/codeCopy.ts
+- src/page/modules/findBar.ts
 - src/page/modules/inlineThread.ts
 - src/page/modules/lineTops.ts
 - src/page/modules/tabs.ts
@@ -53,6 +54,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/scroll/anchorPolicy.holes.test.ts
 - test/core/scroll/anchorPolicy.test.ts
+- test/host-web/findReplaceInChromium.test.ts
 - test/host-web/longPageInChromium.test.ts
 - test/integration/findInPreview.test.ts
 - test/integration/sourceMapping.test.ts
@@ -105,6 +107,7 @@ scroll anchor as a source line and keep that anchor through the update.
 | a pending scroll while blocks change position or height, and a wheel, a touch, a press on the scroll bar, the middle button or a scrolling key (arrows, page, home, end, space, outside a text field, a select, a button or a summary) within the last 400 ms, so that the reader's scroll reaches the page before the pass that settles the height change | the page stays where the browser put it, that position becomes the anchor and is reported as any scroll is (previewScroll with the line read on the new layout); the content under the reader moves once, by the height the change added or removed above it |
 | a scroll the page makes on purpose right after a height change, before the pass that settles it: the find match asked for (typing the query, opening the bar with one, Enter, Shift+Enter, F3, an option), a block or a blank-line block selected, a table cell reached by the keyboard, the editor of another block opened, the row the issue badge goes to, the room made for the label rename field, a focus move the reader asked for (a radio option by an arrow, Home or End, a tab by those keys, the item of a list field opened, moved, dropped, added or removed, Shift+Tab from the Copy button back to its block, Reply pressed with an empty reply box) | the page stays there, that place becomes the anchor with its line read on the new layout (with a block or field editor open, the edited element's kept position follows), and it is reported once, as with no height change (previewScroll when the preview leads the editor, else previewState); a later height change keeps it there, and a later scroll of the same frame (the text editor leads, another request) wins |
 | such a scroll of the page that moves nothing, its target already in view, in the frame of a height change | nothing is kept: the stored anchor is applied again and nothing is reported |
+| the content update that renders a Replace of the find bar, whose anchor is the position before the replacement | the page applies the anchor, then shows the next match over it (SwRS-MDOKFSTUDIO-PREVIEW-042 S9) by the same kind of scroll: that place becomes the anchor and is reported once; a next match already in view moves nothing |
 
 ### Scenario S5 (boundary): Lines added or removed above the anchor
 | Input | Outcome |
@@ -151,6 +154,8 @@ scroll anchor as a source line and keep that anchor through the update.
 - Method: test/page/readerScrollInChromium.test.ts (scenario 4, in Chromium started with `--disable-smooth-scrolling`, in the `visual` CI job): a paragraph above the window is hidden in a frame callback, PageDown is pressed while the page holds its main thread for 400 ms after the layout. The run counts only if the key's scroll comes while the settling pass is pending, and before the pass; a run that misses that window is repeated, up to 3 attempts. On a run that counts, the page rests at the browser's position and reports it with the line of that place, where the code before the change went back 36 px and posted nothing (measured on Windows: 10 of 10 failures with the sources before the change; 20 of 20 passes with the current sources, and 20 of 20 under CPU load, every run on its first attempt); and a clamp after the page got shorter, at the end of the document with no input, is not reported and rests at the new maximum
 - Method: test/page/ownScroll.test.ts (scenario 4, the page's own scroll, each with a height change in the frame: every case of the rows above, the find bar's search run again for a content update left to the anchor, a link and a revealed line resting where they do with no change; with the sources before the change 16 of its 20 tests fail and the 4 that fix what must not change pass)
 - Method: test/page/ownScroll.test.ts (scenario 4, the focus moves the reader asked for, each with a height change in the frame: the radio arrow, the tab arrow, the eight moves of the focus in a list field, Shift+Tab from the Copy button and Reply with an empty field keep the element they focus in view, and a second height change before the pass leaves it where the scroll put it, 13 tests that fail with the sources before the change; a focus move to an element already in view keeps nothing and the anchor is applied again, which the sources before it did too)
+- Method: test/page/ownScroll.test.ts (scenario 4, after a Replace: the next match is shown over the anchor of the new render, reported once and kept through a height change, also after a patch of the revision the replacement was asked on).
+- Method: test/host-web/findReplaceInChromium.test.ts (scenario 4, after a Replace by Enter or by the button, in a real Chromium: the next match is in the window over the anchor of the new render and is still there half a second later).
 - Method: test/page/ownScrollInChromium.test.ts (scenario 4, in Chromium started with `--disable-smooth-scrolling`, in the `visual` CI job: Enter in the find bar in the window of a height change, a match only in a folded section, a heading picked in the contents column in that window; the 3 tests fail with the sources before the change; measured on Windows with the current sources: 10 of 10 runs pass)
 - Method: test/page/ownScrollInChromium.test.ts (scenario 4, the focus, in the same Chromium: an item added to a list field and an arrow key in a radio group, both taller than the window and in the frame of a height change, leave the focused element in the window and report the position; the 2 tests fail with the sources before the change)
 - Method: test/page/runtimeScroll.test.ts (scenarios 4 and 6: "preserves preview scroll when layout changes during sticky heading activation", "refreshes source anchor geometry after a block editor changes document flow", "source scrolling remains bidirectional while a block editor is open")

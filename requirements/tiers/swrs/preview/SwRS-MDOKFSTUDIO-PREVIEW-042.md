@@ -32,6 +32,8 @@ scenarios:
   title: Literal queries
 - id: S8
   title: Undo and redo keys act on the find and replace fields
+- id: S9
+  title: The match chosen and shown after Replace
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -43,6 +45,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/find/findMatches.test.ts
 - test/core/preview/previewStyles.test.ts
+- test/host-web/findReplaceInChromium.test.ts
 - test/integration/findInPreview.test.ts
 - test/integration/realInput/findWideTable.ts
 - test/page/modules/findBar.test.ts
@@ -89,7 +92,7 @@ bringing it into view.
 | A line break or runs of spaces in a paragraph | One space for the query; code keeps its own |
 | A match across two blocks (two paragraphs, two table cells) | Not a match |
 | More than 10000 matches | The first 10000 are kept and the count reads "10000+" |
-| The content is updated (an edit, a refresh) | The search runs again on the new content and keeps the current index |
+| The content is updated (an edit, a refresh), other than by a Replace of the bar | The search runs again on the new content and keeps the current index, limited to the last match |
 | A hit already in view horizontally | No sideways scroll |
 | A hit wider than its scroll box | The box is aligned on the start of the hit |
 
@@ -116,6 +119,22 @@ bringing it into view.
 - WHEN the reader presses Cmd+Z (macOS) or Ctrl+Z, or Cmd+Shift+Z, Ctrl+Shift+Z or Ctrl+Y
 - THEN the bar cancels the key, stops it at the bar and applies one native undo or redo to the field text; the document is not undone, and a key pressed during an IME composition runs no command; the shared rule is SwRS-MDOKFSTUDIO-FM-028 scenario S10
 
+### Scenario S9 (nominal): The match chosen and shown after Replace
+
+| Input | Outcome |
+| --- | --- |
+| Replace (the button, or Enter in the replace field) on a match that is not the last | The match that followed the replaced one is current, also when the replacement matches the query again |
+| Replace on the last match, whether or not the replacement matches the query again | The first match of the document is current |
+| A replacement that leaves the Markdown source as it is (SwRS-MDOKFSTUDIO-PREVIEW-043 S8) | The match after the replaced one is current at once, after the last one the first, and the note reads "Replaced 1 match"; with one match only, it stays current |
+| The next match is out of view | The page scrolls to it, placed as for Enter, and it stays there when the new render arrives and when the page changes height just after; a folded section that holds it unfolds and a box that scrolls sideways brings it into view; that position becomes the anchor and is reported once |
+| The next match is already in view | The page does not move |
+| The host refuses, no match is left, or the bar is closed before the new content arrives | The page does not move |
+| Replace all, with or without matches left | The page does not move; the first match left is current |
+| Enter, Shift+Enter, F3 or the arrows before the new content arrives, the answer included or not | The match the reader moved to stays current and is shown in the new render (after Replace all, its index is kept); back on the replaced match, the next one is taken, unless the new text still matches, then it stays current; a Replace by the same text then does not move on |
+| Typing, an option or the bar opened again before the answer | The answer moves nothing |
+| A content update of the revision the replacement was asked on, before its render | The replacement is kept for the render that holds it |
+| A later content update, also after a Replace or Replace all that changed nothing | The page does not scroll to a match, and the current index is kept |
+
 ### Verification notes
 
 - Method: test/page/modules/findIndex.test.ts (text blocks, white space, mapping a match back to its text nodes, no match across blocks, the limit).
@@ -131,6 +150,10 @@ bringing it into view.
 - The find bar offers the options match case, whole word and regular expression, and reports an invalid regular expression in place of the count instead of searching.
 - Method: test/page/modules/findBar.test.ts (CR 618: undo and redo keys in the find and replace fields run one native command and stop at the bar).
 - Method: test/page/ownScroll.test.ts and test/page/ownScrollInChromium.test.ts (scenario 2: the current match is in the window and stays there when the height of the page has just changed, the unfolding of its own section included, after typing, opening the bar with a query, Enter, Shift+Enter, F3 and each option).
+- Method: test/page/modules/findBar.test.ts (scenario 9, the match chosen: replacing the last match, the only match, a replacement by the same text, "$&", a wrapped line break, a content update that changes no block, one of the same revision, a move while the replacement is in flight or not yet rendered, a render before the answer).
+- Method: test/page/ownScroll.test.ts (scenario 9, the page: the next match shown over the anchor of the new render and reported once, a height change just after, a replacement by the same text, a match already in view, a refusal, no match left, a closed bar, Replace all, a later update, a patch of the same revision before the render, Enter and F3 while the replacement is in flight).
+- Method: test/host-web/findReplaceInChromium.test.ts (scenario 9, the embedded Studio in a real Chromium: Replace by Enter and by the button, a replacement that matches again, a folded section, the last match, the same text).
+- Method: test/integration/findInPreview.test.ts, real VS Code window with the text editor beside the preview (scenario 9: the next match more than one window further down is shown after Replace and after a Replace by the same text, which leaves the document unchanged; the text editor's visible range reaches it).
 
 <!-- okf:links:start -->
 ### Links

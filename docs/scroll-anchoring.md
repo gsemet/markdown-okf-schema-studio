@@ -36,7 +36,8 @@ ignores the matching `scroll` event. The host records each editor reveal in an `
 keyed by document, not by render request, so echoes stay suppressed across re-renders. The guard
 accepts editor tops between the start and target lines. It accepts a single centered-reveal
 event, then treats further movement as the user's.
-A scroll the reader asked the page for is not silent. Going to a find match, selecting a block or a
+A scroll the reader asked the page for is not silent. Going to a find match (the next one after a
+Replace of the find bar included), selecting a block or a
 blank line, structural navigation, opening the editor of another block, the issue badge, making
 room for the rename field and the focus moves the reader asks for (a radio option, a tab, an item of
 a list field, the block behind the Copy button, the empty reply box) go through `ownScroll`
@@ -45,9 +46,10 @@ anchor or follow the editor.
 
 **R6. The anchor persists across renders and layout changes.** The host keeps the last anchor per
 document and passes it to each new render (`initialAnchor`). The webview applies it before the
-first paint. There is no `previewReady` round trip. Image loads, `ResizeObserver`, window and
-visual-viewport resizes, and the sticky band reapply the stored anchor. They never re-derive it
-from the shifted `scrollTop`.
+first paint. There is no `previewReady` round trip. A content update that renders a Replace of the
+find bar applies it too, then shows the next match over it through `ownScroll` (R5), and that place
+becomes the anchor. Image loads, `ResizeObserver`, window and visual-viewport resizes, and the sticky
+band reapply the stored anchor. They never re-derive it from the shifted `scrollTop`.
 The one exception is a scroll the reader made (wheel, touch, scroll bar, middle button or a scrolling
 key, within the last 400 ms) that reaches the page just before the pass that settles a height change:
 it is kept, becomes the anchor and is reported (R4 wins over R6), and the content moves once by the
@@ -106,6 +108,8 @@ With no source editor open, scrolling the preview does not create one.
   scrolls the page makes on purpose, each after a height change.
 - [`test/page/ownScrollInChromium.test.ts`](../test/page/ownScrollInChromium.test.ts) checks in headless
   Chromium that a find match and a heading of the contents column are where they were asked to be.
+- [`test/host-web/findReplaceInChromium.test.ts`](../test/host-web/findReplaceInChromium.test.ts) checks
+  in headless Chromium that Replace in the find bar of the embedded Studio shows the next match.
 - [`test/integration/scroll-sync-suite.ts`](../test/integration/scroll-sync-suite.ts) drives a real
   VS Code window through 12 scenarios using a document with more than 4,000 source lines.
   It covers standalone and paired editors, reading and edit modes, active block edits,

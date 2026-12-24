@@ -223,6 +223,9 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
     rt.handleZone.contentChanged(change);
     if (options.restore) {
       rt.scroll.restoreState();
+      // After the anchor: the match a Replace moved to is shown over it, once.
+      // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-042
+      parts.find.showReplaced();
     } else {
       // The startup scan of the link navigation already covered the first content.
       parts.linkNavigation.rescan();

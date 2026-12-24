@@ -211,6 +211,8 @@ export interface HostRequestResultMessage extends RenderMessage<`${HostRequestTy
    */
   replaced?: number;
   skipped?: number;
+  /** Find and replace: the replacement leaves the source as it is, so nothing was written. */
+  unchanged?: boolean;
   /** PlantUML include: the id of the file read and its text. */
   id?: string;
   text?: string;

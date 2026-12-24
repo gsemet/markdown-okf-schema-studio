@@ -772,3 +772,248 @@ test("Reply with an empty field right after a height change keeps the field in v
     return { harness, moving: [field], act: () => reply.dispatch("click", eventOn(reply)) };
   }, FOCUS_AT);
 });
+
+// Replace in the find bar (CR 679): the match that follows the replaced one is shown.
+
+const TWO_ZEBRAS = { 0: "A zebra.", 2: "One more zebra." };
+const FIRST_REPLACED = { 0: "A horse.", 2: "One more zebra." };
+
+/** Types the replacement and presses Enter in the replace field (`all`: with Ctrl/Cmd+Alt). */
+function replace(harness: RuntimeHarness, replacement: string, all = false): void {
+  const input = part(harness, "data-find-replace-input");
+  input.value = replacement;
+  harness.dispatchWindow("keydown", {
+    target: input, key: "Enter", code: "Enter", shiftKey: false, altKey: all, ctrlKey: all, metaKey: all,
+    preventDefault: () => undefined, stopPropagation: () => undefined,
+  });
+}
+
+/** The host's answer to the replacement the page asked for. */
+function answerReplace(harness: RuntimeHarness, answer: Record<string, unknown> = {}): void {
+  const asked = harness.messages.filter((message) => message.type === "previewFindReplace").at(-1);
+  assert.ok(asked, "no replacement was asked");
+  harness.dispatchMessage({
+    type: "previewFindReplaceResult", ...IDS, editId: asked.editId, ok: true, replaced: 1, skipped: 0, ...answer,
+  });
+}
+
+/** The host's content update to `revision`, with the reading place the host still has (line 50). */
+function update(harness: RuntimeHarness, texts: Readonly<Record<number, string>>, revision = 8): void {
+  writeText(harness, texts);
+  harness.dispatchMessage(patchMessage({
+    revision: revision - 1,
+    requestId: revision + 3,
+    next: { revision, requestId: revision + 4, initialAnchor: 50 },
+  }));
+  settle(harness);
+}
+
+/** The reading place is left alone: line 50 at the reading line, nothing reported since `from`. */
+function assertNotMoved(harness: RuntimeHarness, from: number): void {
+  assert.equal(harness.windowState.scrollY, READ_AT);
+  assert.deepEqual(reports(harness, from), []);
+}
+
+const countOf = (harness: RuntimeHarness): string => part(harness, "data-find-count").textContent;
+
+/** Gives the find bar's ranges the box of their block's first line, as a browser measures them. */
+function measureRanges(harness: RuntimeHarness): void {
+  type FakeRange = Record<string, (...args: any[]) => any>;
+  const document = harness.document as unknown as { createRange: () => FakeRange };
+  const original = document.createRange;
+  document.createRange = () => {
+    const range = original();
+    const { setStart, getClientRects } = range;
+    let block: RuntimeElement | undefined;
+    const box = () => {
+      const top = block!.getBoundingClientRect().top;
+      return { top, bottom: top + 20, height: 20, left: 0, right: 200, width: 200 };
+    };
+    range.setStart = (node: { topAt?: unknown; parentElement: RuntimeElement }, at: number) => {
+      block = node.topAt === undefined ? node.parentElement : undefined;
+      setStart!(node, at);
+    };
+    range.getClientRects = () => (block ? [box()] : getClientRects!());
+    range.getBoundingClientRect = () => box();
+    return range;
+  };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
+test("after Replace, the next match is shown over the anchor of the new render, and reported once", () => {
+  const harness = onFirstOfTwoMatches();
+  replace(harness, "horse");
+  answerReplace(harness);
+  const from = harness.messages.length;
+  update(harness, FIRST_REPLACED);
+  assert.equal(countOf(harness), "1 of 1");
+  assert.equal(harness.windowState.scrollY, 980);
+  assert.equal(reports(harness, from).length, 1, "one report");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
+test("the next match after Replace stays in view when the height of the page changes just after", () => {
+  const harness = onFirstOfTwoMatches();
+  replace(harness, "horse");
+  answerReplace(harness);
+  update(harness, FIRST_REPLACED);
+  changeHeight(harness);
+  harness.triggerResizeObserver();
+  settle(harness);
+  assert.equal(Math.round(harness.windowState.scrollY), 920);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
+test("a Replace by the same text shows the next match at once, and reports it once", () => {
+  const harness = onFirstOfTwoMatches();
+  replace(harness, "zebra");
+  const from = harness.messages.length;
+  answerReplace(harness, { unchanged: true });
+  settle(harness);
+  assert.equal(countOf(harness), "2 of 2");
+  assert.equal(harness.windowState.scrollY, 980);
+  assert.equal(reports(harness, from).length, 1, "one report");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("Replace does not move a page that already shows the next match", () => {
+  const harness = onFirstOfTwoMatches({ viewportHeight: 800 });
+  measureRanges(harness);
+  replace(harness, "horse");
+  answerReplace(harness);
+  const from = harness.messages.length;
+  update(harness, FIRST_REPLACED);
+  assert.equal(countOf(harness), "1 of 1");
+  assertNotMoved(harness, from);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("a refused replacement moves neither the page nor the current match", () => {
+  const harness = onFirstOfTwoMatches();
+  replace(harness, "horse");
+  const from = harness.messages.length;
+  answerReplace(harness, { ok: false, reason: "The preview is out of date." });
+  update(harness, TWO_ZEBRAS);
+  assert.equal(countOf(harness), "1 of 2");
+  assertNotMoved(harness, from);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("a replacement that leaves no match does not move the page, at this update or a later one", () => {
+  const harness = settledPage();
+  writeText(harness, { 0: "A zebra." });
+  openFind(harness);
+  typeQuery(harness, "zebra");
+  readAt(harness);
+  replace(harness, "horse");
+  answerReplace(harness);
+  const from = harness.messages.length;
+  update(harness, { 0: "A horse." });
+  assert.equal(countOf(harness), "No results");
+  assertNotMoved(harness, from);
+  update(harness, { 2: "A zebra." }, 9);
+  assert.equal(countOf(harness), "1 of 1");
+  assertNotMoved(harness, from);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("a find bar closed before the new content keeps the page where it is, opened again or not", () => {
+  for (const reopened of [false, true]) {
+    const harness = onFirstOfTwoMatches();
+    replace(harness, "horse");
+    if (!reopened) answerReplace(harness);
+    findKey(harness, "Escape", part(harness, "data-find-input"));
+    if (reopened) {
+      openFind(harness);
+      answerReplace(harness);
+    }
+    readAt(harness);
+    const from = harness.messages.length;
+    update(harness, FIRST_REPLACED);
+    assertNotMoved(harness, from);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("Replace all with matches left does not move the page", () => {
+  const harness = onFirstOfTwoMatches();
+  replace(harness, "zebra crossing", true);
+  answerReplace(harness, { replaced: 2 });
+  const from = harness.messages.length;
+  update(harness, { 0: "A zebra crossing.", 2: "One more zebra crossing." });
+  assert.equal(countOf(harness), "1 of 2");
+  assertNotMoved(harness, from);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("after a Replace by the same text, a later update neither scrolls nor changes the current match", () => {
+  const harness = onFirstOfTwoMatches();
+  replace(harness, "zebra");
+  answerReplace(harness, { unchanged: true });
+  settle(harness);
+  readAt(harness);
+  const before = countOf(harness);
+  const from = harness.messages.length;
+  update(harness, TWO_ZEBRAS);
+  assert.equal(countOf(harness), before);
+  assertNotMoved(harness, from);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("after a Replace all that changes nothing, a later update neither scrolls nor changes the current match", () => {
+  const harness = onFirstOfTwoMatches();
+  findKey(harness, "Enter", part(harness, "data-find-input"));
+  readAt(harness);
+  replace(harness, "zebra", true);
+  answerReplace(harness, { replaced: 2, unchanged: true });
+  settle(harness);
+  const from = harness.messages.length;
+  update(harness, TWO_ZEBRAS);
+  assert.equal(countOf(harness), "2 of 2");
+  assertNotMoved(harness, from);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
+test("an unrelated patch between the answer and the replacement's render does not use the replacement up", () => {
+  const harness = onFirstOfTwoMatches();
+  replace(harness, "horse");
+  answerReplace(harness);
+  // A patch of the revision the page shows already (a new render request): it has the old text.
+  harness.dispatchMessage(patchMessage({
+    revision: 7, requestId: 11, next: { revision: 7, requestId: 12, initialAnchor: 50 },
+  }));
+  settle(harness);
+  assert.equal(countOf(harness), "1 of 2");
+  writeText(harness, FIRST_REPLACED);
+  harness.dispatchMessage(patchMessage({
+    revision: 7, requestId: 12, next: { revision: 8, requestId: 13, initialAnchor: 50 },
+  }));
+  settle(harness);
+  assert.equal(countOf(harness), "1 of 1");
+  assert.equal(harness.windowState.scrollY, 980);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("Enter or F3 while a replacement is in flight wins over its late answer", () => {
+  for (const key of ["Enter", "F3"]) {
+    const harness = onFirstOfTwoMatches();
+    harness.mappings[1]!.height = 500;
+    writeText(harness, { 0: "A zebra.", 1: "A second zebra.", 2: "One more zebra." });
+    part(harness, "data-find-input").dispatch("input", { target: part(harness, "data-find-input") });
+    readAt(harness);
+    replace(harness, "horse");
+    // Twice: from the replaced match to the third.
+    const target = key === "Enter" ? part(harness, "data-find-input") : harness.body;
+    findKey(harness, key, target);
+    findKey(harness, key, target);
+    settle(harness);
+    answerReplace(harness);
+    update(harness, { 0: "A horse.", 1: "A second zebra.", 2: "One more zebra." });
+    assert.equal(countOf(harness), "2 of 2", key);
+    assert.equal(harness.windowState.scrollY, 980, key);
+  }
+});

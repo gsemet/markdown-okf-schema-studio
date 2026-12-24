@@ -68,6 +68,17 @@ const SOURCE = [
   "Last words about the Studio.", "",
 ].join("\n");
 
+/** Three "zebra", each more than one window below the one before it (CR 679). */
+const ZEBRAS = [
+  "# Replace", "",
+  "zebra one.", "",
+  ...FILLER,
+  "zebra two.", "",
+  ...FILLER,
+  "zebra three.", "",
+  ...FILLER,
+].join("\n");
+
 const DARK_THEME = "Default Dark Modern";
 const LIGHT_THEME = "Default Light Modern";
 
@@ -126,18 +137,18 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
     await page.mouse.move(5, 5);
     await page.screenshot({ path: path.join(shotDirectory, `${before ? "before" : "after"}-${name}.png`) });
   };
-  const openPreview = async (mode: "cream" | "dark", hostTheme: string): Promise<Frame> => {
+  const openPreview = async (mode: "cream" | "dark", hostTheme: string, shown = notes): Promise<Frame> => {
     await storeWorkspaceChoicesForTests({ previewThemeMode: mode, toolbarCollapsed: false, paletteMode: "myst" });
     await workbench.update("colorTheme", hostTheme, vscode.ConfigurationTarget.Workspace);
     await setViewport(page, { width: 1100, height: 760 });
     await vscode.commands.executeCommand("workbench.action.closeSidebar");
     await vscode.commands.executeCommand("workbench.action.closeAuxiliaryBar");
-    await vscode.window.showTextDocument(notes, vscode.ViewColumn.One);
-    await waitForActiveSourceEditor(notes);
+    await vscode.window.showTextDocument(shown, vscode.ViewColumn.One);
+    await waitForActiveSourceEditor(shown);
     await vscode.commands.executeCommand(COMMAND_ID);
     await settle("the rendered preview", async () => {
       const preview = getActivePreviewForTests();
-      if (preview?.documentUri !== notes.uri.toString() || preview.phase !== "ready") return false;
+      if (preview?.documentUri !== shown.uri.toString() || preview.phase !== "ready") return false;
       const frame = await liveFrame(page).catch(() => undefined);
       return frame !== undefined && await frame.locator("html").getAttribute("data-sphinx-preview-theme-mode") === mode;
     }, 30_000);
@@ -248,6 +259,76 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
   const assertReplaceAllowed = async (): Promise<void> => {
     const toggle = (await liveFrame(page)).locator("[data-find-toggle-replace]");
     assert.equal(await toggle.getAttribute("aria-disabled"), null, `the replace toggle is enabled; state: ${await pageState()}`);
+  };
+  // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+  // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-043#S8
+  // CR 679: with the text editor beside the preview, Replace shows the next match, more than one
+  // window further down, and so does a Replace by the same text, which writes nothing. The preview
+  // leads (the anchor is on by default), so the text editor follows to that match.
+  const replaceThenNextMatch = async (): Promise<void> => {
+    const zebraPath = path.join(directory, "zebras.md");
+    fs.writeFileSync(zebraPath, ZEBRAS);
+    const zebras = await vscode.workspace.openTextDocument(vscode.Uri.file(zebraPath));
+    const shown = async (): Promise<{ count: string; paragraph: string; inWindow: boolean }> =>
+      await (await liveFrame(page)).evaluate(() => {
+        const range = Array.from(CSS.highlights.get("studio-find-current") ?? [])[0] as Range | undefined;
+        const box = range?.getBoundingClientRect();
+        return {
+          count: document.querySelector("[data-find-count]")?.textContent ?? "",
+          paragraph: range?.startContainer.textContent ?? "",
+          inWindow: box !== undefined && box.height > 0 && box.top >= 0 && box.bottom <= window.innerHeight,
+        };
+      });
+    const shows = async (count: string, paragraph: string): Promise<void> => {
+      const expected = { count, paragraph, inWindow: true };
+      const matches = async (): Promise<boolean> => JSON.stringify(await shown()) === JSON.stringify(expected);
+      await waitFor(`${count} on "${paragraph}" in the window`, matches, 15_000, async () => JSON.stringify(await shown()));
+      // The content update that follows a replacement does not take the page back.
+      await new Promise<void>((resolve) => setTimeout(resolve, 500));
+      assert.deepEqual(await shown(), expected);
+    };
+    const editorShows = (paragraph: string): boolean => {
+      const line = new vscode.Position(ZEBRAS.split("\n").indexOf(paragraph), 0);
+      return vscode.window.visibleTextEditors.some((editor) => editor.document.uri.toString() === zebras.uri.toString()
+        && editor.visibleRanges.some((range) => range.contains(line)));
+    };
+    const editorReaches = (paragraph: string): Promise<void> => waitFor(`the text editor on "${paragraph}"`,
+      () => editorShows(paragraph), 15_000, async () => JSON.stringify(vscode.window.visibleTextEditors.map((editor) =>
+        ({ path: editor.document.uri.path, ranges: editor.visibleRanges.map((range) => [range.start.line, range.end.line]) }))));
+    try {
+      await focusPageWithoutEdit(await openPreview("cream", LIGHT_THEME, zebras));
+      // The reader has read the page: it has a reading place, which the next render starts from.
+      await (await liveFrame(page)).evaluate(() => new Promise<void>((resolve) => {
+        window.scrollTo(0, 200);
+        setTimeout(() => { window.scrollTo(0, 0); setTimeout(resolve, 400); }, 400);
+      }));
+      await page.keyboard.press(find);
+      await settle("the find bar", async () =>
+        await (await liveFrame(page)).locator("[data-sphinx-preview-find]").isVisible());
+      await page.keyboard.type("zebra");
+      await shows("1 of 3", "zebra one.");
+      assert.equal(editorShows("zebra two."), false, "the next match starts out of the text editor's view");
+      await (await liveFrame(page)).locator("[data-find-toggle-replace]").click();
+      await (await liveFrame(page)).locator("[data-find-replace-input]").fill("horse");
+      await (await liveFrame(page)).locator("[data-find-replace-input]").press("Enter");
+      const replaced = ZEBRAS.replace("zebra one.", "horse one.");
+      await settle("the document to change", () => zebras.getText() === replaced);
+      await shows("1 of 2", "zebra two.");
+      await editorReaches("zebra two.");
+      assert.equal(editorShows("zebra three."), false, "the match after it is out of the text editor's view");
+      const version = zebras.version;
+      await (await liveFrame(page)).locator("[data-find-replace-input]").fill("zebra");
+      await (await liveFrame(page)).locator("[data-find-replace]").click();
+      await shows("2 of 2", "zebra three.");
+      await editorReaches("zebra three.");
+      assert.equal(zebras.getText(), replaced, "a Replace by the same text leaves the document as it is");
+      assert.equal(zebras.version, version, "and writes nothing");
+    } finally {
+      disposeActivePreviewForTests();
+      await vscode.window.showTextDocument(zebras, vscode.ViewColumn.One);
+      await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+      await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+    }
   };
   try {
     // Cream: the find bar over the page.
@@ -364,6 +445,7 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
     await vscode.commands.executeCommand("undo");
     await settle("one undo step to restore the source", () => notes.getText() === SOURCE);
     await closePreview();
+    await replaceThenNextMatch();
 
     // Dark.
     frame = await openPreview("dark", DARK_THEME);

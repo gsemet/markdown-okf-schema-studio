@@ -275,7 +275,7 @@ export class SourceEditController {
   private postFindReplaceResult(
     preview: PreviewSession,
     message: PageMessageOf<"previewFindReplace">,
-    result: { ok: true; replaced: number; skipped: number } | { ok: false; reason: string },
+    result: { ok: true; replaced: number; skipped: number; unchanged?: true } | { ok: false; reason: string },
   ): void {
     void preview.postToPage({
       type: "previewFindReplaceResult",
@@ -292,7 +292,8 @@ export class SourceEditController {
    * Replaces the matches of the find bar. The page names the source lines, the matched text and the
    * occurrence; the planner edits those spans only (all of them in one undo step) and skips what
    * does not map one-to-one to the source. A dry run answers the counts of the plan and edits
-   * nothing; when no match maps, it answers them all as skipped instead of refusing.
+   * nothing; when no match maps, it answers them all as skipped instead of refusing. A plan that
+   * leaves the source as it is writes nothing and answers `unchanged`: no content update follows.
    */
   private handleFindReplace(preview: PreviewSession, message: PageMessageOf<"previewFindReplace">): PromiseLike<void> | undefined {
     const fail = (reason: string): undefined => {
@@ -302,7 +303,8 @@ export class SourceEditController {
     if (preview.edits.active) return fail("Save or cancel the open Markdown edit before replacing.");
     const document = currentPreviewDocument(preview, message);
     if (!document) return fail(STALE_REQUEST);
-    const plan = planFindReplace(document.getText(), message.items);
+    const text = document.getText();
+    const plan = planFindReplace(text, message.items);
     if (message.dryRun === true) {
       this.postFindReplaceResult(preview, message, "refused" in plan
         ? { ok: true, replaced: 0, skipped: message.items.length }
@@ -311,6 +313,10 @@ export class SourceEditController {
     }
     if ("refused" in plan) return fail(plan.refused);
     const { replaced, skipped } = plan;
+    if (plan.edits.every((edit) => text.slice(edit.start, edit.end) === edit.text)) {
+      this.postFindReplaceResult(preview, message, { ok: true, replaced, skipped, unchanged: true });
+      return undefined;
+    }
     return this.apply(document, plan.edits).then((applied) => {
       this.postFindReplaceResult(preview, message, applied
         ? { ok: true, replaced, skipped }
