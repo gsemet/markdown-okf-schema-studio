@@ -42,6 +42,7 @@ tested_in_files:
 - test/integration/mystBlocksWindow.ts
 - test/page/modules/stateByPosition.test.ts
 - test/page/modules/tabs.test.ts
+- test/page/ownScroll.test.ts
 - test/page/runtimeLineMarkerPlacement.test.ts
 - test/visual/cardsTabsScenarios.ts
 default_owner_email: gaetan@xeberon.net
@@ -111,6 +112,7 @@ When a writer clicks a tab or presses an arrow, Home or End key on a focused tab
 ### Verification notes
 
 - Method: test/page/modules/tabs.test.ts (keys, wrap, modifiers, click, nesting, sync groups, re-apply after a patch) the screenshot scenario myst/v43-tabs-keyboard-light-900 (a real click, Home, ArrowRight and End in the page bundle) and the real-window scenario test/integration/mystBlocksWindow.ts (a real click, ArrowRight, ArrowLeft, Home and End in the window)
+- Method: test/page/ownScroll.test.ts (scenario 1, an arrow key in the frame of a height change: the tab that takes the focus stays in view).
 - Criteria: the attributes and the shown panel after each key match the scenarios above, and the focused element is the selected tab.
 
 ### Related requirements

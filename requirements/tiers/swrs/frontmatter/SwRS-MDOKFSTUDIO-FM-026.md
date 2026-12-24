@@ -50,6 +50,7 @@ tested_in_files:
 - test/core/frontmatter/linkSuggestions.test.ts
 - test/core/frontmatter/propertiesTable.test.ts
 - test/integration/realInput/qa210Replays.ts
+- test/page/ownScrollInChromium.test.ts
 - test/page/runtimeFrontmatterEditor.test.ts
 - test/page/runtimeFrontmatterFields.test.ts
 - test/visual/linkHintScenarios.ts
@@ -138,6 +139,7 @@ When a writer opens the editor of a list field, Markdown OKF Studio SHALL show o
 - Method: test/page/runtimeFrontmatterFields.test.ts (Enter inserts an empty item and focuses it; Enter in an empty last item removes it and saves; Enter with Shift or Alt or while composing does not touch the list; Backspace in an empty item removes it and moves focus; Cmd or Ctrl+Enter saves the list; link list datalist on every input, none for a missing or invalid attribute, the warning, the save still posted; no warning for a known stem outside the dropdown, a warning for an unknown one).
 - Method: test/core/frontmatter/linkSuggestions.test.ts (a sibling past the 500th stem is known, no known list when nothing was capped, the suggestions start with the document's folder, are ordered by folder distance, deduplicated and capped at 500) and test/core/frontmatter/propertiesTable.test.ts (the known stems are a second escaped row attribute).
 - Method: visual scenarios frontmatter-editing/v07 and v08 (cream and dark): editing a sibling item in a workspace of more than 500 Markdown files shows no missing-file warning.
+- Method: test/page/ownScrollInChromium.test.ts (scenario 3, a field taller than the window: the item that Enter adds has the focus and is in view). The page keeping the scroll of the other focus moves of the list editor is checked under SwRS-MDOKFSTUDIO-WORK-020 scenario S4 (test/page/ownScroll.test.ts): those cases check where the page rests, no scenario of this requirement.
 - Criteria: Items are shown and saved as strings.
 - Detail: the editor has no Save or Cancel button, and the known Markdown file stems are offered on a list of filename-stem links (scenarios S2 and S7).
 

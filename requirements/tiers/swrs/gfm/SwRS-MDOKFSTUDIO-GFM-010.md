@@ -48,6 +48,7 @@ implemented_in_files:
 tested_in_files:
 - test/page/modules/codeCopy.test.ts
 - test/page/modules/renderReq.codeCopy.requirements.test.ts
+- test/page/ownScroll.test.ts
 - test/visual/scenarioDefinitions1.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
@@ -148,6 +149,7 @@ When the pointer is over a code block of the preview content, or the block holds
 - Method: test/page/modules/codeCopy.test.ts (keyboard: tab stop on copyable blocks only, focus reveals the button, Tab and Shift+Tab between block and button, Enter on the button copies)
 - Method: test/page/modules/codeCopy.test.ts (the pointer is answered once per frame: one frame for several moves, hiding at once when the pointer leaves the window, Tab, click and hide after a waiting move)
 - Method: test/visual/scenarioDefinitions1.ts (copy-button visual scenarios: geometry and placement; keyboard focus scenarios in light and dark with the focus rings)
+- Method: test/page/ownScroll.test.ts (scenario 8, Shift+Tab on the button in the frame of a height change: the block that takes the focus back stays in view).
 - Criteria: button geometry matches the statement; the button is created only on first hover; no button for the excluded block kinds or for blocks outside the content element; visibility toggles at the 30 px threshold; hide is called once per applied patch; button position follows the block rect after resize; state reset only when the hovered block changes; button top is not above the bottom of the band or toolbar
 
 ### Related requirements

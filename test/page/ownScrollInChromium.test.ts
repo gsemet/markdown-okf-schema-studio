@@ -2,7 +2,9 @@
  * Requirement tests, in Chromium on the real preview, of the scrolls the page makes on purpose right
  * after a height change (CR 675): the find bar moving to a match, a match in a folded section, and a
  * heading picked in the contents column. The settling pass of the height change must not take them
- * back. The window and the proof that a run hit it are in scrollProbe.ts. Skipped, with a message,
+ * back. And of the focus moves (CR 677): an item added to a list field and an arrow key in a radio
+ * group keep the scroll to what they focus, and closing the find bar or a confirmation gives the focus
+ * back with no scroll. The window and the proof that a run hit it are in scrollProbe.ts. Skipped, with a message,
  * when no Chromium can start here, unless STUDIO_REQUIRE_CHROMIUM=1 (the `visual` CI job runs it with
  * it, see `just ci-visual 1`).
  */
@@ -11,10 +13,11 @@ import { test } from "node:test";
 
 import type { Browser, Page } from "playwright-core";
 
+import type { FrontmatterResult } from "../../src/core/frontmatter/okfFrontmatter";
 import { buildPage, drawn, launch } from "./chromiumPage";
 import {
   BROWSER_ARGS, atRest, events, firstHit, keyInWindow, plainReportAt, posted, probedPage, reportAt, reports, settled, settledAt,
-  traceOf, type Probe, type Run,
+  scrollY, traceOf, type Probe, type ProbeEvent, type Run,
 } from "./scrollProbe";
 
 const paragraphs = (from: number, to: number, extra: (index: number) => string = () => ""): string =>
@@ -164,3 +167,237 @@ test("a heading picked in the contents column right after a height change rests 
     await browser.close();
   }
 });
+
+/** Forty radio options, more than a window of them. */
+const RADIOS = `# Title\n\n${paragraphs(1, 6)}\n\n${Array.from({ length: 40 }, (_, index) =>
+  `- (${index === 0 ? "x" : " "}) Option number ${index + 1}`).join("\n")}\n\n${paragraphs(7, 46)}\n`;
+
+const property = (name: string, value: string | string[]): FrontmatterResult["fields"][number] => ({
+  name, value, valueKind: Array.isArray(value) ? "list" : "scalar", nullable: false, fieldType: "unknown", doc: null,
+  enums: null, issues: [], known: true,
+});
+
+/** A properties table with a list field of forty items, under a long property whose row a run hides. */
+const LIST_PROPERTIES: FrontmatterResult = {
+  present: true,
+  fields: [
+    property("summary", Array.from({ length: 30 }, () => "A long summary that wraps.").join(" ")),
+    property("tags", Array.from({ length: 40 }, (_, index) => `tag-${index + 1}`)),
+  ],
+  orderMode: "yaml", schemaFound: false, missingRequiredFields: [], info: [],
+  summary: { errors: 0, warnings: 0, infos: 0 },
+};
+
+/** A block near the top that takes the focus, and the only "quagga" far below it. */
+const FINDING = `# Title\n\n${paragraphs(1, 6)}\n\n\`\`\`text\nthe block that has the focus\n\`\`\`\n\n${paragraphs(7, 46)}\n\n${
+  "The word quagga is far from the block."}\n\n${paragraphs(47, 76)}\n`;
+
+async function scrollAndSettle(page: Page, top: number): Promise<void> {
+  await page.evaluate((to) => window.scrollTo({ top: to, behavior: "instant" }), top);
+  await settled(page);
+}
+
+/** What has the focus, and whether all of it is in the window. */
+const focusedElement = (page: Page): Promise<{ tag: string; value: string | undefined; inWindow: boolean; box: string }> =>
+  page.evaluate(() => {
+    const element = document.activeElement!;
+    const box = element.getBoundingClientRect();
+    return {
+      tag: element.tagName,
+      value: (element as HTMLInputElement).value,
+      inWindow: box.height > 0 && box.top >= 0 && box.bottom <= window.innerHeight,
+      box: `${box.top} to ${box.bottom} of ${window.innerHeight}`,
+    };
+  });
+
+/** A run that hit the window: the focused element is in the window, and where the page rests is reported. */
+async function assertFocusKept(run: Run & { where: string }): Promise<void> {
+  const { page, hidden, rest, where } = run;
+  const focused = await focusedElement(page);
+  assert.ok(focused.inWindow, `the focused ${focused.tag} is in the window (${focused.box}), the page at ${rest}: ${where}`);
+  assert.ok(await reportAt(page, hidden.postedBefore, rest), `the page reported the position ${rest}: ${
+    JSON.stringify(reports(await posted(page), hidden.postedBefore))}: ${where}`);
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
+// @tests_req SwRS-MDOKFSTUDIO-FM-026#S3
+test("an item added to a list field taller than the window right after a height change is shown and reported", { timeout: 180_000 }, async (t) => {
+  const pagePath = await buildPage(`# Title\n\n${paragraphs(1, 40)}\n`, LIST_PROPERTIES);
+  const browser = await launch(t, BROWSER_ARGS);
+  if (!browser) return;
+  try {
+    const run = await firstHit(t, async () => {
+      const page = await probedPage(browser, pagePath);
+      await page.keyboard.press("e");
+      await drawn(page);
+      await page.click('tr[data-okf-field="tags"] [data-okf-edit-cell="value"]', { position: { x: 8, y: 8 } });
+      await page.focus(".okf-list-editor-item:nth-of-type(5) [data-okf-list-item-input]");
+      // The editor that opened changed the height: its settling pass runs before the reader scrolls.
+      await atRest(page);
+      await drawn(page);
+      await scrollAndSettle(page, 1_500);
+      assert.equal((await focusedElement(page)).inWindow, false, "the reader scrolled the item out of the window");
+      return keyInWindow(page, "Enter", 'tr[data-okf-field="summary"]');
+    });
+    assert.equal(await run.page.locator(".okf-list-editor-item").count(), 41, `an item was added: ${run.where}`);
+    assert.equal((await focusedElement(run.page)).value, "", `the new item has the focus: ${run.where}`);
+    await assertFocusKept(run);
+  } finally {
+    await browser.close();
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S2
+test("an arrow key in a radio group taller than the window right after a height change shows the option and reports", { timeout: 180_000 }, async (t) => {
+  const pagePath = await buildPage(RADIOS);
+  const browser = await launch(t, BROWSER_ARGS);
+  if (!browser) return;
+  try {
+    const run = await firstHit(t, async () => {
+      const page = await probedPage(browser, pagePath);
+      const { height, at } = await page.evaluate(() => {
+        const options = Array.from(document.querySelectorAll<HTMLElement>(".myst-radio"));
+        options[0]!.focus({ preventScroll: true });
+        return {
+          height: options[options.length - 1]!.getBoundingClientRect().bottom - options[0]!.getBoundingClientRect().top,
+          at: window.scrollY + options[10]!.getBoundingClientRect().top,
+        };
+      });
+      assert.ok(height > 600, `the group is taller than the window (${height})`);
+      await scrollAndSettle(page, at);
+      return keyInWindow(page, "ArrowDown");
+    });
+    assert.equal(await run.page.evaluate(() => Array.from(document.querySelectorAll(".myst-radio")).indexOf(document.activeElement!)), 1,
+      `the next option has the focus: ${run.where}`);
+    await assertFocusKept(run);
+  } finally {
+    await browser.close();
+  }
+});
+
+/** Gives the code block the focus by a click, and remembers what took it. */
+async function focusBlock(page: Page): Promise<void> {
+  await page.click("pre");
+  await atRest(page);
+  assert.ok(await page.evaluate(() => {
+    Object.assign(window, { __block: document.activeElement });
+    return Boolean(document.activeElement!.closest("pre"));
+  }), "the block has the focus");
+}
+
+const blockHasTheFocus = (page: Page): Promise<boolean> =>
+  page.evaluate(() => document.activeElement === (window as unknown as { __block: Element }).__block);
+
+/** The block focused by a click, then the find bar on its match, far below. */
+async function findFromBlock(page: Page): Promise<void> {
+  await focusBlock(page);
+  await findFor(page, "quagga");
+  await settled(page);
+}
+
+/** After the find bar closed: the block has the focus again and the paragraph of the match is in the window. */
+async function assertClosedAtTheMatch(page: Page, where: string): Promise<void> {
+  const state = await page.evaluate(() => {
+    const match = Array.from(document.querySelectorAll("p")).find((paragraph) => paragraph.textContent!.includes("quagga"))!;
+    const box = match.getBoundingClientRect();
+    return {
+      barClosed: document.querySelector<HTMLElement>("[data-sphinx-preview-find]")!.hidden,
+      matchInWindow: box.top >= 0 && box.bottom <= window.innerHeight,
+      box: `${box.top} to ${box.bottom}`,
+      y: window.scrollY,
+    };
+  });
+  assert.ok(state.barClosed, `the find bar is closed: ${where}`);
+  assert.ok(await blockHasTheFocus(page), `the block has the focus again: ${where}`);
+  assert.ok(state.matchInWindow, `the match is in the window (${state.box}), the page at ${state.y}: ${where}`);
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-041#S1
+test("Escape closes the find bar at its match: the block takes the focus back and the page does not move", { timeout: 180_000 }, async (t) => {
+  const pagePath = await buildPage(FINDING);
+  const browser = await launch(t, BROWSER_ARGS);
+  if (!browser) return;
+  try {
+    const page = await probedPage(browser, pagePath);
+    await findFromBlock(page);
+    const before = await scrollY(page);
+    assert.ok(before > 600, `the match is more than a window below the block (the page is at ${before})`);
+    await page.keyboard.press("Escape");
+    const after = await atRest(page);
+    assert.ok(Math.abs(after - before) <= 1, `the page stays at ${before}, not ${after}`);
+    await assertClosedAtTheMatch(page, `from ${before}`);
+  } finally {
+    await browser.close();
+  }
+});
+
+/** The key came between the layout of the height change and its settling pass; no scroll is asked of it. */
+function keyBeforeSettling(seen: ProbeEvent[]): boolean {
+  const layoutAt = seen.findIndex((event) => event.kind === "layout");
+  const keyAt = seen.findIndex((event, index) => index > layoutAt && event.kind === "key");
+  return layoutAt >= 0 && seen[layoutAt]!.settlingPending > 0 && keyAt > layoutAt && seen[keyAt]!.settlingPending > 0
+    && !seen.slice(layoutAt, keyAt).some((event) => event.kind === "settle-run");
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-041#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
+test("Escape in the find bar right after a height change leaves the match in the window", { timeout: 180_000 }, async (t) => {
+  const pagePath = await buildPage(FINDING);
+  const browser = await launch(t, BROWSER_ARGS);
+  if (!browser) return;
+  try {
+    let run: Run | undefined;
+    for (let attempt = 1; attempt <= 3 && !run; attempt += 1) {
+      const page = await probedPage(browser, pagePath);
+      await findFromBlock(page);
+      const tried = await keyInWindow(page, "Escape");
+      if (keyBeforeSettling(tried.seen)) run = tried;
+      else {
+        t.diagnostic(`missed the window: ${traceOf(tried.seen)}`);
+        await page.close();
+      }
+    }
+    assert.ok(run, "an attempt hit the window");
+    assert.ok(run.hidden.lost > 0, `a paragraph above the reader was hidden (lost ${run.hidden.lost} px)`);
+    await assertClosedAtTheMatch(run.page, traceOf(run.seen));
+  } finally {
+    await browser.close();
+  }
+});
+
+/** A message of the host, addressed to the document the page shows. */
+const fromHost = (page: Page, data: Record<string, unknown>): Promise<void> => page.evaluate((sent) => {
+  const ready = (window as unknown as { __posted: Array<Record<string, unknown>> }).__posted
+    .find((message) => message.type === "previewReady")!;
+  window.dispatchEvent(new MessageEvent("message", {
+    data: { documentId: ready.documentId, revision: ready.revision, requestId: ready.requestId, ...sent },
+  }));
+}, data);
+
+for (const [name, close] of [
+  ["Cancel", (page: Page) => page.click("[data-studio-dialog-buttons] button >> nth=0")],
+  ["Escape", (page: Page) => page.keyboard.press("Escape")],
+] as const) {
+  // @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S5
+  test(`a confirmation closed with ${name} gives the focus back to a block out of the window and the page does not move`, { timeout: 180_000 }, async (t) => {
+    const pagePath = await buildPage(FINDING);
+    const browser = await launch(t, BROWSER_ARGS);
+    if (!browser) return;
+    try {
+      const page = await probedPage(browser, pagePath);
+      await focusBlock(page);
+      await scrollAndSettle(page, 1_500);
+      await fromHost(page, { type: "previewConfirm", confirmId: "confirm-1", message: "Delete it?", confirmLabel: "Delete" });
+      await page.waitForSelector("[data-studio-dialog]");
+      const before = await atRest(page);
+      await close(page);
+      const after = await atRest(page);
+      assert.equal(await page.locator("[data-studio-dialog]").count(), 0, "the confirmation is closed");
+      assert.ok(await blockHasTheFocus(page), "the block has the focus again");
+      assert.ok(Math.abs(after - before) <= 1, `the page stays at ${before}, not ${after}`);
+    } finally {
+      await browser.close();
+    }
+  });
+}

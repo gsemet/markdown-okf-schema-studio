@@ -37,6 +37,7 @@ implemented_in_files:
 tested_in_files:
 - test/integration/findInPreview.test.ts
 - test/page/modules/findBar.test.ts
+- test/page/ownScrollInChromium.test.ts
 - test/page/runtimeFindFromBlockEditor.test.ts
 - test/security/package-contract.test.ts
 - test/session/editCommands.test.ts
@@ -56,7 +57,7 @@ it on Escape.
 ### Scenario S1 (nominal): Open and close
 - GIVEN a preview page with the focus in its content
 - WHEN the reader presses Cmd+F on macOS or Ctrl+F elsewhere
-- THEN the key is taken before VS Code's webview find sees it, the find bar is shown under the toolbar with its field focused and the selected text of one line as the query, and Escape hides it and gives the focus back to where it was
+- THEN the key is taken before VS Code's webview find sees it, the find bar is shown under the toolbar with its field focused and the selected text of one line as the query, and Escape hides it and gives the focus back to where it was without scrolling to it: the page stays on the match
 
 ### Scenario S2 (boundary): Editors and an open bar
 | Input | Outcome |
@@ -92,6 +93,7 @@ it on Escape.
 - Method: test/integration/findInPreview.test.ts, real VS Code window (the bar opens on the key, the native webview find widget stays closed, the cream and dark shots; from the title's block editor, the query typed right after the key ends in the find field and the Markdown is unchanged). The same scenario is repeated by the `stress` CI job as `find-in-preview` (test/shared/stressPlan.ts), cream and dark, so a late focus change shows up as a stress failure.
 - Criteria: the bar is visible and its field has the focus; no webview find widget is shown.
 - Method: test/page/modules/findBar.test.ts (the key stops at the bar and is not prevented, from the find and the replace field; the bar's own keys keep their action; the same key outside the bar is not taken).
+- Method: test/page/modules/findBar.test.ts (Escape and the Close button give the focus back with `preventScroll`) and test/page/ownScrollInChromium.test.ts, in Chromium (Escape with a match far from the block that had the focus: the bar closes, that block has the focus again and the page stays on the match, which fails with the sources before the change; with a height change in the frame of Escape the match stays in the window once settled, which the sources before it did too).
 - Criteria: the event is stopped and not prevented for each native editing key in a field of the bar.
 - The key opens the bar also with the focus in a field of an open block, table cell or frontmatter editor; the keys typed next go to the query; the key is left to VS Code when the focus is in the text editor.
 - The find and replace fields keep their native text-editing shortcuts (select all, copy, cut, paste, undo, redo, caret and word moves, delete a word), applied to the field alone without handing the key to the page or to VS Code.

@@ -37,9 +37,11 @@ keyed by document, not by render request, so echoes stay suppressed across re-re
 accepts editor tops between the start and target lines. It accepts a single centered-reveal
 event, then treats further movement as the user's.
 A scroll the reader asked the page for is not silent. Going to a find match, selecting a block or a
-blank line, structural navigation, opening the editor of another block, the issue badge and making
-room for the rename field go through `ownScroll` (`src/page/features/scrollCore.ts`), and the scroll
-is reported, unlike the scrolls that apply the anchor or follow the editor.
+blank line, structural navigation, opening the editor of another block, the issue badge, making
+room for the rename field and the focus moves the reader asks for (a radio option, a tab, an item of
+a list field, the block behind the Copy button, the empty reply box) go through `ownScroll`
+(`src/page/features/scrollCore.ts`), and the scroll is reported, unlike the scrolls that apply the
+anchor or follow the editor.
 
 **R6. The anchor persists across renders and layout changes.** The host keeps the last anchor per
 document and passes it to each new render (`initialAnchor`). The webview applies it before the
@@ -50,7 +52,7 @@ The one exception is a scroll the reader made (wheel, touch, scroll bar, middle 
 key, within the last 400 ms) that reaches the page just before the pass that settles a height change:
 it is kept, becomes the anchor and is reported (R4 wins over R6), and the content moves once by the
 height that changed above it; a scroll the layout caused alone, such as a clamp, still re-applies the anchor.
-The second exception is a scroll the page made on purpose through `ownScroll` (R5) after a height change,
+The second exception is a scroll the page made on purpose through `ownScroll` (R5), a focus move the reader asked for included, after a height change,
 before that pass: the page stays there, that place becomes the anchor, read on the new layout, and is
 reported; with a block or field editor open, the edited element's kept position follows it. A call that
 does not move the page keeps nothing. The contents column, links and the line marker store their own

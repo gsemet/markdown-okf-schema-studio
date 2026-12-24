@@ -24,8 +24,15 @@ export interface TabsControl {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-MYST-023
-/** `onChange` runs after any change of a tab shown by a set: a click, a key, a sync follow, `reveal`. */
-export function installTabs(document: TabsDocument, onChange?: () => void): TabsControl {
+/**
+ * `onChange` runs after any change of a tab shown by a set: a click, a key, a sync follow, `reveal`.
+ * `ownScroll` runs a scroll the page makes on purpose: the one to a tab a key focuses.
+ */
+export function installTabs(
+  document: TabsDocument,
+  onChange?: () => void,
+  ownScroll: (run: () => void) => void = (run) => run(),
+): TabsControl {
   // Which tab (by position) each tab set shows, by the position of the set in the document; and the
   // sync key last chosen in each sync group. Each choice carries a stamp (a counter) so that, after
   // a content patch, a set shows the later of its own selection and its group's sync choice.
@@ -60,6 +67,7 @@ export function installTabs(document: TabsDocument, onChange?: () => void): Tabs
   const groupOf = (set: Element): string => set.getAttribute("data-myst-tab-group") ?? "tab";
 
   // @implements_req SwRS-MDOKFSTUDIO-MYST-023
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-020
   // Selects `tab` and records the choice; true when the shown tab of any set changed.
   const choose = (tab: HTMLElement, focus: boolean): boolean => {
     const set = tab.closest(".myst-tab-set");
@@ -68,7 +76,7 @@ export function installTabs(document: TabsDocument, onChange?: () => void): Tabs
     const index = tabs.indexOf(tab);
     if (index < 0) return false;
     let changed = show(set, index);
-    if (focus) tab.focus();
+    if (focus) ownScroll(() => tab.focus());
     const sets = tabSets();
     stamps += 1;
     chosenIndex.set(sets.indexOf(set), { index, stamp: stamps });

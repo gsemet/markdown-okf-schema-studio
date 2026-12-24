@@ -219,6 +219,25 @@ test("Escape does not give the focus back to a field the page refuses (an editor
   assert.equal(harness.page.activeElement, inEditor, "an accepted field gets the focus back");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-041#S1
+test("Escape and the Close button give the focus back without scrolling to what takes it", () => {
+  for (const how of ["Escape", "Close button"]) {
+    const harness = setup();
+    render(harness.page);
+    const before = harness.page.node("textarea", []);
+    before.focus();
+    harness.key({ code: "KeyF", ctrlKey: true }, before);
+    const given: unknown[] = [];
+    const focus = before.focus.bind(before);
+    before.focus = (options?: unknown): void => { given.push(options); focus(); };
+    if (how === "Escape") harness.key({ key: "Escape" }, harness.query("[data-find-input]"));
+    else harness.click("[data-find-close]");
+    assert.equal(harness.bar.isOpen(), false, how);
+    assert.equal(harness.page.activeElement, before, how);
+    assert.deepEqual(given, [{ preventScroll: true }], how);
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-041#S2
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-041#S3
 test("the query starts with the text selected in the editor field the bar opens from", () => {

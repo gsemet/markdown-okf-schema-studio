@@ -633,6 +633,7 @@ export function installFindBar(
       findInput.select?.();
       search(false);
     },
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-041
     close() {
       if (!opened || !bar) return;
       opened = false;
@@ -646,7 +647,8 @@ export function installFindBar(
       restoreFocus = null;
       if (target && (target as HTMLElement).isConnected !== false && typeof (target as HTMLElement).focus === "function"
         && hooks.canRestoreFocus?.(target) !== false) {
-        (target as HTMLElement).focus();
+        // The reader closes the bar at the match: the page does not scroll to what takes the focus back.
+        (target as HTMLElement).focus({ preventScroll: true });
       } else {
         // The hidden field lets the focus go, as a browser does with a hidden focused control.
         findInput.blur?.();

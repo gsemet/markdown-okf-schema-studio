@@ -13,6 +13,8 @@ export interface InlineThreadDeps {
     payload: { line: number; endLine: number; text?: string },
     done: (result: { ok?: boolean; reason?: string }) => void,
   ): void;
+  /** Runs a scroll the page makes on purpose: the one to the reply field. */
+  ownScroll?(run: () => void): void;
 }
 
 /**
@@ -34,7 +36,10 @@ export function installInlineThreads(
       : undefined;
   };
 
+  const ownScroll = (run: () => void): void => (deps.ownScroll ? deps.ownScroll(run) : run());
+
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-030
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-020
   const build = (comment: Element, body: Element): void => {
     const box = document.createElement("div");
     box.className = "okf-thread-actions";
@@ -100,7 +105,7 @@ export function installInlineThreads(
       const text = field.value.trim();
       if (text === "") {
         status.textContent = "Write a reply first.";
-        field.focus();
+        ownScroll(() => field.focus());
         return;
       }
       send("previewThreadReply", text);

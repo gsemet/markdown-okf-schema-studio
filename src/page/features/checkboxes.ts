@@ -33,6 +33,8 @@ export interface CheckboxDeps {
   nextEditSequence(): number;
   /** The scroll anchor fields every edit message carries. */
   anchorField(): Record<string, unknown>;
+  /** Runs a scroll the page makes on purpose, which the next settling pass keeps. */
+  ownScroll(run: () => void): void;
 }
 
 /** The checkbox feature of a page. */
@@ -234,6 +236,7 @@ export function installCheckboxes(document: Document, router: HostMessageRouter,
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-MDEXT-006
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-020
   /** The keys of a focused radio option: the arrows only move the focus, Space and Enter select. */
   function handleRadioKey(event: KeyboardEvent): void {
     const radio = event.target instanceof Element ? event.target.closest(RADIO_SELECTOR) : undefined;
@@ -251,7 +254,8 @@ export function installCheckboxes(document: Document, router: HostMessageRouter,
       return;
     }
     for (const option of options) option.setAttribute("tabindex", option === next ? "0" : "-1");
-    (next as HTMLElement).focus?.();
+    // The browser scrolls to an option out of the window: the page keeps that scroll.
+    deps.ownScroll(() => (next as HTMLElement).focus?.());
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-MDEXT-006
