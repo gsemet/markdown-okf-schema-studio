@@ -146,6 +146,56 @@ def test_the_check_asks_for_just_dev_when_the_pinned_version_is_not_there(
     assert not destination.exists()
 
 
+def not_started(*args: object, **kwargs: object) -> object:
+    raise PermissionError("access is denied")
+
+
+def no_answer(*args: object, **kwargs: object) -> object:
+    raise install.subprocess.TimeoutExpired("gitleaks", install.VERSION_TIMEOUT_S)
+
+
+def failed(*args: object, **kwargs: object) -> object:
+    return install.subprocess.CompletedProcess(args, 137, stdout="", stderr="")
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-033#S8
+@pytest.mark.parametrize(
+    ("file", "run_binary", "message"),
+    [
+        (False, None, "gitleaks is missing in {folder}; run 'just dev'"),
+        (True, not_started, "gitleaks in {folder} cannot be started: access is denied"),
+        (True, no_answer, "gitleaks in {folder} gave no answer to 'gitleaks version' within 60 s"),
+        (True, failed, "gitleaks in {folder} ended 'gitleaks version' with exit code 137"),
+    ],
+    ids=["no file", "system error", "no answer", "exit code"],
+)
+def test_the_check_says_why_the_binary_gives_no_version(
+    tmp_path: Path, system, monkeypatch: pytest.MonkeyPatch, capsys, file: bool, run_binary, message: str
+) -> None:
+    key = system("Linux", "x86_64")
+    source, destination = release(tmp_path, key)
+    if file:
+        destination.mkdir()
+        (destination / install.binary_name(key)).write_bytes(CONTENT)
+    if run_binary:
+        monkeypatch.setattr(install.subprocess, "run", run_binary)
+    assert run(source, destination, "--check") == 2
+    assert capsys.readouterr().err == f"install_gitleaks: {message.format(folder=destination.as_posix())}\n"
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-033#S8
+def test_an_installed_binary_that_does_not_run_is_downloaded_again(
+    tmp_path: Path, system, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    key = system("Linux", "x86_64")
+    source, destination = release(tmp_path, key)
+    destination.mkdir()
+    (destination / install.binary_name(key)).write_bytes(b"broken")
+    monkeypatch.setattr(install.subprocess, "run", failed)
+    assert run(source, destination) == 0
+    assert (destination / install.binary_name(key)).read_bytes() == CONTENT
+
+
 def test_a_system_with_no_pinned_archive_is_named_with_the_file_to_edit(tmp_path: Path, system, capsys) -> None:
     source, destination = release(tmp_path, "linux-x64")
     system("FreeBSD", "riscv64")

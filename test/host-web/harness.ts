@@ -5,6 +5,8 @@
  * them. No browser: the panel, the session and the host are the real ones.
  */
 
+import * as assert from "node:assert/strict";
+
 import { RUNTIME_CONTEXT_ATTRIBUTE } from "../../src/core/protocol/bootContext";
 import { FRAME_CHANNEL } from "../../src/core/protocol/framePage";
 import type { Disposable } from "../../src/host-api/events";
@@ -18,11 +20,27 @@ export const settle = async (turns = 25): Promise<void> => {
   for (let index = 0; index < turns; index += 1) await new Promise<void>((resolve) => setImmediate(resolve));
 };
 
-/** Waits for the render queue of a session (it debounces 40 ms) to have posted what it renders. */
+/**
+ * Gives the render queue of a session (it debounces 40 ms) a settling time, for a check that nothing
+ * arrives. What is expected to arrive is waited for with `until`: a busy machine renders later.
+ */
 export const settleRender = async (): Promise<void> => {
   await new Promise<void>((resolve) => setTimeout(resolve, 250));
   await settle();
 };
+
+/** Waits until `condition` holds, then settles; fails with what the page of `frame` was sent. */
+export async function until(frame: FakeFrame, condition: () => boolean, label: string): Promise<void> {
+  const deadline = Date.now() + 30_000;
+  while (!condition()) {
+    if (Date.now() > deadline) {
+      const sent = JSON.stringify(frame.posted.map((message) => [message.type, message.ok, message.reason]));
+      assert.fail(`${label} did not arrive: the page had ${frame.loads.length} loads and was sent ${sent}`);
+    }
+    await new Promise<void>((resolve) => setTimeout(resolve, 5));
+  }
+  await settle();
+}
 
 /** What the application was asked, in order, per function. */
 export interface AppCalls {

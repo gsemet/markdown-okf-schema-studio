@@ -29,6 +29,8 @@ scenarios:
   title: A downloaded archive that is not the pinned one is refused
 - id: S7
   title: The pinned binaries are of the version of the vendored rules
+- id: S8
+  title: An installed binary that gives no version is named with why
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -96,9 +98,20 @@ configuration names by file and rule.
 - WHEN its `binaries` are read
 - THEN Windows x64, Linux x64 and arm64 and macOS x64 and arm64 each name the official release archive of the version of its `tag`, with a size and a sha256
 
+### Scenario S8 (failure): An installed binary that gives no version is named with why
+
+| State of the installed gitleaks | Message of the check, which fails in every case |
+| --- | --- |
+| no binary file | `gitleaks is missing in <folder>; run 'just dev'` |
+| the file cannot be started | `gitleaks in <folder> cannot be started: <system error>` |
+| `gitleaks version` gives no answer within 60 s | `gitleaks in <folder> gave no answer to 'gitleaks version' within 60 s` |
+| `gitleaks version` ends with a code other than 0 | `gitleaks in <folder> ended 'gitleaks version' with exit code <code>` |
+
+The install step downloads the binary again in all four cases.
+
 ### Verification notes
 
-- Method: `test/build/test_gitleaks_binary.py` plants a key built at run time in a VSIX written in a temporary folder and runs the installed gitleaks (S1); `just security-scan` runs it, so the CI job `security` does. `test/build/test_security_scan_summary.py` judges written reports (S2 to S5) and `test/build/test_gitleaks_pin.py` installs from archives built at run time and reads the pin (S6, S7); both run with no gitleaks binary.
+- Method: `test/build/test_gitleaks_binary.py` plants a key built at run time in a VSIX written in a temporary folder and runs the installed gitleaks (S1); `just security-scan` runs it, so the CI job `security` does. `test/build/test_security_scan_summary.py` judges written reports (S2 to S5) and `test/build/test_gitleaks_pin.py` installs from archives built at run time, reads the pin (S6, S7) and checks a binary that gives no version (S8); both run with no gitleaks binary.
 - Criteria: the exit codes and output lines are those of each scenario.
 - Boundary: gitleaks' default configuration reads no font, image, lock file or `node_modules` content; the package step's scan (SwRS-MDOKFSTUDIO-DELIV-032) reads every entry of the VSIX.
 

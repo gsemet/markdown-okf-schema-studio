@@ -22,7 +22,9 @@ import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { fakeAssetResolver } from "../shared/fakeAssets";
+import { launch } from "./chromiumPage";
 import { pinTestFonts } from "./pinnedFont";
+import { waitForWidthMode, watchPage, writePageFile } from "./pageWait";
 import { colourAt, readPng, sameColour, type Colour } from "./pngPixels";
 import { pageRuntimeScript } from "./runtimeHarness";
 import { pageText } from "../../src/core/preview/pageParts";
@@ -110,16 +112,17 @@ async function withPage(
       rendered.html, workspace, bundle, context, workspace, undefined, undefined, [], "builtin",
     );
     const pagePath = path.join(root, "page.html");
-    fs.writeFileSync(pagePath, pageText(built));
+    writePageFile(pagePath, pageText(built));
     const page = await browser.newPage({ viewport: { width: PANE, height: 900 } });
     await page.addInitScript(() => {
       (window as unknown as { acquireVsCodeApi: () => unknown }).acquireVsCodeApi = () => ({
         getState: () => ({}), setState: () => undefined, postMessage: () => undefined,
       });
     });
+    const heard = watchPage(page);
     await page.goto(pathToFileURL(pagePath).href);
     await pinTestFonts(page);
-    await page.waitForFunction(() => document.documentElement.getAttribute("data-sphinx-preview-width") === "margin");
+    await waitForWidthMode(page, "margin", heard);
     await settle(page);
     await body(page);
   } finally {
@@ -467,4 +470,48 @@ test("a file name does not widen its code block", async (t) => {
     });
     assert.deepEqual(widened, []);
   });
+});
+
+test("a page file reads as UTF-8 when its first non-ASCII byte comes late", async (t) => {
+  const browser = await launch(t);
+  if (!browser) return;
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "page-file-")));
+  try {
+    const pagePath = path.join(root, "page.html");
+    // More ASCII than any first read of a file brings: the guess of an encoding sees ASCII only.
+    writePageFile(pagePath, `<html><head><!--${"a".repeat(600_000)}--></head><body>\u00e9</body></html>`);
+    const page = await browser.newPage();
+    await page.goto(pathToFileURL(pagePath).href);
+    assert.deepEqual(await page.evaluate(() => [document.characterSet, document.body.textContent]), ["UTF-8", "\u00e9"]);
+  } finally {
+    await browser.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a wait for the page script that times out says what the page held", async (t) => {
+  const browser = await launch(t);
+  if (!browser) return;
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "page-wait-")));
+  try {
+    const pagePath = path.join(root, "page.html");
+    // The policy blocks the script that would set the width mode; the other one fails.
+    writePageFile(pagePath, `<html><head><meta http-equiv="Content-Security-Policy" content="script-src 'nonce-a'">`
+      + `<script>document.documentElement.setAttribute("data-sphinx-preview-width", "margin")</script>`
+      + `<script nonce="a">throw new Error("broken page script")</script></head><body></body></html>`);
+    const page = await browser.newPage();
+    const heard = watchPage(page);
+    await page.goto(pathToFileURL(pagePath).href);
+    await assert.rejects(waitForWidthMode(page, "margin", heard, 1_000), (error: Error) => {
+      assert.match(error.message, /Timeout 1000ms exceeded/u);
+      for (const held of [
+        /"readyState":"complete"/u, /"characterSet":"UTF-8"/u, /"widthAttribute":null/u,
+        /console error: [^"]*Content Security Policy/u, /error: broken page script/u,
+      ]) assert.match(error.message, held);
+      return true;
+    });
+  } finally {
+    await browser.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });

@@ -94,6 +94,25 @@ test("the host thread stays free while a worker renders", async (context) => {
 // @tests_req SwRS-MDOKFSTUDIO-WORK-057#S1
 test("an abort stops the render at once, and the next render gets a fresh worker", async (context) => {
   const root = workspace(context);
+  // A worker that got the render and never answers it: an abort that rejects did not wait for it.
+  const silent = createWorkerRenderer({ scriptPath: stubWorker(root), fallback: inProcessStub });
+  context.after(() => silent.dispose());
+  await silent.render(input(root, "warm"));
+  const received = path.join(root, "received");
+  const held = new AbortController();
+  const unanswered = silent.render(input(root, `never:${received}`), held.signal);
+  while (!fs.existsSync(received)) await new Promise((resolve) => setTimeout(resolve, 5));
+  let outcome: unknown = "still waiting";
+  unanswered.then(() => { outcome = "answered"; }, (error: unknown) => { outcome = error; });
+  held.abort();
+  // One turn of the event loop, however long the machine takes over it: nothing from the thread is awaited.
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(outcome instanceof RenderCanceledError, `the abort waits for the render: ${String(outcome)}`);
+  assert.equal(silent.stats().aborted, 1);
+  // The fresh thread never saw the earlier texts.
+  assert.equal((await silent.render(input(root, "after"))).html, "after");
+  assert.equal(silent.stats().started, 2);
+
   const renderer = createWorkerRenderer();
   context.after(() => renderer.dispose());
   await renderer.render(input(root, "# Warm\n"));
@@ -101,11 +120,8 @@ test("an abort stops the render at once, and the next render gets a fresh worker
   const controller = new AbortController();
   const render = renderer.render(input(root, text), controller.signal);
   await new Promise((resolve) => setTimeout(resolve, 30));
-  const abortedAt = performance.now();
   controller.abort();
   await assert.rejects(render, RenderCanceledError);
-  const settleMs = performance.now() - abortedAt;
-  assert.ok(settleMs < 50, `the aborted render settled after ${settleMs} ms`);
   assert.equal(renderer.stats().aborted, 1);
   assert.equal(renderer.stats().workerRenders, 1);
   const next = await renderer.render(input(root, "# After\n"));
@@ -184,7 +200,8 @@ test("warming starts one thread that the first render then uses", async (context
 
 /**
  * Writes a stub worker script: it posts `ready` after `readyMs`, then answers each render with the
- * texts it received so far. A text `die` ends the thread; `slow:<ms>` answers after that delay.
+ * texts it received so far. A text `die` ends the thread; `slow:<ms>` answers after that delay;
+ * `never:<file>` writes that file, to say the render arrived, and is never answered.
  */
 function stubWorker(root: string, readyMs = 0): string {
   const scriptPath = path.join(root, `stub-worker-${readyMs}.js`);
@@ -196,6 +213,7 @@ parentPort.on("message", (message) => {
   const text = message.input.text;
   received.push(text);
   if (text === "die") process.exit(1);
+  if (text.startsWith("never:")) return require("node:fs").writeFileSync(text.slice(6), "");
   const delay = text.startsWith("slow:") ? Number(text.slice(5)) : 0;
   setTimeout(() => parentPort.postMessage({
     type: "done",
