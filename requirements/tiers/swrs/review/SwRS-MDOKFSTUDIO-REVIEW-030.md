@@ -42,6 +42,7 @@ implemented_in_files:
 tested_in_files:
 - test/integration/inlineThread.test.ts
 - test/page/modules/inlineThread.test.ts
+- test/page/ownScroll.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -108,6 +109,7 @@ The answer is matched to the request, see SwRS-MDOKFSTUDIO-TRUST-016.
 - Method: visual scenario review-annotations/v11-inline-thread-light-900 (controls and reply).
 - Criteria: The body holds exactly one element with data-okf-thread-actions in a page with controls and none in a page without; one request carries the lines and the trimmed text and the controls are re-enabled by the answer; one delete request with the lines and no text is posted; no request is posted and the status line holds the message in the refusal cases; the status line holds the reason and the text area keeps its value.
 - Method: test/page/modules/inlineThread.test.ts (CR 618: undo and redo keys in the inline reply box run one native command and stay in the box).
+- Method: test/page/ownScroll.test.ts (scenario 5, Reply with an empty box in the frame of a height change: the box that takes the focus stays in view).
 - Detail: The text area is labelled Reply to this thread with the placeholder Reply; the Delete thread button is titled Delete the whole thread from the document.
 
 ### Related requirements

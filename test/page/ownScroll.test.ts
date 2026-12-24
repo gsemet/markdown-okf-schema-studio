@@ -2,14 +2,16 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { createRuntimeHarness, RuntimeElement, type RuntimeHarness } from "./runtimeHarness";
-import { openBlockEditorWithSource, patchMessage } from "./runtimeTestSupport";
+import { buildTabSet } from "./runtimeTabSetSupport";
+import { openBlockEditorWithSource, patchMessage, t21ClickEvent } from "./runtimeTestSupport";
 
 /**
- * A scroll the page makes on purpose right around a height change keeps its position (CR 675):
- * features/scrollCore.ts `ownScroll` and its callers, and the link and line marker reveals, which
- * measure again first. The fake page has three mapped blocks: line 1 (top 0), line 50 (top 500)
- * and line 100 (top 1000). It is read at 435, line 50 at the reading line (65 px); the height
- * change then takes 60 px above line 50, so the anchor alone would rest the page at 375.
+ * A scroll the page makes on purpose right around a height change keeps its position (CR 675, and
+ * the focus moves of CR 677): features/scrollCore.ts `ownScroll` and its callers, and the link and
+ * line marker reveals, which measure again first. The fake page has three mapped blocks: line 1
+ * (top 0), line 50 (top 500) and line 100 (top 1000). It is read at 435, line 50 at the reading line
+ * (65 px); the height change then takes 60 px above line 50, so the anchor alone would rest the
+ * page at 375.
  */
 
 const IDS = { documentId: "file:///active.md", revision: 7, requestId: 11 };
@@ -519,4 +521,254 @@ test("a later scroll in the same frame wins: the text editor's, then a line mark
     settle(harness);
     assert.deepEqual(reports(harness, from), [], message.type + ": the request is followed silently");
   }
+});
+
+// The focus moves that bring an element into view (CR 677). The fake `focus()` puts the element's
+// top at the window's top, as a browser scrolls to an element out of view.
+
+/** Where the element to focus stands before the height change, and once it is in. */
+const FOCUS_BEFORE = 980;
+const FOCUS_AT = 920;
+
+/** A key, click or drop event on `target`. */
+const eventOn = (target: RuntimeElement, extra: Record<string, unknown> = {}): Record<string, unknown> =>
+  t21ClickEvent(target, extra);
+
+/** The elements the page makes from now on are passed to `prepare`. */
+function onCreate(harness: RuntimeHarness, prepare: (element: RuntimeElement, tag: string) => void): void {
+  const document = harness.document as unknown as { createElement: (tag: string) => RuntimeElement };
+  const create = document.createElement;
+  document.createElement = (tag: string): RuntimeElement => {
+    const element = create(tag);
+    prepare(element, tag);
+    return element;
+  };
+}
+
+function created(harness: RuntimeHarness, matches: (element: RuntimeElement) => boolean): RuntimeElement {
+  const found = harness.createdElements.find(matches);
+  assert.ok(found, "the page made no such element");
+  return found;
+}
+
+const pressDownOnFirstRadio = (harness: RuntimeHarness): void =>
+  harness.dispatchDocument("keydown", eventOn(harness.radios[0]!, { key: "ArrowDown" }));
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S2
+test("an arrow key in a radio group right after a height change keeps the option it focuses in view", () => {
+  restsAsWithNoChange(() => {
+    const harness = settledPage({ radioGroup: ["x", " ", " "] });
+    const next = harness.radios[1]!;
+    next.top = FOCUS_BEFORE;
+    return { harness, moving: [next], act: () => pressDownOnFirstRadio(harness) };
+  }, FOCUS_AT);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
+test("a focus move to an element already in view keeps nothing: the anchor is applied again", () => {
+  const harness = settledPage({ radioGroup: ["x", " ", " "] });
+  let focused = false;
+  // The next option is in view: the browser scrolls nothing to focus it.
+  harness.radios[1]!.focus = (): void => { focused = true; };
+  const onScreen = harness.mappings[1]!.getBoundingClientRect().top;
+  const from = harness.messages.length;
+  changeHeight(harness);
+  harness.windowState.scrollY -= 10;
+  harness.triggerResizeObserver();
+  pressDownOnFirstRadio(harness);
+  settle(harness);
+  assert.ok(focused);
+  assert.equal(harness.mappings[1]!.getBoundingClientRect().top, onScreen);
+  assert.deepEqual(reports(harness, from), []);
+});
+
+interface ListField {
+  readonly harness: RuntimeHarness;
+  /** The value cell: what the open editor keeps still on screen. */
+  readonly cell: RuntimeElement;
+  readonly open: Act;
+  /** The handle, the input and the remove button of the item at `index`. */
+  readonly item: (index: number) => [RuntimeElement, RuntimeElement, RuntimeElement];
+}
+
+/** A list field in edit mode, not open yet. An item input the page makes stands at `FOCUS_AT`. */
+function listField(items: readonly string[]): ListField {
+  const harness = settledPage();
+  harness.frontmatterRow.setAttribute("data-okf-type", "list");
+  harness.frontmatterRow.setAttribute("data-okf-value", JSON.stringify(items));
+  const cell = harness.frontmatterValueCell;
+  cell.top = 900;
+  harness.editModeButton.dispatch("click");
+  onCreate(harness, (element, tag) => { if (tag === "input") element.top = FOCUS_AT; });
+  readAt(harness);
+  return {
+    harness,
+    cell,
+    open: () => harness.dispatchDocument("click", eventOn(cell)),
+    item: (index) => {
+      const list = created(harness, (element) => element.className === "okf-list-editor-items");
+      const [handle, input, remove] = list.childElements[index]!.childElements;
+      return [handle!, input!, remove!];
+    },
+  };
+}
+
+function openListField(items: readonly string[]): ListField {
+  const field = listField(items);
+  field.open();
+  readAt(field.harness);
+  return field;
+}
+
+/** An action of an open list field that focuses `target`, the input of an item it has already. */
+function toItem(
+  items: readonly string[], index: number, act: (field: ListField) => void,
+): () => Prepared {
+  return () => {
+    const field = openListField(items);
+    const target = field.item(index)[1];
+    target.top = FOCUS_BEFORE;
+    return { harness: field.harness, moving: [field.cell, target], act: () => act(field) };
+  };
+}
+
+function dragFirstItem(field: ListField): RuntimeElement {
+  const [handle] = field.item(0);
+  handle.dispatch("dragstart", eventOn(handle));
+  return handle;
+}
+
+const LIST_FOCUS_MOVES: ReadonlyArray<readonly [string, () => Prepared]> = [
+  ["opening the field", () => {
+    const field = listField(["one", "two"]);
+    return { harness: field.harness, moving: [field.cell], act: field.open };
+  }],
+  ["moving an item with its handle", toItem(["one", "two"], 0, (field) => {
+    const [handle] = field.item(0);
+    handle.dispatch("keydown", eventOn(handle, { key: "ArrowDown" }));
+  })],
+  ["dropping a dragged item", toItem(["one", "two", "three"], 0, (field) => {
+    dragFirstItem(field);
+    const last = field.item(2)[0].parentElement!;
+    last.dispatch("drop", eventOn(last, { clientY: 5000 }));
+  })],
+  ["ending a drag", toItem(["one", "two"], 0, (field) => {
+    const handle = dragFirstItem(field);
+    handle.dispatch("dragend", eventOn(handle));
+  })],
+  ["Backspace on an empty item", toItem(["one", ""], 0, (field) => {
+    const input = field.item(1)[1];
+    input.selectionStart = 0;
+    input.dispatch("keydown", eventOn(input, { key: "Backspace" }));
+  })],
+  ["removing an item", toItem(["one", "two"], 1, (field) => {
+    const remove = field.item(0)[2];
+    remove.dispatch("click", eventOn(remove));
+  })],
+  ["Enter for a new item", () => {
+    const field = openListField(["one"]);
+    const input = field.item(0)[1];
+    return {
+      harness: field.harness,
+      moving: [field.cell],
+      act: () => input.dispatch("keydown", eventOn(input, { key: "Enter" })),
+    };
+  }],
+  ["the Add item button", () => {
+    const field = openListField(["one"]);
+    const add = created(field.harness, (element) => element.className === "okf-list-editor-add");
+    return { harness: field.harness, moving: [field.cell], act: () => add.dispatch("click") };
+  }],
+];
+
+for (const [action, prepare] of LIST_FOCUS_MOVES) {
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
+  test(`${action} in a list field right after a height change keeps the item it focuses in view`, () => {
+    restsAsWithNoChange(prepare, FOCUS_AT);
+  });
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
+test("with a list field open, a second height change leaves the focused item where the scroll put it", () => {
+  const field = openListField(["one"]);
+  const { harness, cell } = field;
+  const input = field.item(0)[1];
+  changeHeight(harness, [cell]);
+  harness.triggerResizeObserver();
+  input.dispatch("keydown", eventOn(input, { key: "Enter" }));
+  const added = field.item(1)[1];
+  const onScreen = added.getBoundingClientRect().top;
+  [...harness.mappings.slice(1), cell, added].forEach((element) => { element.top -= 30; });
+  harness.triggerResizeObserver();
+  settle(harness);
+  assert.equal(added.getBoundingClientRect().top, onScreen);
+  assert.equal(harness.windowState.scrollY, FOCUS_AT - 30);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
+// @tests_req SwRS-MDOKFSTUDIO-MYST-023#S1
+test("an arrow key in a tab set right after a height change keeps the tab it focuses in view", () => {
+  restsAsWithNoChange(() => {
+    const harness = settledPage();
+    const { tabs } = buildTabSet(harness, {
+      prefix: "set", top: FOCUS_BEFORE, setLines: [110, 118], itemLines: [[111, 113], [114, 117]], selected: 0,
+      nested: true,
+    });
+    return {
+      harness,
+      moving: [tabs[1]!],
+      act: () => harness.dispatchDocument("keydown", eventOn(tabs[0]!, { key: "ArrowRight" })),
+    };
+  }, FOCUS_AT);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
+// @tests_req SwRS-MDOKFSTUDIO-GFM-010#S8
+test("Shift+Tab from the Copy button right after a height change keeps the code block in view", () => {
+  restsAsWithNoChange(() => {
+    const harness = settledPage({ viewportHeight: 600 });
+    const pre = new RuntimeElement({}, harness.windowState, FOCUS_BEFORE, 200, "pre");
+    // The button is placed beside a block of the document only.
+    Object.assign(pre, { isConnected: true });
+    harness.previewContent.appendChild(pre);
+    harness.dispatchDocument("focusin", { target: pre });
+    const button = created(harness, (element) => element.getAttribute("data-sphinx-preview-code-copy") !== null);
+    return {
+      harness,
+      moving: [pre],
+      act: () => harness.dispatchDocument("keydown", eventOn(button, { key: "Tab", shiftKey: true })),
+    };
+  }, FOCUS_AT);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-030#S5
+test("Reply with an empty field right after a height change keeps the field in view", () => {
+  restsAsWithNoChange(() => {
+    const harness = settledPage();
+    // The thread controls are built with `append`, which the fake elements lack.
+    onCreate(harness, (element) => Object.assign(element, {
+      append: (...nodes: RuntimeElement[]) => { nodes.forEach((node) => element.appendChild(node)); },
+    }));
+    const comment = new RuntimeElement(
+      { class: "okf-comment", "data-okf-comment-kind": "thread", "data-line": "100", "data-end-line": "101" },
+      harness.windowState, 1000, 40, "div");
+    const body = new RuntimeElement({ class: "okf-comment-body" }, harness.windowState, 1000, 40, "div");
+    comment.appendChild(body);
+    for (const element of [comment, body]) {
+      Object.assign(element, { classList: { contains: (name: string) => element.getAttribute("class") === name } });
+    }
+    const document = harness.document as unknown as { querySelectorAll: (selector: string) => RuntimeElement[] };
+    const all = document.querySelectorAll;
+    document.querySelectorAll = (selector) =>
+      selector === '.okf-comment[data-okf-comment-kind="thread"]' ? [comment] : all(selector);
+    harness.dispatchMessage(patchMessage());
+    settle(harness);
+    readAt(harness);
+    const field = created(harness, (element) => element.tagName === "TEXTAREA");
+    field.top = FOCUS_BEFORE;
+    const reply = created(harness, (element) => element.getAttribute("data-okf-thread-reply") !== null);
+    return { harness, moving: [field], act: () => reply.dispatch("click", eventOn(reply)) };
+  }, FOCUS_AT);
 });

@@ -91,12 +91,14 @@ export function installHostDialogs(rt: PageRuntime): HostDialogs {
 
   // ---- modal dialogs ------------------------------------------------------------------------
 
+  // @implements_req SwRS-MDOKFSTUDIO-EMBED-022
   function closeDialog(): void {
     const open = dialog;
     dialog = undefined;
     if (!open) return;
     open.backdrop.remove();
-    (open.previous as HTMLElement | null)?.focus?.();
+    // The page stays where the reader left it, even with that element out of the window.
+    (open.previous as HTMLElement | null)?.focus?.({ preventScroll: true });
   }
 
   /** Opens a modal dialog; a dialog already open is cancelled first. */

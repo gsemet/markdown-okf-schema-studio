@@ -178,6 +178,24 @@ test("the focus goes back where it was when a dialog closes", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S5
+test("an answer and Escape give the focus back without scrolling to what takes it", () => {
+  for (const how of ["answer", "Escape"]) {
+    const page = dialogsPage();
+    const trigger = page.document.createElement("button");
+    page.document.body.appendChild(trigger);
+    trigger.focus();
+    const given: unknown[] = [];
+    const focus = trigger.focus.bind(trigger);
+    trigger.focus = (options?: unknown): void => { given.push(options); focus(); };
+    page.send("previewConfirm", { confirmId: "c1", message: "Sure?", confirmLabel: "Yes" });
+    if (how === "answer") dialog(page.document)!.button("Yes").click();
+    else dialog(page.document)!.fire("keydown", { key: "Escape" });
+    assert.equal(page.document.activeElement, trigger, how);
+    assert.deepEqual(given, [{ preventScroll: true }], how);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S5
 test("the text of a message is set as text, never as markup", () => {
   const page = dialogsPage();
   page.send("previewNotice", { noticeId: "n1", severity: "information", message: "<img src=x onerror=alert(1)>" });

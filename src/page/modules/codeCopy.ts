@@ -9,6 +9,8 @@ export function installCodeCopy(
   document: Document,
   window: Window & typeof globalThis,
   post: (text: string, done: (result: { ok?: boolean; reason?: string }) => void, userGesture: boolean) => void,
+  /** Runs a scroll the page makes on purpose: the one to the block Shift+Tab goes back to. */
+  ownScroll: (run: () => void) => void = (run) => run(),
 ): { hide(): void; refresh(change?: ContentChange): void } {
   const contentId = "sphinx-myst-preview-content";
   const size = 26;
@@ -218,7 +220,8 @@ export function installCodeCopy(
       button.focus();
     } else if (event.shiftKey && isButton(event.target)) {
       event.preventDefault();
-      (current as HTMLElement).focus();
+      // @implements_req SwRS-MDOKFSTUDIO-WORK-020
+      ownScroll(() => (current as HTMLElement).focus());
     }
   });
   // Scroll events can arrive several times per frame; the three rect reads and the style writes of

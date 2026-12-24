@@ -43,6 +43,8 @@ tested_in_files:
 - test/core/edits/radioSelect.test.ts
 - test/host-vscode/documents.test.ts
 - test/integration/radioChoice.test.ts
+- test/page/ownScroll.test.ts
+- test/page/ownScrollInChromium.test.ts
 - test/page/runtimeRadioGroups.test.ts
 - test/session/radioChoice.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -92,6 +94,7 @@ The choice takes the path of the checkbox toggle (SwRS-MDOKFSTUDIO-EDIT-001): th
 - Method: test/page/runtimeRadioGroups.test.ts (page clicks, keys, guards, the press guard with an open editor, the focus kept after the content patch and not taken without a focused option, refusal note); test/session/radioChoice.test.ts (one apply per choice, host refusals, a forged two-group choice, message validation, a choice of a preview with restricted reads reaches the handler, an apply that changes nothing on a read-only file).
 - Method: test/integration/radioChoice.test.ts (real VS Code window, real mouse and keys through CDP, run by the heavy integration job: click writes two lines, one undo reverts, the selected option writes nothing, one Tab from the label lands on the selected option, the arrows only move the focus, Space and Enter select, the chosen option keeps the focus after the re-render; with a block editor open, a real click on an option reached by a wheel scroll writes nothing and keeps the editor open; on a file in files.readonlyInclude a click is refused, the source's selection comes back and the reason shows). test/host-vscode/documents.test.ts ("an own undo step without a visible editor, and a plain edit, go through a workspace edit": when no editor shows the document, the host applies the choice, one undo step of one or two edits, through workspace.applyEdit). Untested: on a read-only file that workspace.applyEdit call may resolve false, and the page then shows 'VS Code could not apply the checkbox edit.' instead of the read-only reason.
 - Method: the screenshot scenarios gfm/v12-radio-tab-entry-cream-900 and gfm/v13-radio-tab-entry-dark-900 (test/visual/radioPlanScenarios.ts: a click on the label, then one Tab: the focus, with its ring, is on the selected option).
+- Method: test/page/ownScroll.test.ts and test/page/ownScrollInChromium.test.ts (scenario 2, an arrow key in the frame of a height change: the option that takes the focus stays in view).
 - Criteria: at most one character per option changes, in one undo step; no write for the selected option or the arrows; every refusal restores the shown selection and names its reason.
 
 ### Related requirements

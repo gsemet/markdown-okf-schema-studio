@@ -57,8 +57,9 @@ export interface Probe {
   /**
    * Hides a paragraph above the viewport. `holdMs` above 0: the test is asked for its key and the
    * main thread is held. `press`: that element is pressed in the frame that lays the change out.
+   * `candidates`: what can be hidden in the content, paragraphs unless a test has none above the reader.
    */
-  hide(holdMs: number, press?: string): Promise<Hidden>;
+  hide(holdMs: number, press?: string, candidates?: string): Promise<Hidden>;
 }
 
 /**
@@ -99,9 +100,9 @@ function installProbe(): void {
   window.addEventListener("scroll", () => record("scroll"), { capture: true, passive: true });
   const probe: Probe = {
     events,
-    hide: (holdMs, press) => new Promise<Hidden>((resolve) => {
+    hide: (holdMs, press, candidates = "p") => new Promise<Hidden>((resolve) => {
       const content = document.querySelector("#sphinx-myst-preview-content")!;
-      const paragraphs = Array.from(content.querySelectorAll<HTMLElement>("p"));
+      const paragraphs = Array.from(content.querySelectorAll<HTMLElement>(candidates));
       // The last paragraph that is wholly above the viewport.
       const target = paragraphs.filter((paragraph) => paragraph.getBoundingClientRect().bottom < 0).pop() ?? paragraphs[0]!;
       const heightBefore = document.documentElement.scrollHeight;
@@ -224,13 +225,14 @@ export interface Run {
 }
 
 /** Hides a paragraph, sends `key` while the page holds its main thread, and lets the page come to rest. */
-export async function keyInWindow(page: Page, key: string): Promise<Run> {
+export async function keyInWindow(page: Page, key: string, candidates?: string): Promise<Run> {
   // The key is sent once the layout frame is done.
   let pressed: Promise<void> | undefined;
   await page.exposeFunction("__held", () => {
     pressed = page.keyboard.press(key);
   });
-  const hidden = await page.evaluate((hold) => (window as unknown as { __probe: Probe }).__probe.hide(hold), HOLD_MS);
+  const hidden = await page.evaluate(([hold, hideable]) => (window as unknown as { __probe: Probe }).__probe
+    .hide(hold, undefined, hideable ?? undefined), [HOLD_MS, candidates ?? null] as const);
   await pressed;
   const rest = await atRest(page);
   return { page, hidden, rest, seen: await events(page) };

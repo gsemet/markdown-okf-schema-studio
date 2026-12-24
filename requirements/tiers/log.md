@@ -10,6 +10,16 @@ Reason: CR-676. After a scroll inside the measured zone, edit mode built the han
 - SwRS-MDOKFSTUDIO-WORK-015 (proposed): the verification notes say that the Studio cases of the two shipped documents count (S13).
 - Verification: test/page/editHandlesNearViewportInChromium.test.ts and test/host-web/editEqualityInChromium.test.ts.
 
+### The page stays in place when the focus moves or is given back: SwRS-MDOKFSTUDIO-WORK-020 S4, PREVIEW-041 S1 and EMBED-022 S5 extended, verification notes of MDEXT-006, MYST-023, GFM-010, FM-026 and REVIEW-030
+
+Reason: CR-677. A focus move made right after a height change was taken back to the stored anchor, so the focused element left the window, and closing the find bar or a dialog scrolled the page to the element that took the focus back.
+
+- SwRS-MDOKFSTUDIO-WORK-020 (proposed): the S4 row of the page's own scrolls names the focus moves the reader asks for; the Known issue on the scrolls of the browser no longer mentions the `focus()` calls of the page.
+- SwRS-MDOKFSTUDIO-PREVIEW-041 (proposed): S1, closing the find bar gives the focus back without scrolling to it.
+- SwRS-MDOKFSTUDIO-EMBED-022 (proposed): S5, closing a confirmation or a picker gives the focus back without scrolling to it.
+- SwRS-MDOKFSTUDIO-MDEXT-006, MYST-023, GFM-010, FM-026 and REVIEW-030 (proposed): verification notes only.
+- Verification: test/page/ownScroll.test.ts, test/page/ownScrollInChromium.test.ts, test/page/modules/findBar.test.ts and test/page/hostDialogs.test.ts.
+
 ### Equality tests: a document with nothing to edit fails, and a change to one runs them: SwRS-MDOKFSTUDIO-DELIV-035 S5 extended, SwRS-MDOKFSTUDIO-WORK-015 verification notes
 
 Reason: CR-673. `docs/user/review-comments.md` gave the edit equality tests no paragraph to edit, so its tests passed without testing anything, and a pull request that changed only a shipped document of the tests did not run them.

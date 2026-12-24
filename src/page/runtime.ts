@@ -253,7 +253,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   installFirstBlockMark(document);
   // The button follows the host's answer (`hostRequests` is created below, before any click).
   const codeCopy = installCodeCopy(document, window, (text, done, userGesture) =>
-    hostRequests.ask("previewCopyText", { text, userGesture }, {}, done));
+    hostRequests.ask("previewCopyText", { text, userGesture }, {}, done), (run) => rt.scroll.ownScroll(run));
   // A copy of a native selection puts the raw Markdown under it on the clipboard (features/rawCopy.ts).
   installRawCopy(document, window, hostMessages, {
     context,
@@ -321,7 +321,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   const chipToggle = installChipToggle(document, vscode, context, keepReadingLine);
   // MyST tab sets: a click or an arrow key on a tab shows its panel.
   // A tab shown by the keyboard or its sync group re-measures the layout: the line marker places again.
-  const tabs = installTabs(document, () => rt.scroll.stabilizeLayout());
+  const tabs = installTabs(document, () => rt.scroll.stabilizeLayout(), (run) => rt.scroll.ownScroll(run));
   // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-065
   // Export to HTML: the button of the toolbar and the command of the palette.
   const exportHtml = installExportSnapshot(document, window, {
@@ -469,6 +469,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
     saveInFlight: () => state.detachedSave !== undefined,
     nextEditSequence: () => ++state.editSequence,
     anchorField: () => rt.scroll.anchorField(),
+    ownScroll: (run) => rt.scroll.ownScroll(run),
   });
   // Inline threads (<!-- THREAD): the reply box and Delete of an open thread; the host edits the file.
   const inlineThreads = installInlineThreads(document, {
@@ -476,6 +477,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
     blockedReason: () => editInFlight(state) || state.activeFrontmatterEdit
       ? "Save or cancel the open edit before changing a thread." : undefined,
     ask: (type, payload, done) => hostRequests.ask(type, payload, {}, done),
+    ownScroll: (run) => rt.scroll.ownScroll(run),
   });
 
   // The features (no listener yet: they are bound below, in order).

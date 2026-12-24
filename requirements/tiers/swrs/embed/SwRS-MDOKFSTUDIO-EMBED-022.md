@@ -54,6 +54,7 @@ tested_in_files:
 - test/host-web/webUi.test.ts
 - test/page/hostDialogs.test.ts
 - test/page/hostHandBack.test.ts
+- test/page/ownScrollInChromium.test.ts
 - test/session/modeGate.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -99,7 +100,7 @@ gate classification.
 
 - GIVEN an embedded page that shows a render
 - WHEN the host posts a notice with actions, a confirmation or a picker listing for that render
-- THEN the page shows it, a click on an action, a confirm or cancel button or a picked entry posts the matching answer with the id the host gave and the identity of its render
+- THEN the page shows it, a click on an action, a confirm or cancel button or a picked entry posts the matching answer with the id the host gave and the identity of its render; when a confirmation or a picker closes, the focus goes back where it was and the page does not scroll to it
 
 ### Scenario S6 (nominal): A key nothing consumed is reported to the host, and only by a page that is embedded
 
@@ -130,6 +131,7 @@ gate classification.
 - Method: automated tests of both validator tables (`test/core/protocol/studioMessages.test.ts`), of the page's handlers (`test/page/`) and of the web host's UI (`test/host-web/webUi.test.ts`).
 - Criteria: every message of each direction has a validator; the bounds above hold at the limit and over it.
 - Method: test/page/hostDialogs.test.ts (CR 618: undo and redo keys in the picker search field run one native command and stay in the field).
+- Method: test/page/hostDialogs.test.ts (an answer and Escape give the focus back with `preventScroll`) and test/page/ownScrollInChromium.test.ts, in Chromium (a confirmation closed with Cancel, and with Escape, gives the focus back to a block out of the window and the page does not move; both fail with the sources before the change).
 - The VS Code host ignores the answers of the page for which it has no handler.
 
 <!-- okf:links:start -->

@@ -34,6 +34,7 @@ export interface FrontmatterListEditorParts {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-FM-026
+// @implements_req SwRS-MDOKFSTUDIO-WORK-020
 /** Builds the list editor into `parts.control`. */
 export function buildFrontmatterListEditor(rt: PageRuntime, parts: FrontmatterListEditorParts): FrontmatterListEditor {
   const { document, context, state } = rt;
@@ -54,6 +55,9 @@ export function buildFrontmatterListEditor(rt: PageRuntime, parts: FrontmatterLi
     (itemList.children || (itemList as { childElements?: HTMLCollection }).childElements || []) as ArrayLike<Element>) as HTMLElement[];
   const itemInput = (itemRow: Element | undefined): HTMLInputElement | null | undefined =>
     itemRow?.querySelector?.<HTMLInputElement>("[data-okf-list-item-input]");
+  // The browser scrolls to an item out of the window: the page keeps that scroll.
+  const focusKeepingScroll = (element: HTMLElement | null | undefined): void =>
+    rt.scroll.ownScroll(() => element?.focus?.());
   let linkStems: Set<string> | undefined;
   let linkDatalistId = "";
   let linkDatalist: HTMLDataListElement | undefined;
@@ -123,7 +127,7 @@ export function buildFrontmatterListEditor(rt: PageRuntime, parts: FrontmatterLi
       itemList.insertBefore(rows[targetIndex]!, itemRow);
     }
     refreshItemLabels();
-    itemInput(itemRow)?.focus?.();
+    focusKeepingScroll(itemInput(itemRow));
   };
   let draggedRow: HTMLElement | undefined;
   let dropRow: HTMLElement | undefined;
@@ -172,7 +176,7 @@ export function buildFrontmatterListEditor(rt: PageRuntime, parts: FrontmatterLi
       refreshItemLabels();
     }
     finishDrag();
-    itemInput(movedRow)?.focus?.();
+    focusKeepingScroll(itemInput(movedRow));
   };
   control.addEventListener("dragover", (event) => updateDropIndicator(event));
   control.addEventListener("drop", (event) => dropItem(event));
@@ -188,7 +192,7 @@ export function buildFrontmatterListEditor(rt: PageRuntime, parts: FrontmatterLi
     const index = rows.indexOf(itemRow);
     const neighbour = rows[index - 1] || rows[index + 1];
     const target: HTMLInputElement | HTMLButtonElement = itemInput(neighbour) || addButton;
-    target.focus?.();
+    focusKeepingScroll(target);
     if (neighbour && target !== addButton && rows[index - 1]) {
       const input = target as HTMLInputElement;
       input.setSelectionRange?.(input.value.length, input.value.length);
@@ -239,7 +243,7 @@ export function buildFrontmatterListEditor(rt: PageRuntime, parts: FrontmatterLi
     itemRow.addEventListener("drop", (event) => dropItem(event, itemRow));
     handle.addEventListener("dragend", () => {
       finishDrag();
-      input.focus?.();
+      focusKeepingScroll(input);
     });
     removeButton.addEventListener("click", (event) => {
       event.stopPropagation?.();
@@ -248,7 +252,7 @@ export function buildFrontmatterListEditor(rt: PageRuntime, parts: FrontmatterLi
       const remainingRows = rows.filter((candidate) => candidate !== itemRow);
       const focusRow = remainingRows[Math.min(index, remainingRows.length - 1)];
       const focusTarget = itemInput(focusRow) || addButton;
-      focusTarget?.focus?.();
+      focusKeepingScroll(focusTarget);
       itemRow.remove?.();
       refreshItemLabels();
     });
@@ -274,7 +278,7 @@ export function buildFrontmatterListEditor(rt: PageRuntime, parts: FrontmatterLi
         const newRow = appendItem("");
         itemList.insertBefore(newRow, rows[index + 1] || null);
         refreshItemLabels();
-        itemInput(newRow)?.focus?.();
+        focusKeepingScroll(itemInput(newRow));
       } else if (event.key === "Backspace" && input.value === "" && input.selectionStart === 0) {
         event.preventDefault?.();
         focusNeighbour(itemRow);
@@ -292,7 +296,7 @@ export function buildFrontmatterListEditor(rt: PageRuntime, parts: FrontmatterLi
   addButton.addEventListener("click", () => {
     appendItem("");
     const rows = itemRows();
-    itemInput(rows[rows.length - 1])?.focus?.();
+    focusKeepingScroll(itemInput(rows[rows.length - 1]));
   });
   const initialItems = value.map((item) => item === null || item === undefined ? "" : String(item));
   initialItems.forEach((item) => appendItem(item));
@@ -313,7 +317,7 @@ export function buildFrontmatterListEditor(rt: PageRuntime, parts: FrontmatterLi
     },
     focus() {
       const firstInput = itemInput(itemRows()[0]);
-      (firstInput || addButton)?.focus?.();
+      focusKeepingScroll(firstInput || addButton);
     },
     dragging: () => listDragInProgress,
   };
