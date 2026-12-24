@@ -4,16 +4,16 @@ requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra == 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version >= '3.14' and sys_platform != 'win32' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra == 'group-26-markdown-okf-schema-studio-security'",
-    "python_full_version == '3.13.*' and sys_platform == 'win32' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra == 'group-26-markdown-okf-schema-studio-security'",
-    "python_full_version < '3.13' and sys_platform == 'win32' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra == 'group-26-markdown-okf-schema-studio-security'",
-    "python_full_version == '3.13.*' and sys_platform != 'win32' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra == 'group-26-markdown-okf-schema-studio-security'",
-    "python_full_version < '3.13' and sys_platform != 'win32' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra == 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version >= '3.14' and sys_platform == 'win32' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version >= '3.14' and sys_platform != 'win32' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
+    "python_full_version == '3.13.*' and sys_platform == 'win32' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra == 'group-26-markdown-okf-schema-studio-security'",
+    "python_full_version == '3.13.*' and sys_platform != 'win32' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra == 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version == '3.13.*' and sys_platform == 'win32' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version == '3.13.*' and sys_platform != 'win32' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
-    "python_full_version < '3.13' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version >= '3.13' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
+    "python_full_version < '3.13' and sys_platform == 'win32' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra == 'group-26-markdown-okf-schema-studio-security'",
+    "python_full_version < '3.13' and sys_platform != 'win32' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra == 'group-26-markdown-okf-schema-studio-security'",
+    "python_full_version < '3.13' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version < '3.13' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
 ]
 conflicts = [[
@@ -336,8 +336,8 @@ resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
     "python_full_version >= '3.14' and sys_platform != 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'win32'",
-    "python_full_version < '3.13' and sys_platform == 'win32'",
     "python_full_version == '3.13.*' and sys_platform != 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'win32'",
     "python_full_version < '3.13' and sys_platform != 'win32'",
 ]
 dependencies = [
@@ -357,8 +357,8 @@ resolution-markers = [
     "python_full_version >= '3.14' and sys_platform != 'win32' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version == '3.13.*' and sys_platform == 'win32' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version == '3.13.*' and sys_platform != 'win32' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
-    "python_full_version < '3.13' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version >= '3.13' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
+    "python_full_version < '3.13' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version < '3.13' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/c7/0e/7fa0ef50764b67090eca4114772a2abf8b6148198475e54c660b97caeee6/click-8.5.0.tar.gz", hash = "sha256:ba0d2089de75ea0310e2dde03160e6ca10009947fb95a182f9b54021bb272e34", size = 382235, upload-time = "2026-08-26T13:33:14.56Z" }
@@ -389,7 +389,7 @@ wheels = [
 
 [[package]]
 name = "commitizen"
-version = "4.20.1"
+version = "4.20.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "argcomplete" },
@@ -405,9 +405,9 @@ dependencies = [
     { name = "termcolor" },
     { name = "tomlkit" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/66/fa/17c417067f178119ebf6325155a0f3ff65e67407e32b375ea08cfa8ca22c/commitizen-4.20.1.tar.gz", hash = "sha256:352833227ae3a34e5f892e94cc9499737b3d0f1ca985353340946fb470ced7bd", size = 74248, upload-time = "2026-11-24T08:11:37.792Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/94/4a/0e8afb78ef3ad484470170d0b6c4101da822c8219cceeb685e496da827e3/commitizen-4.20.6.tar.gz", hash = "sha256:a1870eb4354ae8bce445e47dfb845be298696a766380e1b635f91c61ca0b03d7", size = 74596, upload-time = "2026-12-21T07:33:42.004Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a3/b1/dfceab56ee49447280770be58f427de659432dd12ebd143649ba8aaf5a98/commitizen-4.20.1-py3-none-any.whl", hash = "sha256:47412baf5614445e733a1339573977e057c94327a735dd9bb7b1046937ae0ca9", size = 92498, upload-time = "2026-11-24T08:11:36.485Z" },
+    { url = "https://files.pythonhosted.org/packages/e3/58/2482521336676c91d1844a31475a0300650685a62275bed9682a5792ed11/commitizen-4.20.6-py3-none-any.whl", hash = "sha256:592e42129a37fc6439f3f4cbf2cfd11657a39b7a9be9d2477ba849df37b167a6", size = 92841, upload-time = "2026-12-21T07:33:40.529Z" },
 ]
 
 [[package]]
@@ -671,6 +671,29 @@ wheels = [
 ]
 
 [[package]]
+name = "hol-guard"
+version = "3.62.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cryptography" },
+    { name = "jsonschema", version = "4.26.0", source = { registry = "https://pypi.org/simple" } },
+    { name = "keyring" },
+    { name = "mcp", version = "1.30.0", source = { registry = "https://pypi.org/simple" } },
+    { name = "packaging" },
+    { name = "pyyaml" },
+    { name = "requests" },
+    { name = "rich", version = "14.3.4", source = { registry = "https://pypi.org/simple" } },
+    { name = "sigstore" },
+    { name = "typing-extensions" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/06/1b/174a2b9fcbe02b72c64500841d330570cb25e0c7272455d424ace95566ca/hol_guard-3.62.0-py3-none-any.whl", hash = "sha256:aedee82a75d284ab35cda147b20217750470faebdc38ef26fa1ef2768d4ea5ed", size = 6542430, upload-time = "2026-12-09T12:37:12.271Z" },
+    { url = "https://files.pythonhosted.org/packages/8f/b7/859b633e3fc5740f774ce79366145d99afac2e2fc7dce48516e649765db9/hol_guard-3.62.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:debba61510b99af904d7ee4aaf96184ca39931320d00e27be9153a483487da1d", size = 41774440, upload-time = "2026-12-09T12:37:15.292Z" },
+    { url = "https://files.pythonhosted.org/packages/7e/90/92ca24f9776265eb0882f73f053d2b5d710c52c5d219af870f6419fa14d3/hol_guard-3.62.0-py3-none-manylinux_2_17_x86_64.whl", hash = "sha256:8ddee7ca7fdc3f01ccc9c8687d5f07f93ead25e3b5d489a07efb6a0636a37f99", size = 43480579, upload-time = "2026-12-09T12:37:18.674Z" },
+    { url = "https://files.pythonhosted.org/packages/18/7e/c6169d2a254ab7dc97c54d470666304351a7b03fa8bbf37817521c21881b/hol_guard-3.62.0-py3-none-win_amd64.whl", hash = "sha256:f2c68df3866a08b94c41e65f991ccfe9ee9c46c9373fc6a8cf3f9cda1eba2a5e", size = 41425420, upload-time = "2026-12-09T12:37:22.001Z" },
+]
+
+[[package]]
 name = "httpcore"
 version = "1.0.9"
 source = { registry = "https://pypi.org/simple" }
@@ -808,8 +831,8 @@ resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
     "python_full_version >= '3.14' and sys_platform != 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'win32'",
-    "python_full_version < '3.13' and sys_platform == 'win32'",
     "python_full_version == '3.13.*' and sys_platform != 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'win32'",
     "python_full_version < '3.13' and sys_platform != 'win32'",
 ]
 dependencies = [
@@ -832,8 +855,8 @@ resolution-markers = [
     "python_full_version >= '3.14' and sys_platform != 'win32' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version == '3.13.*' and sys_platform == 'win32' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version == '3.13.*' and sys_platform != 'win32' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
-    "python_full_version < '3.13' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version >= '3.13' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
+    "python_full_version < '3.13' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version < '3.13' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
 ]
 dependencies = [
@@ -878,14 +901,14 @@ wheels = [
 
 [[package]]
 name = "markdown-it-py"
-version = "4.2.0"
+version = "4.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "mdurl" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/06/ff/7841249c247aa650a76b9ee4bbaeae59370dc8bfd2f6c01f3630c35eb134/markdown_it_py-4.2.0.tar.gz", hash = "sha256:04a21681d6fbb623de53f6f364d352309d4094dd4194040a10fd51833e418d49", size = 82454, upload-time = "2026-05-07T12:08:28.36Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d6/42/7307c420a8571c10f5a10ecc9f5cccbb433093f4ba69e03f32efb09e05e6/markdown_it_py-4.4.0.tar.gz", hash = "sha256:fd3818d620986c906b06e15cd8d2013a55fe58c948ce1fe6f2ebf926145a0503", size = 266697, upload-time = "2026-12-16T14:30:19.294Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b3/81/4da04ced5a082363ecfa159c010d200ecbd959ae410c10c0264a38cac0f5/markdown_it_py-4.2.0-py3-none-any.whl", hash = "sha256:9f7ebbcd14fe59494226453aed97c1070d83f8d24b6fc3a3bcf9a38092641c4a", size = 91687, upload-time = "2026-05-07T12:08:27.182Z" },
+    { url = "https://files.pythonhosted.org/packages/18/9e/fe8e0e95757f448e97099819bdfcd0efeea28b85abb4944c13fa9165fe16/markdown_it_py-4.4.0-py3-none-any.whl", hash = "sha256:54aabf22be5c222fb6267aa11bed4c616658c7cee1ba0dc9bd87a1e3258395ad", size = 100181, upload-time = "2026-12-16T14:30:17.97Z" },
 ]
 
 [[package]]
@@ -929,13 +952,13 @@ docs = [
     { name = "pytest-xdist", specifier = ">=3.8.0" },
     { name = "sphinx", specifier = ">=8.1.3" },
 ]
-plugin-scanner = [{ name = "plugin-scanner", specifier = "==3.61.0" }]
+plugin-scanner = [{ name = "plugin-scanner", specifier = "==3.62.0" }]
 release = [{ name = "commitizen", specifier = ">=4.19.3" }]
 requirements = [{ name = "okf-schema", extras = ["diagrams"], specifier = ">=0.21.0" }]
 security = [
     { name = "detect-secrets", specifier = "==1.5.0" },
     { name = "pytest", specifier = ">=9.2.0" },
-    { name = "semgrep", specifier = "==1.188.0" },
+    { name = "semgrep", specifier = "==1.190.0" },
 ]
 
 [[package]]
@@ -1059,8 +1082,8 @@ resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
     "python_full_version >= '3.14' and sys_platform != 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'win32'",
-    "python_full_version < '3.13' and sys_platform == 'win32'",
     "python_full_version == '3.13.*' and sys_platform != 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'win32'",
     "python_full_version < '3.13' and sys_platform != 'win32'",
 ]
 dependencies = [
@@ -1118,14 +1141,14 @@ wheels = [
 
 [[package]]
 name = "mdit-py-plugins"
-version = "0.7.0"
+version = "0.8.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "markdown-it-py" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ad/a4/77a4e1be19fd9b08993c76d5e54979ac836b327754f1f5fecfed1b56cc67/mdit_py_plugins-0.7.0.tar.gz", hash = "sha256:26d2179227aaf4d1dc7acffe7a738cbd15cade6b5a61cff0a2cbf9fed93efede", size = 51268, upload-time = "2026-11-10T16:29:31.081Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/29/89/fdbd5e6b47375564709eacb00d1c546e5f707d2a4e834e40ba8e7f77460d/mdit_py_plugins-0.8.0.tar.gz", hash = "sha256:7a6e8cfb7e01906ea60ac6d81b2375090a06e32484fcf2f6aa55dd56b00c3c26", size = 56997, upload-time = "2026-12-16T17:23:38.819Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4d/d3/d07e61326f150944ead0da9d0b39fb20d7fa367bbc951b10fca6bb1c7382/mdit_py_plugins-0.7.0-py3-none-any.whl", hash = "sha256:7f8e30403f3dd8bfe3afcdcbc6e61066d3f2e714167507b9c26eb385ec399353", size = 72937, upload-time = "2026-11-10T16:29:29.847Z" },
+    { url = "https://files.pythonhosted.org/packages/14/48/4e237c2bdf843b527a6f5ef23681974335ff92653b5729290d9d44539916/mdit_py_plugins-0.8.0-py3-none-any.whl", hash = "sha256:f8a0ef23a46fd7f647512f9df77b66aefeabd9909ac0fa384ccfa5619c06f31d", size = 78930, upload-time = "2026-12-16T17:23:37.525Z" },
 ]
 
 [[package]]
@@ -1148,7 +1171,7 @@ wheels = [
 
 [[package]]
 name = "myst-parser"
-version = "5.2.0"
+version = "5.2.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "docutils" },
@@ -1159,9 +1182,9 @@ dependencies = [
     { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
     { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/11/51/82c2dff56e171db778dc68bf8d7902fcc8ea1687b67f716baf1abb94cd6a/myst_parser-5.2.0.tar.gz", hash = "sha256:749cc02793f2be6b984b0b59b1fe33b6ed61d77644499b85db436d0d20117fa4", size = 92240, upload-time = "2026-11-10T19:52:29.176Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/17/10/972ea332ed342ca106eb492a4d540beb92d4e19f47e64626f4bbd4657f31/myst_parser-5.2.1.tar.gz", hash = "sha256:abafc07e5ed7f78f1fe4d47281bbae5a0fcce28adeb5ba751203a0f38214fc09", size = 95994, upload-time = "2026-12-17T15:23:57.958Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/71/6e/d6b49e7311da9b679ae0494bddb34fb2ffe3c6fe61b4f7cf58c06913a28d/myst_parser-5.2.0-py3-none-any.whl", hash = "sha256:517c91da81e6898c6aaa223c236f384e6f5cc5d14ab7df38b11164862c1b6e1a", size = 103281, upload-time = "2026-11-10T19:52:27.823Z" },
+    { url = "https://files.pythonhosted.org/packages/fa/5c/cea001df25d444919aa4eadc5c4a81fe2f921af73ae91639e5e254f3f2a3/myst_parser-5.2.1-py3-none-any.whl", hash = "sha256:7fa3531303efc8f8818d0f9fddc3dc0b674979ecade48d7de4ff11e8390ea077", size = 107059, upload-time = "2026-12-17T15:23:56.573Z" },
 ]
 
 [[package]]
@@ -1471,21 +1494,21 @@ wheels = [
 
 [[package]]
 name = "playwright"
-version = "1.66.0"
+version = "1.66.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "greenlet" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5c/30/826d4521a7ec7b0466d1d340ba279e2c4847303274f1caaf33d58ef34a65/playwright-1.66.0.tar.gz", hash = "sha256:fcc49836e79b31e96d8b91e7bd4059d56f74e16640a146f818a10e623a1185ee", size = 10315011, upload-time = "2026-12-10T22:30:48.691Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0f/a8/a59cea22dfb51f0d57fe3c346a01838787bf1ea4be2e7c7aa469e4cc5478/playwright-1.66.1.tar.gz", hash = "sha256:c9a5b33627171be1ad3c917b3712d6fa6d0a8bc18b43159c362da115ee79c231", size = 10316818, upload-time = "2026-12-18T15:23:22.429Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7d/3a/98f7c75ee7e250c181f5450ddceccf12f6e3651c197a51d95711a0009749/playwright-1.66.0-py3-none-macosx_10_13_x86_64.whl", hash = "sha256:a4e42c37b75ba20e0944d1256b80a6e7157a409aa7bd6d9c43c82d7d8c9e255c", size = 50410227, upload-time = "2026-12-10T22:30:12.889Z" },
-    { url = "https://files.pythonhosted.org/packages/8d/61/7c70264114d9a465261ad6c8d2ec9d57084e9ed102483e0b427c0b51a5ab/playwright-1.66.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:b54c2f7908be95aa443ff74fd1c0f842ca87b0bef008652c339e5ae27e48bf9d", size = 48852668, upload-time = "2026-12-10T22:30:17.325Z" },
-    { url = "https://files.pythonhosted.org/packages/36/7e/4eee7678222104cddbc09582ac639675edac6247537554a8356ca52a08e3/playwright-1.66.0-py3-none-macosx_11_0_universal2.whl", hash = "sha256:48746d5da5a39902c83afb07e0cb800ce056cfcfeccf184f828114202f0e0594", size = 50410233, upload-time = "2026-12-10T22:30:22.804Z" },
-    { url = "https://files.pythonhosted.org/packages/ac/30/4b038b65230a3a1775469c45b8329fff12edd1732b31a3af5af4a38ca6ab/playwright-1.66.0-py3-none-manylinux1_x86_64.whl", hash = "sha256:1c761e39d5b665e38d99abf939781ea41d4d23a18c161683816c353d9726a143", size = 54498368, upload-time = "2026-12-10T22:30:27.606Z" },
-    { url = "https://files.pythonhosted.org/packages/60/19/1c6a627dfb336669a05bf7aab6ffb381befeae6fd15ce3520ed9c872469e/playwright-1.66.0-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:105f31249b7033963135601b312c7433389845bd2cabbd73e2f5fd6e2b3e67f3", size = 53710333, upload-time = "2026-12-10T22:30:32.635Z" },
-    { url = "https://files.pythonhosted.org/packages/38/ec/ab87ba1ff5dd0bf89e7cebe2dc5e4d42f65ed51a2b847ccf5c0922dc5267/playwright-1.66.0-py3-none-win32.whl", hash = "sha256:0b773e958dd5361820a4743b6f045ba7ac5c5fa2f18319170a7f2c72bae5ac8c", size = 42725279, upload-time = "2026-12-10T22:30:37.049Z" },
-    { url = "https://files.pythonhosted.org/packages/f6/8c/5432c73bf7e2226ec91a2abbe326ac9a626c3191ed9b8eb960f75a110b3b/playwright-1.66.0-py3-none-win_amd64.whl", hash = "sha256:7e5dc3ecbe73242f85dc0379dcb18f39938a9ab2463cc960662bd7cd3becaf7d", size = 42725282, upload-time = "2026-12-10T22:30:41.468Z" },
-    { url = "https://files.pythonhosted.org/packages/e8/6a/b9e28b6b32c1da2afa48fceee664e811de69652920af9e81246de13b6d63/playwright-1.66.0-py3-none-win_arm64.whl", hash = "sha256:1a1a3616a0212d5bba360e695d46d26364c1d02c972169cf2efd268dd83e5431", size = 38234815, upload-time = "2026-12-10T22:30:45.773Z" },
+    { url = "https://files.pythonhosted.org/packages/5e/95/68843e42572d0ff91cec511cde39a33c164abca3c74d25f7e6e1346c017d/playwright-1.66.1-py3-none-macosx_10_13_x86_64.whl", hash = "sha256:eaa9ede6f1b3f2c8382717284e5380d0cca778bce853f2226f797a69fc48d1e1", size = 50556292, upload-time = "2026-12-18T15:22:54.444Z" },
+    { url = "https://files.pythonhosted.org/packages/83/95/b4dcab5f199128fe8fadd86e9c28bffdd4125f81a380d1e6da8a9f422980/playwright-1.66.1-py3-none-macosx_11_0_arm64.whl", hash = "sha256:b39d82771387f78de4e8af24663dfe2f521951c0438e2d99288e0a4d4c7585a3", size = 48985742, upload-time = "2026-12-18T15:22:58.442Z" },
+    { url = "https://files.pythonhosted.org/packages/72/57/2ae47f1c7b450c7adba8bb8211c60a191b3f37b32aa78f5c60692350ff81/playwright-1.66.1-py3-none-macosx_11_0_universal2.whl", hash = "sha256:2d92ed205953b6b32005e1a75a1dd73c3a29963ae319bd110e0222bf91c787a5", size = 50556292, upload-time = "2026-12-18T15:23:01.647Z" },
+    { url = "https://files.pythonhosted.org/packages/0b/55/27d1c79fe0f0b9d4049fa74913ae5f27cf5ffddb71d2416b17f532aed987/playwright-1.66.1-py3-none-manylinux1_x86_64.whl", hash = "sha256:e7914239af3b60589b8f6c19ee6fb04a9d65ee094d1be30e7e839f5e71440aa7", size = 54767847, upload-time = "2026-12-18T15:23:05.302Z" },
+    { url = "https://files.pythonhosted.org/packages/8d/32/e331728501b29e696e158c7c98b252c552acbd6080dc504da9f8412207a8/playwright-1.66.1-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:097918a80904f811c6a7c1f192b6e43c08a9dbd1aa9e9a1c47c0e281659ddc46", size = 53951834, upload-time = "2026-12-18T15:23:08.921Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/72/cbe01c48985b1a22719509b02fbda244f20b0c58412f8b5b63a08caf9c0c/playwright-1.66.1-py3-none-win32.whl", hash = "sha256:19f094b84d1fd6f111e388112013211113a30033a77805d5041663f476f78785", size = 42943587, upload-time = "2026-12-18T15:23:12.303Z" },
+    { url = "https://files.pythonhosted.org/packages/87/ce/8e0ad92509795caa7114e1111afeb4b50ed78d3fbf7481b83c38044663a3/playwright-1.66.1-py3-none-win_amd64.whl", hash = "sha256:da81808829484d9986f571d8cf85781d12e9d747e44a77c2bc2abd5ae13e31db", size = 42943590, upload-time = "2026-12-18T15:23:16.421Z" },
+    { url = "https://files.pythonhosted.org/packages/3c/fb/2a3140b761b0705684b0d7132bd515acfd5ffc206ae0abc71a8ed34af6f3/playwright-1.66.1-py3-none-win_arm64.whl", hash = "sha256:5946c85d1bc1181fc87098c03314e75cb0db9039938f7b2bd10df3146f36ad8e", size = 38398343, upload-time = "2026-12-18T15:23:19.489Z" },
 ]
 
 [[package]]
@@ -1499,22 +1522,13 @@ wheels = [
 
 [[package]]
 name = "plugin-scanner"
-version = "3.61.0"
+version = "3.62.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cryptography" },
-    { name = "jsonschema", version = "4.26.0", source = { registry = "https://pypi.org/simple" } },
-    { name = "keyring" },
-    { name = "mcp", version = "1.30.0", source = { registry = "https://pypi.org/simple" } },
-    { name = "packaging" },
-    { name = "pyyaml" },
-    { name = "requests" },
-    { name = "rich", version = "14.3.4", source = { registry = "https://pypi.org/simple" } },
-    { name = "sigstore" },
-    { name = "typing-extensions" },
+    { name = "hol-guard" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/16/64/79a9418c889fe2a8a097302d1cb7336ae02d254ba80d4d7385ede7bba8b6/plugin_scanner-3.61.0-py3-none-any.whl", hash = "sha256:8e7dcb7dd1e72fcac77cce2781eacc44ee57c770ce230cdcd8f454afc32ff22a", size = 6198409, upload-time = "2026-11-23T13:39:29.697Z" },
+    { url = "https://files.pythonhosted.org/packages/c0/16/7c23424fe1d7bb16b1a0e17859759df667006ec197f12897b2e8518caae2/plugin_scanner-3.62.0-py3-none-any.whl", hash = "sha256:3175249e7820532c65f002374e67a7f709810672824ec64e5b63e754f41009a4", size = 6152, upload-time = "2026-12-09T12:37:31.754Z" },
 ]
 
 [[package]]
@@ -1846,15 +1860,16 @@ wheels = [
 
 [[package]]
 name = "pytest-xdist"
-version = "3.8.0"
+version = "3.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "execnet" },
+    { name = "pluggy" },
     { name = "pytest" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/78/b4/439b179d1ff526791eb921115fca8e44e596a13efeda518b9d845a619450/pytest_xdist-3.8.0.tar.gz", hash = "sha256:7e578125ec9bc6050861aa93f2d59f1d8d085595d6551c2c90b6f4fad8d3a9f1", size = 88069, upload-time = "2025-07-01T13:30:59.346Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c4/b3/4ffa3bf16345aa32a161d0cc68de837fb9a01824e37d855d6bedbe5ee57c/pytest_xdist-3.9.0.tar.gz", hash = "sha256:be6fc4abb8221993f209b7b10ff02a00c98c42b14cf891b917bd56910ac2d1c8", size = 95780, upload-time = "2026-12-11T10:54:03.92Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ca/31/d4e37e9e550c2b92a9cbc2e4d0b7420a27224968580b5a447f420847c975/pytest_xdist-3.8.0-py3-none-any.whl", hash = "sha256:202ca578cfeb7370784a8c33d6d05bc6e13b4f25b5053c30a152269fd10f0b88", size = 46396, upload-time = "2025-07-01T13:30:56.632Z" },
+    { url = "https://files.pythonhosted.org/packages/65/9e/9993bf7c539a34201a31328348358bab41816f938a448eb59f25b31a2f73/pytest_xdist-3.9.0-py3-none-any.whl", hash = "sha256:e382b84c0dbd00d6183b03ca2e10a1f39778e0fadc9f36a50096417bbb577186", size = 48406, upload-time = "2026-12-11T10:54:02.553Z" },
 ]
 
 [[package]]
@@ -1877,18 +1892,21 @@ wheels = [
 
 [[package]]
 name = "pywin32"
-version = "311"
+version = "312"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e7/ab/01ea1943d4eba0f850c3c61e78e8dd59757ff815ff3ccd0a84de5f541f42/pywin32-311-cp312-cp312-win32.whl", hash = "sha256:750ec6e621af2b948540032557b10a2d43b0cee2ae9758c54154d711cc852d31", size = 8706543, upload-time = "2025-07-14T20:13:20.765Z" },
-    { url = "https://files.pythonhosted.org/packages/d1/a8/a0e8d07d4d051ec7502cd58b291ec98dcc0c3fff027caad0470b72cfcc2f/pywin32-311-cp312-cp312-win_amd64.whl", hash = "sha256:b8c095edad5c211ff31c05223658e71bf7116daa0ecf3ad85f3201ea3190d067", size = 9495040, upload-time = "2025-07-14T20:13:22.543Z" },
-    { url = "https://files.pythonhosted.org/packages/ba/3a/2ae996277b4b50f17d61f0603efd8253cb2d79cc7ae159468007b586396d/pywin32-311-cp312-cp312-win_arm64.whl", hash = "sha256:e286f46a9a39c4a18b319c28f59b61de793654af2f395c102b4f819e584b5852", size = 8710102, upload-time = "2025-07-14T20:13:24.682Z" },
-    { url = "https://files.pythonhosted.org/packages/a5/be/3fd5de0979fcb3994bfee0d65ed8ca9506a8a1260651b86174f6a86f52b3/pywin32-311-cp313-cp313-win32.whl", hash = "sha256:f95ba5a847cba10dd8c4d8fefa9f2a6cf283b8b88ed6178fa8a6c1ab16054d0d", size = 8705700, upload-time = "2025-07-14T20:13:26.471Z" },
-    { url = "https://files.pythonhosted.org/packages/e3/28/e0a1909523c6890208295a29e05c2adb2126364e289826c0a8bc7297bd5c/pywin32-311-cp313-cp313-win_amd64.whl", hash = "sha256:718a38f7e5b058e76aee1c56ddd06908116d35147e133427e59a3983f703a20d", size = 9494700, upload-time = "2025-07-14T20:13:28.243Z" },
-    { url = "https://files.pythonhosted.org/packages/04/bf/90339ac0f55726dce7d794e6d79a18a91265bdf3aa70b6b9ca52f35e022a/pywin32-311-cp313-cp313-win_arm64.whl", hash = "sha256:7b4075d959648406202d92a2310cb990fea19b535c7f4a78d3f5e10b926eeb8a", size = 8709318, upload-time = "2025-07-14T20:13:30.348Z" },
-    { url = "https://files.pythonhosted.org/packages/c9/31/097f2e132c4f16d99a22bfb777e0fd88bd8e1c634304e102f313af69ace5/pywin32-311-cp314-cp314-win32.whl", hash = "sha256:b7a2c10b93f8986666d0c803ee19b5990885872a7de910fc460f9b0c2fbf92ee", size = 8840714, upload-time = "2025-07-14T20:13:32.449Z" },
-    { url = "https://files.pythonhosted.org/packages/90/4b/07c77d8ba0e01349358082713400435347df8426208171ce297da32c313d/pywin32-311-cp314-cp314-win_amd64.whl", hash = "sha256:3aca44c046bd2ed8c90de9cb8427f581c479e594e99b5c0bb19b29c10fd6cb87", size = 9656800, upload-time = "2025-07-14T20:13:34.312Z" },
-    { url = "https://files.pythonhosted.org/packages/c0/d2/21af5c535501a7233e734b8af901574572da66fcc254cb35d0609c9080dd/pywin32-311-cp314-cp314-win_arm64.whl", hash = "sha256:a508e2d9025764a8270f93111a970e1d0fbfc33f4153b388bb649b7eec4f9b42", size = 8932540, upload-time = "2025-07-14T20:13:36.379Z" },
+    { url = "https://files.pythonhosted.org/packages/83/ff/32aa7d2ed0ab12b323aaa64f9b75e6ad4f8fd09f9ccfc28c79414d46838d/pywin32-312-cp312-cp312-win32.whl", hash = "sha256:dab4f65ac9c4e48400a2a0530c46c3c579cd5905ecd11b80692373915269208b", size = 6371877, upload-time = "2026-06-04T07:49:28.836Z" },
+    { url = "https://files.pythonhosted.org/packages/03/d9/77040d3b43df3f3be32ea289433d660d2727f5ba327bc73be835127d9d60/pywin32-312-cp312-cp312-win_amd64.whl", hash = "sha256:b457f6d628a47e8a7346ce22acb7e1a46a4a78b52e1d17e1af56871bd19a93bc", size = 6914841, upload-time = "2026-06-04T07:49:31.85Z" },
+    { url = "https://files.pythonhosted.org/packages/e3/cc/7b1ec671775756020a0ee7f4feeaf3c568f0ab86bd3900088cf986937a92/pywin32-312-cp312-cp312-win_arm64.whl", hash = "sha256:6017c58e12f6809fbb0555b75df144c2922a9ffd18e4b9b5afa863b6c1a9d950", size = 6727901, upload-time = "2026-06-04T07:49:34.244Z" },
+    { url = "https://files.pythonhosted.org/packages/2d/41/12fbfd7f36ed2146d8bc9de96c2741296bf0d490b98508496cff322e274c/pywin32-312-cp313-cp313-win32.whl", hash = "sha256:7a27df850933d16a8eabfbaeb73d52b273e2da667f80d70b01a89d1f6828d02c", size = 6370184, upload-time = "2026-06-04T07:49:36.253Z" },
+    { url = "https://files.pythonhosted.org/packages/ba/db/36a78e3403099d31d9746d13fdcde5accc43c1155f375a34d15983a479a7/pywin32-312-cp313-cp313-win_amd64.whl", hash = "sha256:c53e878d15a1c44788082bfe712a905433473aa38f86375b7cf8b45e3acbaaf9", size = 6914298, upload-time = "2026-06-04T07:49:38.876Z" },
+    { url = "https://files.pythonhosted.org/packages/84/37/c1697194092b76de9ed47ca124323f02c57ffc8a45c06f88a3d5acaf01eb/pywin32-312-cp313-cp313-win_arm64.whl", hash = "sha256:59aba5d5940842075343a5ddc6b11f1cdf0d1567fe745290359dfbcc7c2eb831", size = 6727640, upload-time = "2026-06-04T07:49:41.083Z" },
+    { url = "https://files.pythonhosted.org/packages/fc/2b/1f3cded5822fd49c02f40544cbb5f58c7cfd6b1694869fd476cb6170ee97/pywin32-312-cp314-cp314-win32.whl", hash = "sha256:a77a90fbb6881238d2ca9c6fd797b25817f3768fe78d214a90137ff055a75f5b", size = 6468928, upload-time = "2026-06-04T07:49:43.188Z" },
+    { url = "https://files.pythonhosted.org/packages/21/82/3bf86d2e2808902013132e1ce905a7da0da53790f3836c64bf44d55e24f3/pywin32-312-cp314-cp314-win_amd64.whl", hash = "sha256:a4dd3a848290ef724347b19f301045831d8e802fa4464f491b98b1e0a081432e", size = 7024157, upload-time = "2026-06-04T07:49:45.34Z" },
+    { url = "https://files.pythonhosted.org/packages/a4/0e/73f6d6800b4f27655abd9e9f6aaeaefcddb2b946e4674efa2bab184a7f7b/pywin32-312-cp314-cp314-win_arm64.whl", hash = "sha256:9fce94568364e0155e6dfb781ac5d95903be8baf28670632beab1b523f300daa", size = 6839598, upload-time = "2026-06-04T07:49:47.613Z" },
+    { url = "https://files.pythonhosted.org/packages/eb/61/caa39686032d2ebdd04ff0ab5cbe163126c0066d98e00c9018646e42393b/pywin32-312-cp315-cp315-win32.whl", hash = "sha256:5c1fbe4a937a73ae9297384a3da38518cbc694c68ad8a809b2e19acd350f03ed", size = 6471159, upload-time = "2026-06-04T07:49:50.035Z" },
+    { url = "https://files.pythonhosted.org/packages/0f/cd/7e1de64a4a6f69c04214169657ccab0d93a670ea50e35eb8f489d7378249/pywin32-312-cp315-cp315-win_amd64.whl", hash = "sha256:c2f03a0f73f804a13c2735b99392b0cd426bb4f2c4d0178e5ac966a0f21618d5", size = 7025293, upload-time = "2026-06-04T07:49:54.857Z" },
+    { url = "https://files.pythonhosted.org/packages/23/ed/4532e9388e65fa16b46776ef47ad631a64eda1631884488af707666350ed/pywin32-312-cp315-cp315-win_arm64.whl", hash = "sha256:a8597d28f267b39074aef51fa593530082b39cbe5a074226096857b1fed2dfb9", size = 6840337, upload-time = "2026-06-04T07:49:57.531Z" },
 ]
 
 [[package]]
@@ -2047,8 +2065,8 @@ resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
     "python_full_version >= '3.14' and sys_platform != 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'win32'",
-    "python_full_version < '3.13' and sys_platform == 'win32'",
     "python_full_version == '3.13.*' and sys_platform != 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'win32'",
     "python_full_version < '3.13' and sys_platform != 'win32'",
 ]
 dependencies = [
@@ -2191,8 +2209,8 @@ name = "secretstorage"
 version = "3.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cryptography" },
-    { name = "jeepney" },
+    { name = "cryptography", marker = "python_full_version < '3.13' or sys_platform != 'win32'" },
+    { name = "jeepney", marker = "python_full_version < '3.13' or sys_platform != 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/1c/03/e834bcd866f2f8a49a85eaff47340affa3bfa391ee9912a952a1faa68c7b/secretstorage-3.5.0.tar.gz", hash = "sha256:f04b8e4689cbce351744d5537bf6b1329c6fc68f91fa666f60a380edddcd11be", size = 19884, upload-time = "2025-11-23T19:02:53.191Z" }
 wheels = [
@@ -2224,7 +2242,7 @@ wheels = [
 
 [[package]]
 name = "semgrep"
-version = "1.188.0"
+version = "1.190.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "attrs" },
@@ -2257,14 +2275,14 @@ dependencies = [
     { name = "urllib3" },
     { name = "wcmatch" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/05/24/4b2c4edf49665d1ff0bd45b0b9ad3261d5b2919ecf21d5c12814a7540cf6/semgrep-1.188.0.tar.gz", hash = "sha256:8d3fa81e5481ea5ca1b6992baa31eba9bf8a1e3d8b2f9357a4ea5dc087430ea5", size = 547118, upload-time = "2026-12-02T23:44:50.126Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b0/8e/b62ebcab37d87deed6af6601a50664d64fce4d49992e26ce32334e7b3a74/semgrep-1.190.0.tar.gz", hash = "sha256:fd5ce38bb72040db2abd2c90345342120084f121de451f1a18dc91bda112a699", size = 563490, upload-time = "2026-12-17T19:23:06.984Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d7/91/039c7d18ece1a7a3e3205a9842c8cc5bcbe7ae41de5c76c76826fb543b1c/semgrep-1.188.0-cp310.cp311.cp312.cp313.cp314.py310.py311.py312.py313.py314-none-macosx_11_0_arm64.whl", hash = "sha256:b4cbd8064c1143446edd69e359e9561758d0d656f8293c508838fd93089b7bca", size = 53415156, upload-time = "2026-12-02T23:44:28.903Z" },
-    { url = "https://files.pythonhosted.org/packages/23/4e/53440a11d62a050753c9090cf0be6a0f961a3488c728e57ebd0e86bea479/semgrep-1.188.0-cp310.cp311.cp312.cp313.cp314.py310.py311.py312.py313.py314-none-manylinux_2_34_aarch64.whl", hash = "sha256:6ed5b3ab6542d5b6ca29d44e227362160427ab13019c52a03ebfcc8f63c4087d", size = 76606206, upload-time = "2026-12-02T23:44:32.397Z" },
-    { url = "https://files.pythonhosted.org/packages/ed/65/715c17c2935bb772091052a06addcf49988391eaebb6bf3375fb4ad41fe7/semgrep-1.188.0-cp310.cp311.cp312.cp313.cp314.py310.py311.py312.py313.py314-none-manylinux_2_34_x86_64.whl", hash = "sha256:3f735055464fd2d3737b479d4e965d47e93803c59c872678efce552e84c69d9f", size = 74412879, upload-time = "2026-12-02T23:44:36.269Z" },
-    { url = "https://files.pythonhosted.org/packages/b2/f5/3d30aacfe0246cbc67b1d4ccdacf37352eea24d8e14607bf605420b8d1ef/semgrep-1.188.0-cp310.cp311.cp312.cp313.cp314.py310.py311.py312.py313.py314-none-musllinux_1_2_aarch64.whl", hash = "sha256:0e3090a2e50762f8fb2f36f298a1c2ae8dac84f5be5b2af941ad327d682fb12e", size = 83829140, upload-time = "2026-12-02T23:44:40.604Z" },
-    { url = "https://files.pythonhosted.org/packages/b0/7f/50ecb0e927066d36c454cc801d93f0917676fa51a7d067660576d5c5f122/semgrep-1.188.0-cp310.cp311.cp312.cp313.cp314.py310.py311.py312.py313.py314-none-musllinux_1_2_x86_64.whl", hash = "sha256:50f8a51e9bdf620772218b94c27eeb1effbbb5130ed6945aa585cab40ad88194", size = 81167737, upload-time = "2026-12-02T23:44:44.184Z" },
-    { url = "https://files.pythonhosted.org/packages/cb/46/e083e069c1257b7b3eb6e35b26e4f31cf10323c07fc53f269cf9f3888313/semgrep-1.188.0-cp310.cp311.cp312.cp313.cp314.py310.py311.py312.py313.py314-none-win_amd64.whl", hash = "sha256:0dbff156fc6212c4d9975927c03b986fb61c1d04b1df15058977fb0e8ee9a6d9", size = 61554361, upload-time = "2026-12-02T23:44:47.826Z" },
+    { url = "https://files.pythonhosted.org/packages/cc/77/be85c2d82c1a2641c04c3fc8416790e30859eb8f1d454de755119cd38b51/semgrep-1.190.0-cp310.cp311.cp312.cp313.cp314.cp315.py310.py311.py312.py313.py314.py315-none-macosx_11_0_arm64.whl", hash = "sha256:ca7376c3494760108044fed59025a2ea96259fb4de16d0fd1f585d4a61bc6999", size = 53405301, upload-time = "2026-12-17T19:22:45.169Z" },
+    { url = "https://files.pythonhosted.org/packages/ff/3f/aa8a96b3e3b8f92fea02c4539eb684f8860359fc17b1799006f2a121741e/semgrep-1.190.0-cp310.cp311.cp312.cp313.cp314.cp315.py310.py311.py312.py313.py314.py315-none-manylinux_2_34_aarch64.whl", hash = "sha256:ac42234b282d395bee8799512b1ef96c1b7b336a10875b915bae41aad9e36a08", size = 76728616, upload-time = "2026-12-17T19:22:48.901Z" },
+    { url = "https://files.pythonhosted.org/packages/3f/42/7f8434f18c4a915ef59b444d074ad8a57cbec65d45df284f21654f94789d/semgrep-1.190.0-cp310.cp311.cp312.cp313.cp314.cp315.py310.py311.py312.py313.py314.py315-none-manylinux_2_34_x86_64.whl", hash = "sha256:6a93bd55b979c9bbb9297bc30d6df287e38ddb77fc4102ea03247075d751cadb", size = 74507723, upload-time = "2026-12-17T19:22:52.522Z" },
+    { url = "https://files.pythonhosted.org/packages/56/7f/a22a4dc5216a13cec1a5385283b795903655b550fc0b6150b76b76f00054/semgrep-1.190.0-cp310.cp311.cp312.cp313.cp314.cp315.py310.py311.py312.py313.py314.py315-none-musllinux_1_2_aarch64.whl", hash = "sha256:57972067ac56d90ab6097307920bc32a177f04c904d53c6af2dcc98a068bb05e", size = 83997707, upload-time = "2026-12-17T19:22:56.181Z" },
+    { url = "https://files.pythonhosted.org/packages/37/b3/58070a681fb61fa53bd21d52c5db03c341020ff65a3d8fe159fbb4072c88/semgrep-1.190.0-cp310.cp311.cp312.cp313.cp314.cp315.py310.py311.py312.py313.py314.py315-none-musllinux_1_2_x86_64.whl", hash = "sha256:ec352ef4803d0a934c72e04122d153ebcd4d4db2166e830a0bada2b5c5da5df1", size = 81303197, upload-time = "2026-12-17T19:23:00.214Z" },
+    { url = "https://files.pythonhosted.org/packages/40/f5/b996f31eb4e46eecb3e08e5ca257415d1464555a166fd57a00bfaf85e38b/semgrep-1.190.0-cp310.cp311.cp312.cp313.cp314.cp315.py310.py311.py312.py313.py314.py315-none-win_amd64.whl", hash = "sha256:bf6f2f39523476944e15e40942123b0f172e404ef0e2f9bb28a16adf0c3ff762", size = 61608681, upload-time = "2026-12-17T19:23:04.164Z" },
 ]
 
 [[package]]
@@ -2366,10 +2384,10 @@ source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra == 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version >= '3.14' and sys_platform != 'win32' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra == 'group-26-markdown-okf-schema-studio-security'",
-    "python_full_version == '3.13.*' and sys_platform == 'win32' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra == 'group-26-markdown-okf-schema-studio-security'",
-    "python_full_version == '3.13.*' and sys_platform != 'win32' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra == 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version >= '3.14' and sys_platform == 'win32' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version >= '3.14' and sys_platform != 'win32' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
+    "python_full_version == '3.13.*' and sys_platform == 'win32' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra == 'group-26-markdown-okf-schema-studio-security'",
+    "python_full_version == '3.13.*' and sys_platform != 'win32' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra == 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version == '3.13.*' and sys_platform == 'win32' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version == '3.13.*' and sys_platform != 'win32' and extra == 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
     "python_full_version >= '3.13' and extra != 'group-26-markdown-okf-schema-studio-plugin-scanner' and extra != 'group-26-markdown-okf-schema-studio-security'",
