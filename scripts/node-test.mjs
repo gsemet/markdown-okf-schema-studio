@@ -7,6 +7,9 @@
 // running after FILE_LIMIT_MS is stopped with every process it started and named, the other files run
 // to their end, and the run fails. node-test-watch.mjs, loaded into each test file process, records
 // its process id, its file and its running test for this runner.
+//
+// A file that a signal ends is named with the signal (node-test-signals.mjs): the spec report only says
+// that it failed.
 import { spawn, spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -48,6 +51,22 @@ function signal(pid, name) {
   } catch {
     // Already gone.
   }
+}
+
+/**
+ * The id of the parent of a running process, or undefined when it cannot be read. The record of a file
+ * that ended can still be there when the system has given its process id to another process. The read
+ * has no time limit, as those of the stop have none: cut short on a busy machine, it would count as one
+ * that cannot be read, and the other process would be stopped.
+ */
+function parentOf(pid) {
+  const [command, args] = process.platform === "win32"
+    ? ["powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
+      `(Get-CimInstance Win32_Process -Filter 'ProcessId = ${pid}').ParentProcessId`]]
+    : ["ps", ["-o", "ppid=", "-p", String(pid)]];
+  const answer = spawnSync(command, args, { encoding: "utf8" });
+  const parent = Number(answer.stdout?.trim());
+  return answer.status === 0 && parent > 0 ? parent : undefined;
 }
 
 /** The processes under `root` (not on Windows): its descendants, and the groups that one of them leads. */
@@ -114,6 +133,13 @@ function stopOverdueFiles() {
       continue; // Being written: read at the next check.
     }
     if (record.parent !== runner.pid || Date.now() - record.startedAt < limitMs) continue;
+    // Stopped only while it is still a child of the runner: the id of an ended file can be another
+    // process's by now. When the parent cannot be read, the file is still stopped.
+    const parent = parentOf(pid);
+    if (parent !== undefined && parent !== runner.pid) {
+      fs.rmSync(path.join(watched, name), { force: true });
+      continue;
+    }
     const file = path.relative(process.cwd(), record.file);
     const running = recorded(`${pid}.test`);
     console.log(
@@ -138,6 +164,8 @@ const runner = spawn(
     "--test-reporter-destination=stdout",
     "--test-reporter=junit",
     `--test-reporter-destination=${path.join(reports, `tests-${suite}.xml`)}`,
+    `--test-reporter=${new URL("./node-test-signals.mjs", import.meta.url).href}`,
+    "--test-reporter-destination=stdout",
     ...patterns,
   ],
   {

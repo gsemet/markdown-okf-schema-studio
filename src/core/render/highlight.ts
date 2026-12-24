@@ -70,6 +70,39 @@ const LANGUAGES = [
 const DARK_THEME = "dark-plus";
 const LIGHT_THEME = "light-plus";
 
+/**
+ * The longest line of a code block that is coloured, in UTF-16 code units: a line of this length is
+ * coloured, a longer one is shown whole as plain text and the lines around it keep their colours.
+ * Only the length bounds the work on one line (no clock, see `tokenizeLines`), and in many grammars
+ * some shapes of a line cost the square of its length or more: at 20,000 `enum ` repeated in C++
+ * takes about 30 s. At the lengths below, C# apart, the slowest shapes found take about 3 s on a
+ * loaded machine.
+ * Known limit: these lengths do not bound C#, whose time grows many times over with every few
+ * characters: `f(` then `var .` repeated takes about a minute at 140 characters. Only a length of
+ * about 100 would hold it.
+ */
+const MAX_COLOURED_LINE_LENGTH = 3_000;
+
+/**
+ * The grammars with another length. Markdown, and Haml whose `:markdown` filter runs it: `[` then
+ * `~` repeated takes about 3 s at 1,000 characters on a loaded machine. JSON: no slow shape of it was
+ * found at 20,000, and long JSON on one line is common.
+ */
+const GRAMMAR_LINE_LENGTHS: Readonly<Record<string, number>> = {
+  haml: 1_000,
+  json: 20_000,
+  jsonc: 20_000,
+  markdown: 1_000,
+};
+
+/**
+ * The start of a Ruby `<<~HAML` heredoc: its text is coloured as Haml, so its `:markdown` filter runs
+ * the Markdown grammar from a Ruby block, or from a block whose grammar includes Ruby (LaTeX). A block
+ * that holds one has Haml's length, whatever its language, unless its grammar has a length of its own.
+ * The name takes what the Ruby grammar's `\w` takes, the letters of any script.
+ */
+const HAML_HEREDOC = /<<[-~]?["'`]?[\p{L}\p{M}\p{N}\p{Pc}]*HAML\b/u;
+
 let highlighter: HighlighterCore | undefined;
 
 /** The shared highlighter, created on first use (exported for the tests, which make it fail). */
@@ -187,10 +220,20 @@ function highlightLines(source: string, language: string): string[] {
   return result;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-GFM-007
 function tokenizeLines(source: string, language: string): string[] {
-  const lines = getHighlighter().codeToTokensWithThemes(source, {
+  const highlighter = getHighlighter();
+  // Looked up by the grammar's own name, so that every label of a grammar has its length.
+  const length = GRAMMAR_LINE_LENGTHS[highlighter.getLanguage(language).name]
+    ?? (HAML_HEREDOC.test(source) ? GRAMMAR_LINE_LENGTHS.haml! : MAX_COLOURED_LINE_LENGTH);
+  const lines = highlighter.codeToTokensWithThemes(source, {
     lang: language,
     themes: { dark: DARK_THEME, light: LIGHT_THEME },
+    // Colours must not depend on the time the machine takes: Shiki's default clock limit cuts a line
+    // when the machine is busy, and the cut result is then cached.
+    tokenizeTimeLimit: 0,
+    // Shiki also leaves out a line of exactly the length it is given.
+    tokenizeMaxLineLength: length + 1,
   });
   return lines.map((tokens) => tokens.map((token) => {
     const dark = token.variants[DARK_THEME] ?? token.variants.dark;

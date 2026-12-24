@@ -10,7 +10,7 @@ import { test } from "node:test";
 import { markerText, serializeThreadBlock } from "../../src/core/comments/inFileFormat";
 import { COMMENT_PASSAGE_CHANGED_ALERT } from "../../src/core/protocol/commentMessages";
 import { DISPOSE_FLUSH_FAILED, RELOAD_LABEL, SET_TEXT_CONFLICT } from "../../src/host-web/webStudio";
-import { bootContextOf, fakeApp, settle, settleRender, startStudio, type StartedStudio } from "./harness";
+import { bootContextOf, fakeApp, settle, settleRender, startStudio, until, type StartedStudio } from "./harness";
 
 const MARKDOWN = "# Title\n\n- [ ] task\n\nSecond paragraph.\n";
 const EDIT_SAVE = { editId: "e1", line: 5, endLine: 5, originalText: "Second paragraph.\n", editedText: "Changed.\n", final: true };
@@ -88,7 +88,8 @@ test("setText with a new text replaces the document silently, clears the undo hi
   assert.equal(started.internals.store.history(started.internals.document.id).undo, 1);
   const before = started.frame.posted.length + started.frame.loads.length;
   started.studio.setText("# Other title\n\nNew words.\n");
-  await settleRender();
+  await until(started.frame, () => started.frame.html.includes("New words")
+    || started.frame.posted.some((message) => JSON.stringify(message).includes("New words")), "the render of the new text");
   assert.equal(textOf(started), "# Other title\n\nNew words.\n");
   assert.equal(started.changes.length, 1, "onChange is never called for a setText");
   assert.deepEqual(started.internals.store.history(started.internals.document.id), { undo: 0, redo: 0 });
@@ -185,8 +186,10 @@ test("refresh reads the application's files again and renders again", async () =
   await started.internals.files.readDirectory("/project/pics");
   await started.internals.files.readDirectory("/project/pics");
   assert.equal(app.calls.list.length, listed + 1, "answers are cached until refresh");
+  const renders = (): number => started.frame.loads.length + started.frame.of("previewContentPatch").length;
+  const shown = renders();
   started.studio.refresh();
-  await settleRender();
+  await until(started.frame, () => renders() > shown, "the render that follows the refresh");
   const afterRefresh = app.calls.list.length;
   await started.internals.files.readDirectory("/project/pics");
   await started.internals.files.readDirectory("/project/pics");
@@ -451,7 +454,7 @@ test("CR-600: a page that acknowledges a patch and reports ready after more than
   const started = await startStudio({ text: MARKDOWN });
   const loads = started.frame.loads.length;
   await edit(started, 0, 7, "# Slower");
-  await settleRender();
+  await until(started.frame, () => started.frame.of("previewContentPatch").length > 0, "the content patch");
   const patch = started.frame.of("previewContentPatch").at(-1);
   assert.ok(patch, "the change reaches the page as a content patch");
   assert.equal(started.frame.loads.length, loads, "patched, not reloaded");
@@ -473,6 +476,7 @@ test("CR-602: a reply in read-write mode adds no render and no load: the page is
   const loads = started.frame.loads.length;
   const rendered = started.internals.session.probe.renderedStages;
   started.frame.send("previewCommentReply", { threadId: "t_1", body: "second" });
+  await until(started.frame, () => started.frame.of("previewThreadChange").length > 0, "the thread update");
   await settleRender();
   const changes = started.frame.of("previewThreadChange");
   assert.equal(changes.length, 1, `the page is told one update: ${JSON.stringify(started.frame.posted.map((message) => [message.type, message.ok, message.reason]))}`);
@@ -483,6 +487,7 @@ test("CR-602: a reply in read-write mode adds no render and no load: the page is
   assert.equal(started.changes.length, 1, "the application is told the change once");
   assert.equal(changes[0]!.threads[0].comments.length, 2, "the update carries the thread with the reply");
   started.frame.send("previewThreadChangeApplied", { newRevision: changes[0]!.newRevision });
+  await until(started.frame, () => started.internals.session.probe.threadChanges > 0, "the applied thread change");
   await settleRender();
   assert.equal(started.internals.session.probe.threadChanges, 1);
   assert.equal(started.frame.of("previewContentPatch").length, 0);
@@ -501,8 +506,8 @@ test("CR-645: a comment on frames of an image the application gives an https add
     selection: { kind: "block", line: 1, endLine: 1 }, body: "Align these.",
     target: { kind: "image", image: 1, line: 1, endLine: 1, src, width: 1600, height: 900, frames },
   });
-  await settleRender();
   const results = (): unknown[] => started.frame.of("previewCommentResult").map((message) => [message.ok, message.reason]);
+  await until(started.frame, () => results().length > 0, "the answer to the create");
   assert.deepEqual(results(), [[true, undefined]], "the create is accepted, not answered 'The document changed meanwhile'");
   const created = textOf(started);
   assert.match(created, /<target kind="image" image="1" src="a\.png">/u, created);
@@ -513,7 +518,7 @@ test("CR-645: a comment on frames of an image the application gives an https add
     threadId, revision: started.internals.document.revision,
     target: { kind: "image", image: 1, src, width: 1600, height: 900, frames: retargeted },
   });
-  await settleRender();
+  await until(started.frame, () => results().length > 1, "the answer to the retarget");
   assert.deepEqual(results(), [[true, undefined], [true, undefined]], "the retarget is accepted too");
   const changed = textOf(started);
   assert.match(changed, /<frame x="0" y="0" width="8" height="8\.5"\/>/u, changed);
@@ -535,7 +540,7 @@ test("CR-671: a comment box open when the application calls setText follows its 
     started.frame.send("previewCommentBoxOpen", { boxId: "b1" });
     await settle();
     started.studio.setText(outside);
-    await settleRender();
+    await until(started.frame, () => started.frame.of("previewContentPatch").length > 0, "the content patch of the new text");
     // The page takes the content patch of the new text.
     const patch = started.frame.of("previewContentPatch").at(-1)!;
     started.frame.emit({ type: "previewContentPatchReceived", documentId: patch.documentId, ...patch.next });
@@ -546,7 +551,7 @@ test("CR-671: a comment box open when the application calls setText follows its 
       type: "previewCommentCreate", ...opened, requestId: patch.next.requestId,
       boxId: "b1", selection: { kind: "block", line: 5, endLine: 5 }, body: "Why?",
     });
-    await settleRender();
+    await until(started.frame, () => started.frame.of("previewCommentResult").length > 0, "the answer to the create");
 
     assert.deepEqual(started.frame.of("previewCommentResult").map((message) => [message.ok, message.reason]), [expected]);
     if (expected[0]) {

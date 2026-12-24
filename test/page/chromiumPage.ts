@@ -19,6 +19,7 @@ import { renderPreviewDocument, type PreviewDiagnostic } from "../../src/core/re
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { buildPreviewWebviewHtml, type PreviewWebviewResult } from "../../src/session/webview";
 import { fakeAssetResolver } from "../shared/fakeAssets";
+import { writePageFile } from "./pageWait";
 import { pageRuntimeScript } from "./runtimeHarness";
 
 export const TIMEOUT_MS = 30_000;
@@ -78,8 +79,7 @@ export async function buildPage(
   }, root, properties ? { result: properties, tableEnabled: true } : undefined, 800, [], "builtin", false,
     rendered.htmlChunks ? { chunks: rendered.htmlChunks, blankRunsHtml: rendered.blankRunsHtml ?? "" } : undefined);
   const pagePath = path.join(root, beside ? "next.html" : "page.html");
-  // A byte order mark: a file page has no charset, and Chromium may guess Windows-1252 for it under load.
-  fs.writeFileSync(pagePath, `\uFEFF${pageText(built)}`);
+  writePageFile(pagePath, pageText(built));
   builtRecords.set(pagePath, built);
   builtDiagnostics.set(pagePath, rendered.diagnostics);
   return pagePath;

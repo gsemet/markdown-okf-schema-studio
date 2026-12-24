@@ -20,6 +20,16 @@ Reason: CR-677. A focus move made right after a height change was taken back to 
 - SwRS-MDOKFSTUDIO-MDEXT-006, MYST-023, GFM-010, FM-026 and REVIEW-030 (proposed): verification notes only.
 - Verification: test/page/ownScroll.test.ts, test/page/ownScrollInChromium.test.ts, test/page/modules/findBar.test.ts and test/page/hostDialogs.test.ts.
 
+### Code colours no longer depend on time, and the tests that failed under load: SwRS-MDOKFSTUDIO-GFM-007 S10, S11 and S12 added, DELIV-033 S8 added, WORK-057 and WORK-004 changed
+
+Reason: CR-678. Tests failed once under load; two of them because part of a code line was left plain, cut by the clock limit of the highlighter (500 ms a line), and the cut result was cached.
+
+- SwRS-MDOKFSTUDIO-GFM-007 (proposed): new S10, the colours do not depend on the time the machine takes, and S11, a line over the coloured length of its language (3,000 UTF-16 code units, 20,000 in JSON) is shown whole as plain text while the other lines keep their colours, and S12, that length is 1,000 in Markdown, Haml and a block of any language but JSON with a Ruby `HAML` heredoc; statement unchanged. New Known issue: the length does not bound some C# lines. With no clock, a contrived line costs far more than its length says: measured, one theme pair, `~~<**` repeated in Markdown took over 10 s at 2,000 characters and `enum ` repeated in C++ about 30 s at 20,000.
+- SwRS-MDOKFSTUDIO-WORK-057 and SwRS-MDOKFSTUDIO-WORK-004 (proposed): the criterion that an abort settles in under 50 ms is replaced by "the abort does not wait for the render"; a time bound measured how busy the machine was.
+- SwRS-MDOKFSTUDIO-DELIV-033 (proposed): new S8, an installed gitleaks that gives no version is named with why (not there, cannot be started, exit code, no answer within 60 s).
+- SwRS-MDOKFSTUDIO-DELIV-048 (proposed): new S3, the runner stops a recorded process only while it is still its child, so never one that got the id of an ended file, however long the parent takes to read, and S4, a test file ended by a signal is named with the signal.
+- Verification: test/core/render/highlight.test.ts, test/node-services/renderWorker.test.ts, test/build/testFileLimit.test.ts and test/build/test_gitleaks_pin.py.
+
 ### Equality tests: a document with nothing to edit fails, and a change to one runs them: SwRS-MDOKFSTUDIO-DELIV-035 S5 extended, SwRS-MDOKFSTUDIO-WORK-015 verification notes
 
 Reason: CR-673. `docs/user/review-comments.md` gave the edit equality tests no paragraph to edit, so its tests passed without testing anything, and a pull request that changed only a shipped document of the tests did not run them.

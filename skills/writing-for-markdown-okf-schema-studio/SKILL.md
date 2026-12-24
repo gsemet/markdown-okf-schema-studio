@@ -35,7 +35,7 @@ or in GitHub Copilot App open the file in the `markdown-studio` canvas and guide
 | Family | Syntax rendered |
 | --- | --- |
 | GFM | headings, tables with `:--` `--:` alignment, task lists `- [ ]`, footnotes `[^1]`, alerts `> [!NOTE]` (also TIP, IMPORTANT, WARNING, CAUTION), autolinks (a web address, `www.example.com`, an e-mail address, `mailto:` and `xmpp:` addresses become links; `lodash@4.17.21`, `react@19.0.0-rc` and `pkg@1.x` do not: a link needs a last letter and no digit right after the `@`), `~~strike~~` or `~strike~` (three or more tildes never strike, and a single tilde between letters or digits, as in `5~10`, does not strike) |
-| Code | fenced code with a language (highlighted), `{code-block}` with `:caption:`, `:linenos:`, `:emphasize-lines:`, `:name:` |
+| Code | fenced code with a language (highlighted; a line over 3,000 characters is plain text; over 1,000 in Markdown, Haml and a block of any language but JSON that holds the start of a Ruby `HAML` heredoc such as `<<~HAML`; over 20,000 in JSON), `{code-block}` with `:caption:`, `:linenos:`, `:emphasize-lines:`, `:name:` |
 | Math | `$x^2$`, `$$ ... $$`, `{math}` |
 | Admonitions | `:::{note}` `tip` `warning` `important` `danger` ... with an optional title; fold with `:class: dropdown` or a dropdown directive; `{versionadded}` `{versionchanged}` `{deprecated}` |
 | Layout | `{card}` (`:header:` `:footer:`), `{grid}` + `{grid-item-card}` (header `^^^` body `+++` footer), `{tab-set}` + `{tab-item}`, `{figure}`, `{list-table}` |

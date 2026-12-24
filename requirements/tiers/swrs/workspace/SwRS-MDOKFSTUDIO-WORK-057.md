@@ -46,8 +46,8 @@ When a newer edit, a cancel or a closed preview supersedes a render in progress,
 
 ### Verification notes
 
-- Method: the tests marked with this requirement in test/node-services/renderWorker.test.ts and test/core/render/renderPipeline.test.ts: a render whose request was already given up never starts, and an abort terminates the worker thread at once.
-- Criteria: the abort settles in under 50 ms and the next render starts a fresh worker thread.
+- Method: the tests marked with this requirement in test/node-services/renderWorker.test.ts and test/core/render/renderPipeline.test.ts: a render whose request was already given up never starts, and an abort terminates the worker thread at once, also when that thread never answers the render (stub worker script).
+- Criteria: the abort does not wait for the render and the next render starts a fresh worker thread.
 
 ### Related requirements
 

@@ -127,6 +127,7 @@ test("renaming a file the render depends on renders the document again, an unrel
   fs.renameSync(intro, start2);
   fake.controls.events.renameFiles.fire({ files: [{ oldUri: Uri.file(intro), newUri: Uri.file(start2) }] });
   await studio.advance(200);
+  await studio.until(() => rendered() > before, "the render that follows the rename");
   assert.ok(rendered() > before, "the dependency rename renders the document again");
 });
 

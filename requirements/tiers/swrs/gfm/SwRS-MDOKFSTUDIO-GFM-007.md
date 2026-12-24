@@ -35,6 +35,12 @@ scenarios:
   title: Special characters are shown once
 - id: S9
   title: An unknown named reference is kept as written
+- id: S10
+  title: The colours do not depend on the time the machine takes
+- id: S11
+  title: A line over the coloured length is shown whole as plain text
+- id: S12
+  title: A Markdown or Haml line has a shorter coloured length
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -118,14 +124,44 @@ When a document holds a fenced code block, Markdown OKF Studio SHALL highlight i
 - WHEN the preview renders it
 - THEN the text is shown as written, not altered
 
+### Scenario S10 (boundary): The colours do not depend on the time the machine takes
+
+- GIVEN a highlighted block, and a clock that runs past any time limit while a line is coloured
+- WHEN the preview renders the document, then renders it again
+- THEN every line of the block has all its colours, and the second render gives the same markup
+
+### Scenario S11 (boundary): A line over the coloured length is shown whole as plain text
+
+| Language of the block | Longest coloured line, in UTF-16 code units |
+| --- | --- |
+| JSON (`json`, `jsonc`) | 20,000 |
+| Markdown and Haml | the length of S12 |
+| every other highlighted language | 3,000, but see S12 for a `HAML` heredoc |
+
+| Line length in a highlighted block | Outcome |
+| --- | --- |
+| up to the coloured length of its language | The line is coloured |
+| over it, by one or more | The whole line is plain text, with its text unchanged; the lines before it keep their colours, and the lines after it are coloured as if it were not there |
+
+### Scenario S12 (boundary): A Markdown or Haml line has a shorter coloured length
+
+| Fence label | Line of 1,000 UTF-16 code units | Line of 1,001 or more |
+| --- | --- | --- |
+| `markdown`, `md`, `myst`, `haml` | coloured | plain text, as in S11 |
+
+A block inside a Markdown block (a fence written in the Markdown text) has the length of the block that holds it.
+
+A block of any language, JSON (`json`, `jsonc`) excepted, that holds the start of a Ruby `HAML` heredoc has this length too, for all its lines. The start is `<<`, an optional `-` or `~`, an optional quote, then a name of letters (of any script), marks, digits and `_` that ends in `HAML`: `<<~HAML`, `<<-'PAGE_HAML'`, `<<~é_HAML`. In a Ruby block, or a LaTeX block that holds Ruby, the text of the heredoc is coloured as Haml, which runs Markdown; the length does not depend on the language of the block.
+
 ### Verification notes
 
-- Method: test/core/render/highlight.test.ts (tokens of each bundled language, alias `py`, unknown language left unchanged, plain output equals the input block, special characters shown once, unknown named reference)
+- Method: test/core/render/highlight.test.ts (tokens of each bundled language, alias `py`, unknown language left unchanged, plain output equals the input block, special characters shown once, unknown named reference, colours under a clock that runs past any limit, a line at and just over the coloured length of Rust, JSON, Markdown under each of its labels, Haml, and a Ruby `HAML` heredoc, with an ASCII or a non-ASCII name, in Ruby, LaTeX and Python blocks)
 - Method: test/core/render/renderReq.codeBlocks.requirements.test.ts (label case and leading word, inline code not highlighted, literal fence text, shorter backtick line, failing grammar fallback with a throwing grammar stub, special characters shown once)
 - Method: test/visual/scenarioDefinitions1.ts (highlighting family, unknown-language scenario, source-fragment scenarios)
 - Internal (cache): a block that did not change is not highlighted again; the unchanged block gets the same markup without a new grammar run, the edited block is highlighted again, and the memory kept for this is bounded (400 blocks, about 4 million characters): test/core/render/contentCaches.test.ts.
 - Internal (bundle): Shiki and its grammars are a separate file, `lazy/highlight.js`, read on the first code block, and `extension.js` holds no grammar: test/build/bundleSplit.test.ts (the split bundle highlights a block).
-- Criteria: token spans exist for each token class of the supported grammars; an empty block yields an empty block; an unlisted label, an empty leading word and an absent label yield none and no `shiki` class; only pre/code pairs are processed; rendered code text equals the source text; no `&amp;amp;` appears in the output; the fallback output is escaped wrapped text for wrapped blocks and the original block otherwise
+- Criteria: token spans exist for each token class of the supported grammars; an empty block yields an empty block; an unlisted label, an empty leading word and an absent label yield none and no `shiki` class; only pre/code pairs are processed; rendered code text equals the source text; no `&amp;amp;` appears in the output; the fallback output is escaped wrapped text for wrapped blocks and the original block otherwise; no time limit cuts a line; the only bound on one line is its length: 3,000 (`MAX_COLOURED_LINE_LENGTH`), the lengths by grammar of `GRAMMAR_LINE_LENGTHS`, and Haml's for a block with a `HAML` heredoc (`HAML_HEREDOC`) whose grammar has no length of its own
+- Known issue: the length does not bound C#. The time of some C# lines grows many times over with every few characters: `f(` then `var .` repeated takes about 1.5 to 2 s at 100 characters and about a minute at 140 (measured on a loaded machine), so no length above about 100 avoids it; the clock limit did not stop it either.
 
 ### Related requirements
 

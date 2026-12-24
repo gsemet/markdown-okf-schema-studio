@@ -62,7 +62,7 @@ editor responsive during a long render, and still render when no background thre
 - Method: test/core/render/renderPipeline.test.ts "a render whose request was already given up never starts" and "the host's source renderer gets plain data and the signal, and its cancellation stays a cancellation".
 - Method: test/node-services/renderWorker.test.ts with a stub worker script: "a ready worker that dies during a render fails that render; three deaths in a row fall back", "a render waits for the busy worker instead of starting a second thread", "a waiting render that is given up never reaches the worker", "a render aborted while its thread still starts keeps that thread for the next render".
 - Method: the idle stop is checked in test/node-services/renderWorker.test.ts (a worker with a 40 ms idle restarts after 500 ms, one with a long idle does not); the VS Code wiring (vscodeHost.ts) runs in the integration suites through the bundle `out/bundle/renderWorker.js`.
-- Criteria: the renderer's counters (workers started, aborted, worker and in-process renders) and the thread id of the last worker render; the abort settles in under 50 ms.
+- Criteria: the renderer's counters (workers started, aborted, worker and in-process renders) and the thread id of the last worker render; the abort does not wait for the render.
 
 ### Related requirements
 

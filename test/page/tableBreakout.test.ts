@@ -32,6 +32,7 @@ import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { THEMES } from "../visual/themes";
 import { PINNED_MONO_FAMILY, PINNED_SANS_FAMILY, pinTestFonts } from "./pinnedFont";
+import { waitForWidthMode, watchPage, writePageFile } from "./pageWait";
 import { pageRuntimeScript } from "./runtimeHarness";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { pageText } from "../../src/core/preview/pageParts";
@@ -235,7 +236,7 @@ async function openPage(markdown: string, themeId: string, options: OpenOptions 
   );
   assert.ok(serializeRuntimeContext(context).length > 0);
   const pagePath = path.join(root, "page.html");
-  fs.writeFileSync(pagePath, pageText(built));
+  writePageFile(pagePath, pageText(built));
 
   let browser: Browser;
   try {
@@ -253,13 +254,14 @@ async function openPage(markdown: string, themeId: string, options: OpenOptions 
         getState: () => ({}), setState: () => undefined, postMessage: () => undefined,
       });
     });
+    const heard = watchPage(page);
     await page.goto(pathToFileURL(pagePath).href);
     const theme = THEMES.find((candidate) => candidate.id === themeId)!;
     await page.evaluate((variables) => {
       for (const [name, value] of Object.entries(variables)) document.body.style.setProperty(name, value);
     }, theme.variables);
     await pinTestFonts(page, options.fonts);
-    await page.waitForFunction(() => document.documentElement.getAttribute("data-sphinx-preview-width") === "auto");
+    await waitForWidthMode(page, "auto", heard);
     return { browser, page, close: async () => { await browser.close(); } };
   } catch (error) {
     await browser.close().catch(() => undefined);

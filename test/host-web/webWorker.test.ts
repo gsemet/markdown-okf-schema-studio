@@ -11,7 +11,7 @@ import type { FromRenderWorker, ToRenderWorker } from "../../src/core/render/ren
 import { serveSourceRenders } from "../../src/core/render/renderWorkerProtocol";
 import type { RenderWorker } from "../../src/host-memory/endpointRenderer";
 import { createSharedRenderWorkers } from "../../src/host-web/webWorker";
-import { settle, settleRender, startStudio } from "./harness";
+import { settle, startStudio, until } from "./harness";
 
 /** A worker the test drives by hand. */
 class HandWorker implements RenderWorker {
@@ -197,7 +197,8 @@ test("two Studios share one worker: both render through it, disposing one leaves
   const second = await startStudio({ text: "# Second\n\nTwo.\n", path: "two.md", workers, assets });
   assert.equal(actual.length, 1, "one worker for both instances");
   assert.deepEqual(workers.state("worker script"), { instances: 2, running: true });
-  await settleRender();
+  await until(first.frame, () => first.frame.html.includes("First"), "the render of the first document");
+  await until(second.frame, () => second.frame.html.includes("Second"), "the render of the second document");
   assert.match(first.frame.html, /First/u);
   assert.match(second.frame.html, /Second/u);
 
@@ -205,7 +206,7 @@ test("two Studios share one worker: both render through it, disposing one leaves
   assert.equal(actual[0]!.terminated, false, "disposing one instance leaves the worker to the other");
   second.frame.posted.length = 0;
   second.studio.setText("# Second\n\nChanged words.\n");
-  await settleRender();
+  await until(second.frame, () => second.frame.posted.some((message) => JSON.stringify(message).includes("Changed words")), "the render of the new text");
   assert.ok(second.frame.posted.some((message) => JSON.stringify(message).includes("Changed words")), "the other instance still renders");
   assert.equal(actual.length, 1, "no worker was started again");
 

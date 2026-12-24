@@ -40,6 +40,7 @@ async function finalSave(
   await host.settle();
   host.tick(10_000);
   await host.settle();
+  await waitForAnswer(host, from);
   return { from, editedText };
 }
 
@@ -57,6 +58,18 @@ function answered(host: HostSession, from: number): { done: Array<Record<string,
     patches: host.postedSince(from, "previewContentPatch").length,
     errors: sources.filter((message) => message.error !== undefined).length,
   };
+}
+
+/**
+ * Waits for the first answer to the final save, a `done` or a patch, which a busy machine gives
+ * later, then lets the host settle so that a second answer shows too.
+ */
+async function waitForAnswer(host: HostSession, from: number): Promise<void> {
+  await host.until(() => {
+    const { done, patches } = answered(host, from);
+    return done.length + patches > 0;
+  }, "the answer to the final save");
+  await host.settle();
 }
 
 /** The one `done` answer, for the edit "e1", and nothing else. */
@@ -142,6 +155,7 @@ async function autosaveThenFinal(
   await host.settle();
   host.tick(10_000);
   await host.settle();
+  await waitForAnswer(host, from);
   return from;
 }
 

@@ -33,6 +33,7 @@ SOURCE = ROOT / "vendor" / "gitleaks" / "SOURCE.json"
 DESTINATION = ROOT / ".venv" / "gitleaks" / "bin"
 SYSTEMS = {"Windows": "windows", "Linux": "linux", "Darwin": "darwin"}
 MACHINES = {"amd64": "x64", "x86_64": "x64", "arm64": "arm64", "aarch64": "arm64"}
+VERSION_TIMEOUT_S = 60
 
 
 class InstallError(Exception):
@@ -65,15 +66,26 @@ def pinned(source: Path, key: str) -> tuple[str, str, dict]:
     return tag.removeprefix("v"), url, pin
 
 
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-033
 def installed_version(binary: Path) -> str | None:
-    """What `gitleaks version` prints, or None when there is no binary that runs."""
+    """What `gitleaks version` prints, or None when there is no binary file.
+
+    A binary that is there and gives no version raises `InstallError`, which says why.
+    """
     if not binary.is_file():
         return None
+    where = f"gitleaks in {binary.parent.as_posix()}"
     try:
-        result = subprocess.run([str(binary), "version"], capture_output=True, text=True, timeout=60, check=False)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return result.stdout.strip() if result.returncode == 0 else None
+        result = subprocess.run(
+            [str(binary), "version"], capture_output=True, text=True, timeout=VERSION_TIMEOUT_S, check=False
+        )
+    except subprocess.TimeoutExpired as error:
+        raise InstallError(f"{where} gave no answer to 'gitleaks version' within {VERSION_TIMEOUT_S} s") from error
+    except OSError as error:
+        raise InstallError(f"{where} cannot be started: {error}") from error
+    if result.returncode != 0:
+        raise InstallError(f"{where} ended 'gitleaks version' with exit code {result.returncode}")
+    return result.stdout.strip()
 
 
 def check_download(content: bytes, pin: dict) -> None:
@@ -122,7 +134,11 @@ def install(source: Path, destination: Path, key: str) -> str:
     """Make `destination` hold the pinned gitleaks of the system `key`; says what it did."""
     version, url, pin = pinned(source, key)
     binary = destination / binary_name(key)
-    if installed_version(binary) == version:
+    try:
+        found = installed_version(binary)
+    except InstallError:
+        found = None  # A binary that does not run is downloaded again.
+    if found == version:
         return f"gitleaks {version} already installed in {destination.as_posix()}"
     try:
         with urllib.request.urlopen(url, timeout=60) as response:
