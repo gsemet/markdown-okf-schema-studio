@@ -376,7 +376,7 @@ export function assertTestsSomething(document: EqualityDocument, cases: readonly
 /**
  * The documents of each shard of the equality tests, by name: CI runs shard n in job `equality` n
  * (`just ci-equality n`, `STUDIO_EQUALITY_SHARD=n`). Sized by the measured seconds of the Studio test
- * (`test/host-web/editEqualityInChromium.test.ts`) in CI run 51065182605: 349, 280, 257 and 303 s; the page
+ * (`test/host-web/editEqualityInChromium.test.ts`) in CI run 51498131829: 359, 267, 232 and 366 s; the page
  * test runs beside it and is shorter in every shard. `diagrams` is a shard of its own, each of its edits
  * taking about 28 s there. `test/page/editEqualitySharding.test.ts` checks that each document is in exactly
  * one shard.
