@@ -242,12 +242,15 @@ jobs:
           path: out/reports/security/
           if-no-files-found: warn
 
-  # Does this run need the visual stage? `just ci-visual-scope` prints `visual=true` or `visual=false`.
-  # A push to main and a dispatch are always `true`; a pull request is `true` only when it changes a
-  # path of scripts/visual-scope-paths.txt (what the visual stage reads). It decides and runs no check.
-  # A workflow-level `paths:` filter would report nothing for a skipped workflow and leave the required
-  # `checks` pending, so the filter is this job and `checks` accepts the skipped visual and equality jobs. It needs
-  # only git and just, with the full history so that origin/<base> has a merge base with HEAD.
+  # Does this run need the visual stage and the edit equality tests? `just ci-visual-scope` prints
+  # `visual=true|false`, then `equality=true|false`. A push to main and a dispatch are always `true` for
+  # both. A pull request is `visual` only when it changes a path of scripts/visual-scope-paths.txt (what
+  # the visual stage reads), and `equality` when it is `visual` or changes a path of
+  # scripts/equality-scope-paths.txt (the shipped documents the equality tests edit). It decides and runs
+  # no check. A workflow-level `paths:` filter would report nothing for a skipped workflow and leave the
+  # required `checks` pending, so the filter is this job and `checks` accepts the skipped visual and
+  # equality jobs. It needs only git and just, with the full history so that origin/<base> has a merge
+  # base with HEAD.
   visual-scope:
     runs-on: ubuntu-latest
     permissions:
@@ -255,6 +258,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       visual: ${{ steps.scope.outputs.visual }}
+      equality: ${{ steps.scope.outputs.equality }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -493,11 +497,12 @@ jobs:
 
   # The edit equality tests (`test:equality`), one shard of their documents per matrix job
   # (EQUALITY_SHARDS, test/page/editEqualityCorpus.ts). Like the visual jobs, it runs on every push to
-  # main and every dispatch, and on a pull request only in the visual scope (job "visual-scope"). It
+  # main and every dispatch. On a pull request it runs when job "visual-scope" says `equality`: in the
+  # visual scope, or when a shipped document it edits changes (then alone, without the visual jobs). It
   # renders no visual fixture, and nothing consumes its reports: "report" does not wait for it.
   equality:
     needs: visual-scope
-    if: needs.visual-scope.outputs.visual == 'true'
+    if: needs.visual-scope.outputs.equality == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -1138,10 +1143,12 @@ jobs:
   # Stable aggregate name for branch protection: it depends on every required check job, the
   # simulated ones. The real VS Code jobs are not among them, but on a push to main `report` merges
   # the integration and acceptance stages, and on a version change tag-release requires every heavy
-  # job (CI rules 13 and 14). Every job of `needs` must succeed, with one exception: a pull request
-  # outside the visual scope (`visual-scope` says `false`) skips `visual`, `visual-2`, `visual-3`,
-  # `visual-4`, `equality` and `report` on purpose, and then exactly those six may be `skipped`. A skip
-  # while the scope is `true`, a skipped job outside the six, and a failed `visual-scope` all fail.
+  # job (CI rules 13 and 14). Every job of `needs` must succeed, with two exceptions, both for a pull
+  # request outside the visual scope (`visual-scope` says `visual=false`), which skips `visual`,
+  # `visual-2`, `visual-3`, `visual-4` and `report` on purpose. With `equality=false` it skips `equality`
+  # too, and exactly those six may be `skipped`; with `equality=true`, `equality` must succeed and
+  # exactly the other five may be `skipped`. A skip while the scope is `true`, any other skipped job,
+  # a missing verdict and a failed `visual-scope` all fail.
   checks:
     needs: [static, static-unit, static-windows, static-windows-unit, security, visual-scope, visual, visual-2, visual-3, visual-4, equality, viewer-graph, embed, report]
     if: ${{ !cancelled() }}
@@ -1154,10 +1161,11 @@ jobs:
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
           VISUAL: ${{ needs.visual-scope.outputs.visual }}
+          EQUALITY: ${{ needs.visual-scope.outputs.equality }}
           VISUAL_RESULTS: ${{ needs.visual.result }} ${{ needs.visual-2.result }} ${{ needs.visual-3.result }} ${{ needs.visual-4.result }} ${{ needs.equality.result }} ${{ needs.report.result }}
         run: |
           echo "job results: $RESULTS"
-          echo "visual jobs (visual, visual-2, visual-3, visual-4, equality, report): $VISUAL_RESULTS; visual scope: ${VISUAL:-none}"
+          echo "visual jobs (visual, visual-2, visual-3, visual-4, equality, report): $VISUAL_RESULTS; visual scope: ${VISUAL:-none}; equality scope: ${EQUALITY:-none}"
           skipped=0
           for result in $RESULTS; do
             case "$result" in
@@ -1167,8 +1175,10 @@ jobs:
             esac
           done
           [ "$skipped" = 0 ] && exit 0
-          # Skips are accepted only for a pull request out of the visual scope: the six jobs of the visual stage.
-          [ "$VISUAL" = "false" ] && [ "$VISUAL_RESULTS" = "skipped skipped skipped skipped skipped skipped" ] && [ "$skipped" = 6 ] && exit 0
+          # Skips are accepted only for a pull request out of the visual scope: the six jobs of the visual
+          # stage and the equality tests, or the five others when "equality" had to run and passed.
+          [ "$VISUAL" = "false" ] && [ "$EQUALITY" = "false" ] && [ "$VISUAL_RESULTS" = "skipped skipped skipped skipped skipped skipped" ] && [ "$skipped" = 6 ] && exit 0
+          [ "$VISUAL" = "false" ] && [ "$EQUALITY" = "true" ] && [ "$VISUAL_RESULTS" = "skipped skipped skipped skipped success skipped" ] && [ "$skipped" = 5 ] && exit 0
           exit 1
 
   tag-release:

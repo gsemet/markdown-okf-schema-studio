@@ -94,6 +94,7 @@ tested_in_files:
 - test/page/contentPatchInChromium.test.ts
 - test/page/editCostInChromium.test.ts
 - test/page/editEqualityInChromium.test.ts
+- test/page/editEqualitySharding.test.ts
 - test/page/modules/contentMorph.test.ts
 - test/page/modules/openDisclosures.test.ts
 - test/page/runtimeContentPatch.test.ts
@@ -252,6 +253,7 @@ the new content as a content patch that the page applies in place, instead of a 
 - Criteria: Equal shell keys and context keys give a patch and the page document is not reassigned; readPreviewConfiguration returns true for no value and false for false, and updatePreview patches only when the value is true; the page identifiers equal those of the last applied patch; the posted message carries the new documentId, revision and requestId; context.initialState.openDisclosures lists the open indexes before restoreState; window.scrollY after the patch equals the anchor target or the previous value; no element with data-sphinx-preview-pending-overlay and no link tooltip element remains; kept nodes are identical objects in the document.
 - Method (S17): test/page/editCostInChromium.test.ts (the four counters, in Chromium, at 250 and 1,000 blocks), test/page/modules/stateByPosition.test.ts (tabs and chips after a patch above them equal those after a whole patch), test/page/modules/commentThreadsUpdate.test.ts (the threads planned again), test/page/contentPatchDeltaInChromium.test.ts (the bars, the handles, the link hints and the open dropdowns after a delta) and both editEqualityInChromium tests.
 - Criteria (S15 and S16): the counters of `pageParseCounter.ts` (page parses, whole page texts built, full plans run) read 0 after one edit of a document rendered by chunks; the characters are those of the `previewContentPatch` message only (the source text posted after each render is not counted); after a comment the page keeps its document and the line of each block equals the line of the same block in a freshly loaded page.
+- Method: test/page/editEqualitySharding.test.ts (S13, without a browser): a corpus document with nothing to edit fails, as does a shipped document with an edit that leaves its text unchanged, with the file and the cause named; both editEqualityInChromium tests run the same check in the test of each document, before Chromium starts.
 - Statement detail (scenario S5): the page reports ready after it applies a patch.
 
 ### Known issues

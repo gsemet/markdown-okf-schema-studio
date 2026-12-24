@@ -6,12 +6,16 @@ import { test } from "node:test";
 
 import { build, type BuildOptions } from "esbuild";
 
+import { SHIPPED } from "../page/editEqualityCorpus";
+
 /**
  * The scope list of the visual stage (`scripts/visual-scope-paths.txt`) covers everything the stage
  * imports. The stage is `npm run bundle` (`node esbuild.mjs`), `visual:render`
  * (`out/test/visual/renderFixtures.js`), `capture.py`, and the page tests of `test:breakout`; this
  * test bundles each entry with esbuild (every package left external) and reads the repository files
  * of the metafile. A file that no entry of the list covers fails the test, with the entry it came from.
+ * The list of the equality tests (`scripts/equality-scope-paths.txt`) holds their shipped documents
+ * and itself.
  */
 const root = path.resolve(__dirname, "../../..");
 const bundles = require(path.join(root, "scripts", "page-bundle.mjs")) as {
@@ -30,10 +34,11 @@ const { webHostBundleOptions } = require(path.join(root, "scripts", "web-host-bu
 const katexEntry = createRequire(path.join(root, "package.json")).resolve("katex");
 
 const read = (file: string): string => fs.readFileSync(path.join(root, file), "utf8");
-const scopeList = read("scripts/visual-scope-paths.txt")
+const listOf = (file: string): string[] => read(file)
   .split(/\r?\n/u)
   .map((line) => line.trim())
   .filter((line) => line !== "" && !line.startsWith("#"));
+const scopeList = listOf("scripts/visual-scope-paths.txt");
 
 /** The rule of `scripts/visual-scope.sh`: an entry ending with "/" is a folder, any other entry is one file. */
 const coveredBy = (file: string): string | undefined =>
@@ -249,4 +254,9 @@ test("the files the list leaves out are the ones the visual stage does not read"
   ]) {
     if (fs.existsSync(path.join(root, file))) assert.equal(coveredBy(file), undefined, `${file} is read by no part of the visual stage`);
   }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
+test("the list of the equality tests holds their shipped documents and itself, nothing else", () => {
+  assert.deepEqual(listOf("scripts/equality-scope-paths.txt").sort(), [...SHIPPED, "scripts/equality-scope-paths.txt"].sort());
 });

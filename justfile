@@ -595,13 +595,15 @@ ci-security:
         exit 1
     fi
 
-# CI job "visual-scope": does this run need the visual stage? Stdout is one line, `visual=true` or
-# `visual=false`, which the job appends to $GITHUB_OUTPUT; the details go to stderr and its last line
-# is the verdict. Anything but a pull request (GITHUB_EVENT_NAME set to push, workflow_dispatch) is
-# `visual=true` with no diff. A pull request is `true` when it changes a path of
-# scripts/visual-scope-paths.txt (what the visual stage reads), measured from the merge base of BASE
-# (default: the pull request's target branch, `just _merge-check-base`) and HEAD. No merge base is an
-# error (exit 1, nothing on stdout), never a guess. It decides and runs no check (CI rule 7).
+# CI job "visual-scope": does this run need the visual stage and the edit equality tests? Stdout is two
+# lines, `visual=true|false` then `equality=true|false`, which the job appends to $GITHUB_OUTPUT; the
+# details go to stderr and its last line is the two verdicts. Anything but a pull request
+# (GITHUB_EVENT_NAME set to push, workflow_dispatch) is `true` for both with no diff. A pull request is
+# `visual` when it changes a path of scripts/visual-scope-paths.txt (what the visual stage reads), and
+# `equality` when it is `visual` or changes a path of scripts/equality-scope-paths.txt, measured from
+# the merge base of BASE (default: the pull request's target branch, `just _merge-check-base`) and HEAD.
+# No merge base is an error (exit 1, nothing on stdout), never a guess. It decides and runs no check
+# (CI rule 7).
 [no-exit-message]
 ci-visual-scope BASE="":
     #!/usr/bin/env bash
@@ -657,7 +659,8 @@ ci-visual PART="":
 # CI job "equality" (SHARD 1 to 4, one job each): the edit equality tests (`test:equality`) on one shard of their
 # documents (EQUALITY_SHARDS, test/page/editEqualityCorpus.ts), report under out/reports/equality/. With no SHARD
 # (preflight, local runs): the whole corpus. Chromium must start: STUDIO_REQUIRE_CHROMIUM=1. It renders no visual
-# fixture.
+# fixture. On a pull request CI runs it when `ci-visual-scope` says `equality`: in the visual scope, or when a
+# shipped document it edits changes.
 ci-equality SHARD="":
     #!/usr/bin/env bash
     set -uo pipefail

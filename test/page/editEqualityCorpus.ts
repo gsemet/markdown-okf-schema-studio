@@ -12,6 +12,7 @@
  * adds or removes a construct that stops the cut. The documents of the shipped docs have no
  * hand-written expectation: it is computed from the cut of their text.
  */
+import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -325,29 +326,51 @@ export function corpusDocuments(): EqualityDocument[] {
 const REPOSITORY = path.resolve(__dirname, "..", "..", "..");
 
 /** The shipped documents, whose expected path is computed from the cut of their text. */
-const SHIPPED = ["docs/how-we-test.md", "docs/user/review-comments.md"] as const;
+export const SHIPPED = ["docs/how-we-test.md", "docs/user/review-comments.md"] as const;
 
-/** A plain prose paragraph: one line of words, no markup that the edit could break. */
-const PROSE = /^[A-Za-z][A-Za-z ,.'-]{50,}$/u;
+/** A plain prose paragraph: words and plain punctuation, on one line or wrapped over several, no markup that the edit could break. */
+const PROSE = /^[A-Za-z][A-Za-z ,.'\n:;()"-]{50,}$/u;
 
-/** The documents of the shipped docs, with edits of their prose paragraphs; their expectation comes from {@link pathOfEdit}. */
-export function shippedDocuments(): EqualityDocument[] {
-  return SHIPPED.map((file): EqualityDocument => {
-    const source = fs.readFileSync(path.join(REPOSITORY, file), "utf8").replace(/\r\n/gu, "\n");
-    const parts = source.split("\n\n");
-    const prose = parts.flatMap((part, index) => PROSE.test(part) ? [index] : []);
-    const picks = { first: prose[0]!, middle: prose[Math.floor(prose.length / 2)]!, last: prose[prose.length - 1]! };
-    const edits = (["first", "middle", "last"] as const).flatMap((place): EqualityEdit[] => {
-      const index = picks[place];
-      const change = (apply: (part: string) => string) => (text: EqualityText): EqualityText => at(text, index, apply);
-      return [
-        { name: `replace a word (${place})`, place, apply: change((part) => part.replace(/\b[a-z]{4,}\b/u, "changed")) },
-        { name: `insert a block (${place})`, place, apply: change((part) => `${part}\n\nAn inserted paragraph.`) },
-        { name: `delete a block (${place})`, place, apply: (text) => ({ ...text, parts: text.parts.filter((_part, position) => position !== index) }) },
-      ];
-    });
-    return { name: file, base: undefined, text: { frontmatter: "", parts, join: "\n\n", files: {} }, edits };
+/**
+ * One shipped document, with edits of its prose paragraphs; its expectation comes from
+ * {@link pathOfEdit}. A document with no prose paragraph gets no edit, never an edit that does nothing.
+ */
+export function shippedDocument(name: string, source: string): EqualityDocument {
+  const parts = source.replace(/\r\n/gu, "\n").split("\n\n");
+  const prose = parts.flatMap((part, index) => PROSE.test(part) ? [index] : []);
+  const picks = { first: prose[0]!, middle: prose[Math.floor(prose.length / 2)]!, last: prose[prose.length - 1]! };
+  const places = prose.length === 0 ? [] : ["first", "middle", "last"] as const;
+  const edits = places.flatMap((place): EqualityEdit[] => {
+    const index = picks[place];
+    const change = (apply: (part: string) => string) => (text: EqualityText): EqualityText => at(text, index, apply);
+    return [
+      { name: `replace a word (${place})`, place, apply: change((part) => part.replace(/\b[a-z]{4,}\b/u, "changed")) },
+      { name: `insert a block (${place})`, place, apply: change((part) => `${part}\n\nAn inserted paragraph.`) },
+      { name: `delete a block (${place})`, place, apply: (text) => ({ ...text, parts: text.parts.filter((_part, position) => position !== index) }) },
+    ];
   });
+  return { name, base: undefined, text: { frontmatter: "", parts, join: "\n\n", files: {} }, edits };
+}
+
+/** The documents of the shipped docs. */
+export function shippedDocuments(): EqualityDocument[] {
+  return SHIPPED.map((file) => shippedDocument(file, fs.readFileSync(path.join(REPOSITORY, file), "utf8")));
+}
+
+/**
+ * Fails a document that would test nothing: one with no edit, a shipped document with an edit that
+ * leaves its text unchanged, or one with no case left among `cases` (those a test runs). An edit of an
+ * included file keeps the text of its document on purpose, so only shipped documents are held to the
+ * second rule.
+ */
+export function assertTestsSomething(document: EqualityDocument, cases: readonly EqualityEdit[] = document.edits): void {
+  const shipped = document.base === undefined;
+  assert.ok(document.edits.length > 0, `${document.name}: the edit equality tests find no ${shipped ? "paragraph" : "edit"} to ${shipped ? "edit" : "make"}`);
+  for (const edit of shipped ? document.edits : []) {
+    const before = edit.prepare ? edit.prepare(document.text) : document.text;
+    assert.notEqual(textOf(edit.apply(before)), textOf(before), `${document.name}: the edit "${edit.name}" leaves the text unchanged`);
+  }
+  assert.ok(cases.length > 0, `${document.name}: the edit equality tests find no case to run`);
 }
 
 /**

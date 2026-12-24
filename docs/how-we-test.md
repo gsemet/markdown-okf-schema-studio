@@ -40,7 +40,8 @@ One example, from the `trust-security` area:
   security, release and tooling tests. It also runs the security scan. The simulated VS Code host
   runs on a pull request that changes a path the visual stage reads (the job `visual-scope`, with the
   list `scripts/visual-scope-paths.txt`, decides); a pull request that changes none skips it, and
-  `checks` accepts that. A newer push to the pull request cancels the run of its older head.
+  `checks` accepts that. The edit equality tests, part of this level, also run when a pull request
+  changes a shipped document they edit. A newer push to the pull request cancels the run of its older head.
 - **Every push to `main` and every heavy dispatch** also run the levels in a real VS Code window:
   integration, acceptance, stress and the performance KPIs.
 - **Manual**: mutation testing runs only when someone starts it.
@@ -53,7 +54,7 @@ One example, from the `trust-security` area:
 | Contract | `just contracts`, `just sphinx-check` | `static`, `static-windows`; every pull request | SwRS scenario (no contract test carries a marker today) | `@tests_req <SwRS-ID>#S<n>` |
 | Security | `just security`, `just audit`, `just ci-security` | `static`, `static-windows`, `security`; every pull request | SwRS scenario; may accept a TRUST-006 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-006 |
 | Release and tooling | `just release-tests` | `static`, `static-windows`; every pull request | SwRS scenario; may accept a DELIV-002 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for DELIV-002 |
-| Simulated VS Code host | `just ci-visual`, `just ci-equality [SHARD]`, `just ci-viewer-graph` | `visual-scope`, `visual`, `visual-2`, `visual-3`, `visual-4`, `equality`, `viewer-graph`; pull request in the visual scope (`viewer-graph`: every pull request), push to `main`, dispatch | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
+| Simulated VS Code host | `just ci-visual`, `just ci-equality [SHARD]`, `just ci-viewer-graph` | `visual-scope`, `visual`, `visual-2`, `visual-3`, `visual-4`, `equality`, `viewer-graph`; pull request in the visual scope (`viewer-graph`: every pull request; `equality`: also a change to a shipped document it edits), push to `main`, dispatch | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
 | Embedded in a web page | `just ci-embed` | `embed`; every pull request, push to `main`, dispatch | the packed Studio sample and the Copilot canvas workspace host in Chromium (EMBED-001 and DELIV-005..007 paths, their SwRS) | `@accepts_req <StRS-ID>#S<n>` (EMBED-001 and DELIV-005..007); `@tests_req <SwRS-ID>#S<n>` |
 | Real VS Code integration | `just ci-integration [PART]` | `integration` (three parts, `integration (1)`, `integration (2)` and `integration (3)`); push to `main`, heavy dispatch | SwRS scenario; StRS path **accepted** (suites that walk one) | `@tests_req <SwRS-ID>#S<n>`, `@accepts_req <StRS-ID>#S<n>` |
 | Acceptance | `just ci-acceptance [GROUP]` | `acceptance` (one shard per group with a file); push to `main`, heavy dispatch | StRS path **accepted** | `@accepts_req <StRS-ID>#S<n>` |
@@ -175,11 +176,12 @@ of it.
   tests run with `just ci-equality [SHARD]`, shard 1 to 4; with no shard, on every document.
 - CI job: `visual` (part 1), `visual-2`, `visual-3`, `visual-4` (parts 2 to 4) and `viewer-graph`.
   `viewer-graph` runs on every pull request. The four visual jobs and `equality` run on every push to
-  `main` and every dispatch, and on a pull request only when it changes a path of
+  `main` and every dispatch. On a pull request the four visual jobs run only when it changes a path of
   `scripts/visual-scope-paths.txt`, the paths the visual stage reads (`just ci-visual-scope`, job
-  `visual-scope`); otherwise they are skipped and `checks` accepts it. To prove such a change in the
-  visual jobs, dispatch `gh workflow run ci.yml --ref <branch>`. `equality` runs the edit equality
-  tests in four shards side by side.
+  `visual-scope`), and `equality` then or when it changes a path of `scripts/equality-scope-paths.txt`,
+  the shipped documents it edits; the other jobs are skipped and `checks` accepts it. To prove such a
+  change in the visual jobs, dispatch `gh workflow run ci.yml --ref <branch>`. `equality` runs the edit
+  equality tests in four shards side by side.
 - Marker: `@tests_req <SwRS-ID>#S<n>`; a simulated walk of a StRS path carries
   `@tests_req <StRS-ID>#S<n>`.
 
