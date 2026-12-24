@@ -88,6 +88,11 @@ export function installEditMode(rt: PageRuntime): EditMode {
         rt.blockEditor.closeBlockEdit(false);
       }
     }
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-138
+    // The reader turns the mode on: the zone is measured where the page is now, as after a content patch (a
+    // scroll inside the zone held does not measure it again). Measured while the mode is still off, so the
+    // zone's listener builds nothing and the build below is the only one.
+    if (enabled && buildHandles) rt.scroll.measure();
     state.editMode = enabled;
     document.documentElement?.setAttribute?.(
       "data-sphinx-preview-edit-mode",

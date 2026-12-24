@@ -111,26 +111,26 @@ function chosen(document: EqualityDocument): EqualityEdit[] {
 
 /**
  * Found by the first run of these tests, on the base of CR 614: the Studio loads a new document, where
- * the page test patches the page, for these cases. The cause is not investigated (a lot-0 test makes
- * no change under `src/`): they run as to-dos, reported and not failing, and the step that
- * fixes them removes the mark.
+ * the page test patches the page, for a change of the frontmatter and for an equation with a label. The
+ * cause is not investigated (a lot-0 test makes no change under `src/`): these cases run as to-dos,
+ * reported and not failing, and the step that fixes them removes the mark. The cases of the shipped
+ * documents count: the Studio patches their page.
  */
-function divergenceOf(document: EqualityDocument, edit: EqualityEdit): string | undefined {
+function divergenceOf(edit: EqualityEdit): string | undefined {
   if (edit.name === "change the frontmatter") return "the Studio loads a new document after a frontmatter change (found by CR 614 lot 0)";
   if (/eq role/u.test(edit.name)) return "the Studio loads a new document when an equation with a label is added or removed (found by CR 614 lot 0)";
-  if (document.base === undefined) return "the Studio loads a new document after an edit of a shipped document (found by CR 614 lot 0)";
   return undefined;
 }
 
 async function runDocument(t: TestContext, document: EqualityDocument): Promise<void> {
-  // Before Chromium and outside the cases: the cases of shipped documents are to-dos, which fail nothing.
+  // Before Chromium and outside the cases: a document with no case would pass without testing anything.
   const cases = chosen(document);
   assertTestsSomething(document, cases);
   const browser = await launchHost(t);
   if (!browser) return;
   try {
     for (const edit of cases) {
-      await t.test(edit.name, { timeout: 6 * TIMEOUT_MS, ...(divergenceOf(document, edit) ? { todo: divergenceOf(document, edit) } : {}) }, () => runCase(browser, document, edit));
+      await t.test(edit.name, { timeout: 6 * TIMEOUT_MS, ...(divergenceOf(edit) ? { todo: divergenceOf(edit) } : {}) }, () => runCase(browser, document, edit));
     }
   } finally {
     await browser.close();

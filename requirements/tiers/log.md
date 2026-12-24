@@ -2,6 +2,14 @@
 
 ## 2026-12-24
 
+### Edit mode measures the zone when it is turned on: SwRS-MDOKFSTUDIO-EDIT-138 S1 extended, SwRS-MDOKFSTUDIO-WORK-015 verification notes
+
+Reason: CR-676. After a scroll inside the measured zone, edit mode built the handles of the zone of the earlier position, while a content patch (an undo) builds those of the current one: the page after an undo was not the loaded one, and nine cases of the edit equality tests were to-dos.
+
+- SwRS-MDOKFSTUDIO-EDIT-138 (proposed): S1 says that edit mode turned on after a scroll builds the handles of the zone around the current position, once, without moving the page.
+- SwRS-MDOKFSTUDIO-WORK-015 (proposed): the verification notes say that the Studio cases of the two shipped documents count (S13).
+- Verification: test/page/editHandlesNearViewportInChromium.test.ts and test/host-web/editEqualityInChromium.test.ts.
+
 ### Equality tests: a document with nothing to edit fails, and a change to one runs them: SwRS-MDOKFSTUDIO-DELIV-035 S5 extended, SwRS-MDOKFSTUDIO-WORK-015 verification notes
 
 Reason: CR-673. `docs/user/review-comments.md` gave the edit equality tests no paragraph to edit, so its tests passed without testing anything, and a pull request that changed only a shipped document of the tests did not run them.

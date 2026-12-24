@@ -11,7 +11,7 @@ import type { Page } from "playwright-core";
 
 import type { ExportSnapshot } from "../../src/core/export/exportSnapshot";
 import { buildHtmlExport } from "../../src/core/export/htmlExport";
-import { buildPage, drawn, launch, openPage, TIMEOUT_MS } from "./chromiumPage";
+import { buildPage, drawn, hintOver, launch, openPage, TIMEOUT_MS } from "./chromiumPage";
 import { editOn, groupedDocument, sweep, tabList } from "./editHandlesDocument";
 import { TAB_ORDER_OF_TEN_GROUPS } from "./editHandlesTabOrder";
 
@@ -171,6 +171,57 @@ test("a block before a footnote definition in the middle of the source moves wit
       }
     }
     assert.deepEqual(found, []);
+  } finally { await browser.close(); }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-138#S1
+test("edit mode turned on after a scroll builds the bars of the blocks near the view as it is now", { timeout: TIMEOUT_MS * 4 }, async (t) => {
+  const browser = await launch(t);
+  if (!browser) return;
+  try {
+    const page = await openPage(browser, await buildPage(groupedDocument(20), undefined, undefined, {}, SHIPPED_MARGIN));
+    // The load hint of the toolbar rolls up first: it changes the height, which would measure the zone again.
+    await hintOver(page);
+    await drawn(page);
+    // Less than one viewport: the zone measured at the load still holds the view, so no scroll measures it again.
+    await page.evaluate(() => window.scrollTo(0, 450));
+    await drawn(page);
+    const toggled = await page.evaluate(() => {
+      // One build of the handles reads the tables with row handles twice, before and after (handleZone.ts).
+      let reads = 0;
+      const original = document.querySelectorAll.bind(document);
+      document.querySelectorAll = ((selector: string) => {
+        if (selector === "[data-okf-row-handles=\"true\"]") reads += 1;
+        return original(selector);
+      }) as typeof document.querySelectorAll;
+      const before = window.scrollY;
+      document.querySelector<HTMLElement>("[data-sphinx-preview-edit-toggle]")!.click();
+      document.querySelectorAll = original as typeof document.querySelectorAll;
+      return { before, reads };
+    });
+    await drawn(page);
+    const shown = await page.evaluate(() => {
+      const bars = new Set([...document.querySelectorAll(".sphinx-preview-insert-point")]
+        .map((bar) => bar.getAttribute("data-sphinx-insert-after-line")));
+      const near = [...document.querySelectorAll<HTMLElement>("[data-sphinx-source-line]")]
+        .filter((block) => !block.parentElement?.closest("[data-sphinx-source-line]"))
+        .filter((block) => {
+          const top = block.getBoundingClientRect().top;
+          return top >= -window.innerHeight && top <= 2 * window.innerHeight;
+        });
+      return {
+        after: window.scrollY,
+        // Those past one viewport below the view of the load: the zone of the load does not hold them.
+        beyondLoad: near.filter((block) => block.getBoundingClientRect().top + window.scrollY > 2 * window.innerHeight).length,
+        missing: near
+          .map((block) => block.getAttribute("data-sphinx-source-end-line") ?? block.getAttribute("data-sphinx-source-line"))
+          .filter((line) => !bars.has(line)),
+      };
+    });
+    assert.deepEqual([toggled.before, shown.after], [450, 450], "turning edit mode on does not move the page");
+    assert.ok(shown.beyondLoad > 1);
+    assert.deepEqual(shown.missing, [], "the blocks near the view with no bar, by their last source line");
+    assert.equal(toggled.reads, 2, "one toggle builds the handles once");
   } finally { await browser.close(); }
 });
 
