@@ -2,6 +2,15 @@
 
 ## 2026-12-24
 
+### Replace in the find bar shows the next match: SwRS-MDOKFSTUDIO-PREVIEW-042 S9 added and S4 reworded, PREVIEW-043 S8 added, WORK-020 S4 extended
+
+Reason: CR-679. After Replace the next match was often left out of the window, the content update putting the page back at its reading place; replacing the last match did not go back to the first one, and a replacement by the same text stayed on the replaced match.
+
+- SwRS-MDOKFSTUDIO-PREVIEW-042 (proposed): S9 states which match is current after Replace and what the page shows; the S4 row on a content update applies to updates other than a Replace of the bar.
+- SwRS-MDOKFSTUDIO-PREVIEW-043 (proposed): S8, a replacement that leaves the source as it is writes nothing.
+- SwRS-MDOKFSTUDIO-WORK-020 (proposed): the S4 rows say that the next match after Replace is shown over the anchor of the new render.
+- Verification: test/page/modules/findBar.test.ts, test/page/ownScroll.test.ts, test/session/findReplace.test.ts, test/host-web/findReplaceInChromium.test.ts and test/integration/findInPreview.test.ts.
+
 ### Edit mode measures the zone when it is turned on: SwRS-MDOKFSTUDIO-EDIT-138 S1 extended, SwRS-MDOKFSTUDIO-WORK-015 verification notes
 
 Reason: CR-676. After a scroll inside the measured zone, edit mode built the handles of the zone of the earlier position, while a content patch (an undo) builds those of the current one: the page after an undo was not the loaded one, and nine cases of the edit equality tests were to-dos.

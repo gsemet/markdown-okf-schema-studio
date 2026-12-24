@@ -33,6 +33,8 @@ export interface FindHooks {
   ask(type: string, payload: Record<string, unknown>, done: (result: FindReplaceAnswer) => void): void;
   /** Runs after the layout changed. */
   onLayoutChange(): void;
+  /** The document revision of the render the page shows. */
+  revision(): number;
   /** Runs a scroll the page makes on purpose, so a height change around it does not take it back. */
   ownScroll(run: () => void): void;
   /** Paints the matches (all, then the current one); an empty list clears the paint. */
@@ -55,6 +57,8 @@ export interface FindReplaceAnswer {
   reason?: string;
   replaced?: number;
   skipped?: number;
+  /** The replacement leaves the source as it is: nothing was written and no content update follows. */
+  unchanged?: boolean;
 }
 
 /** The find bar of a page. */
@@ -64,8 +68,25 @@ export interface FindBar {
   isOpen(): boolean;
   /** Searches again (after the content changed). */
   refresh(): void;
+  /** Once the page is restored after a content update: scrolls to the match a Replace moved to. */
+  showReplaced(): void;
   next(): void;
   previous(): void;
+}
+
+/** A replacement the page has asked for and not rendered yet. */
+interface Replacement {
+  /** The revision it was asked on. The host takes it on the document's own only: a later one holds it. */
+  readonly revision: number;
+  /** The match Replace replaces (absent: Replace all) and whether its new text still matches. */
+  readonly from: number | undefined;
+  readonly stays: boolean;
+  /** The match Replace goes to. */
+  readonly after: number;
+  /** The match of the new content to take; absent: the index is kept. */
+  index: number | undefined;
+  /** The reader chose a match since it was asked: theirs wins. */
+  moved: boolean;
 }
 
 const REPLACE_ALL_LIMIT = 5000;
@@ -140,8 +161,12 @@ export function installFindBar(
   let current = -1;
   let opened = false;
   let restoreFocus: Element | null = null;
-  /** The index the next search after a replacement starts on. */
-  let desiredIndex: number | undefined;
+  /** The replacement the host is asked for; a search the reader starts (open() too) drops it. */
+  let asking: Replacement | undefined;
+  /** The replacement the host applied, until its render: dropped like `asking`. */
+  let pending: Replacement | undefined;
+  /** The current match is to be shown once the page is restored. */
+  let toShow = false;
   let busy = false;
   let message = "";
   /** The matches the host's last dry run of Replace all would skip (0 until it answers). */
@@ -279,6 +304,9 @@ export function installFindBar(
   const findMatches = (keepIndex: boolean): void => {
     if (!bar) return;
     const previous = current;
+    // A replacement serves one search, that of its own render: another update before it leaves it waiting.
+    const rendered = keepIndex && pending !== undefined && hooks.revision() > pending.revision ? pending : undefined;
+    if (rendered !== undefined || !keepIndex) pending = undefined;
     const compiled = compileFind(findInput.value, options);
     matches = [];
     ranges = [];
@@ -318,8 +346,9 @@ export function installFindBar(
       updateReplaceState();
       return;
     }
-    const wanted = desiredIndex ?? (keepIndex ? previous : 0);
-    desiredIndex = undefined;
+    const wanted = rendered?.index ?? (keepIndex ? previous : 0);
+    // Replace all leaves the page in place.
+    toShow = rendered?.from !== undefined;
     current = Math.min(Math.max(wanted, 0), matches.length - 1);
     showCurrent(!keepIndex);
     updateNote();
@@ -359,15 +388,28 @@ export function installFindBar(
   };
 
   const search = (keepIndex: boolean): void => {
+    if (!keepIndex) asking = undefined;
     cancelDryRun();
     findMatches(keepIndex);
     scheduleDryRun();
+  };
+
+  /** Points a replacement not yet rendered at the match the reader is on. */
+  const follow = (replacement: Replacement): void => {
+    replacement.moved = true;
+    const { from, stays } = replacement;
+    if (from === undefined) replacement.index = undefined;
+    else if (stays || current < from) replacement.index = current;
+    // The replaced match leaves the list: those after it move up, and on it the next one is taken.
+    else replacement.index = current > from ? current - 1 : replacement.after;
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-042
   const move = (step: number): void => {
     if (matches.length === 0) return;
     current = (current + step + matches.length) % matches.length;
+    if (asking) follow(asking);
+    if (pending) follow(pending);
     showCurrent(true);
   };
 
@@ -427,8 +469,24 @@ export function installFindBar(
     return items;
   };
 
+  /** Moves to the match after an accepted replacement. */
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-042
+  const moveOn = (replacement: Replacement, unchanged: boolean): void => {
+    const { from, moved } = replacement;
+    if (!unchanged) {
+      pending = replacement;
+      // In case its render came before this answer.
+      api.showReplaced();
+    } else if (from !== undefined && !moved && matches.length > 0) {
+      // Nothing was written, so no content update comes: the bar moves on now.
+      current = (from + 1) % matches.length;
+      showCurrent(true);
+    }
+  };
+
   // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-043
-  const runReplace = (selected: readonly PageMatch[], afterIndex: number): void => {
+  // `from`: the index of the one match Replace replaces; absent for Replace all, which leaves the page in place.
+  const runReplace = (selected: readonly PageMatch[], afterIndex: number, from?: number, stays = false): void => {
     const blocked = hooks.replaceBlockedReason();
     if (blocked !== undefined) {
       message = blocked;
@@ -454,6 +512,8 @@ export function installFindBar(
     message = "Replacing...";
     updateNote();
     updateReplaceState();
+    const asked: Replacement = { revision: hooks.revision(), from, stays, after: afterIndex, index: afterIndex, moved: false };
+    asking = asked;
     hooks.ask("previewFindReplace", { items }, (answer) => {
       busy = false;
       if (answer.ok === true) {
@@ -461,7 +521,8 @@ export function installFindBar(
         const skipped = (answer.skipped ?? 0) + pageSkipped;
         message = `Replaced ${replaced} ${replaced === 1 ? "match" : "matches"}`
           + (skipped > 0 ? `; ${plural(skipped, "match")} cannot be replaced from the preview` : "");
-        desiredIndex = afterIndex;
+        // Unless the reader searched again meanwhile.
+        if (asking === asked) moveOn(asked, answer.unchanged === true);
       } else {
         message = answer.reason ?? "The replacement failed.";
       }
@@ -470,6 +531,8 @@ export function installFindBar(
     });
   };
 
+  const replaceEverything = (): void => runReplace(matches, 0);
+
   const replaceCurrent = (): void => {
     const match = matches[current];
     if (!match) return;
@@ -477,10 +540,10 @@ export function installFindBar(
     const compiled = compileFind(findInput.value, options);
     const again = compiled !== undefined && !("error" in compiled)
       && new RegExp(compiled.pattern.source, compiled.pattern.flags).test(replaceInput.value);
-    runReplace([match], again ? current + 1 : current);
+    // After the last match comes the first one, as with Enter, whatever the replacement matches.
+    const last = current === matches.length - 1;
+    runReplace([match], last ? 0 : again ? current + 1 : current, current, again);
   };
-
-  const replaceEverything = (): void => runReplace(matches, 0);
 
   const build = (): void => {
     bar = document.createElement("div");
@@ -526,7 +589,6 @@ export function installFindBar(
 
     findInput.addEventListener("input", () => {
       message = "";
-      desiredIndex = undefined;
       search(false);
     });
     replaceInput.addEventListener("input", () => {
@@ -658,6 +720,16 @@ export function installFindBar(
     refresh() {
       if (!opened) return;
       search(true);
+    },
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-042
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-020
+    showReplaced() {
+      if (!opened) return;
+      // A content update that changed no block ran no search: that of the replacement's render runs now.
+      if (pending && hooks.revision() > pending.revision) search(true);
+      if (!toShow) return;
+      toShow = false;
+      hooks.ownScroll(scrollToCurrent);
     },
     next: () => move(1),
     previous: () => move(-1),

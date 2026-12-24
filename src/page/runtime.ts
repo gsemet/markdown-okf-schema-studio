@@ -405,6 +405,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
     reveal: (target) => headingFold.reveal(target),
     ask: (type, payload, done) => hostRequests.ask(type, payload, {}, done),
     onLayoutChange: keepReadingLine,
+    revision: () => context.revision,
     ownScroll: (run) => rt.scroll.ownScroll(run),
     paint: (ranges, current) => paintMatches(window, ranges, current),
     createRange: (match) => matchRange(document, match),

@@ -19,11 +19,11 @@ interface Setup {
   readText(): number;
 }
 
-function setup(options: { restrictedReads?: boolean; editOpen?: boolean } = {}): Setup {
+function setup(options: { restrictedReads?: boolean; editOpen?: boolean; text?: string } = {}): Setup {
   const applied: unknown[][] = [];
   const results: Array<Record<string, unknown>> = [];
   let reads = 0;
-  let text = TEXT;
+  let text = options.text ?? TEXT;
   const document: any = {
     id: "file:///w/a.md",
     path: "/w/a.md",
@@ -120,4 +120,31 @@ test("a find and replace dry run answers the counts of the plan and never edits 
   await restricted.handlers.get("previewFindReplace")!(request({ dryRun: true, items: [findItem()] }), restricted.preview);
   assert.deepEqual(restricted.results.map((result) => [result.ok, result.replaced]), [[true, 1]]);
   assert.deepEqual(restricted.applied, []);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-043#S8
+test("a replacement that leaves the source as it is writes nothing and says so", async () => {
+  const same = setup();
+  await same.handlers.get("previewFindReplace")!(request({
+    items: [findItem({ replacement: "Title" }), findItem({ line: 8, endLine: 8, find: "After", replacement: "After" })],
+  }), same.preview);
+  assert.deepEqual(same.applied, [], "nothing is applied");
+  assert.deepEqual(same.results.map((result) => [result.ok, result.replaced, result.skipped, result.unchanged]),
+    [[true, 2, 0, true]]);
+
+  const partly = setup();
+  await partly.handlers.get("previewFindReplace")!(request({
+    items: [findItem({ replacement: "Title" }), findItem({ line: 8, endLine: 8, find: "After", replacement: "Before" })],
+  }), partly.preview);
+  assert.equal(partly.applied.length, 1, "one changed span: the replacement is applied");
+  assert.deepEqual(partly.results.map((result) => [result.ok, result.replaced, result.unchanged]), [[true, 2, undefined]]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-043#S8
+test("a match over a wrapped line break replaced by the same words with a space changes the source", async () => {
+  const wrapped = setup({ text: "one\ntwo\n" });
+  await wrapped.handlers.get("previewFindReplace")!(
+    request({ items: [findItem({ line: 1, endLine: 2, find: "one two", replacement: "one two" })] }), wrapped.preview);
+  assert.deepEqual(wrapped.applied, [[{ start: 0, end: 7, text: "one two" }]]);
+  assert.deepEqual(wrapped.results.map((result) => [result.ok, result.replaced, result.unchanged]), [[true, 1, undefined]]);
 });

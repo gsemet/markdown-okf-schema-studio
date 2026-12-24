@@ -25,8 +25,8 @@ code blocks, including sections you folded. It never searches the hidden Markdow
 The arrow at the left of the bar opens the replace field.
 
 - **Replace:** `Enter` in the replace field, or the Replace button, replaces the current match and
-  moves to the next one. **Replace all** (`Cmd/Ctrl+Alt+Enter` in either field) replaces every match
-  in one undo step.
+  moves to the next one, which the page shows; after the last match comes the first.
+  **Replace all** (`Cmd/Ctrl+Alt+Enter` in either field) replaces every match in one undo step.
 - **Regular expressions:** with the option on, the replacement reads `$1` to `$99`, `$&` (the
   match), `$<name>` and `$$`.
 - **Lossless:** only the matched span of the Markdown source changes. The rest of the file is left

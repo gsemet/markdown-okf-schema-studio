@@ -30,6 +30,8 @@ scenarios:
   title: The note counts the skipped matches before the click
 - id: S7
   title: When the page does not ask, and stale or refused answers
+- id: S8
+  title: A replacement that leaves the source as it is
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -43,6 +45,7 @@ tested_in_files:
 - test/core/edits/findReplace.test.ts
 - test/core/find/findMatches.test.ts
 - test/core/protocol/pageToHost.test.ts
+- test/host-web/findReplaceInChromium.test.ts
 - test/integration/findInPreview.test.ts
 - test/integration/realInput/qa210Replays.ts
 - test/page/modules/findBar.test.ts
@@ -112,6 +115,14 @@ span of each match that maps one-to-one to the source, and no other text, in one
 | A replacement text longer than a replace accepts | The request is sent all the same (it holds no replacement text); the click refuses the replacement as too long |
 | The reader clicks Replace or Replace all | The note after the answer still reads "Replaced R matches; N matches cannot be replaced from the preview" (SwRS-MDOKFSTUDIO-PREVIEW-043) |
 
+### Scenario S8 (boundary): A replacement that leaves the source as it is
+
+| Input | Outcome |
+| --- | --- |
+| Every planned span already holds its final replacement text (the same text typed again, or "$&" with the expression option) | Nothing is written: no edit, no undo step and no content update; the host answers the counts with `unchanged`, and the note reads "Replaced R matches" |
+| At least one planned span differs from its replacement text | The spans are applied |
+| A match across a wrapped line break replaced by the same words with a space | The source differs: it is written |
+
 ### Verification notes
 
 - Method: test/core/edits/findReplace.test.ts (the span of the occurrence, markup around it kept, a wrapped line break, skipped and counted matches, overlaps, nothing to replace, a replacement with "$"; a list whose link target repeats the query has both visible matches replaced and its target kept; link titles, angle-bracket targets and targets with parentheses; an inline image left out as a whole; a reference definition left out and a footnote definition counted; an autolink and a link in a code span counted; a link and a definition in a backtick or tilde fence counted, a fence's info string never taken for the visible match; a definition indented by 4 spaces or a tab counted, by 3 spaces left out; no link inside a link).
@@ -127,6 +138,9 @@ span of each match that maps one-to-one to the source, and no other text, in one
 - Method: test/core/protocol/pageToHost.test.ts (the optional boolean `dryRun` flag of `previewFindReplace`).
 - Method: test/session/reviewReqThreads.requirements.test.ts (a dry run answers the counts of the plan, answers every match as skipped when nothing maps, never applies an edit, and is answered in a preview with restricted reads like in any other).
 - Criteria: before any click, the note counts exactly the matches a Replace all would not replace, and the document is unchanged by the dry run.
+- Method: test/session/findReplace.test.ts (scenario 8: a plan that leaves the source as it is applies no edit and answers `unchanged`; a partly changed plan and a wrapped line break are applied).
+- Method: test/host-web/findReplaceInChromium.test.ts, real Chromium (scenario 8: the application hears no change after a Replace by the same text).
+- Method: test/integration/findInPreview.test.ts, real VS Code window (scenario 8: the text and the document are unchanged after a Replace by the same text).
 - Every replacement is refused with the reason, without editing the document, while a block editor is open (the find bar keeps finding).
 - While the find bar holds a query and its replace row is open, its note counts, before any replacement, the matches that cannot be replaced from the preview.
 

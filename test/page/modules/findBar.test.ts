@@ -88,6 +88,8 @@ function setup(options: {
   const answers: FindReplaceAnswer[] = [];
   const held: Array<{ payload: Record<string, unknown>; done: (result: FindReplaceAnswer) => void }> = [];
   const revealed: Element[] = [];
+  /** The revision of the render the page shows; a test raises it with the new content. */
+  const shown = { revision: 1 };
   const hooks: FindHooks = {
     content: () => page.content as unknown as Element,
     prepare: () => undefined,
@@ -100,6 +102,7 @@ function setup(options: {
       else done(answers.shift() ?? { ok: true, replaced: 0, skipped: 0 });
     },
     onLayoutChange: () => undefined,
+    revision: () => shown.revision,
     ownScroll: (run) => run(),
     paint: (ranges, current) => { painted.push({ ranges: [...ranges], current }); },
     createRange: (match) => ({ match, getBoundingClientRect: () => options.rect ?? { top: 100, bottom: 120, height: 20 } }) as unknown as Range,
@@ -128,7 +131,7 @@ function setup(options: {
     for (const listener of query(selector).listeners.get("click") ?? []) listener({ target: query(selector) });
   };
   const focusWindow = (): void => { for (const listener of focusListeners) listener(); };
-  return { page, bar, key, focusWindow, query, type, click, painted, asked, answers, held, revealed, hooks, tick, timers, delays };
+  return { page, bar, key, focusWindow, query, type, click, painted, asked, answers, held, revealed, hooks, tick, timers, delays, shown };
 }
 
 const COUNT = "[data-find-count]";
@@ -694,4 +697,176 @@ test("undo and redo keys in the find and replace fields run one native command a
   assert.deepEqual(commands, ["undo", "redo", "redo", "undo", "redo", "redo"]);
   assert.deepEqual(harness.key({ key: "z", ctrlKey: true, isComposing: true }, fields[0]), { prevented: 0, stopped: 1 });
   assert.equal(commands.length, 6, "no command during a composition");
+});
+
+// Which match is next after Replace (CR 679).
+
+/** The replace row open on the query, in one paragraph of `content`. */
+function replacing(content: string, query = "zebra", options: { holdAnswers?: boolean } = {}) {
+  const harness = setup({ sourceOf: mapParagraphs, ...options });
+  const paragraph = harness.page.node("p", [content]);
+  harness.bar.open({ replace: true });
+  harness.type("[data-find-input]", query);
+  /** The host's content update: the paragraph's new text, searched again. */
+  const update = (next: string): void => {
+    (paragraph.childNodes[0] as Text).nodeValue = next;
+    harness.shown.revision += 1;
+    harness.bar.refresh();
+  };
+  return { ...harness, update };
+}
+
+/** Replaces the current match, the host answering `answer`. */
+function replaceOne(
+  harness: ReturnType<typeof replacing>,
+  replacement: string,
+  answer: Partial<FindReplaceAnswer> & { unchanged?: boolean } = {},
+): void {
+  harness.answers.push({ ok: true, replaced: 1, skipped: 0, ...answer });
+  harness.type("[data-find-replace-input]", replacement);
+  harness.click("[data-find-replace]");
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("replacing the last match makes the first one current", () => {
+  for (const [replacement, after, count] of [
+    ["lion", "a zebra, a zebra, a lion", "1 of 2"],
+    ["big zebra", "a zebra, a zebra, a big zebra", "1 of 3"],
+  ] as const) {
+    const harness = replacing("a zebra, a zebra, a zebra");
+    harness.bar.previous();
+    assert.equal(text(harness, COUNT), "3 of 3");
+    replaceOne(harness, replacement);
+    harness.update(after);
+    assert.equal(text(harness, COUNT), count, replacement);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("the only match, replaced by a text that still matches, stays current", () => {
+  const harness = replacing("one zebra");
+  replaceOne(harness, "big zebra");
+  harness.update("one big zebra");
+  assert.equal(text(harness, COUNT), "1 of 1");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("replacing a match by the same text moves on to the next one, after the last to the first", () => {
+  const harness = replacing("a zebra, a zebra, a zebra");
+  replaceOne(harness, "zebra", { unchanged: true });
+  assert.equal(text(harness, COUNT), "2 of 3");
+  assert.equal(text(harness, "[data-find-note]"), "Replaced 1 match");
+  harness.bar.next();
+  replaceOne(harness, "zebra", { unchanged: true });
+  assert.equal(text(harness, COUNT), "1 of 3");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("a regular expression replacement that gives the same text (\"$&\") moves on too", () => {
+  const harness = replacing("a zebra, a zebra, a zebra");
+  harness.click("[data-find-regex]");
+  replaceOne(harness, "$&", { unchanged: true });
+  assert.equal((harness.asked.at(-1)!.payload.items as Array<{ replacement: string }>)[0]!.replacement, "zebra");
+  assert.equal(text(harness, COUNT), "2 of 3");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("a replacement that changes the source but not the matches moves on by one match, not two", () => {
+  // The match spans a wrapped line break: the same words with a space change the source.
+  const harness = replacing("one two, one two, one two", "one two");
+  replaceOne(harness, "one two");
+  assert.equal(text(harness, COUNT), "1 of 3", "the page waits for the content update");
+  harness.update("one two, one two, one two");
+  assert.equal(text(harness, COUNT), "2 of 3");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("a content update that changes no block, so that nothing is searched again, still shows the next match", () => {
+  const harness = replacing("a.b.c", ".");
+  replaceOne(harness, "\\.");
+  harness.shown.revision += 1;
+  harness.bar.showReplaced();
+  assert.equal(text(harness, COUNT), "2 of 2");
+  harness.bar.next();
+  harness.bar.showReplaced();
+  assert.equal(text(harness, COUNT), "1 of 2", "one update only");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("a patch of the same revision, that changes no block, does not use the replacement up", () => {
+  const harness = replacing("a zebra, a zebra, a zebra");
+  harness.bar.previous();
+  replaceOne(harness, "lion");
+  // contentPatch.ts calls this after every patch: here one that searched nothing and holds the old text.
+  harness.bar.showReplaced();
+  assert.equal(text(harness, COUNT), "3 of 3");
+  harness.update("a zebra, a zebra, a lion");
+  harness.bar.showReplaced();
+  assert.equal(text(harness, COUNT), "1 of 2");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("the match the reader moves to while a replacement is in flight stays current", () => {
+  const harness = replacing("a zebra, a zebra, a zebra, a zebra", "zebra", { holdAnswers: true });
+  replaceOne(harness, "lion");
+  harness.bar.next();
+  harness.bar.next();
+  harness.held.at(-1)!.done({ ok: true, replaced: 1, skipped: 0 });
+  harness.update("a lion, a zebra, a zebra, a zebra");
+  // The third of four is the second of the three left.
+  assert.equal(text(harness, COUNT), "2 of 3");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("a move between the answer and the new content wins too, before or after the replaced match", () => {
+  for (const [moves, count] of [[[-1], "3 of 3"], [[1, -1], "1 of 3"]] as const) {
+    const harness = replacing("a zebra, a zebra, a zebra, a zebra");
+    replaceOne(harness, "lion");
+    for (const step of moves) {
+      if (step > 0) harness.bar.next();
+      else harness.bar.previous();
+    }
+    harness.update("a lion, a zebra, a zebra, a zebra");
+    assert.equal(text(harness, COUNT), count, String(moves));
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("a reader who comes back to the replaced match gets the next one", () => {
+  const harness = replacing("a zebra, a zebra, a zebra");
+  harness.bar.previous();
+  replaceOne(harness, "lion");
+  harness.bar.previous();
+  harness.bar.next();
+  harness.update("a zebra, a zebra, a lion");
+  assert.equal(text(harness, COUNT), "1 of 2");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("a match that still matches keeps its place for the reader who moved", () => {
+  const harness = replacing("a zebra, a zebra, a zebra", "zebra", { holdAnswers: true });
+  replaceOne(harness, "big zebra");
+  harness.bar.previous();
+  harness.held.at(-1)!.done({ ok: true, replaced: 1, skipped: 0 });
+  harness.update("a big zebra, a zebra, a zebra");
+  assert.equal(text(harness, COUNT), "3 of 3");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("a Replace by the same text answered after the reader moved does not move on", () => {
+  const harness = replacing("a zebra, a zebra, a zebra", "zebra", { holdAnswers: true });
+  replaceOne(harness, "zebra");
+  harness.bar.previous();
+  harness.held.at(-1)!.done({ ok: true, replaced: 1, skipped: 0, unchanged: true });
+  assert.equal(text(harness, COUNT), "3 of 3");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("a replacement rendered before its answer shows the next match when the answer comes", () => {
+  const harness = replacing("a zebra, a zebra, a zebra", "zebra", { holdAnswers: true });
+  harness.bar.previous();
+  replaceOne(harness, "lion");
+  harness.update("a zebra, a zebra, a lion");
+  harness.held.at(-1)!.done({ ok: true, replaced: 1, skipped: 0 });
+  assert.equal(text(harness, COUNT), "1 of 2");
 });
