@@ -375,19 +375,19 @@ export function assertTestsSomething(document: EqualityDocument, cases: readonly
 
 /**
  * The documents of each shard of the equality tests, by name: CI runs shard n in job `equality` n
- * (`just ci-equality n`, `STUDIO_EQUALITY_SHARD=n`). Sized by the measured seconds of the Studio test
- * (`test/host-web/editEqualityInChromium.test.ts`) in CI run 51498131829: 359, 267, 232 and 366 s; the page
- * test runs beside it and is shorter in every shard. `diagrams` is a shard of its own, each of its edits
- * taking about 28 s there. `test/page/editEqualitySharding.test.ts` checks that each document is in exactly
- * one shard.
+ * (`just ci-equality n`, `STUDIO_EQUALITY_SHARD=n`). Sized by the measured seconds of each suite of the
+ * Studio test (`test/host-web/editEqualityInChromium.test.ts`) in CI run 51498131829: the sums computed for
+ * this layout from those times are 359, 267, 286 and 312 s; the page test runs beside it and is shorter in
+ * every shard. `diagrams` is a shard of its own, each of its edits taking about 28 s there.
+ * `test/page/editEqualitySharding.test.ts` checks that each document is in exactly one shard.
  */
 export const EQUALITY_SHARDS: ReadonlyArray<readonly string[]> = [
   ["diagrams"],
   ["blocks"],
-  ["math", "comments", "diagnostics"],
+  ["math", "comments", "diagnostics", "included files"],
   ["references: footnote", "references: ref role", "references: numref role", "references: eq role",
     "references: link definition", "references: target label", "references: table of contents marker",
-    "included files", "docs/how-we-test.md", "docs/user/review-comments.md"],
+    "docs/how-we-test.md", "docs/user/review-comments.md"],
 ];
 
 /**
