@@ -1,5 +1,15 @@
 # Update Log
 
+## 2026-12-24
+
+### Equality tests: a document with nothing to edit fails, and a change to one runs them: SwRS-MDOKFSTUDIO-DELIV-035 S5 extended, SwRS-MDOKFSTUDIO-WORK-015 verification notes
+
+Reason: CR-673. `docs/user/review-comments.md` gave the edit equality tests no paragraph to edit, so its tests passed without testing anything, and a pull request that changed only a shipped document of the tests did not run them.
+
+- SwRS-MDOKFSTUDIO-DELIV-035 (proposed): S5 gets the two verdicts of `just ci-visual-scope` (`visual` and `equality`), the list `scripts/equality-scope-paths.txt`, the `equality` job's own condition and the two cases in which `checks` accepts skipped jobs.
+- SwRS-MDOKFSTUDIO-WORK-015 (proposed): the verification notes say that a corpus document with nothing to edit fails (S13).
+- Verification: test/page/editEqualitySharding.test.ts, test/build/visualScope.test.ts, test/build/test_visual_scope.py and test/build/test_equality_job.py.
+
 ## 2026-12-23
 
 ### PlantUML's SVG has no failure mark: two Known issues added and one narrowed in SwRS-MDOKFSTUDIO-DIAG-008

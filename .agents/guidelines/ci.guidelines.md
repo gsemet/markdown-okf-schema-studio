@@ -103,9 +103,12 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     Playwright/Chromium visual tests against a mock host only when it changes a path of
     `scripts/visual-scope-paths.txt` (job `visual-scope`, `just ci-visual-scope`), then `ci-report`
     with the real VS Code stage reported as skipped (`just ci-report visual`). The edit equality
-    tests (job `equality`, `just ci-equality`) run in the same cases. Otherwise `visual`,
-    `visual-2`, `visual-3`, `visual-4`, `equality` and `report` are skipped and `checks` accepts it. A push to `main` and a dispatch
-    always run the visual jobs and `equality`. The real VS Code window jobs, `integration`, `acceptance`,
+    tests (job `equality`, `just ci-equality`) run in the same cases, and also, alone, when the pull
+    request changes a shipped document they edit (a path of `scripts/equality-scope-paths.txt`). Out
+    of both lists, `visual`, `visual-2`, `visual-3`, `visual-4`, `equality` and `report` are skipped;
+    out of the visual list only, the five others are skipped and `equality` must pass; `checks`
+    accepts exactly these two cases. A push to `main` and a dispatch always run the visual jobs and
+    `equality`. The real VS Code window jobs, `integration`, `acceptance`,
     `stress` and `perf`, are too heavy for that path. They run on every push to `main`, so a red real-window
     scenario shows up on the merge that causes it: a red `integration` or a red `acceptance` shard
     fails `report`, then `checks`, and `stress` stays advisory except on a version change

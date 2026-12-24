@@ -14,7 +14,7 @@ import { test, type TestContext } from "node:test";
 import type { Browser, Frame, Page } from "playwright-core";
 
 import {
-  corpusDocuments, differenceOf, expectedPath, inShard, pathOfEdit, shippedDocuments, stateOf, textOf,
+  assertTestsSomething, corpusDocuments, differenceOf, expectedPath, inShard, pathOfEdit, shippedDocuments, stateOf, textOf,
   type EqualityDocument, type EqualityEdit, type EqualityText, type PageState, type RenderPath,
 } from "../page/editEqualityCorpus";
 import { TIMEOUT_MS } from "../page/chromiumPage";
@@ -123,10 +123,13 @@ function divergenceOf(document: EqualityDocument, edit: EqualityEdit): string | 
 }
 
 async function runDocument(t: TestContext, document: EqualityDocument): Promise<void> {
+  // Before Chromium and outside the cases: the cases of shipped documents are to-dos, which fail nothing.
+  const cases = chosen(document);
+  assertTestsSomething(document, cases);
   const browser = await launchHost(t);
   if (!browser) return;
   try {
-    for (const edit of chosen(document)) {
+    for (const edit of cases) {
       await t.test(edit.name, { timeout: 6 * TIMEOUT_MS, ...(divergenceOf(document, edit) ? { todo: divergenceOf(document, edit) } : {}) }, () => runCase(browser, document, edit));
     }
   } finally {

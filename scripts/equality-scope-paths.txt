@@ -1,0 +1,14 @@
+# The shipped documents the edit equality tests read (CI job "equality": `just ci-equality 1` to
+# `just ci-equality 4`), and this list. A pull request that changes one of them runs that job, even
+# when it changes no path of scripts/visual-scope-paths.txt (`just ci-visual-scope`, job
+# "visual-scope"): the job alone, not the visual stage.
+#
+# The format is the one of scripts/visual-scope-paths.txt: one entry per line, "#" starts a comment.
+#
+# test/build/visualScope.test.ts keeps it equal to `SHIPPED` of test/page/editEqualityCorpus.ts plus
+# this file.
+
+docs/how-we-test.md
+docs/user/review-comments.md
+
+scripts/equality-scope-paths.txt

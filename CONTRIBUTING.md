@@ -575,11 +575,13 @@ requirements bundles, with the arguments of the `requirements-chunks` recipe, in
 the same target runs the gallery link, video gallery and CFM specification page tests in Chromium; it builds the web host bundles first, for the pictures of the specification's examples) and
 `just ci-report visual`, which reports the real VS Code
 stages as skipped.
-On a pull request, `visual`, `visual-2`, `visual-3`, `visual-4`, `equality` and `report` run only when it changes a path of
-`scripts/visual-scope-paths.txt`, the paths the visual stage reads: the job `visual-scope` runs
-`just ci-visual-scope`, and when no changed path is in the list the six jobs are skipped and `checks`
-accepts that. A push to `main` and a dispatch always run them, and a change to the visual jobs
-themselves is proved with `gh workflow run ci.yml --ref <branch>`.
+On a pull request, `visual`, `visual-2`, `visual-3`, `visual-4` and `report` run only when it changes a path of
+`scripts/visual-scope-paths.txt`, the paths the visual stage reads. `equality` runs then too, and when
+it changes a path of `scripts/equality-scope-paths.txt`, the shipped documents the edit equality tests
+edit. The job `visual-scope` runs `just ci-visual-scope`, which gives both verdicts: when no changed path
+is in either list the six jobs are skipped, when only the second list matches `equality` runs alone and
+the five others are skipped, and `checks` accepts both. A push to `main` and a dispatch always run them,
+and a change to the visual jobs themselves is proved with `gh workflow run ci.yml --ref <branch>`.
 The real VS Code window jobs (the three `ci-integration` parts, the `ci-acceptance` shards,
 the two `ci-stress` shards and the `ci-perf` job, `perf`) are heavy, so they run on every push to
 `main` and never on a pull request. On a branch, start them with

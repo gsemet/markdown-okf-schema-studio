@@ -24,7 +24,7 @@ import {
   buildPage, diagnosticsOfPage, drawn, launch, openPage, recordOfPage, TIMEOUT_MS,
 } from "./chromiumPage";
 import {
-  corpusDocuments, differenceOf, expectedPath, inShard, pathOfEdit, propertiesOf, shippedDocuments, stateOf, textOf,
+  assertTestsSomething, corpusDocuments, differenceOf, expectedPath, inShard, pathOfEdit, propertiesOf, shippedDocuments, stateOf, textOf,
   type EqualityDocument, type EqualityEdit, type PageState, type RenderPath,
 } from "./editEqualityCorpus";
 import { send } from "./threadChangeHelpers";
@@ -168,6 +168,7 @@ const documents = inShard([...corpusDocuments(), ...shippedDocuments()]);
 // @tests_req SwRS-MDOKFSTUDIO-WORK-015#S13
 for (const document of documents) {
   test(`an edited page is the loaded page: ${document.name}`, { timeout: 60 * TIMEOUT_MS }, async (t) => {
+    assertTestsSomething(document);
     if (document.base !== undefined) {
       assert.equal(pathOfEdit(textOf(document.text), textOf(document.text)), document.base, "the base document takes the path the case states");
     }
