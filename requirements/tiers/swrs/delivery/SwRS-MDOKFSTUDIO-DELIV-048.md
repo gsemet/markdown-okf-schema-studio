@@ -29,6 +29,7 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - scripts/node-test-signals.mjs
+- scripts/node-test-spec.mjs
 - scripts/node-test.mjs
 tested_in_files:
 - test/build/testFileLimit.test.ts
@@ -71,7 +72,8 @@ When a test file of the unit, contract, security or clip-kit suite is still runn
 - Criteria: the exit status, the two named files, the reported passing file and no process of the two process trees left running.
 - The limit is one constant of `scripts/node-test.mjs`. The `breakout`, `equality`, `embed` and `viewer-graph` suites have no limit per file. The Python tests of `just release-tests` are not covered.
 - Processes are stopped by the ids the runner recorded, never by a name or a pattern. A recorded process is stopped only while its parent is still the runner; when its parent cannot be read, it is stopped. The read has no time limit, so a busy machine does not make a parent unreadable.
-- The signal is named by the test reporter `scripts/node-test-signals.mjs`, in every suite the runner runs; a second case of the test drives the reporter alone, on every system.
+- The signal is named by the test reporter `scripts/node-test-signals.mjs`, in every suite the runner runs; `scripts/node-test-spec.mjs` prints its line with the spec report. A second case of the test drives the reporter alone, on every system.
+- The runner has two reporters, `scripts/node-test-spec.mjs` and the JUnit one, because a third one makes Node print `MaxListenersExceededWarning`; a case of the test checks that a run prints no such warning.
 - Known issue: a file whose own process has ended, leaving a process that holds its output, keeps the run waiting until that process ends; nothing stops it.
 - Known issue: a process whose intermediate parent has already ended may be left running. On Windows the stop follows parent ids only. Elsewhere it reaches such a process only when the process belongs to a group led by a running process of the tree.
 - Known issue: outside Windows, when `ps` cannot run, only the file's own process is stopped; the run says so, names the file and fails.

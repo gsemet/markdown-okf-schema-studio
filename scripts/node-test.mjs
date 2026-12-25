@@ -10,6 +10,10 @@
 //
 // A file that a signal ends is named with the signal (node-test-signals.mjs): the spec report only says
 // that it failed.
+//
+// There are two reporters, not three: node-test-spec.mjs, which gives the spec report with the lines
+// that name a signal, and the JUnit one. Node puts 4 `end` listeners on its event stream for each
+// reporter, so a third one passes the limit of 10 and Node prints MaxListenersExceededWarning.
 import { spawn, spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -160,12 +164,10 @@ const runner = spawn(
     "--import",
     "./scripts/register-myst-patches.mjs",
     "--test",
-    "--test-reporter=spec",
+    `--test-reporter=${new URL("./node-test-spec.mjs", import.meta.url).href}`,
     "--test-reporter-destination=stdout",
     "--test-reporter=junit",
     `--test-reporter-destination=${path.join(reports, `tests-${suite}.xml`)}`,
-    `--test-reporter=${new URL("./node-test-signals.mjs", import.meta.url).href}`,
-    "--test-reporter-destination=stdout",
     ...patterns,
   ],
   {

@@ -1,5 +1,14 @@
 # Update Log
 
+## 2026-12-25
+
+### Test suites run without the MaxListenersExceededWarning: SwRS-MDOKFSTUDIO-DELIV-048 verification notes
+
+Reason: CR-681. Every suite run by `scripts/node-test.mjs` printed `MaxListenersExceededWarning`, Node putting 4 `end` listeners on its event stream for each of the three reporters.
+
+- SwRS-MDOKFSTUDIO-DELIV-048 (proposed): the verification notes say that `scripts/node-test-spec.mjs` prints the signal line with the spec report and why the runner has two reporters; statement and scenarios unchanged.
+- Verification: test/build/testFileLimit.test.ts.
+
 ## 2026-12-24
 
 ### Replace in the find bar shows the next match: SwRS-MDOKFSTUDIO-PREVIEW-042 S9 added and S4 reworded, PREVIEW-043 S8 added, WORK-020 S4 extended
