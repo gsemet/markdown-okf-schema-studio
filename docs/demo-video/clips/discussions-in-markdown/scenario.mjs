@@ -1,40 +1,42 @@
-// The scenario of the clip: the raw Markdown on the left, Studio on the right. A sentence is commented in Studio,
-// answered and resolved: the markers and the thread block appear and change in the raw text. The last beat follows a
-// link of the discussed file to the CFM specification, at the rules about comment threads (line 216 of the page).
-// Not a second tab opened off camera: a Studio tab that was hidden is loaded again at its top, and the top of the
-// CFM page holds example author names. The window zoom keeps those names below the fold while the link's target
-// shows its top, before the page moves to the line.
+// The scenario of the clip: the raw Markdown on the left, Studio on the right. The reader comments on a sentence; a
+// scripted agent (this file writes the Markdown file on disk, as an external agent would) answers in the thread; the
+// reader answers with a request: change the text and add a picture below it. The agent changes the sentence, keeps the
+// two markers around it, leaves the thread block as it is and adds the picture. The reader opens the thread again and
+// clicks Resolve. No model runs: every message and change of the agent is written here.
 // The text of every caption, badge and time is in clip.md, not here.
+import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-/** The CFM page of the branch (docs/cfm/0.1/index.md), relative to this folder: copied at setup and not edited. */
-const CFM_SOURCE = "../../../cfm/0.1/index.md";
-const CFM = "cfm-specification.md";
 const FILE = "release-plan.md";
+const PICTURE = "release-timeline.svg";
+/** The picture the agent adds: not part of the stage, written to the workspace when the agent answers. */
+const PICTURE_SOURCE = fileURLToPath(new URL(`./stage/${PICTURE}`, import.meta.url));
 
-export const stage = { "stage/release-plan.md": FILE, [CFM_SOURCE]: CFM };
+export const stage = { "stage/release-plan.md": FILE };
 export const open = [FILE];
 
 export const settings = {
-  "window.zoomLevel": 1.4,
+  "window.zoomLevel": 1,
   "editor.lineHeight": 17,
   "editor.scrollbar.vertical": "hidden",
   "editor.scrollbar.horizontal": "hidden",
   "editor.overviewRulerBorder": false,
   "editor.hideCursorInOverviewRuler": true,
-  // Only the CFM page opens in Studio by default: the discussed file stays a text editor on the left.
-  "workbench.editorAssociations": { [CFM]: "markdown-okf-schema-studio.editor" },
 };
 
 export const checks = { editMode: "off", paste: false };
 
 const SENTENCE = "The export ships in week 3, after the review.";
+const NEW_SENTENCE = "The export ships in week 4, after the review.";
 const COMMENT = "Is week 3 realistic?";
-const REPLY = "Yes, the parser is done.";
-const LINK = "CFM rules";
-/** Example author names of the CFM page: none may ever be in the filmed viewport. */
-const EXAMPLE_NAMES = /\b(Ada|Bob|Carol)\b/u;
+const AGENT_REPLY = "The help pages need time: week 4 is safer.";
+const REQUEST = "Yes: say week 4, and add a timeline below.";
+/** The id of the agent's comment: `c_` and 8 hex, as the format wants. */
+const AGENT_COMMENT_ID = "c_a9e1b2c3";
 const NO_SCROLLBAR = "*, *::before, *::after { scrollbar-width: none !important; } ::-webkit-scrollbar { display: none !important; }";
 
+const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 const normalise = (text) => text.replaceAll("\u00a0", " ").replace(/\s+/gu, " ").trim();
 
 const LEFT_EDITOR = `
@@ -44,27 +46,6 @@ const LEFT_EDITOR = `
 `;
 
 const rawText = (page) => page.evaluate(`(() => { ${LEFT_EDITOR} return viewLines.map((l) => l.textContent.replaceAll("\\u00a0", " ")).join(""); })()`);
-
-/** The rectangle of the word `word` in the left editor, and the bottom of its last line. */
-const rawWord = (page, word) => page.evaluate(`(() => {
-  ${LEFT_EDITOR}
-  let found = null;
-  for (const line of viewLines) {
-    const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node && !found; node = walker.nextNode()) {
-      const at = node.data.indexOf(${JSON.stringify(word)});
-      if (at < 0) continue;
-      const range = document.createRange();
-      range.setStart(node, at);
-      range.setEnd(node, at + ${word.length});
-      const r = range.getBoundingClientRect();
-      found = { x: r.x, y: r.y, w: r.width, h: r.height };
-    }
-  }
-  const filled = viewLines.filter((l) => l.textContent.trim());
-  const bottom = filled.length ? filled.at(-1).getBoundingClientRect().bottom : 0;
-  return { word: found, bottom: bottom / innerHeight, width: innerWidth, height: innerHeight };
-})()`);
 
 async function until(t, read, ok, ms, what) {
   const deadline = Date.now() + ms;
@@ -95,24 +76,6 @@ async function frameWith(t, text) {
     }
     return null;
   }, (frame) => frame !== null, 15000, `no shown preview frame holds "${text}"`);
-}
-
-/** The example author names that are in the viewport of the frame. */
-function namesInView(frame) {
-  return frame.evaluate((source) => {
-    const pattern = new RegExp(source, "u");
-    const seen = [];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const match = pattern.exec(node.data);
-      if (!match) continue;
-      const range = document.createRange();
-      range.setStart(node, match.index);
-      range.setEnd(node, match.index + match[0].length);
-      for (const r of range.getClientRects()) if (r.bottom > 0 && r.top < window.innerHeight) seen.push(match[0]);
-    }
-    return seen;
-  }, EXAMPLE_NAMES.source);
 }
 
 const hideScrollbars = (frame) => frame.evaluate((rules) => {
@@ -159,25 +122,63 @@ export async function setup(t) {
   t.record("readingMode", mode);
   if (mode !== "off") throw new Error(`Studio is not in reading mode (${mode})`);
   await hideScrollbars(frame);
-  if (!t.workspaceFile(CFM).split("\n")[215].startsWith("**A thread** has two parts")) {
-    throw new Error("line 216 of the CFM page is no longer the thread rules: update the link of the stage");
-  }
-  t.original = t.workspaceFile(FILE);
-  if (t.original.includes("COMMENT:")) throw new Error("the staged file already holds a comment marker");
+  if (t.workspaceFile(FILE).includes("COMMENT:")) throw new Error("the staged file already holds a comment marker");
   const offset = await (await frame.frameElement()).boundingBox();
-  const heading = await t.rectOf(frame.locator("#sphinx-myst-preview-content h1").first(), true);
-  t.park = { x: offset.x + heading.x + heading.w + 60, y: offset.y + heading.y + heading.h / 2 };
+  // Below the text and off the heading: a heading under the pointer shows its fold control.
+  t.park = { x: offset.x + offset.width * 0.92, y: offset.y + offset.height * 0.82 };
   await t.moveTo(t.park.x, t.park.y, 0.1);
   await t.sleep(500);
 }
 
+/** The scripted agent: reads the file from disk and writes it back, as an external program would. */
+function agent(t) {
+  const path = join(t.workspace, FILE);
+  const read = () => readFileSync(path, "utf8");
+  return {
+    read,
+    /** The thread id of the one thread of the file. */
+    threadId() {
+      return /<!-- COMMENT:(t_[0-9a-f]{8}):thread/u.exec(read())?.[1];
+    },
+    /** Appends a comment of the agent to the thread block, before its closing `-->`. */
+    reply(id, body) {
+      const text = read();
+      const block = new RegExp(`(<!-- COMMENT:${id}:thread\\n[\\s\\S]*?</comment>)(\\n-->)`, "u");
+      if (!block.test(text)) throw new Error(`the agent found no thread block ${id} in the file: ${JSON.stringify(text)}`);
+      const date = new Date().toISOString();
+      writeFileSync(path, text.replace(block, `$1\n<comment id="${AGENT_COMMENT_ID}" name="Agent" date="${date}">\n${body}\n</comment>$2`));
+    },
+    /** Makes the change asked for: the sentence between the markers, then the picture below it. The thread is left. */
+    change(id) {
+      const text = read();
+      // Studio writes the start marker on a line of its own when the passage is the whole paragraph.
+      const marked = new RegExp(`<!-- COMMENT:${id}:start -->\\n?${escape(SENTENCE)}<!-- COMMENT:${id}:end -->`, "u").exec(text)?.[0];
+      if (!marked) throw new Error(`the agent did not find the markers right around the sentence: ${JSON.stringify(text)}`);
+      copyFileSync(PICTURE_SOURCE, join(t.workspace, PICTURE));
+      writeFileSync(path, text.replace(marked, `${marked.replace(SENTENCE, NEW_SENTENCE)}\n\n![Release timeline](${PICTURE})`));
+    },
+  };
+}
+
+/** The filmed action. */
 export async function run(t) {
   const { page } = t;
   const start = Date.now();
   const at = (seconds) => t.sleep(Math.max(0, start + seconds * 1000 - Date.now()));
+  const bot = agent(t);
   let frame = await frameWith(t, "Release plan");
+  const highlight = () => frame.locator("mark[data-okf-comment-thread]");
+  const popover = () => frame.locator("[data-okf-comment-popover]");
+  const bodies = () => popover().locator("[data-okf-comment-body]").allTextContents().then((list) => list.map(normalise));
+  const openThread = async (seconds) => {
+    const m = center(await t.rectOf(highlight().first()));
+    await t.moveTo(m.x, m.y, 0.7);
+    await at(seconds);
+    await t.click();
+    await popover().first().waitFor({ state: "visible", timeout: 2000 });
+  };
 
-  // 1. Select the sentence, comment, save.
+  // 1. The reader selects the sentence, comments, saves.
   await at(0.3);
   await t.selectText(frame, "The export", "review.");
   const selected = normalise(await frame.evaluate(() => getSelection()?.toString() ?? ""));
@@ -185,122 +186,104 @@ export async function run(t) {
   if (selected !== SENTENCE) throw new Error(`the page selection is not the sentence: "${selected}"`);
   const button = frame.locator("[data-okf-comment-create]");
   await button.first().waitFor({ state: "visible", timeout: 2000 });
-  const b = center(await t.rectOf(button));
-  await t.moveTo(b.x, b.y, 0.6);
-  await at(2.5);
+  const b = center(await t.rectOf(button.first()));
+  await t.moveTo(b.x, b.y, 0.5);
+  await at(2.4);
   await t.click();
   const input = frame.locator("[data-okf-comment-compose-input]");
   await input.first().waitFor({ state: "visible", timeout: 2000 });
-  await at(2.8);
-  await page.keyboard.type(COMMENT, { delay: 45 });
+  await at(2.6);
+  await page.keyboard.type(COMMENT, { delay: 40 });
   t.keyFrame("typed");
-  await at(4.4);
+  await at(3.9);
   await t.press("ControlOrMeta+Enter", "save");
-  const highlight = () => frame.locator("mark[data-okf-comment-thread]");
   await until(t, async () => {
     frame = await frameWith(t, "Release plan");
     return { marked: normalise((await highlight().allTextContents()).join(" ")), raw: await rawText(page) };
   }, (v) => v.marked === SENTENCE && v.raw.includes(COMMENT), 4000, "after Save the page and the raw text do not show the thread");
-  await at(5.3);
-  t.keyFrame("commented");
 
-  // 2. Open the thread and reply.
-  const m = center(await t.rectOf(highlight().first()));
-  await t.moveTo(m.x, m.y, 0.7);
-  await at(6.3);
-  await t.click();
-  const popover = frame.locator("[data-okf-comment-popover]");
-  await popover.first().waitFor({ state: "visible", timeout: 2000 });
+  // 2. The agent answers in the file, once the saved text is on disk; the reader opens the thread.
+  const id = await until(t, async () => (bot.read().includes(COMMENT) ? bot.threadId() : undefined), (v) => v !== undefined, 4000, "the thread is not on disk after Save");
+  await at(5.0);
+  bot.reply(id, AGENT_REPLY);
+  await until(t, () => rawText(page), (raw) => raw.includes(AGENT_REPLY), 4000, "the raw text does not show the agent's reply");
+  await at(5.4);
+  frame = await frameWith(t, "Release plan");
+  await openThread(6.4);
+  await until(t, bodies, (list) => list.length === 2 && list[1] === AGENT_REPLY, 3000, "the popover does not show the two comments");
+  await at(7.6);
+  t.keyFrame("agent-replied");
+
+  // 3. The reader asks for the change.
   const replyInput = frame.locator("[data-okf-comment-reply-input]");
   const r = await t.rectOf(replyInput.first());
-  await at(6.8);
   await t.moveTo(r.x + 40, r.y + r.h / 2, 0.6);
-  await at(7.7);
+  await at(8.6);
   await t.click();
-  await at(7.9);
-  await page.keyboard.type(REPLY, { delay: 45 });
-  await at(9.5);
+  await at(8.8);
+  await page.keyboard.type(REQUEST, { delay: 40 });
+  await at(10.9);
   await t.press("ControlOrMeta+Enter", "reply");
-  await until(t, () => rawText(page), (raw) => raw.includes(REPLY), 4000, "the raw text does not show the reply");
-  await at(10.3);
-  t.keyFrame("replied");
+  await until(t, () => rawText(page), (raw) => raw.includes(REQUEST), 4000, "the raw text does not show the request");
+  await until(t, bodies, (list) => list.length === 3 && list[2] === REQUEST, 3000, "the popover does not show the request");
+  await at(11.9);
+  t.keyFrame("requested");
 
-  // 3. Resolve.
-  const resolveButton = frame.locator("[data-okf-comment-resolve]");
-  await resolveButton.first().waitFor({ state: "visible", timeout: 3000 });
-  const v = center(await t.rectOf(resolveButton.first()));
-  await t.moveTo(v.x, v.y, 0.6);
-  await at(11.5);
-  await t.click();
-  await until(t, () => rawText(page), (raw) => raw.includes(":thread resolved"), 4000, "the raw text does not say resolved");
-  await at(12.0);
-  const [windowWidth, windowHeight] = await page.evaluate(() => [innerWidth, innerHeight]);
-  const left = await page.locator(".editor-group-container").nth(0).boundingBox();
-  const word = await rawWord(page, "resolved");
-  t.record("rawBottom", word.bottom);
-  t.record("resolvedWord", word.word);
-  t.record("leftPane", left);
-  if (!word.word) throw new Error("the word resolved is not in the left editor");
-  if (windowWidth / left.width < 1.95) throw new Error(`the left pane (${left.width} of ${windowWidth}) is wider than half the window`);
-  const bandHeight = Math.floor((0.86 * windowHeight) / 2) - 1;
-  const bandTop = Math.max(0, Math.min(word.word.y - 110, windowHeight - bandHeight));
-  t.zoom("raw", { x: left.x, y: bandTop, w: Math.min(left.width, windowWidth / 2), h: bandHeight });
+  // 4. The popover is closed, then the agent changes the text and adds the picture.
   await t.moveTo(t.park.x, t.park.y, 0.6);
-  await at(12.8);
-  t.mark("1", { x: word.word.x - 4, y: word.word.y - 2, w: word.word.w + 8, h: word.word.h + 4 });
+  await at(12.7);
+  await t.click(); // on the empty page: a click there closes the popover
+  await popover().first().waitFor({ state: "hidden", timeout: 2000 });
+  await until(t, async () => bot.read(), (text) => text.includes(REQUEST), 4000, "the request is not on disk");
   await at(13.4);
-  t.keyFrame("resolved");
-  await at(14.1);
-  t.unmark("1");
-  t.unzoom("raw");
-
-  // 4. The CFM specification, in the same window: close the thread, then follow the link of the file.
-  await at(14.7);
-  await t.click(); // the pointer is beside the title: a click there closes the popover
-  await popover.first().waitFor({ state: "hidden", timeout: 2000 });
-  const link = frame.locator("#sphinx-myst-preview-content a", { hasText: LINK });
-  const l = center(await t.rectOf(link.first()));
-  await t.moveTo(l.x, l.y, 0.7);
-  await at(15.9);
-  await t.click();
-  const seen = [];
-  for (let i = 0; i < 20; i++) {
-    for (const other of page.frames()) {
-      try {
-        if (await other.locator("#sphinx-myst-preview-content").count()) seen.push(...await namesInView(other));
-      } catch {
-        // the frame is loading
-      }
-    }
-    await t.sleep(60);
+  bot.change(id);
+  await until(t, async () => {
+    frame = await frameWith(t, "week 4");
+    const picture = await frame.locator('img[alt="Release timeline"]').evaluate((image) => image.naturalWidth).catch(() => 0);
+    return { picture, marked: normalise((await highlight().allTextContents()).join(" ")), raw: await rawText(page), popovers: await popover().count() };
+  }, (v) => v.picture === 640 && v.marked === NEW_SENTENCE && v.raw.includes(NEW_SENTENCE) && v.raw.includes(`![Release timeline](${PICTURE})`) && v.popovers === 0, 5000, "the change does not show in Studio and in the raw text");
+  await at(16.0);
+  t.keyFrame("changed");
+  const afterChange = bot.read();
+  if (/:thread[ \t]+resolved/u.test(afterChange) || !afterChange.includes(`<!-- COMMENT:${id}:thread\n`)) {
+    throw new Error(`the thread is not open after the agent's change: ${JSON.stringify(afterChange)}`);
   }
-  t.record("cfmNamesInViewWhileOpening", seen);
-  if (seen.length) throw new Error(`example names showed on the CFM page: ${seen}`);
-  const cfm = await frameWith(t, "has two parts");
-  const head = await cfm.evaluate(() => [...document.querySelectorAll("#sphinx-myst-preview-content strong")]
-    .find((e) => e.textContent === "A thread")?.getBoundingClientRect().top);
-  t.record("threadRulesTop", head);
-  if (!(head > 0 && head < 250)) throw new Error(`the CFM page is not framed on the thread rules: ${head}`);
-  const area = await (await cfm.frameElement()).boundingBox();
-  await t.moveTo(area.x + area.width - 30, area.y + area.height * 0.7, 0.7);
-  await at(18.0);
-  t.keyFrame("specification");
-  const last = await namesInView(cfm);
-  if (last.length) throw new Error(`example names are on the CFM page at the end: ${last}`);
+  t.record("openAfterChange", true);
+
+  // 5. The reader opens the thread again and resolves it.
+  await at(17.2);
+  await openThread(18.3);
+  const resolve = frame.locator("[data-okf-comment-resolve]");
+  await resolve.first().waitFor({ state: "visible", timeout: 3000 });
+  const v = center(await t.rectOf(resolve.first()));
+  await at(18.8);
+  await t.moveTo(v.x, v.y, 0.7);
+  await at(20.0);
+  await t.click();
+  await until(t, async () => ({ raw: await rawText(page), state: await popover().locator("[data-okf-comment-state]").allTextContents() }),
+    (s) => s.raw.includes(":thread resolved") && s.state.join("") === "Resolved", 4000, "the thread is not shown as resolved");
+  await at(20.8);
+  const offset = await (await frame.frameElement()).boundingBox();
+  await t.moveTo(offset.x + offset.width * 0.92, offset.y + offset.height * 0.6, 0.6);
+  await at(22.0);
+  t.keyFrame("resolved");
   t.record("pasteWidgets", await page.locator(".post-edit-widget").count());
-  await at(19.5);
+  await at(23.0);
 }
 
 export async function verify(t) {
-  const shape = (text) => text.replace(/t_[0-9a-f]+/gu, "t_ID").replace(/c_[0-9a-f]+/gu, "c_ID").replace(/date="[^"]+"/gu, "date=\"D\"");
   let text = "";
   for (let i = 0; i < 12; i++) {
     text = t.workspaceFile(FILE);
-    if (text.includes("thread resolved") && text.includes(REPLY)) break;
+    if (text.includes("thread resolved") && text.includes(REQUEST)) break;
     await t.sleep(250);
   }
-  const names = [...text.matchAll(/name="([^"]*)"/gu)].map((match) => match[1]);
-  if (names.length !== 2 || names.some((name) => name !== "Reviewer")) throw new Error(`the names are not twice Reviewer: ${JSON.stringify(names)}`);
-  if (!shape(text).includes("<!-- COMMENT:t_ID:thread resolved\n")) throw new Error(`no resolved thread block: ${JSON.stringify(text)}`);
-  return { text: shape(text) };
+  const comments = [...text.matchAll(/<comment id="[^"]*" name="([^"]*)" date="[^"]*">\n([\s\S]*?)\n<\/comment>/gu)].map((match) => [match[1], match[2]]);
+  const wanted = [["Reviewer", COMMENT], ["Agent", AGENT_REPLY], ["Reviewer", REQUEST]];
+  if (JSON.stringify(comments) !== JSON.stringify(wanted)) throw new Error(`the three comments are not as expected: ${JSON.stringify(comments)}`);
+  const id = /<!-- COMMENT:(t_[0-9a-f]{8}):thread/u.exec(text)?.[1];
+  const changed = new RegExp(`<!-- COMMENT:${id}:start -->\\n?${escape(NEW_SENTENCE)}<!-- COMMENT:${id}:end -->\\n\\n!\\[Release timeline\\]\\(${escape(PICTURE)}\\)\\n`, "u");
+  if (!changed.test(text)) throw new Error(`the markers are not around the changed text with the picture below: ${JSON.stringify(text)}`);
+  if (!text.includes(`<!-- COMMENT:${id}:thread resolved\n`)) throw new Error(`the thread header does not say resolved: ${JSON.stringify(text)}`);
+  return { comments };
 }

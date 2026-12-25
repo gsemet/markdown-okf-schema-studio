@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="200" viewBox="0 0 640 200" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="640" height="200" fill="#ffffff"/>
+  <rect x="2" y="2" width="636" height="196" rx="8" fill="none" stroke="#1d2b2f" stroke-width="4"/>
+  <line x1="80" y1="100" x2="560" y2="100" stroke="#8a949a" stroke-width="6"/>
+  <g fill="#0d5360">
+    <circle cx="80" cy="100" r="16"/>
+    <circle cx="240" cy="100" r="16"/>
+    <circle cx="400" cy="100" r="16"/>
+  </g>
+  <circle cx="560" cy="100" r="20" fill="#e07a2c"/>
+  <g font-size="28" text-anchor="middle" fill="#4a555a">
+    <text x="80" y="58">Week 1</text>
+    <text x="240" y="58">Week 2</text>
+    <text x="400" y="58">Week 3</text>
+  </g>
+  <text x="560" y="58" font-size="28" font-weight="700" text-anchor="middle" fill="#b4561a">Week 4</text>
+  <g font-size="26" text-anchor="middle" fill="#1d2b2f">
+    <text x="80" y="156">Parser</text>
+    <text x="240" y="156">Export</text>
+    <text x="400" y="156">Review</text>
+  </g>
+  <text x="560" y="156" font-size="26" font-weight="700" text-anchor="middle" fill="#1d2b2f">Ship</text>
+</svg>

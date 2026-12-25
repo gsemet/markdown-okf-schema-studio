@@ -1,31 +1,31 @@
 {
   "clip": "comment-edge-grips",
   "passed": true,
-  "length": 9,
+  "length": 15.5,
   "mp4": {
-    "seconds": 9,
+    "seconds": 15.533,
     "width": 1280,
     "height": 720,
     "fps": 15,
     "codec": "h264",
     "pixFmt": "yuv420p",
     "audioStreams": 0,
-    "bytes": 226406,
+    "bytes": 298544,
     "crf": "master (crf 18)"
   },
   "webm": {
-    "seconds": 9,
+    "seconds": 15.534,
     "width": 1280,
     "height": 720,
     "fps": 15,
     "codec": "vp9",
     "audioStreams": 0,
-    "bytes": 205645
+    "bytes": 265519
   },
   "gif": {
     "width": 960,
     "fps": 12,
-    "bytes": 560328,
+    "bytes": 857112,
     "loopCount": 0,
     "ladderStep": 0,
     "colors": 128,
@@ -36,12 +36,12 @@
       "colors": 128
     }
   },
-  "loopSeamSsim": 0.994033,
+  "loopSeamSsim": 0.993918,
   "take": {
-    "rawFps": 6,
-    "screencastFrames": 54,
-    "filmedSeconds": 9.051,
-    "playbackRate": 1.006,
+    "rawFps": 6.8,
+    "screencastFrames": 105,
+    "filmedSeconds": 15.541,
+    "playbackRate": 1.003,
     "checks": {
       "editMode": "off",
       "paste": false
@@ -65,13 +65,13 @@
     {
       "name": "mp4 duration within 5 to 30 s",
       "ok": true,
-      "value": "9.000 s",
+      "value": "15.533 s",
       "detail": ""
     },
     {
       "name": "mp4 duration equals Length within one frame",
       "ok": true,
-      "value": "9.000 s vs 9 s",
+      "value": "15.533 s vs 15.5 s",
       "detail": ""
     },
     {
@@ -107,7 +107,7 @@
     {
       "name": "mp4 at most 10 MB",
       "ok": true,
-      "value": "0.22 MB",
+      "value": "0.28 MB",
       "detail": "crf master (crf 18)"
     },
     {
@@ -119,7 +119,7 @@
     {
       "name": "webm same size, fps and duration",
       "ok": true,
-      "value": "1280x720 15/1 9.000 s",
+      "value": "1280x720 15/1 15.534 s",
       "detail": ""
     },
     {
@@ -131,7 +131,7 @@
     {
       "name": "webm at most 3 MB",
       "ok": true,
-      "value": "0.20 MB",
+      "value": "0.25 MB",
       "detail": ""
     },
     {
@@ -143,7 +143,7 @@
     {
       "name": "gif at most 3 MB",
       "ok": true,
-      "value": "0.53 MB",
+      "value": "0.82 MB",
       "detail": ""
     },
     {
@@ -155,7 +155,7 @@
     {
       "name": "loop seam SSIM at least 0.98 and below 1.0",
       "ok": true,
-      "value": "0.99403",
+      "value": "0.99392",
       "detail": ""
     },
     {
@@ -174,12 +174,12 @@
       "name": "screencast at least the storyboard's frame rate after retiming",
       "ok": true,
       "value": "30 (retimed by ffmpeg)",
-      "detail": "raw 6 fps, storyboard 15 fps"
+      "detail": "raw 6.8 fps, storyboard 15 fps"
     },
     {
       "name": "playback rate inside 0.77 to 1.3",
       "ok": true,
-      "value": "1.006",
+      "value": "1.003",
       "detail": ""
     }
   ]

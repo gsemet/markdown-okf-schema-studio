@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="960" height="600" fill="#ffffff"/>
+  <rect x="0" y="0" width="960" height="78" fill="#0d5360"/>
+  <text x="32" y="51" font-size="34" font-weight="600" fill="#ffffff">Shop dashboard</text>
+  <rect x="756" y="18" width="176" height="44" rx="8" fill="#ffffff"/>
+  <text x="844" y="49" font-size="26" font-weight="600" text-anchor="middle" fill="#0d5360">Export</text>
+
+  <rect x="0" y="78" width="200" height="522" fill="#e7ebee"/>
+  <rect x="14" y="100" width="172" height="48" rx="8" fill="#c8d6dc"/>
+  <g font-size="28" fill="#1d2b2f">
+    <text x="30" y="134" font-weight="600">Overview</text>
+    <text x="30" y="190">Orders</text>
+    <text x="30" y="246">Stock</text>
+    <text x="30" y="302">Returns</text>
+  </g>
+
+  <g fill="#ffffff" stroke="#8a949a" stroke-width="2">
+    <rect x="224" y="100" width="224" height="120" rx="10"/>
+    <rect x="468" y="100" width="224" height="120" rx="10"/>
+    <rect x="712" y="100" width="224" height="120" rx="10"/>
+  </g>
+  <g font-size="24" fill="#4a555a">
+    <text x="244" y="138">Open orders</text>
+    <text x="488" y="138">Shipped today</text>
+    <text x="732" y="138">Returns</text>
+  </g>
+  <g font-size="50" font-weight="700" fill="#1d2b2f">
+    <text x="244" y="196">128</text>
+    <text x="488" y="196">64</text>
+    <text x="732" y="196">3</text>
+  </g>
+
+  <rect x="224" y="244" width="468" height="332" rx="10" fill="#ffffff" stroke="#8a949a" stroke-width="2"/>
+  <text x="248" y="288" font-size="28" font-weight="600" fill="#1d2b2f">Orders per week</text>
+  <g stroke="#dde2e5" stroke-width="2">
+    <line x1="292" y1="330" x2="668" y2="330"/>
+    <line x1="292" y1="400" x2="668" y2="400"/>
+    <line x1="292" y1="470" x2="668" y2="470"/>
+  </g>
+  <g font-size="22" fill="#4a555a" text-anchor="end">
+    <text x="282" y="337">60</text>
+    <text x="282" y="407">40</text>
+    <text x="282" y="477">20</text>
+  </g>
+  <g fill="#2b7a8a">
+    <rect x="312" y="440" width="38" height="100"/>
+    <rect x="372" y="405" width="38" height="135"/>
+    <rect x="432" y="455" width="38" height="85"/>
+    <rect x="492" y="380" width="38" height="160"/>
+    <rect x="552" y="362" width="38" height="178"/>
+    <rect x="612" y="338" width="38" height="202" fill="#e07a2c"/>
+  </g>
+  <line x1="292" y1="540" x2="668" y2="540" stroke="#1d2b2f" stroke-width="3"/>
+  <g font-size="20" fill="#4a555a" text-anchor="middle">
+    <text x="331" y="564">W1</text>
+    <text x="391" y="564">W2</text>
+    <text x="451" y="564">W3</text>
+    <text x="511" y="564">W4</text>
+    <text x="571" y="564">W5</text>
+    <text x="631" y="564">W6</text>
+  </g>
+
+  <rect x="712" y="244" width="224" height="332" rx="10" fill="#ffffff" stroke="#8a949a" stroke-width="2"/>
+  <text x="732" y="288" font-size="28" font-weight="600" fill="#1d2b2f">Low stock</text>
+  <g font-size="24" fill="#1d2b2f">
+    <text x="732" y="344">Mugs</text>
+    <text x="732" y="414">Posters</text>
+    <text x="732" y="484">Stickers</text>
+  </g>
+  <g font-size="24" font-weight="700" fill="#b4461e" text-anchor="end">
+    <text x="914" y="344">4</text>
+    <text x="914" y="414">7</text>
+    <text x="914" y="484">9</text>
+  </g>
+
+  <rect x="3" y="3" width="954" height="594" fill="none" stroke="#1d2b2f" stroke-width="6"/>
+</svg>
