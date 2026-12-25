@@ -15,8 +15,9 @@ import type { CommentSelection } from "../../src/core/comments/inFileFormat";
 import { planNewThread } from "../../src/core/comments/inFilePlacement";
 import { applyTextEdits } from "../../src/core/edits/textEdit";
 import { postedDocumentThreads } from "../../src/session/features/documentComments";
-import { buildPage, drawn, launch, openPage, TIMEOUT_MS } from "./chromiumPage";
+import { buildPage, closePages, drawn, fileBrowser, openPage, TIMEOUT_MS } from "./chromiumPage";
 import { grips, highlighted, postThreads } from "./textGripsPage";
+import { testSteps } from "../shared/testSteps";
 
 const THREAD = {
   id: "t_1",
@@ -111,13 +112,13 @@ async function highlights(
 
 /** Selects, saves, writes the thread as the host does, and returns the written text and its highlights. */
 async function commentOn(
-  t: Parameters<typeof launch>[0],
+  t: Parameters<typeof fileBrowser>[0],
   source: string,
   select: (page: Page) => Promise<void>,
   check: (selection: CommentSelection) => void = () => undefined,
 ): Promise<{ written: string; marks: Array<{ text: string; cell: string | null }> } | undefined> {
   const pagePath = await buildPage(source);
-  const browser = await launch(t);
+  const browser = await fileBrowser(t);
   if (!browser) return undefined;
   try {
     const page = await openPage(browser, pagePath);
@@ -130,7 +131,7 @@ async function commentOn(
     const shown = await openPage(browser, await buildPage(written, undefined, pagePath));
     return { written, marks: await highlights(shown, written) };
   } finally {
-    await browser.close();
+    await closePages(browser);
   }
 }
 
@@ -286,17 +287,22 @@ const framed = (page: Page): Promise<string[]> => page.evaluate(() =>
  * (the image itself has no text to start in).
  */
 async function commentBetween(
-  t: Parameters<typeof launch>[0],
+  t: Parameters<typeof fileBrowser>[0],
   source: string,
   from: Point,
   to: Point,
 ): Promise<{ written: string; marks: string[] } | undefined> {
+  const step = testSteps(t);
+  step("render the document");
   const pagePath = await buildPage(source);
   fs.writeFileSync(path.join(path.dirname(pagePath), "a.png"), Buffer.from(PICTURE, "base64"));
-  const browser = await launch(t);
+  step("start Chromium, once for the file");
+  const browser = await fileBrowser(t);
   if (!browser) return undefined;
   try {
+    step("open the page");
     const page = await openPage(browser, pagePath);
+    step("select");
     await page.evaluate(([from, to]) => {
       const point = ([selector, at]: readonly [string, number | "before" | "after"]): [Node, number] => {
         const element = document.querySelector(`#sphinx-myst-preview-content ${selector}`)!;
@@ -310,16 +316,22 @@ async function commentBetween(
       window.getSelection()!.removeAllRanges();
       window.getSelection()!.addRange(range);
     }, [from, to] as const);
+    step("save the comment");
     const selection = await saveComment(page);
     assert.equal(selection.kind, "range", "the page posts the two ends, not the whole block");
+    step("write the thread and render it");
     const placed = await planNewThread(source, selection, THREAD);
     assert.ok("edits" in placed, JSON.stringify(placed));
     const written = applyTextEdits(source, placed.edits);
-    const shown = await openPage(browser, await buildPage(written, undefined, pagePath));
+    const next = await buildPage(written, undefined, pagePath);
+    step("open the written page");
+    const shown = await openPage(browser, next);
+    step("show the highlights");
     await highlights(shown, written, "[data-okf-comment-thread=t_1]");
     return { written, marks: await framed(shown) };
   } finally {
-    await browser.close();
+    step("close the pages");
+    await closePages(browser);
   }
 }
 
@@ -363,7 +375,7 @@ test("a framed image that is alone in its paragraph stays a centred figure", { t
     + `<comment id="c_1" name="Ada" date="2026-12-04T00:00:00.000Z">\nAbout this.\n</comment>\n-->\n`;
   const pagePath = await buildPage("Intro.\n");
   fs.writeFileSync(path.join(path.dirname(pagePath), "a.png"), Buffer.from(PICTURE, "base64"));
-  const browser = await launch(t);
+  const browser = await fileBrowser(t);
   if (!browser) return;
   try {
     const page = await openPage(browser, await buildPage(written, undefined, pagePath));
@@ -372,7 +384,7 @@ test("a framed image that is alone in its paragraph stays a centred figure", { t
     assert.equal(await page.evaluate(() => document
       .querySelector("#sphinx-myst-preview-content img")!.parentElement!.hasAttribute("data-sphinx-preview-figure")), true);
   } finally {
-    await browser.close();
+    await closePages(browser);
   }
 });
 
@@ -515,7 +527,7 @@ test("a passage that ends on an img closing a note is framed there and adds no s
     if (!result) return;
     assert.ok(result.written.includes(`${image}\n${E}\n:::`), JSON.stringify(result.written));
     assert.deepEqual(result.marks, ["words first", IMAGE]);
-    const browser = await launch(t);
+    const browser = await fileBrowser(t);
     if (!browser) return;
     try {
       const pagePath = await buildPage(source);
@@ -530,7 +542,7 @@ test("a passage that ends on an img closing a note is framed there and adds no s
       const after = await height(await buildPage(result.written, undefined, pagePath));
       assert.ok(Math.abs(after - before) < 7, `the note is ${before}px high without markers and ${after}px with them`);
     } finally {
-      await browser.close();
+      await closePages(browser);
     }
   });
 
@@ -563,7 +575,7 @@ test("the first word of a nested body, a card, a tab, an item, an alert, a footn
   { timeout: 480_000 }, async (t) => {
     for (const [name, source, word] of FIRST_WORD_ROWS) {
       const pagePath = await buildPage(source);
-      const browser = await launch(t);
+      const browser = await fileBrowser(t);
       if (!browser) return;
       try {
         const page = await openPage(browser, pagePath);
@@ -584,7 +596,7 @@ test("the first word of a nested body, a card, a tab, an item, an alert, a footn
         await drawn(shown);
         assert.deepEqual((await grips(shown)).map((grip) => grip.end).sort(), ["end", "start"], `${name}: both grips show`);
       } finally {
-        await browser.close();
+        await closePages(browser);
       }
     }
   });
@@ -604,14 +616,14 @@ test("an old form of a first-word comment highlights what the reading rule resol
   const thread = `\n<!-- COMMENT:t_1:thread\n<comment id="c_1" name="Ada" date="2026-12-04T00:00:00.000Z">\nAbout this.\n</comment>\n-->\n`;
   for (const [name, text, word] of OLD_FORMS) {
     const source = text + thread;
-    const browser = await launch(t);
+    const browser = await fileBrowser(t);
     if (!browser) return;
     try {
       const page = await openPage(browser, await buildPage(source));
       await postThreads(page, source);
       assert.equal(await highlighted(page, "t_1"), word, name);
     } finally {
-      await browser.close();
+      await closePages(browser);
     }
   }
 });

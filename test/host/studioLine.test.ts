@@ -32,6 +32,17 @@ function start(t: TestContext): Studio {
 const uriOf = (file: string): string => fake.vscode.Uri.file(file).toString();
 const calls = (id: string): Array<{ args: unknown[] }> => fake.controls.executedCommands.filter((call) => call.id === id);
 
+/**
+ * Stops the clock of a test that records a line and expects it to be taken: the line waits
+ * PENDING_LINE_WINDOW_MS of real time, which a busy machine can need for the resolve alone. Call it
+ * before the activation, which keeps the clock it finds. The window itself is tested on a given
+ * clock (core/navigation/pendingLine).
+ */
+function holdClock(t: TestContext): void {
+  const now = Date.now();
+  t.mock.method(Date, "now", () => now);
+}
+
 /** What VS Code does for a Studio tab: a document, a panel in `column`, and the provider's resolve. */
 async function resolveStudioTab(studio: Studio, file: string, column = 2): Promise<void> {
   const document = await fake.vscode.workspace.openTextDocument(fake.vscode.Uri.file(file));
@@ -45,6 +56,7 @@ const studioTabOf = (studio: Studio, file: string) =>
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-047#S1
 test("a Studio tab that opens with a pending line asks its page to reveal it, once; without one it asks nothing", async (t) => {
+  holdClock(t);
   const studio = start(t);
   const file = writeFile("# One\n\ntext\n");
   studio.activation.studioLines.pending.record(uriOf(file), 3);
@@ -89,6 +101,7 @@ test("a link from a Studio tab that opens as text reports other and drops the li
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-047#S1
 test("a link from a Studio tab that opens a new Studio tab reports studio-created and the new tab reveals the line", async (t) => {
+  holdClock(t);
   const studio = start(t);
   const target = writeFile("# Target\n\nbody\n");
   fake.controls.commands.set("vscode.open", async () => {
@@ -123,6 +136,7 @@ test("a link, Back or Next to a file whose Studio tab is open in another group r
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-049#S1
 test("Open in Studio at This Line opens the Studio view type in the text editor's group at the caret's line and closes no tab", async (t) => {
+  holdClock(t);
   const studio = start(t);
   const file = writeFile("# One\n\ntext\nmore\n");
   fake.controls.openTab(file, { viewColumn: 2, line: 4 });
@@ -157,6 +171,7 @@ test("Open in Studio at This Line tells the reader and opens nothing on a Studio
     fake.controls.executedCommands.length = 0;
     const before = fake.controls.shownMessages.length;
     await studio.runCommand(OPEN_AT_LINE);
+    await studio.until(() => fake.controls.shownMessages.length > before, "the message to the reader");
     await studio.settle();
     assert.deepEqual([calls("vscode.openWith").length, fake.controls.closedTabs.length], [0, 0]);
     assert.equal(fake.controls.shownMessages.length, before + 1);

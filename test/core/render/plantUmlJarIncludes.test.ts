@@ -8,6 +8,7 @@ import { findEscapingPlantUmlInclude } from "../../../src/core/render/plantUmlIn
 import { renderPlantUmlDiagrams } from "../../../src/core/render/plantUmlRenderer";
 import { fakeRunner, hostOf } from "./plantUmlFakes";
 import { needsSymlinks } from "../../shared/symlinks";
+import { withinAsync } from "../../shared/hostileInputs";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
 
 interface Fixture {
@@ -370,10 +371,7 @@ test("a long hostile line is checked in linear time", async () => {
       `/'${"a".repeat(size)}`,
     ];
     for (const line of lines) {
-      const started = performance.now();
-      await refusalOf(line, root);
-      const elapsed = performance.now() - started;
-      assert.ok(elapsed < 1000, `${line.slice(0, 30)}... took ${Math.round(elapsed)} ms`);
+      await withinAsync(1000, () => refusalOf(line, root), `${line.slice(0, 30)}...`);
     }
     // The linear scan reads the same tags as the pattern it replaces.
     assert.match(await refusalOf("<img: ../outside.png >", root) ?? "", OUTSIDE);
@@ -452,9 +450,8 @@ test("the characters scanned in one diagram are capped, and the worst case stays
     const rescans = (count: number): string =>
       Array.from({ length: count }, (_, index) => `!define W${index} x\n!include big.puml`).join("\n");
     assert.equal(await refusalOf(rescans(1), root), undefined, "one 5 MiB scan is under the cap");
-    const started = Date.now();
-    assert.match(await refusalOf(rescans(256), root) ?? "", UNCHECKED, "past the cap the diagram is refused");
-    assert.ok(Date.now() - started < 20_000, `worst case took ${Date.now() - started} ms`);
+    const refusal = await withinAsync(20_000, () => refusalOf(rescans(256), root), "worst case");
+    assert.match(refusal ?? "", UNCHECKED, "past the cap the diagram is refused");
   });
 });
 

@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { bareAddresses } from "../../../src/core/render/bareAddresses";
 import { renderMyst } from "../../../src/core/render/mystRenderer";
+import { within } from "../../shared/hostileInputs";
 import { attribute, findElements, parseHtml, textContent } from "./dom";
 
 async function summary(source: string): Promise<string[]> {
@@ -110,8 +111,6 @@ test("addresses in code, math, links, images and raw HTML attributes are not lin
 test("the address scanner reads in linear time", () => {
   for (const unit of ["a", "@", "a@", "a@1", "a@b.", "xmpp:a@", "www."]) {
     const text = unit.repeat(Math.ceil(100_000 / unit.length));
-    const started = Date.now();
-    bareAddresses(text);
-    assert.ok(Date.now() - started < 1000, `${unit} took ${Date.now() - started} ms`);
+    within(1000, () => bareAddresses(text), unit);
   }
 });

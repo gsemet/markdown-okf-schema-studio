@@ -15,15 +15,16 @@ import type { Page } from "playwright-core";
 
 import { openPreviewPage } from "./chartPage";
 import { EXCALIFONT, sampleScene, sceneText, textElement } from "./excalidrawScenes";
+import { withPageState } from "./pageWait";
 
 const SKIP = "no Chromium can start here (run `just dev` to install it)";
 type Opened = NonNullable<Awaited<ReturnType<typeof openPreviewPage>>>;
 
 const fence = (scene: string): string => `\`\`\`excalidraw\n${scene}\n\`\`\`\n`;
 
-const stateCount = (page: Page, state: string, count: number): Promise<unknown> => page.waitForFunction(
+const stateCount = (page: Page, state: string, count: number): Promise<unknown> => withPageState(page, page.waitForFunction(
   ({ wanted, expected }) => document.querySelectorAll(`.myst-excalidraw-diagram[data-render-state="${wanted}"]`).length === expected,
-  { wanted: state, expected: count }, { timeout: 60_000 });
+  { wanted: state, expected: count }, { timeout: 60_000 }));
 
 const firstSvg = (page: Page): Promise<string> => page.evaluate(() => {
   const image = document.querySelector<HTMLImageElement>(".myst-excalidraw-diagram > img")!;

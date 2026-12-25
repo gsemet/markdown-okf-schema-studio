@@ -15,13 +15,14 @@ import { openPreviewPage } from "./chartPage";
 import {
   COMPRESSED_FILE, EMPTY_PAGE_FILE, file, model, page as pageOf, PAGES_FILE, THEME_AUTO_FILE, TWO_BOXES, vertex,
 } from "./drawioScenes";
+import { withPageState } from "./pageWait";
 
 const SKIP = "no Chromium can start here (run `just dev` to install it)";
 type Opened = NonNullable<Awaited<ReturnType<typeof openPreviewPage>>>;
 
-const stateCount = (page: Page, state: string, count: number): Promise<unknown> => page.waitForFunction(
+const stateCount = (page: Page, state: string, count: number): Promise<unknown> => withPageState(page, page.waitForFunction(
   ({ wanted, expected }) => document.querySelectorAll(`.myst-drawio-diagram[data-render-state="${wanted}"]`).length === expected,
-  { wanted: state, expected: count }, { timeout: 60_000 });
+  { wanted: state, expected: count }, { timeout: 60_000 }));
 
 const svgOf = (page: Page, index = 0): Promise<string> => page.evaluate((position) => {
   const image = document.querySelectorAll<HTMLImageElement>(".myst-drawio-diagram > img")[position]!;

@@ -112,9 +112,9 @@ When prose holds a bare http, https or www URL, an e-mail address, a mailto addr
 
 | Input | Outcome |
 | --- | --- |
-| a 100 000-character URL | rendering completes in under 1 s |
-| 100 000 characters of a, of @ or of a@ | the address scan alone (`bareAddresses.ts`, not the whole render) completes in under 1 s |
-| a URL followed by 50 000 closing parentheses | rendering completes in under 1 s and the link ends at the balanced position |
+| a 100 000-character URL | rendering takes under 1 s of processor time |
+| 100 000 characters of a, of @ or of a@ | the address scan alone (`bareAddresses.ts`, not the whole render) takes under 1 s of processor time |
+| a URL followed by 50 000 closing parentheses | rendering takes under 1 s of processor time and the link ends at the balanced position |
 
 ### Scenario S8 (nominal): E-mail, mailto and xmpp addresses become links
 
@@ -139,7 +139,7 @@ When prose holds a bare http, https or www URL, an e-mail address, a mailto addr
 - Method: test/core/render/gfmSpecExamples.test.ts (examples of the GFM spec 0.29-gfm autolinks section rendered and compared by structure: scenarios S1 to S4; the known deviations are listed in test/core/render/gfm-spec-examples/deviations.json).
 - Method: test/core/render/bareAddresses.test.ts (scenarios S8: each row, the refusals and the 1 s limit of the address scan alone, not the whole render, on 100 000 characters of a, @, a@ and a@1; the S4 rows of the version numbers, on the render and on the scanner) and test/core/comments/inFileAddresses.test.ts (scenario S9, with the version numbers).
 - Method: test/core/render/bareUrlAutolink.test.ts, the unit test on the version numbers after the @ (scenario S4).
-- Criteria: Link elements exist for every bare URL in prose contexts and none in directive options, code, links, math, raw HTML, images, references, e-mail addresses or unsafe schemes; the link text equals the URL without trailing punctuation; autolink and Markdown link outputs are identical after sanitizing; the editor source text is byte-identical to the document source; the 100 000-character URL renders in under 1 s, and the address scan alone reads 100 000 characters of a, @, a@ and a@1 in under 1 s.
+- Criteria: Link elements exist for every bare URL in prose contexts and none in directive options, code, links, math, raw HTML, images, references, e-mail addresses or unsafe schemes; the link text equals the URL without trailing punctuation; autolink and Markdown link outputs are identical after sanitizing; the editor source text is byte-identical to the document source; the 100 000-character URL renders in under 1 s of processor time, and the address scan alone reads 100 000 characters of a, @, a@ and a@1 in under 1 s of processor time.
 
 <!-- okf:links:start -->
 ### Links

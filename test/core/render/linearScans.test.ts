@@ -1,7 +1,7 @@
 /**
  * Crafted text that made a scan of the renderer read the same characters again and again. Each scan
- * is given it at a size where it then took many seconds, and answers within one (the comment
- * thread, whose time holds a parse of the whole document, within three).
+ * is given it at a size where it then took many seconds, and answers within one of processor time
+ * (the comment thread, whose time holds a parse of the whole document, within three).
  */
 import * as assert from "node:assert/strict";
 import * as path from "node:path";
@@ -19,14 +19,12 @@ import { normalizeContextTagContainers } from "../../../src/core/render/mystCont
 import { expandToctrees, firstHeading, type GridNode } from "../../../src/core/render/mystGridToctree";
 import type { MystNode } from "../../../src/core/render/mystNode";
 import { detectMystSyntax } from "../../../src/core/render/mystSyntaxDetect";
+import { withinAsync } from "../../shared/hostileInputs";
 import { createPlatformMemoryFileSystem } from "../../shared/memoryHostPaths";
 
-/** The result of `run`, which must come within `limit` milliseconds. */
-async function quickly<T>(run: () => T | Promise<T>, limit = 1000): Promise<T> {
-  const started = Date.now();
-  const result = await run();
-  assert.ok(Date.now() - started < limit, `took ${Date.now() - started} ms`);
-  return result;
+/** The result of `run`, which must use less than `limit` milliseconds of processor time. */
+function quickly<T>(run: () => T | Promise<T>, limit = 1000): Promise<T> {
+  return withinAsync(limit, run);
 }
 
 const oneLine = { start: { line: 1 }, end: { line: 1 } };
@@ -140,8 +138,8 @@ test("a comment thread beside 25,000 <details> never closed is read within three
   // Loads the parser, which the time below does not count.
   await readThreadSource(`${passage}\n`);
   const source = `${"<details>\n\n".repeat(25_000)}${passage}\n\n${block}\n`;
-  // The time holds the parse of 25,000 blocks, which a busy machine slows down; a quadratic scan of
-  // them takes more than twice the limit.
+  // The time holds the parse of 25,000 blocks; a quadratic scan of them takes more than twice the
+  // limit.
   const read = await quickly(() => readThreadSource(source), 3000);
   assert.equal(read.threads.length, 1);
 });

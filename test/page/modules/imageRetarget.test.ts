@@ -17,6 +17,7 @@ import { draggedFrame } from "../../../src/page/modules/imageRetarget";
 import { buildPage, drawn, hintOver, launch, openPage, TIMEOUT_MS } from "../chromiumPage";
 import { openPreviewPage } from "../chartPage";
 import { file as drawioFile, page as drawioPage, TWO_BOXES } from "../drawioScenes";
+import { withPageState } from "../pageWait";
 import { png } from "../pngFixture";
 
 const svgFile = (width: number, height: number): string =>
@@ -668,7 +669,7 @@ test("another picture of a found target's markers, an included one and a diagram
   try {
     const { page } = preview;
     const drawing = ".myst-drawio-diagram[data-render-state=\"rendered\"] > img";
-    await page.waitForSelector(drawing, { timeout: 60_000 });
+    await withPageState(page, page.waitForSelector(drawing, { timeout: 60_000 }));
     await hintOver(page);
     await show(page, [framed("wide0001", [[100, 100, 400, 300]])]);
     for (const selector of ["img[alt=\"Small\"]", "img[alt=\"Included\"]", drawing]) {

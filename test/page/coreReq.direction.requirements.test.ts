@@ -16,6 +16,7 @@ import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
 import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { pageRuntimeScript } from "./runtimeHarness";
+import { writePageFile } from "./pageWait";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { pageText } from "../../src/core/preview/pageParts";
 
@@ -45,7 +46,7 @@ test("a Hebrew paragraph ends at the right edge of the column and an English one
   };
   const built = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, bundle, context, workspace, undefined, 844, [], "builtin");
   const pagePath = path.join(root, "page.html");
-  fs.writeFileSync(pagePath, pageText(built));
+  writePageFile(pagePath, pageText(built));
   let browser;
   try {
     browser = await chromium.launch();

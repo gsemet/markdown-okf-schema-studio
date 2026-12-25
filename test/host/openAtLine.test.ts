@@ -100,6 +100,7 @@ test("Open as Text with no Studio tab active tells the reader and opens nothing"
   fake.controls.closedTabs.length = 0;
   const messages = fake.controls.shownMessages.length;
   await studio.runCommand(OPEN_AS_TEXT);
+  await studio.until(() => fake.controls.shownMessages.length > messages, "the message to the reader");
   await studio.settle();
   assert.deepEqual([fake.controls.shownTextOptions.length, fake.controls.closedTabs.length], [0, 0]);
   assert.equal(fake.controls.shownMessages.length, messages + 1);

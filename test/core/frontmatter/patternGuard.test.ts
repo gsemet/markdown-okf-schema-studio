@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { analyzeFrontmatter } from "../../../src/core/frontmatter/okfFrontmatter";
 import { MAX_PATTERN_VALUE_LENGTH, unsafePatternReason } from "../../../src/core/frontmatter/patternGuard";
 import { nodeSchemaFiles } from "../../../src/node-services/schemaFiles";
+import { within } from "../../shared/hostileInputs";
 
 function analyze(schema: string, document: string) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "okf-pattern-"));
@@ -40,9 +41,7 @@ test("a pattern with nested quantifiers is not run: the field is shown as not ch
   // On the previous code `^(a+)+$` against 30 `a` then `!` backtracked for about 4 s (measured on a
   // developer machine: 26 characters 2.4 s, 30 characters 3.9 s, 32 characters 38 s).
   const value = `${"a".repeat(30)}!`;
-  const started = Date.now();
-  const result = analyze(SCHEMA, `---\ntype: doc\ncode: "${value}"\nname: ABC\n---\nBody\n`);
-  assert.ok(Date.now() - started < 2000, "the analysis returns at once");
+  const result = within(2000, () => analyze(SCHEMA, `---\ntype: doc\ncode: "${value}"\nname: ABC\n---\nBody\n`), "the analysis");
   const code = result.fields.find((field) => field.name === "code");
   assert.deepEqual(code?.issues.map((issue) => issue.severity), ["warning"]);
   assert.match(code?.issues[0]?.message ?? "", /\^\(a\+\)\+\$.*not checked/u);

@@ -7,12 +7,16 @@ test("CR 025: waitForSettled resolves at once when nothing is pending", async ()
   assert.equal(await waitForSettled(() => true, 1000), true);
 });
 
-test("CR 025: waitForSettled resolves true as soon as the pending save is applied", async () => {
+test("CR 025: waitForSettled resolves true as soon as the pending save is applied", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   let applied = false;
+  let answer: boolean | undefined;
   setTimeout(() => { applied = true; }, 20);
-  const started = Date.now();
-  assert.equal(await waitForSettled(() => applied, 1000, 2), true);
-  assert.ok(Date.now() - started < 500, "it does not wait for the whole timeout");
+  void waitForSettled(() => applied, 1000, 2).then((settled) => { answer = settled; });
+  // The test's clock goes 40 ms on, far short of the timeout: the save is applied, the timeout has not fired.
+  for (let elapsed = 0; elapsed < 40; elapsed += 1) t.mock.timers.tick(1);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(answer, true, "it does not wait for the whole timeout");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S5

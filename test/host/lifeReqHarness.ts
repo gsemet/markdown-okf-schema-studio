@@ -152,7 +152,11 @@ export function startStudio(timers: MockTimers, options: { trusted?: boolean } =
   const settle = async (): Promise<void> => {
     for (let index = 0; index < 200; index += 1) await turn();
   };
-  /** Moves the clock in small steps so a render that starts on a timer can finish in between. */
+  /**
+   * Moves the clock in small steps so a render that starts on a timer can finish in between. The
+   * settling time at the end is for a test that checks that nothing arrives; a test that expects
+   * something waits for it with `until`, as a render can need more than that time.
+   */
   const advance = async (ms: number): Promise<void> => {
     for (let moved = 0; moved < ms; moved += 10) {
       timers.tick(Math.min(10, ms - moved));

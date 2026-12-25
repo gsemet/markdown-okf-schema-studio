@@ -222,6 +222,7 @@ test("a click in the preview reveals the line in the real file's side of a diff,
   });
   await studio.advance(50);
   const revealed = (editor: unknown): unknown[] => (editor as { revealed: unknown[] }).revealed;
+  await studio.until(() => revealed(editors.original).length + revealed(editors.modified).length > 0, "the reveal of the line");
   assert.equal(revealed(editors.original).length, 0, "the git side is never revealed");
   assert.equal(revealed(editors.modified).length, 1, "the real file's side is");
 });

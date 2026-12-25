@@ -254,14 +254,14 @@ async function openPage(markdown: string, themeId: string, options: OpenOptions 
         getState: () => ({}), setState: () => undefined, postMessage: () => undefined,
       });
     });
-    const heard = watchPage(page);
+    watchPage(page);
     await page.goto(pathToFileURL(pagePath).href);
     const theme = THEMES.find((candidate) => candidate.id === themeId)!;
     await page.evaluate((variables) => {
       for (const [name, value] of Object.entries(variables)) document.body.style.setProperty(name, value);
     }, theme.variables);
     await pinTestFonts(page, options.fonts);
-    await waitForWidthMode(page, "auto", heard);
+    await waitForWidthMode(page, "auto");
     return { browser, page, close: async () => { await browser.close(); } };
   } catch (error) {
     await browser.close().catch(() => undefined);

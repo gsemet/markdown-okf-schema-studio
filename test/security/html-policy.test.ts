@@ -13,6 +13,7 @@ import {
 } from "../../src/core/security/html-sanitizer";
 import { ResourcePolicy } from "../../src/core/security/resource-policy";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
+import { within } from "../shared/hostileInputs";
 
 const temporaryDirectories: string[] = [];
 
@@ -143,13 +144,10 @@ const bareContext = {
 test("removes tens of thousands of siblings in linear time", () => {
   const count = 50_000;
   const html = `<html><body><main>${"<foo>x</foo>".repeat(count)}<p>kept</p></main></body></html>`;
-  const started = performance.now();
-  const result = rewriteSphinxHtml(html, bareContext);
-  const elapsed = performance.now() - started;
+  const result = within(2000, () => rewriteSphinxHtml(html, bareContext), "50k removals");
 
   assert.match(result.html, /<p dir="auto">kept<\/p>/u);
   assert.equal(result.diagnostics.filter((entry) => entry.code === "blocked-element").length, count);
-  assert.ok(elapsed < 2000, `50k removals took ${elapsed.toFixed(0)} ms`);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-009#S7

@@ -147,6 +147,7 @@ async function autosaveThenFinal(
   const originalText = String(host.postedSince(0, "previewEditSource").at(-1)!.originalText);
   const editedText = originalText.replace("two", "2");
   await host.fromPage({ type: "previewEditSave", ...loaded, editId: "e1", line, endLine, originalText, editedText, final: false });
+  await host.until(() => host.document.getText().includes("Para 2"), "the autosave was written");
   await host.settle();
   assert.equal(host.document.getText().includes("Para 2"), true, "the autosave was written");
   beforeFinal();
@@ -191,6 +192,6 @@ test("a final save with nothing to write and the source file gone is answered by
   await host.fromPage({ type: "previewEditSave", ...loaded, editId: "e1", line: 7, endLine: 8, originalText, editedText: originalText, final: true });
   await host.settle();
   host.tick(10_000);
-  await host.settle();
+  await waitForAnswer(host, sent);
   assertOnlyDone(host, sent);
 });

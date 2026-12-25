@@ -19,6 +19,7 @@ import { THEMES } from "../visual/themes";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { pageRuntimeScript } from "./runtimeHarness";
+import { watchPage, writePageFile } from "./pageWait";
 import { pageText } from "../../src/core/preview/pageParts";
 
 const EXTENSION_ROOT = path.resolve(__dirname, "../../..");
@@ -243,7 +244,7 @@ export async function openPreviewPage(
     rendered.html, workspace, assets, context, workspace, undefined, undefined, [], "builtin",
   );
   const pagePath = path.join(root, "page.html");
-  fs.writeFileSync(pagePath, pageText(built));
+  writePageFile(pagePath, pageText(built));
 
   let browser: Browser;
   try {
@@ -260,6 +261,8 @@ export async function openPreviewPage(
       if (message.type() === "error") problems.push(`console: ${message.text()}`);
     });
     page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
+    // What a failed wait of a test reports with the page's state (`withPageState`).
+    watchPage(page);
     await page.addInitScript(() => {
       document.addEventListener("securitypolicyviolation", (event) => {
         (window as unknown as { __violations: string[] }).__violations.push(`${event.violatedDirective}: ${event.blockedURI}`);

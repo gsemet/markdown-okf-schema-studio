@@ -9,6 +9,7 @@ import {
   toLineChanges,
 } from "../../../src/core/comments/anchoring";
 import type { CommentThread } from "../../../src/core/comments/commentModel";
+import { within } from "../../shared/hostileInputs";
 
 const thread = (
   id: string,
@@ -219,10 +220,8 @@ test("T45: the cost stays bounded for a large document and many fuzzy threads", 
   const text = lines.join("\n");
   const threads = Array.from({ length: 200 }, (_, index) =>
     thread(`t${index}`, { line: 10, quote: `${lines[index * 90]}x ${"filler ".repeat(40)}${index}` }));
-  const start = Date.now();
-  const outcome = reanchorThreads(text, threads);
+  const outcome = within(5000, () => reanchorThreads(text, threads), "the bounded fuzzy search");
   assert.equal(outcome.threads.length, 200);
-  assert.ok(Date.now() - start < 5000, "bounded fuzzy cost");
   assert.ok(createDocumentIndex(text) !== undefined);
 });
 

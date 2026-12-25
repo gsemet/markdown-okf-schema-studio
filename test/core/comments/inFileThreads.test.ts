@@ -29,7 +29,7 @@ import {
   type SourceComment,
 } from "../../../src/core/comments/inFileThreads";
 import { applyTextEdits, type TextEdit } from "../../../src/core/edits/textEdit";
-import { seededTexts, within } from "../../shared/hostileInputs";
+import { seededTexts, within, withinAsync } from "../../shared/hostileInputs";
 
 const DATE = "2026-12-03T13:00:00.000Z";
 const FIX = { refused: "Fix the thread block in the Markdown source first." };
@@ -488,11 +488,8 @@ test("a thread read given again equals the first one, and no change to a result 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
 test("40,000 openings closed by one --> are read with the list of their comments, again too, without waiting", async () => {
   const source = `${"<!--COMMENT:a:thread\n".repeat(40_000)}-->\n`;
-  const started = Date.now();
   // The bodies of these comments add up to gigabytes: a read that copies each of them runs out of memory.
-  const reads = [await readThreadSource(source), await readThreadSource(source)];
-  const took = Date.now() - started;
-  assert.ok(took < 10_000, `took ${took} ms, the limit is 10000 ms`);
+  const reads = await withinAsync(10_000, async () => [await readThreadSource(source), await readThreadSource(source)]);
   for (const { seen, threads } of reads) assert.deepEqual([seen.length, threads.length], [40_000, 1_000]);
 });
 

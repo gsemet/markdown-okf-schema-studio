@@ -27,6 +27,7 @@ import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { PINNED_MONO_FAMILY, pinTestFonts } from "./pinnedFont";
 import { pageRuntimeScript } from "./runtimeHarness";
+import { waitForWidthMode, watchPage, writePageFile } from "./pageWait";
 import { pageText } from "../../src/core/preview/pageParts";
 
 const COLUMN = 688;
@@ -121,7 +122,7 @@ async function buildPage(rendered: Rendered, cell: Cell): Promise<string> {
     html, workspace, bundle, context, workspace, undefined, COLUMN + GUTTER * 2, [], "builtin",
   );
   const pagePath = path.join(root, "page.html");
-  fs.writeFileSync(pagePath, pageText(built));
+  writePageFile(pagePath, pageText(built));
   return pagePath;
 }
 
@@ -159,9 +160,10 @@ async function withPage(t: TestContext, cell: Cell, body: (page: Page) => Promis
         getState: () => ({}), setState: () => undefined, postMessage: () => undefined,
       });
     });
+    watchPage(page);
     await page.goto(pathToFileURL(pagePath).href);
     await pinTestFonts(page);
-    await page.waitForFunction(() => document.documentElement.getAttribute("data-sphinx-preview-width") === "margin");
+    await waitForWidthMode(page, "margin");
     await body(page);
   } finally {
     await browser.close();

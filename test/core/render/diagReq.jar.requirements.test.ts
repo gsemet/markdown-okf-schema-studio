@@ -67,21 +67,43 @@ test("JAR results come back in document order with the source line of their diag
   assert.deepEqual(single.diagrams.map((item) => [item.status, item.line]), [["rendered", 21]]);
 });
 
-// The renderer stats the JAR through the file port before it starts a process, so one turn of the loop is not enough.
-const settle = (): Promise<void> => wait(50);
+const turn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
+/**
+ * Turns of the loop until `reached` holds. The renderer reads the JAR through the file port before it
+ * starts a process, so a busy machine takes longer to start one. `state` says on failure what there was.
+ * It sets no timer, so it also runs while the test holds the clock.
+ */
+async function turnUntil(reached: () => boolean, expected: string, state: () => string): Promise<void> {
+  const deadline = performance.now() + 30_000;
+  while (!reached()) {
+    assert.ok(performance.now() < deadline, `timed out waiting for ${expected}; ${state()}`);
+    await turn();
+  }
+}
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S8
-test("the JAR pipeline runs one process per diagram, at most 2 at once, results in document order", async () => {
+test("the JAR pipeline runs one process per diagram, at most 2 at once, results in document order", async (t) => {
+  // The clock is held and never ticked: a wait of the renderer for its 30 s process timeout would not end.
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const { root, jarPath } = workspace();
   clearPlantUmlCacheForTests();
   const running = new Map<string, (result: ProcessResult) => void>();
   const started: string[] = [];
   let peak = 0;
-  const runner = scripted((input) => new Promise<ProcessResult>((resolve) => {
+  let released = false;
+  const runner = scripted((input) => released ? exited(svgFor(input)) : new Promise<ProcessResult>((resolve) => {
     running.set(input, resolve);
     started.push(input);
     peak = Math.max(peak, running.size);
   }));
+  const seen = (): string => `started: ${JSON.stringify(started)}, running: ${JSON.stringify([...running.keys()])}`;
+  // Time for a process that must not start to start all the same.
+  const startedOnly = async (names: string[], message: string): Promise<void> => {
+    await turnUntil(() => started.length >= names.length, `${names.length} processes to start`, seen);
+    for (let count = 0; count < 20; count += 1) await turn();
+    assert.deepEqual(started, names, message);
+  };
   const finish = (name: string): void => {
     const resolve = running.get(name);
     assert.ok(resolve, `a process runs for ${name}`);
@@ -89,26 +111,33 @@ test("the JAR pipeline runs one process per diagram, at most 2 at once, results 
     resolve(exited(svgFor(name)));
   };
   const html = figure("a", 1) + figure("b", 2) + figure("c", 3);
-  const begin = Date.now();
 
   const rendering = renderPlantUmlDiagrams(html, { jarPath, workspaceRoot: root, trusted: true, ...hostOf(runner) });
-  await settle();
-  assert.deepEqual(started, ["a", "b"], "the third diagram waits while 2 processes run");
-  finish("b");
-  await settle();
-  assert.deepEqual(started, ["a", "b", "c"], "the third diagram starts when one process finishes");
-  finish("c");
-  finish("a");
-  const result = await rendering;
+  try {
+    await startedOnly(["a", "b"], "the third diagram waits while 2 processes run");
+    finish("b");
+    await startedOnly(["a", "b", "c"], "the third diagram starts when one process finishes");
+    finish("c");
+    finish("a");
+    let ended = false;
+    void rendering.finally(() => { ended = true; });
+    await turnUntil(() => ended, "the results, with no wait on the 30 s process timeout", seen);
+    const result = await rendering;
 
-  assert.equal(runner.calls.length, 3);
-  assert.equal(peak, 2);
-  assert.deepEqual(result.diagrams.map((item) => [item.line, item.svg]), [
-    [1, svgFor("a")],
-    [2, svgFor("b")],
-    [3, svgFor("c")],
-  ]);
-  assert.ok(Date.now() - begin < 1000, "no wait on the 30 s process timeout");
+    assert.equal(runner.calls.length, 3);
+    assert.equal(peak, 2);
+    assert.deepEqual(result.diagrams.map((item) => [item.line, item.svg]), [
+      [1, svgFor("a")],
+      [2, svgFor("b")],
+      [3, svgFor("c")],
+    ]);
+  } finally {
+    // A failed assertion must not leave the two render slots of the module taken: the next tests
+    // would wait for them until the time limit of the file.
+    released = true;
+    for (const [name, resolve] of running) resolve(exited(svgFor(name)));
+    running.clear();
+  }
 
   const none = scripted(() => assert.fail("no process may start"));
   const empty = await renderPlantUmlDiagrams("<p>text</p>", { jarPath, workspaceRoot: root, trusted: true, ...hostOf(none) });
