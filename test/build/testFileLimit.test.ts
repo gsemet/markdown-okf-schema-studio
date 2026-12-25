@@ -111,7 +111,7 @@ async function runSuite(
   t: TestContext,
   files: Record<string, string>,
   { nodeArgs = [], variables = {}, timed = true }: { nodeArgs?: string[]; variables?: NodeJS.ProcessEnv; timed?: boolean } = {},
-): Promise<{ status: number | null | "no end"; output: string; pids: () => Map<string, number> }> {
+): Promise<{ status: number | null | "no end"; output: string; root: string; pids: () => Map<string, number> }> {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "test-file-limit-"));
   fs.mkdirSync(path.join(root, "pids"));
   fs.mkdirSync(path.join(root, "scripts"));
@@ -142,7 +142,7 @@ async function runSuite(
     const giveUp = timed ? setTimeout(() => resolve("no end"), GIVE_UP_MS) : undefined;
     runner.on("close", (code) => { clearTimeout(giveUp); resolve(code); });
   });
-  return { status, output, pids };
+  return { status, output, root, pids };
 }
 
 /** The names of the started processes that still run, after they had a moment to be collected. */
@@ -221,6 +221,29 @@ test("the record of an overdue file never stops a process the runner did not sta
   assert.equal(stranger.exitCode, null, output);
   assert.equal(stranger.signalCode, null, output);
   assert.equal(runs(stranger.pid!), true, "the process the runner did not start was stopped");
+});
+
+test("the runner reports a passing and a failing test, on screen and in the JUnit file, with no warning of too many listeners", async (t) => {
+  const { status, output, root } = await runSuite(t, {
+    "passing.test.mjs": FILES["passing.test.mjs"],
+    "failing.test.mjs": `import { test } from "node:test";
+
+test("subtracts two numbers", () => { throw new Error("no"); });
+`,
+  }, {
+    // A machine that hides warnings must not make this pass: an undefined variable is not passed on.
+    variables: { NODE_NO_WARNINGS: undefined, NODE_OPTIONS: undefined },
+    timed: false,
+  });
+
+  assert.equal(status, 1, output);
+  assert.doesNotMatch(output, /MaxListenersExceededWarning/u, output);
+  assert.match(output, /✔ adds two numbers/u, output);
+  assert.match(output, /✖ subtracts two numbers/u, output);
+  assert.match(output, /✖ failing tests:[\s\S]*✖ subtracts two numbers/u, output);
+  const junit = fs.readFileSync(path.join(root, "out", "reports", "unit", "tests-unit.xml"), "utf8");
+  assert.match(junit, /<testcase name="adds two numbers"/u, junit);
+  assert.match(junit, /<testcase name="subtracts two numbers"/u, junit);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DELIV-048#S4
