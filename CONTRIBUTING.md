@@ -62,6 +62,8 @@ Run `just update` to upgrade JavaScript dependencies, regenerate the npm lockfil
 public registry, upgrade the Python environment and lockfile, and refresh Playwright Chromium.
 The Node.js runtime stays on the version selected by `.nvmrc`; its type declarations stay on
 Node 24, and the VS Code API declaration floor stays aligned with `engines.vscode`.
+Dependabot leaves the two Playwright packages (`playwright-core` and the Python `playwright`) to
+`just update`: both must use the same Chromium build.
 The Python tools (docs, visual captures, release scripts) require Python 3.12 or later, the floor
 of okf-schema 0.21; the lockfile selects newer releases for newer interpreters.
 Run `just check` before pushing an update. `just preflight` and the longer targets stay available;
