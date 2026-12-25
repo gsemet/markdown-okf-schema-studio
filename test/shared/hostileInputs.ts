@@ -1,7 +1,7 @@
 /**
  * What the tests of the hostile inputs share: texts built from syntax pieces, the same on every run,
- * to compare a function with the expression or loop it replaced, and a time limit measured inside
- * the test.
+ * to compare a function with the expression or loop it replaced, and a limit of processor time
+ * measured inside the test.
  */
 
 import * as assert from "node:assert/strict";
@@ -19,11 +19,43 @@ export function seededTexts(pieces: readonly string[], count: number, length: nu
   });
 }
 
-/** What `run` returns; the test fails when it took `limit` milliseconds or more. */
-export function within<Result>(limit: number, run: () => Result): Result {
-  const started = Date.now();
+/**
+ * Starts a measure of the work of this thread. The function it returns fails the test when the work
+ * since the start used `limit` milliseconds of processor time or more.
+ *
+ * The limit applies to the processor time of the calling thread (`process.threadCpuUsage()`), not to
+ * the time on the wall: a busy machine or a slow disk does not lengthen it. Work done in another
+ * thread or process (a worker, a child process, the file reads of the libuv pool) is not counted, so
+ * no test of such work may use this measure.
+ */
+function measureWork(limit: number, what: string | undefined): () => void {
+  const wall = performance.now();
+  const before = process.threadCpuUsage();
+  return () => {
+    const { user, system } = process.threadCpuUsage(before);
+    const used = Math.round((user + system) / 1000);
+    const elapsed = Math.round(performance.now() - wall);
+    assert.ok(used < limit, `${what === undefined ? "" : `${what} `}took ${used} ms of processor time `
+      + `(${elapsed} ms elapsed), the limit is ${limit} ms of processor time`);
+  };
+}
+
+/**
+ * What `run` returns; the test fails when it used `limit` milliseconds of processor time or more
+ * (see `measureWork`: the work of other threads and processes is not counted). `what` names the
+ * input in the failure message.
+ */
+export function within<Result>(limit: number, run: () => Result, what?: string): Result {
+  const check = measureWork(limit, what);
   const result = run();
-  const took = Date.now() - started;
-  assert.ok(took < limit, `took ${took} ms, the limit is ${limit} ms`);
+  check();
+  return result;
+}
+
+/** `within` for a `run` that answers later; it counts all this thread does until the answer. */
+export async function withinAsync<Result>(limit: number, run: () => Result | Promise<Result>, what?: string): Promise<Result> {
+  const check = measureWork(limit, what);
+  const result = await run();
+  check();
   return result;
 }

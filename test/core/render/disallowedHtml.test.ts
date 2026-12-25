@@ -9,6 +9,7 @@ import { renderMyst } from "../../../src/core/render/mystRenderer";
 import { rewriteSphinxHtml } from "../../../src/core/security/html-sanitizer";
 import { ResourcePolicy } from "../../../src/core/security/resource-policy";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
+import { withinAsync } from "../../shared/hostileInputs";
 import { findElements, parseHtml, textContent, type HtmlElement } from "./dom";
 
 const workspaceRoot = path.resolve(__dirname, "../../../../../..");
@@ -322,12 +323,8 @@ test("an incremental update of a large document shows the tags as text, as a who
 test("100 000 characters of unclosed tags stay linear: under 3 seconds", async () => {
   for (const unit of ["<script>", "<script ", "<xmp>x ", "</title>", "<textarea a=\"b", "<div "]) {
     const source = `${unit.repeat(Math.ceil(100_000 / unit.length))}\n`;
-    const started = Date.now();
-    await renderMyst(source);
-    assert.ok(Date.now() - started < 3000, `${unit} took ${Date.now() - started} ms`);
+    await withinAsync(3000, () => renderMyst(source), unit);
     const table = `<table><tr><td>${source}</td></tr></table>\n`;
-    const tableStarted = Date.now();
-    await renderMyst(table);
-    assert.ok(Date.now() - tableStarted < 3000, `${unit} in a table took ${Date.now() - tableStarted} ms`);
+    await withinAsync(3000, () => renderMyst(table), `${unit} in a table`);
   }
 });

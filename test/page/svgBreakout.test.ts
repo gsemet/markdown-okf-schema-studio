@@ -17,6 +17,7 @@ import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
 import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { pageRuntimeScript } from "./runtimeHarness";
+import { waitForWidthMode, watchPage, writePageFile } from "./pageWait";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { pageText } from "../../src/core/preview/pageParts";
 
@@ -49,7 +50,7 @@ test("Auto breaks an svg picture out when its declared width is larger than the 
   };
   const built = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, workspace, bundle, context, workspace, undefined, COLUMN + GUTTER * 2, [], "builtin");
   const pagePath = path.join(root, "page.html");
-  fs.writeFileSync(pagePath, pageText(built));
+  writePageFile(pagePath, pageText(built));
   let browser;
   try {
     browser = await chromium.launch();
@@ -62,8 +63,9 @@ test("Auto breaks an svg picture out when its declared width is larger than the 
     await page.addInitScript(() => {
       (window as unknown as { acquireVsCodeApi: () => unknown }).acquireVsCodeApi = () => ({ getState: () => ({}), setState: () => undefined, postMessage: () => undefined });
     });
+    watchPage(page);
     await page.goto(pathToFileURL(pagePath).href);
-    await page.waitForFunction(() => document.documentElement.getAttribute("data-sphinx-preview-width") === "auto");
+    await waitForWidthMode(page, "auto");
     await page.evaluate(async () => {
       window.dispatchEvent(new Event("resize"));
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));

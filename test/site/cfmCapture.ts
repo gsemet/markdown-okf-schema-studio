@@ -10,7 +10,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import type { Browser, Frame, Page } from "playwright-core";
+import { errors, type Browser, type Frame, type Page } from "playwright-core";
 
 import { CFM_ROOT, exampleDocument, readDisplayExpectations, type CfmDisplayExpectation, type CfmExample } from "./cfmSource";
 import { contentType, startHostServer } from "../host-web/hostServer";
@@ -175,6 +175,29 @@ export async function openExample(browser: Browser, origin: string, example: Cfm
 
 /** The element that marks a thread in the page: its highlight, its frame or its badge. */
 const markOf = (id: string): string => `[data-okf-comment-thread="${id}"], [data-okf-comment-badge="${id}"]`;
+/** The highlight of a thread on the element the stated result names. */
+const targetOf = (id: string, on: string): string => `${on}[data-okf-comment-thread="${id}"]`;
+/** The frames of an image thread. */
+const framesOf = (id: string): string => `[data-okf-comment-frame="true"][data-okf-comment-thread="${id}"]`;
+
+/**
+ * Waits for the highlights, targets and frames of the stated threads: the page gets its threads in a later message
+ * than its content, so a shown page may not hold them yet. What is still missing after the bound is for the checks
+ * of {@link checkDisplayed} to name.
+ */
+async function waitForThreads(frame: Frame, threads: CfmDisplayExpectation["threads"]): Promise<void> {
+  const wanted = threads.map((thread) => ({
+    marks: [markOf(thread.id), ...(thread.on === undefined ? [] : [targetOf(thread.id, thread.on)])],
+    framed: framesOf(thread.id),
+    frames: thread.frames,
+  }));
+  await frame.waitForFunction((list) => list.every(({ marks, framed, frames }) =>
+    marks.every((mark) => document.querySelector(mark) !== null)
+    && (frames === undefined || document.querySelectorAll(framed).length === frames)),
+  wanted, { timeout: CAPTURE_TIMEOUT_MS }).catch((error: unknown) => {
+    if (!(error instanceof errors.TimeoutError)) throw error;
+  });
+}
 
 /**
  * Checks what the page shows for an example against its stated result, and opens its first thread so that the
@@ -201,19 +224,20 @@ export async function checkDisplayed(opened: OpenedExample, example: CfmExample,
   if (unexpected.length > 0) fail(example, `the page shows what is not the example's subject: ${unexpected.join("; ")}`);
 
   if (want.kind === "thread" && want.threads.length > 0) {
+    await waitForThreads(frame, want.threads);
     for (const thread of want.threads) {
       if ((await frame.$$(markOf(thread.id))).length === 0) fail(example, `the thread ${thread.id} has no highlight on the page`);
       // A code block framed whole carries the highlight itself, and a click on it opens the thread.
-      if (thread.on !== undefined && (await frame.$$(`${thread.on}[data-okf-comment-thread="${thread.id}"]`)).length === 0) {
+      if (thread.on !== undefined && (await frame.$$(targetOf(thread.id, thread.on))).length === 0) {
         fail(example, `the thread ${thread.id} is not highlighted on its ${thread.on}, as the stated result says`);
       }
       if (thread.frames !== undefined) {
-        const drawn = (await frame.$$(`[data-okf-comment-frame="true"][data-okf-comment-thread="${thread.id}"]`)).length;
+        const drawn = (await frame.$$(framesOf(thread.id))).length;
         if (drawn !== thread.frames) fail(example, `the page draws ${drawn} frames for the thread ${thread.id}, the stated result says ${thread.frames}`);
       }
     }
     const first = want.threads[0]!;
-    await (await frame.$(first.on ? `${first.on}[data-okf-comment-thread="${first.id}"]` : markOf(first.id)))!.click();
+    await (await frame.$(first.on ? targetOf(first.id, first.on) : markOf(first.id)))!.click();
     const popover = await frame.waitForSelector(`[data-okf-comment-popover="${first.id}"]`, { timeout: 5_000 }).catch(() => undefined);
     if (!popover) fail(example, `the thread ${first.id} does not open when its highlight is clicked`);
     if (first.first !== undefined && !((await popover.textContent()) ?? "").includes(first.first)) fail(example, `the open thread ${first.id} does not show its first message`);

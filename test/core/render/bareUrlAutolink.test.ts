@@ -8,6 +8,7 @@ import { rewriteSphinxHtml } from "../../../src/core/security/html-sanitizer";
 import { ResourcePolicy } from "../../../src/core/security/resource-policy";
 import { attribute, findElements, parseHtml, textContent, type HtmlElement } from "./dom";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
+import { withinAsync } from "../../shared/hostileInputs";
 
 const workspaceRoot = path.resolve(__dirname, "../../../../../..");
 
@@ -147,21 +148,15 @@ test("the source text sent to the editor keeps the raw URL", async () => {
 // @tests_req SwRS-MDOKFSTUDIO-GFM-013#S7
 test("pathological URLs render in linear time", async () => {
   const closing = "https://a.b/" + ")".repeat(50_000);
-  let started = Date.now();
-  let { html } = await renderMyst(`See ${closing}\n`);
-  assert.ok(Date.now() - started < 1000, `50k trailing parentheses took ${Date.now() - started} ms`);
+  let { html } = await withinAsync(1000, () => renderMyst(`See ${closing}\n`), "50k trailing parentheses");
   assert.deepEqual(summary(html), ["https://a.b/ -> https://a.b/"]);
 
   const long = "https://example.com/" + "a".repeat(100_000);
-  started = Date.now();
-  ({ html } = await renderMyst(`${long}\n`));
-  assert.ok(Date.now() - started < 1000, `100k URL took ${Date.now() - started} ms`);
+  ({ html } = await withinAsync(1000, () => renderMyst(`${long}\n`), "100k URL"));
   assert.deepEqual(summary(html), [`${long} -> ${long}`]);
 
   const balanced = "https://a.b/" + "(".repeat(20_000) + ")".repeat(30_000);
-  started = Date.now();
-  ({ html } = await renderMyst(`${balanced}.\n`));
-  assert.ok(Date.now() - started < 1000, `unbalanced mix took ${Date.now() - started} ms`);
+  ({ html } = await withinAsync(1000, () => renderMyst(`${balanced}.\n`), "unbalanced mix"));
   assert.deepEqual(summary(html), [`https://a.b/${"(".repeat(20_000)}${")".repeat(20_000)} -> https://a.b/${"(".repeat(20_000)}${")".repeat(20_000)}`]);
 });
 

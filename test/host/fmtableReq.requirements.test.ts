@@ -40,6 +40,12 @@ function results(host: HostSession, from: number): Array<Record<string, unknown>
   return host.postedSince(from, FRONTMATTER_ERRORS);
 }
 
+/** Waits for the answer to a save, then settles so that a second one would show. */
+async function answeredSave(host: HostSession, from: number): Promise<void> {
+  await host.until(() => results(host, from).length > 0, "the answer to the save");
+  await host.settle();
+}
+
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-003#S1
 test("a frontmatter save in an untrusted workspace is applied like in a trusted one", async (t) => {
   fakeVscode.workspace.isTrusted = false;
@@ -55,7 +61,7 @@ test("a frontmatter save in an untrusted workspace is applied like in a trusted 
   writes = () => writeInto(host);
   const from = host.posted.length;
   await host.fromPage(save(host, { fieldName: "title", fieldValue: "New" }));
-  await host.settle();
+  await answeredSave(host, from);
   const answers = results(host, from);
   assert.equal(answers.length, 1);
   assert.equal(answers[0]!.error, undefined);
@@ -79,7 +85,7 @@ test("a frontmatter save on a file VS Code holds read-only answers the read-only
     const host = await readyPreview(t);
     const from = host.posted.length;
     await host.fromPage(save(host, { fieldName: "title", fieldValue: "New" }));
-    await host.settle();
+    await answeredSave(host, from);
     const answers = results(host, from);
     assert.equal(answers.length, 1);
     assert.equal(answers[0]!.error, "This file is read-only in VS Code.");
@@ -96,7 +102,7 @@ test("a frontmatter save from an older render is answered with a reopen hint; an
   const identity = host.loadedIdentity();
   const from = host.posted.length;
   await host.fromPage(save(host, { requestId: identity.requestId - 1, fieldName: "title", fieldValue: "New" }));
-  await host.settle();
+  await answeredSave(host, from);
   const answers = results(host, from);
   assert.equal(answers.length, 1);
   assert.equal(answers[0]!.error, "The preview changed while this field was being edited. Reopen the field.");
@@ -119,7 +125,7 @@ test("a frontmatter save that VS Code does not apply is answered with a message;
   fakeVscode.workspace.applyEdit = () => Promise.resolve(false);
   const from = host.posted.length;
   await host.fromPage(save(host, { fieldName: "title", fieldValue: "New" }));
-  await host.settle();
+  await answeredSave(host, from);
   const refused = results(host, from);
   assert.equal(refused.length, 1);
   assert.equal(refused[0]!.error, "VS Code could not apply the frontmatter edit.");
@@ -128,7 +134,7 @@ test("a frontmatter save that VS Code does not apply is answered with a message;
   fakeVscode.workspace.applyEdit = () => Promise.reject(new Error("The file is locked."));
   const thrownFrom = host.posted.length;
   await host.fromPage(save(host, { editId: "e-2", fieldName: "title", fieldValue: "New" }));
-  await host.settle();
+  await answeredSave(host, thrownFrom);
   const thrown = results(host, thrownFrom);
   assert.equal(thrown.length, 1);
   assert.equal(thrown[0]!.error, "The file is locked.");
@@ -152,7 +158,7 @@ test("a value save, an add, a rename and a remove are each one text edit of the 
   for (const [index, message] of messages.entries()) {
     const from = host.posted.length;
     await host.fromPage(save(host, { editId: `e-${index}`, ...message }));
-    await host.settle();
+    await answeredSave(host, from);
     const answers = results(host, from);
     assert.equal(answers.length, 1, JSON.stringify(message));
     assert.equal(answers[0]!.saved, true, JSON.stringify(answers[0]));
@@ -170,7 +176,7 @@ test("a frontmatter save that changes no text is answered saved and unchanged, w
   const host = await readyPreview(t);
   const from = host.posted.length;
   await host.fromPage(save(host, { fieldName: "title", fieldValue: "Old" }));
-  await host.settle();
+  await answeredSave(host, from);
   const answers = results(host, from);
   assert.equal(answers.length, 1);
   assert.equal(answers[0]!.saved, true, JSON.stringify(answers[0]));

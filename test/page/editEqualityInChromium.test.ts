@@ -28,6 +28,7 @@ import {
   type EqualityDocument, type EqualityEdit, type PageState, type RenderPath,
 } from "./editEqualityCorpus";
 import { send } from "./threadChangeHelpers";
+import { testSteps } from "../shared/testSteps";
 
 /** A built page: its text, record, HTML and the diagnostics of its render. */
 interface Built {
@@ -110,10 +111,12 @@ function same(label: string, patched: PageState, fresh: PageState): void {
   assert.equal(difference, undefined, `${label}: the patched page is not the loaded page: ${difference}`);
 }
 
-async function runCase(browser: Browser, document: EqualityDocument, edit: EqualityEdit): Promise<void> {
+async function runCase(browser: Browser, document: EqualityDocument, edit: EqualityEdit, step: (name: string) => void): Promise<void> {
   const prepared = edit.prepare ? edit.prepare(document.text) : document.text;
   const edited = edit.apply(prepared);
+  step("render the text");
   const before = await built(textOf(prepared), prepared.files, prepared.frontmatter);
+  step("render the edited text");
   const warm = await built(textOf(edited), edited.files, edited.frontmatter, before.path);
   const forward = planned(before, warm);
   const backward = planned(warm, before);
@@ -125,27 +128,39 @@ async function runCase(browser: Browser, document: EqualityDocument, edit: Equal
 
   // The page a load gives, rendered with cold caches.
   clearIncrementalRenderCache();
+  step("render the edited text with cold caches");
   const cold = await built(warm.text, edited.files, edited.frontmatter, before.path);
   assert.equal(warm.diagnostics, cold.diagnostics, "the diagnostics of the warm render are the cold ones");
 
+  step("open the page to patch");
   const patched = await openPage(browser, before.path);
   await postThreads(patched, before.text);
+  step("open the page of the text");
   const original = await loaded(browser, before);
+  step("open the page of the edited text");
   const fresh = await loaded(browser, cold);
   try {
+    step("read the first page");
     const start = await stateOf(original);
     if (document.shows?.highlights) assert.ok(start.highlights.length > 0, "the base page shows comment highlights");
     if (document.shows?.diagnostics) assert.ok(diagnosticsOfPage(before.path).length > 0, "the base render reports diagnostics");
+    step("take the patch");
     await takePatch(patched, forward.fields, warm, diagnosticsOfPage(warm.path));
+    step("compare, edit mode off");
     const lines = diagnosticsOfPage(cold.path).map((entry) => formatStatusDiagnostic(entry).text);
     assert.deepEqual((await stateOf(patched)).diagnostics, lines, "the patched page lists the diagnostics of the new text");
     same("edit mode off", await stateOf(patched), await stateOf(fresh));
+    step("turn edit mode on");
     await editModeOn(patched, fresh, original);
+    step("compare, edit mode on");
     same("edit mode on", await stateOf(patched), await stateOf(fresh));
 
+    step("take the patch of the undo");
     await takePatch(patched, backward.fields, before, diagnosticsOfPage(before.path));
+    step("compare, after undo");
     same("after undo", await stateOf(patched), await stateOf(original));
   } finally {
+    step("close the pages");
     await Promise.all([patched.close(), original.close(), fresh.close()]);
   }
 }
@@ -155,7 +170,7 @@ async function runDocument(t: TestContext, document: EqualityDocument): Promise<
   if (!browser) return;
   try {
     for (const edit of document.edits) {
-      await t.test(edit.name, { timeout: 4 * TIMEOUT_MS }, () => runCase(browser, document, edit));
+      await t.test(edit.name, { timeout: 4 * TIMEOUT_MS }, (subtest) => runCase(browser, document, edit, testSteps(subtest)));
     }
   } finally {
     await browser.close();

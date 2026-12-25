@@ -119,10 +119,10 @@ async function withPage(
         getState: () => ({}), setState: () => undefined, postMessage: () => undefined,
       });
     });
-    const heard = watchPage(page);
+    watchPage(page);
     await page.goto(pathToFileURL(pagePath).href);
     await pinTestFonts(page);
-    await waitForWidthMode(page, "margin", heard);
+    await waitForWidthMode(page, "margin");
     await settle(page);
     await body(page);
   } finally {
@@ -498,14 +498,15 @@ test("a wait for the page script that times out says what the page held", async 
     // The policy blocks the script that would set the width mode; the other one fails.
     writePageFile(pagePath, `<html><head><meta http-equiv="Content-Security-Policy" content="script-src 'nonce-a'">`
       + `<script>document.documentElement.setAttribute("data-sphinx-preview-width", "margin")</script>`
-      + `<script nonce="a">throw new Error("broken page script")</script></head><body></body></html>`);
+      + `<script nonce="a">throw new Error("broken page script")</script></head>`
+      + `<body><div class="myst-diagram" data-render-state="pending"></div></body></html>`);
     const page = await browser.newPage();
-    const heard = watchPage(page);
+    watchPage(page);
     await page.goto(pathToFileURL(pagePath).href);
-    await assert.rejects(waitForWidthMode(page, "margin", heard, 1_000), (error: Error) => {
+    await assert.rejects(waitForWidthMode(page, "margin", 1_000), (error: Error) => {
       assert.match(error.message, /Timeout 1000ms exceeded/u);
       for (const held of [
-        /"readyState":"complete"/u, /"characterSet":"UTF-8"/u, /"widthAttribute":null/u,
+        /"readyState":"complete"/u, /"characterSet":"UTF-8"/u, /"widthAttribute":null/u, /"figures":\["myst-diagram: pending"\]/u,
         /console error: [^"]*Content Security Policy/u, /error: broken page script/u,
       ]) assert.match(error.message, held);
       return true;

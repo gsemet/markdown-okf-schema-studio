@@ -58,8 +58,11 @@ test("a page message sent when the queue is ready, while the show is held, is ap
   assert.ok(sent, "the message was handed to the preview");
   release();
   await sent;
+  const answered = (): Array<Record<string, unknown>> =>
+    panel.posted.slice(posted).filter((message) => message.type === "previewFrontmatterResult");
+  await studio.until(() => answered().length > 0, "the save was answered");
   await studio.settle();
-  const answers = panel.posted.slice(posted).filter((message) => message.type === "previewFrontmatterResult");
+  const answers = answered();
   assert.ok(answers.length > 0, "the save was answered");
   assert.ok(answers.every((answer) => answer.error !== STALE), `the save was not refused as stale: ${JSON.stringify(answers)}`);
 });

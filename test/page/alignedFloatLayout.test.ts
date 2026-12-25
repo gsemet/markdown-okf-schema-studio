@@ -23,6 +23,7 @@ import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { pageRuntimeScript } from "./runtimeHarness";
+import { waitForWidthMode, watchPage, writePageFile } from "./pageWait";
 import { pageText } from "../../src/core/preview/pageParts";
 
 const VIEWPORT = { width: 900, height: 700 };
@@ -169,10 +170,10 @@ test("the layout switches when a change of the content adds the first aligned fl
       });
     });
     const file = path.join(root, "page.html");
-    fs.writeFileSync(file, plain);
+    writePageFile(file, plain);
+    watchPage(page);
     await page.goto(pathToFileURL(file).href);
-    await page.waitForFunction(() => document.documentElement.getAttribute("data-sphinx-preview-width") === "auto",
-      undefined, { timeout: TIMEOUT_MS });
+    await waitForWidthMode(page, "auto", TIMEOUT_MS);
     await twoFrames(page);
     assertLayout(await layoutOf(page), WITHOUT_FLOAT, "at the start");
 

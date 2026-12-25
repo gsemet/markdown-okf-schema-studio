@@ -38,9 +38,27 @@ export function recordOfPage(pagePath: string): PreviewWebviewResult {
 export function diagnosticsOfPage(pagePath: string): readonly PreviewDiagnostic[] {
   return builtDiagnostics.get(pagePath) ?? [];
 }
-after(() => {
+let kept: Browser | undefined;
+after(async () => {
+  await kept?.close();
   for (const root of roots) fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 });
 });
+
+/**
+ * The one Chromium of the importing test file, launched on first use and closed when the file ends, or
+ * undefined after the test was skipped. For a test that opens pages of several documents: closing a
+ * browser takes seconds on a busy machine, and no test's limit is for that. Give it back with
+ * {@link closePages}. A browser that crashed or lost its connection is replaced.
+ */
+export async function fileBrowser(t: TestContext): Promise<Browser | undefined> {
+  if (!kept?.isConnected()) kept = await launch(t);
+  return kept;
+}
+
+/** Closes every page of the browser: the next test starts from no page, cookie or storage. */
+export const closePages = async (browser: Browser): Promise<void> => {
+  await Promise.all(browser.contexts().map((context) => context.close()));
+};
 
 /**
  * The path of the built preview page of a Markdown text, with the properties table when given.

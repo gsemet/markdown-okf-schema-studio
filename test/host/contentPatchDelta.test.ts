@@ -38,6 +38,7 @@ test("a delta the page refuses is followed by the whole new content", async (t) 
   // The page cannot apply it: it reports the failure.
   await host.fromPage({ type: "previewContentPatchReceived", ...nextIdentityOf(patch) });
   await host.fromPage({ type: "previewContentPatchFailed", ...nextIdentityOf(patch) });
+  await host.until(() => host.assignments.length > assignments, "the host loads the document again");
   await host.settle();
   assert.equal(host.assignments.length, assignments + 1, "the host loads the document again");
   const loaded = host.assignments.at(-1)!;

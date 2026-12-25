@@ -58,6 +58,18 @@ function signal(pid, name) {
 }
 
 /**
+ * Runs a process command of the stop. It has no time limit: the line before names it, so that the
+ * output of a run that never ends, or ends late, says what it waited for and for how long.
+ */
+function timedCommand(what, command, args, options) {
+  console.log(`node-test: ${what}`);
+  const started = Date.now();
+  const answer = spawnSync(command, args, options);
+  console.log(`node-test: ${what} took ${Date.now() - started} ms (exit ${answer.status ?? answer.error?.message})`);
+  return answer;
+}
+
+/**
  * The id of the parent of a running process, or undefined when it cannot be read. The record of a file
  * that ended can still be there when the system has given its process id to another process. The read
  * has no time limit, as those of the stop have none: cut short on a busy machine, it would count as one
@@ -68,14 +80,14 @@ function parentOf(pid) {
     ? ["powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
       `(Get-CimInstance Win32_Process -Filter 'ProcessId = ${pid}').ParentProcessId`]]
     : ["ps", ["-o", "ppid=", "-p", String(pid)]];
-  const answer = spawnSync(command, args, { encoding: "utf8" });
+  const answer = timedCommand(`reading the parent of process ${pid}`, command, args, { encoding: "utf8" });
   const parent = Number(answer.stdout?.trim());
   return answer.status === 0 && parent > 0 ? parent : undefined;
 }
 
 /** The processes under `root` (not on Windows): its descendants, and the groups that one of them leads. */
 function processesUnder(root) {
-  const list = spawnSync("ps", ["-A", "-o", "pid=,ppid=,pgid="], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
+  const list = timedCommand("listing the processes", "ps", ["-A", "-o", "pid=,ppid=,pgid="], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
   if (list.status !== 0) throw new Error(`ps failed: ${list.error?.message ?? list.stderr}`);
   const processes = list.stdout.split("\n").map((line) => line.trim().split(/\s+/u).map(Number)).filter((entry) => entry.length === 3);
   const found = new Set([root]);
@@ -94,7 +106,7 @@ function processesUnder(root) {
  */
 function stopTree(root) {
   if (process.platform === "win32") {
-    spawnSync("taskkill", ["/PID", String(root), "/T", "/F"], { stdio: "ignore" });
+    timedCommand(`stopping the tree of process ${root}`, "taskkill", ["/PID", String(root), "/T", "/F"], { stdio: "ignore" });
     return;
   }
   const suspended = new Set();

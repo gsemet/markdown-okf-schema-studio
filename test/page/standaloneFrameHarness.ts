@@ -13,7 +13,7 @@ import * as http from "node:http";
 import type { AddressInfo } from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
-import { after } from "node:test";
+import { after, before } from "node:test";
 
 import type { Browser, Frame, Page } from "playwright-core";
 
@@ -60,6 +60,10 @@ let built: ReturnType<typeof buildAssets> | undefined;
 /** The text of each asset module, and its size. */
 export const builtAssets = (): ReturnType<typeof buildAssets> => (built ??= buildAssets());
 export const assetTexts = (): Record<string, string> => builtAssets().assets;
+// Built before the importing file's first test: the build takes minutes on a busy machine, and no test's limit is for it.
+before(() => {
+  builtAssets();
+});
 /** The assets a host provides, except the `omit`ted ones. */
 export const lookup = (omit: readonly string[] = []): PageAssets => (name: PageAssetName) => (omit.includes(name) ? undefined : assetTexts()[name]);
 

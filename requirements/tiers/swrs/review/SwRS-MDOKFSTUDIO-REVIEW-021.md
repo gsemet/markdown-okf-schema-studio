@@ -98,7 +98,7 @@ The negation words are not, no, never, without, cannot, nor, none, ne, pas, non 
 
 - GIVEN a document of 20 000 lines and 200 threads without exact copies
 - WHEN the threads are checked
-- THEN the work ends in under 5 seconds and no thread is lost
+- THEN the work takes under 5 seconds of processor time and no thread is lost
 
 ### Scenario S8 (boundary): Budget exhausted
 

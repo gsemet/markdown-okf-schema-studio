@@ -55,6 +55,12 @@ function sessionsOf(studio: Studio): PreviewSession[] {
   return [...studio.manager.sessions()];
 }
 
+/** Waits for what the test expects, then lets the host settle, so that a second one would be counted too. */
+async function arrived(studio: Studio, condition: () => boolean, label: string): Promise<void> {
+  await studio.until(condition, label);
+  await studio.settle();
+}
+
 /** Opens `file` in an Open With editor (a fixed preview) and waits for its first page. */
 async function openWith(studio: Studio, file: string): Promise<FakeWebviewPanel> {
   const document = await fake.controls.showDocument(file);
@@ -162,6 +168,7 @@ test("the default reason of a missing source is The active Markdown source is un
   await studio.until(() => fake.controls.panels.length > before, "the preview panel");
   const created = fake.controls.panels.at(-1)!;
   await studio.advance(100);
+  await studio.until(() => /Preview source missing/u.test(lastHtml(created)), "the page of the missing source");
   assert.match(lastHtml(created), /Preview source missing/u);
   assert.match(lastHtml(created), /The active Markdown source is unavailable\./u);
   created.dispose();
@@ -214,6 +221,7 @@ test("a failed render of a document that was not shown yet shows Preview unavail
   fake.controls.events.changeActiveEditor.fire(fake.vscode.window.activeTextEditor);
   await studio.until(() => studio.manager.active!.documentUri === Uri.file(fileB).toString(), "the switch to B");
   await studio.advance(300);
+  await studio.until(() => /render of B failed/u.test(lastHtml(panel)), "the error page of B");
   assert.match(lastHtml(panel), /Preview unavailable/u);
   assert.match(lastHtml(panel), /render of B failed/u);
   assert.doesNotMatch(lastHtml(panel), /Alpha text/u, "nothing of the previous document stays");
@@ -440,7 +448,7 @@ test("granting trust turns an open Restricted Mode preview into one with full re
   (fake.vscode.workspace as unknown as { isTrusted: boolean }).isTrusted = true;
   fake.controls.events.grantTrust.fire();
   await untrusted.advance(300);
-  await untrusted.renderDone(panel);
+  await arrived(untrusted, () => lastRendered(panel) !== restrictedHtml, "the page with full reads");
   const trusted = untrusted.manager.active!;
   assert.equal(untrusted.manager.sessions().size, 1, "the preview is not duplicated");
   assert.equal(trusted.panel, restricted.panel, "the same panel is kept: nothing is reopened");
@@ -739,6 +747,7 @@ test("a failure while opening the Open With editor shows its message on the page
   const second = newPanel(EDITOR_TYPE);
   await captured.provider!.resolveCustomTextEditor(document, second);
   await studio.advance(300);
+  await studio.until(() => /first render failed/u.test(lastHtml(second)), "the error page of the first render");
   assert.equal(studio.manager.active!.status, "error");
   assert.match(lastHtml(second), /first render failed/u);
 });
@@ -877,6 +886,7 @@ test("a notice whose render ended before the page is ready is not posted", async
   t.mock.timers.tick(1_500);
   assert.equal(other.overlay.due, true);
   await studio.advance(500);
+  await studio.until(() => !other.overlay.due, "the end of the slow render");
   assert.equal(other.overlay.due, false, "the render ended meanwhile");
   const secondFrom = second.panel.posted.length;
   second.panel.fromPage.fire({
@@ -956,11 +966,13 @@ test("switching back to a document brings back its remembered state", async (t) 
   await fake.controls.showDocument(fileB);
   fake.controls.events.changeActiveEditor.fire(fake.vscode.window.activeTextEditor);
   await studio.advance(2_000);
+  await studio.until(() => session.documentUri === Uri.file(fileB).toString(), "the switch to B");
   assert.equal(session.documentUri, Uri.file(fileB).toString());
   assert.equal(session.states.get(idA)?.focusedBlockId, "block-3", "the state of A was remembered");
   await fake.controls.showDocument(fileA);
   fake.controls.events.changeActiveEditor.fire(fake.vscode.window.activeTextEditor);
   await studio.advance(2_000);
+  await studio.until(() => session.documentUri === idA, "the switch back to A");
   assert.equal(session.documentUri, idA);
   assert.equal(session.state?.focusedBlockId, "block-3", "the focused block of A is back");
   assert.deepEqual(session.state?.openDisclosures, [1], "the open sections of A are back");
@@ -1117,6 +1129,7 @@ test("a change of a file renders only the previews that show it, each on its own
   fake.controls.changeDocument(document, "# Page A\n\nText of A changed.\n");
   assert.equal(fixed.overlay.message, "", "the queue of the other preview shows no state");
   await studio.advance(300);
+  await arrived(studio, () => /Text of A changed\./u.test(lastRendered(panel)), "the page with the changed text");
   assert.ok(side.probe.renderedStages > sideBefore, "the preview of the changed file renders again");
   assert.match(lastRendered(panel), /Text of A changed\./u);
   assert.equal(fixed.probe.renderedStages, fixedBefore, "the preview of another file does not render");
@@ -1135,6 +1148,7 @@ test("two previews of one document both render the new text", async (t) => {
   const [sideBefore, fixedBefore] = [side.probe.renderedStages, fixed.probe.renderedStages];
   fake.controls.changeDocument(document, "# Twice\n\nNew text.\n");
   await studio.advance(300);
+  await arrived(studio, () => [panel, withPanel].every((each) => /New text\./u.test(lastRendered(each))), "the new text on both pages");
   assert.ok(side.probe.renderedStages > sideBefore);
   assert.ok(fixed.probe.renderedStages > fixedBefore);
   assert.match(lastRendered(panel), /New text\./u);
@@ -1161,6 +1175,7 @@ test("switching the active file retitles the side preview and shows the followin
     "the pending page names the reason",
   );
   await studio.advance(300);
+  await arrived(studio, () => /<h1[^>]*>B<\/h1>/u.test(lastRendered(panel)), "the page of B");
   assert.match(lastRendered(panel), /<h1[^>]*>B<\/h1>/u);
   assert.doesNotMatch(lastHtml(panel), /Following the active Markdown editor\./u, "the pending message ends with the render");
 });
@@ -1181,6 +1196,7 @@ test("a change event of a file that is gone shows Preview source missing instead
   fs.rmSync(file);
   fake.controls.changeDocument(document, "# Gone soon\n\nEdited.\n");
   await studio.advance(300);
+  await arrived(studio, () => /Preview source missing/u.test(lastHtml(panel)), "the page of the gone source");
   assert.match(lastHtml(panel), /Preview source missing/u);
   assert.doesNotMatch(lastHtml(panel), /Edited\./u, "the edit is not rendered");
 });
@@ -1197,12 +1213,14 @@ test("with incrementalUpdates off a render assigns the page document instead of 
   const patches = (): number => panel.posted.filter((message) => message.type === "previewContentPatch").length;
   fake.controls.changeDocument(document, "# Patch\n\nMiddle.\n");
   await studio.advance(300);
+  await arrived(studio, () => patches() > 0, "the patch");
   assert.equal(patches(), 1, "with the setting on the render is a patch");
   await studio.ready(panel);
   session.configuration = { ...session.configuration, incrementalUpdates: false };
   const assignments = panel.htmlAssignments.length;
   fake.controls.changeDocument(document, "# Patch\n\nAfter.\n");
   await studio.advance(300);
+  await arrived(studio, () => panel.htmlAssignments.length > assignments, "the page of the next render");
   assert.equal(patches(), 1, "with the setting off no patch is posted");
   assert.ok(panel.htmlAssignments.length > assignments, "the page document is assigned again");
   assert.match(lastRendered(panel), /After\./u);
@@ -1217,12 +1235,19 @@ test("E3: a patched render parses its page once, the plan none, with and without
   await studio.ready(panel);
   const session = studio.manager.active!;
   const described = (): boolean => trueDescription(pageText(session.webview), session.webview.description) !== undefined;
+  const delivered = (): number => panel.htmlAssignments.length + patches(panel);
+  /** Changes the document and waits for the patch or the page that its render gives. */
+  const render = async (text: string): Promise<void> => {
+    const before = delivered();
+    fake.controls.changeDocument(document, text);
+    await studio.advance(300);
+    await arrived(studio, () => delivered() > before, "the render of the change");
+  };
   assert.ok(described(), "the record of the first render is described");
 
   let parsed = parsedPageCount();
   let posted = patches(panel);
-  fake.controls.changeDocument(document, "---\ntitle: One\n---\n\n# Parse\n\nMiddle.\n");
-  await studio.advance(300);
+  await render("---\ntitle: One\n---\n\n# Parse\n\nMiddle.\n");
   assert.equal(patches(panel), posted + 1, "the render is a patch");
   assert.equal(parsedPageCount() - parsed, 1, "one parse for the render, none for the plan");
   assert.ok(described(), "the record stays described after a patch");
@@ -1230,8 +1255,7 @@ test("E3: a patched render parses its page once, the plan none, with and without
   await studio.ready(panel);
   parsed = parsedPageCount();
   posted = patches(panel);
-  fake.controls.changeDocument(document, "---\ntitle: One\n---\n\n# Parse\n\nMath $x^2$ here.\n");
-  await studio.advance(300);
+  await render("---\ntitle: One\n---\n\n# Parse\n\nMath $x^2$ here.\n");
   assert.equal(patches(panel), posted, "a first formula changes the shell: the page is loaded, not patched");
   assert.equal(parsedPageCount() - parsed, 1, "one parse for the render, the plan finds the shell changed from the keys");
   assert.ok(described(), "the record of a page with math is described");
@@ -1239,16 +1263,14 @@ test("E3: a patched render parses its page once, the plan none, with and without
   await studio.ready(panel);
   parsed = parsedPageCount();
   posted = patches(panel);
-  fake.controls.changeDocument(document, "---\ntitle: One\n---\n\n# Parse\n\nMath $x^2$ there, same formula.\n");
-  await studio.advance(300);
+  await render("---\ntitle: One\n---\n\n# Parse\n\nMath $x^2$ there, same formula.\n");
   assert.equal(patches(panel), posted + 1, "with the same formula on both pages the render is a patch");
   assert.equal(parsedPageCount() - parsed, 1, "with math, one parse for the render and none for the plan");
   assert.ok(described());
 
   await studio.ready(panel);
   parsed = parsedPageCount();
-  fake.controls.changeDocument(document, "---\ntitle: Two\n---\n\n# Parse\n\nMath $x^2$ there, same formula.\n");
-  await studio.advance(300);
+  await render("---\ntitle: Two\n---\n\n# Parse\n\nMath $x^2$ there, same formula.\n");
   assert.equal(parsedPageCount() - parsed, 1, "after the frontmatter edit the render still parses once");
   assert.ok(described(), "the frontmatter refresh keeps the record described");
   assert.match(pageText(session.webview), /Two/u);
@@ -1279,14 +1301,17 @@ for (const [label, block] of [
       const posted = patches(panel);
       fake.controls.changeDocument(document, body(word));
       await studio.advance(300);
+      await arrived(studio, () => patches(panel) > posted, `the patch of ${word}`);
       assert.equal(patches(panel), posted + 1, `${word} is a patch`);
       assert.equal(parsedPageCount() - parsed, 1, `${word}: one parse for the render, none for the plan`);
       assert.ok(described(), `${word}: the record stays described`);
       await acknowledgePatch();
     }
     const parsed = parsedPageCount();
+    const delivered = panel.htmlAssignments.length + patches(panel);
     fake.controls.changeDocument(document, body("Four.", "Two"));
     await studio.advance(300);
+    await arrived(studio, () => panel.htmlAssignments.length + patches(panel) > delivered, "the render of the frontmatter edit");
     assert.equal(parsedPageCount() - parsed, 1, "after the frontmatter edit the render still parses once");
     assert.ok(described(), "the frontmatter refresh keeps the record described");
   });
@@ -1306,10 +1331,12 @@ test("a patched page that is loaded as a new document gets a nonce that no earli
   // The page does not acknowledge the patch in time: the host loads its record as a new document.
   fake.controls.changeDocument(document, "# Nonce\n\nMiddle.\n");
   await studio.advance(300);
+  await arrived(studio, () => patches() > 0, "the first patch");
   assert.equal(patches(), 1);
   assert.equal(nonceOf(pageText(session.webview)), first, "the record keeps the nonce of the loaded page");
   let assignments = panel.htmlAssignments.length;
   await studio.advance(2_500);
+  await arrived(studio, () => panel.htmlAssignments.length > assignments, "the load of the record");
   assert.equal(panel.htmlAssignments.length, assignments + 1, "the record is loaded");
   assert.match(lastRendered(panel), /Middle\./u);
   const second = nonceOf(lastRendered(panel));
@@ -1321,9 +1348,11 @@ test("a patched page that is loaded as a new document gets a nonce that no earli
   const loaded = identityOfDocument(lastRendered(panel))!;
   fake.controls.changeDocument(document, "# Nonce\n\nAfter.\n");
   await studio.advance(300);
+  await arrived(studio, () => patches() > 1, "the second patch");
   assert.equal(patches(), 2);
   assignments = panel.htmlAssignments.length;
   await studio.ready(panel, loaded);
+  await arrived(studio, () => panel.htmlAssignments.length > assignments, "the second load of the record");
   assert.equal(panel.htmlAssignments.length, assignments + 1, "the record is loaded again");
   assert.match(lastRendered(panel), /After\./u);
   const third = nonceOf(lastRendered(panel));

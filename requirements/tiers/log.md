@@ -16,6 +16,14 @@ Reason: CR-681. Every suite run by `scripts/node-test.mjs` printed `MaxListeners
 - SwRS-MDOKFSTUDIO-DELIV-048 (proposed): the verification notes say that `scripts/node-test-spec.mjs` prints the signal line with the spec report and why the runner has two reporters; statement and scenarios unchanged.
 - Verification: test/build/testFileLimit.test.ts.
 
+### The linear-time limits are read on processor time: SwRS-MDOKFSTUDIO-GFM-013 S7 and REVIEW-021 S7
+
+Reason: CR-682. The tests of these limits measured the clock, so they failed on a loaded machine while the code did the same work. Processor time of the thread does not count the time the thread waits for a processor.
+
+- SwRS-MDOKFSTUDIO-GFM-013 (proposed): the S7 rows and the acceptance criteria say processor time; the limits are unchanged.
+- SwRS-MDOKFSTUDIO-REVIEW-021 (proposed): S7 says processor time; the limit is unchanged.
+- Verification: test/core/render/bareAddresses.test.ts, test/core/render/bareUrlAutolink.test.ts and test/core/comments/anchoring.test.ts.
+
 ## 2026-12-24
 
 ### Replace in the find bar shows the next match: SwRS-MDOKFSTUDIO-PREVIEW-042 S9 added and S4 reworded, PREVIEW-043 S8 added, WORK-020 S4 extended

@@ -18,6 +18,7 @@ import {
   type EqualityDocument, type EqualityEdit, type EqualityText, type PageState, type RenderPath,
 } from "../page/editEqualityCorpus";
 import { TIMEOUT_MS } from "../page/chromiumPage";
+import { testSteps } from "../shared/testSteps";
 import { callStudio, launchHost, openHostPage, shownFrame, startStudio } from "./hostPage";
 
 /** Records, in every frame of the page, the content patches it receives: whether each came with a delta. */
@@ -77,27 +78,38 @@ async function setText(page: Page, text: EqualityText, patchesBefore: number): P
 
 const patchCount = (frame: Frame): Promise<number> => frame.evaluate(() => (window as unknown as { __patches: unknown[] }).__patches.length);
 
-async function runCase(browser: Browser, document: EqualityDocument, edit: EqualityEdit): Promise<void> {
+async function runCase(browser: Browser, document: EqualityDocument, edit: EqualityEdit, step: (name: string) => void): Promise<void> {
   const prepared = edit.prepare ? edit.prepare(document.text) : document.text;
   const edited = edit.apply(prepared);
   const expected: RenderPath = document.base === undefined ? pathOfEdit(textOf(prepared), textOf(edited)) : expectedPath(document.base, edit);
+  step("start the Studio to edit");
   const patched = await studioOf(browser, prepared, true);
+  step("start the Studio of the edited text");
   const freshNew = await studioOf(browser, edited);
+  step("start the Studio of the text");
   const freshOld = await studioOf(browser, prepared);
   try {
+    step("set the edited text");
     const first = await setText(patched.page, edited, await patchCount(patched.frame));
     assert.equal(first, expected, `the edit takes the ${first} path, expected the ${expected} one`);
     const frame = await shownFrame(patched.page);
+    step("compare, edit mode off");
     await sameAs("edit mode off", frame, freshNew.frame);
+    step("turn edit mode on");
     await enterEditMode(frame);
     await enterEditMode(freshNew.frame);
+    step("compare, edit mode on");
     await sameAs("edit mode on", frame, freshNew.frame);
 
+    step("set the first text again");
     const second = await setText(patched.page, prepared, await patchCount(frame));
     assert.equal(second, document.base === undefined ? pathOfEdit(textOf(edited), textOf(prepared)) : expected, "the undo takes the path of the edit");
+    step("turn edit mode on in the Studio of the text");
     await enterEditMode(freshOld.frame);
+    step("compare, after undo");
     await sameAs("after undo", await shownFrame(patched.page), freshOld.frame);
   } finally {
+    step("close the Studios");
     await Promise.all([patched.close(), freshNew.close(), freshOld.close()]);
   }
 }
@@ -130,7 +142,7 @@ async function runDocument(t: TestContext, document: EqualityDocument): Promise<
   if (!browser) return;
   try {
     for (const edit of cases) {
-      await t.test(edit.name, { timeout: 6 * TIMEOUT_MS, ...(divergenceOf(edit) ? { todo: divergenceOf(edit) } : {}) }, () => runCase(browser, document, edit));
+      await t.test(edit.name, { timeout: 6 * TIMEOUT_MS, ...(divergenceOf(edit) ? { todo: divergenceOf(edit) } : {}) }, (subtest) => runCase(browser, document, edit, testSteps(subtest)));
     }
   } finally {
     await browser.close();

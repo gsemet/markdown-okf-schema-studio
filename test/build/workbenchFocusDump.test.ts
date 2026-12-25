@@ -102,7 +102,7 @@ test("a long ancestor path is cut, and a window without the trace says so", () =
   assert.match(dump, /recent focus moves: not recorded \(no trace installed in this window\)/u);
 });
 
-test("the collector never throws and never waits past its bound", async () => {
+test("the collector never throws and never waits past its bound", async (t) => {
   assert.equal(await workbenchFocusDump(undefined),
     "Workbench focus (main window, read over CDP): unavailable: no workbench page attached\n"
     + "Webview host frames (outer index.html around each webview content frame, read over CDP):"
@@ -115,10 +115,14 @@ test("the collector never throws and never waits past its bound", async () => {
   // A page that never answers, then rejects late: the dump says so within the bound, nothing unhandled.
   let rejectLate: (error: Error) => void = () => undefined;
   const hanging = { evaluate: () => new Promise((_, reject) => { rejectLate = reject; }) };
-  const started = Date.now();
-  assert.deepEqual(await collectWorkbenchFocusSnapshot(hanging as never, 30),
-    { unavailable: "the page did not answer within 30 ms" });
-  assert.ok(Date.now() - started < 1_000);
+  // With the test's clock, the answer comes at the 30 ms of the bound and at no longer timeout.
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let answer: unknown;
+  void collectWorkbenchFocusSnapshot(hanging as never, 30).then((result) => { answer = result; });
+  t.mock.timers.tick(30);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(answer, { unavailable: "the page did not answer within 30 ms" });
+  t.mock.timers.reset();
   rejectLate(new Error("closed"));
   await installWorkbenchFocusTrace(hanging as never, 30);
   await installWorkbenchFocusTrace(throwing as never, 30);

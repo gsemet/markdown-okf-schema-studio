@@ -37,6 +37,15 @@ async function typeAndPatch(host: HostSession, text: string): Promise<Record<str
   return host.postedSince(from, "previewContentPatch")[0]!;
 }
 
+/**
+ * Waits for the page load after `assignments` (the render it needs reads files, which no settling
+ * time bounds), then settles so that a second load would show.
+ */
+async function reloaded(host: HostSession, assignments: number, label: string): Promise<void> {
+  await host.until(() => host.assignments.length > assignments, label);
+  await host.settle();
+}
+
 // @tests_req SwRS-MDOKFSTUDIO-WORK-010#S4
 test("edits inside the 40 ms render debounce reach the page once, as the last text", async (t) => {
   const host = await readyPreview(t);
@@ -104,7 +113,7 @@ test("a patched page that does not report ready within 2000 ms gets the full doc
   await host.settle();
   assert.equal(host.assignments.length, assignments, "no reload at 1999 ms");
   host.tick(1);
-  await host.settle();
+  await reloaded(host, assignments, "one reload at 2000 ms");
   assert.equal(host.assignments.length, assignments + 1, "one reload at 2000 ms");
   assert.deepEqual(identityOfDocument(host.assignments.at(-1)!), nextIdentityOf(patch),
     "the reloaded document is the patched render");
@@ -178,7 +187,7 @@ test("CR-600: an acknowledged patch with no ready or failure report gets the ful
   assert.equal(host.assignments.length, assignments, "no reload at receipt + 29999 ms");
   const nonce = nonceOf(host.assignments.at(-1)!);
   host.tick(1);
-  await host.settle();
+  await reloaded(host, assignments, "one reload at receipt + 30000 ms");
   assert.equal(host.assignments.length, assignments + 1, "one reload at receipt + 30000 ms");
   assert.deepEqual(identityOfDocument(host.assignments.at(-1)!), nextIdentityOf(patch));
   assert.notEqual(nonceOf(host.assignments.at(-1)!), nonce, "the reloaded document has a fresh nonce");
@@ -216,7 +225,7 @@ test("CR-600: in a chain no 2000 ms wait runs inside an acknowledged patch; it s
   await host.settle();
   assert.equal(host.assignments.length, assignments, "no reload 1999 ms after the first ready report");
   host.tick(1);
-  await host.settle();
+  await reloaded(host, assignments, "the reload 2000 ms after it");
   assert.equal(host.assignments.length, assignments + 1, "the reload 2000 ms after it");
   assert.deepEqual(identityOfDocument(host.assignments.at(-1)!), nextIdentityOf(second));
 });
@@ -254,7 +263,7 @@ test("CR-600: a later receipt of the chain restarts the 30000 ms guard from the 
   await host.settle();
   assert.equal(host.assignments.length, assignments, "no reload at R1 + 49999 ms");
   host.tick(1);
-  await host.settle();
+  await reloaded(host, assignments, "the reload at R1 + 50000 ms");
   assert.equal(host.assignments.length, assignments + 1, "the reload at R1 + 50000 ms");
   host.tick(120_000);
   await host.settle();
@@ -271,7 +280,7 @@ for (const which of ["newest", "earlier"] as const) {
     const second = await typeAndPatch(host, edited(`two ${which}`));
     const nonce = nonceOf(host.assignments.at(-1)!);
     await failure(host, which === "newest" ? second : first);
-    await host.settle();
+    await reloaded(host, assignments, "reloaded at once");
     assert.equal(host.assignments.length, assignments + 1, "reloaded at once");
     assert.deepEqual(identityOfDocument(host.assignments.at(-1)!), nextIdentityOf(second));
     assert.notEqual(nonceOf(host.assignments.at(-1)!), nonce, "fresh nonce");
@@ -296,7 +305,7 @@ test("CR-600: a receipt or a failure for a stage outside the current chain chang
   await host.settle();
   assert.equal(host.assignments.length, assignments, "the delivery wait is still the original one");
   host.tick(1);
-  await host.settle();
+  await reloaded(host, assignments, "unacknowledged: the reload at 2000 ms");
   assert.equal(host.assignments.length, assignments + 1, "unacknowledged: the reload at 2000 ms");
 });
 
@@ -340,7 +349,7 @@ test("a ready report for an earlier patch of a chain restarts the 2000 ms wait f
   await host.settle();
   assert.equal(host.assignments.length, assignments, "no reload 1999 ms after the ready report");
   host.tick(1);
-  await host.settle();
+  await reloaded(host, assignments, "the reload 2000 ms after it");
   assert.equal(host.assignments.length, assignments + 1, "the reload 2000 ms after it");
   assert.deepEqual(identityOfDocument(host.assignments.at(-1)!), nextIdentityOf(second));
 });
@@ -358,7 +367,7 @@ test("a page reloaded by the webview after patches gets the current document aga
   assert.equal(host.assignments.length, assignments);
   // VS Code recreated the webview, which loads the last assigned document: it reports that render.
   await host.ready(loaded);
-  await host.settle();
+  await reloaded(host, assignments, "the current document is assigned again");
   assert.equal(host.assignments.length, assignments + 1, "the current document is assigned again");
   assert.deepEqual(identityOfDocument(host.assignments.at(-1)!), nextIdentityOf(patch));
   assert.match(host.assignments.at(-1)!, /First paragraph patched\./u);
@@ -382,6 +391,9 @@ test("renders wait while the page has an inline editor open, and the newest one 
   for (const marker of ["one", "two"]) {
     host.type(edited(marker));
     host.tick(40);
+    // Each render ends while the editor is open: closed during the second one, the editor would get
+    // the held first one, then the second.
+    await renderEnded(host, `the render of the edit ${marker}`);
     await host.until(() => host.postedSince(from, "previewEditorWatch").length > 0, "the editor watch");
     await host.settle();
   }
@@ -394,6 +406,8 @@ test("renders wait while the page has an inline editor open, and the newest one 
   assert.equal(watches[0]!.editId, "edit-1");
 
   await host.fromPage({ type: "previewEditClosed", ...loaded, editId: "edit-1" });
+  await host.until(() => host.postedSince(from, "previewContentPatch").length > 0,
+    "the deferred render arrives once the editor closed");
   await host.settle();
   const patches = host.postedSince(from, "previewContentPatch");
   assert.equal(patches.length, 1, "the deferred render arrives once the editor closed");
@@ -481,9 +495,19 @@ async function openCellEditor(host: HostSession, editId: string): Promise<void> 
   await host.fromPage({ type: "previewEditOpen", ...host.loadedIdentity(), editId, line: 1, endLine: 3, cellEditor: true });
 }
 
-/** Lets the debounce pass and settles the host; returns what was posted from `from` on. */
-async function renderFrom(host: HostSession, from: number): Promise<Array<Record<string, unknown>>> {
+/** Waits until the render of the last change has ended, however long it takes. */
+async function renderEnded(host: HostSession, label: string): Promise<void> {
+  await host.until(() => !["debouncing", "building"].includes(getActivePreviewForTests()!.phase), label);
+}
+
+/**
+ * Lets the debounce pass, waits for the render and settles the host; returns the patches posted from
+ * `from` on. A test that expects a message names its type: it is waited for too.
+ */
+async function renderFrom(host: HostSession, from: number, expected?: string): Promise<Array<Record<string, unknown>>> {
   host.tick(40);
+  await renderEnded(host, "the render of the change");
+  if (expected !== undefined) await host.until(() => host.postedSince(from, expected).length > 0, `a ${expected}`);
   await host.settle();
   host.tick(10_000);
   await host.settle();
@@ -496,7 +520,7 @@ test("an undo inside the table of an open cell editor reaches the page at once",
   const from = host.posted.length;
   await openCellEditor(host, "cell-1");
   host.edit(ALPHA, 5, "alpha X", 1);
-  const patches = await renderFrom(host, from);
+  const patches = await renderFrom(host, from, "previewContentPatch");
   assert.equal(patches.length, 1, "the render of the undo is not held behind the cell editor");
   assert.match(String(patches[0]!.contentHtml), /alpha X/u);
   assert.equal(host.postedSince(from, "previewEditorWatch").length, 0, "nothing waits for the editor to close");
@@ -509,7 +533,7 @@ test("a revert-like change that is neither an undo nor typed also reaches an ope
   await openCellEditor(host, "cell-1");
   // The last row only: the cursor (line 1) is not near it, so the change is certainly not typing.
   host.edit(ALPHA, "alpha | x |".length, "restored | x |");
-  const patches = await renderFrom(host, from);
+  const patches = await renderFrom(host, from, "previewContentPatch");
   assert.equal(patches.length, 1);
   assert.match(String(patches[0]!.contentHtml), /restored/u);
 });
@@ -536,7 +560,7 @@ test("an undo inside the table releases a held host edit without writing and ren
   assert.deepEqual(host.postedSince(from, "previewContentPatch"), [], "the autosave's own render waits for the editor");
   const written = host.document.version;
   host.edit(host.document.getText().indexOf("alpha Y"), 7, "alpha", 1);
-  const patches = await renderFrom(host, from);
+  const patches = await renderFrom(host, from, "previewContentPatch");
   assert.equal(host.document.version, written + 1, "the host wrote nothing besides the undo");
   assert.equal(host.document.getText(), TABLE_DOCUMENT, "the buffer keeps the undone text");
   assert.equal(host.postedSince(from, "previewEditSource").filter((message) => message.error !== undefined).length, 0,
@@ -556,7 +580,7 @@ test("a change outside the table of an open cell editor still waits for it, and 
   host.edit(0, 0, "intro\n\n");
   assert.deepEqual(await renderFrom(host, from), [], "a change above the table waits too");
   host.edit(host.document.getText().indexOf("alpha"), 5, "alpha X", 1);
-  const patches = await renderFrom(host, from);
+  const patches = await renderFrom(host, from, "previewContentPatch");
   assert.equal(patches.length, 1, "the table moved with the change before it, and the undo inside it renders");
   assert.match(String(patches[0]!.contentHtml), /alpha X/u);
   assert.match(String(patches[0]!.contentHtml), /Part two/u);
@@ -572,7 +596,7 @@ test("the first character typed in the source table, before any keystroke is see
   await openCellEditor(host, "cell-1");
   // The cursor sits on the changed line and VS Code reports the keystroke after the change.
   host.edit(2, 1, "A");
-  assert.deepEqual(await renderFrom(host, from), [], "an undecided change does not close the cell editor");
+  assert.deepEqual(await renderFrom(host, from, "previewEditorWatch"), [], "an undecided change does not close the cell editor");
   assert.equal(host.postedSince(from, "previewEditorWatch").length, 1, "the editor is still waited for");
 });
 

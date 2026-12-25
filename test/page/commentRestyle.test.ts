@@ -39,6 +39,7 @@ import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { PERF547_FILE, PERF547_SHAPE, perf547Document } from "../probe/perf547Document";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { pageRuntimeScript } from "./runtimeHarness";
+import { waitForWidthMode, watchPage, withPageState, writePageFile } from "./pageWait";
 import { pageText } from "../../src/core/preview/pageParts";
 
 /** The most elements one comment creation may restyle. */
@@ -105,7 +106,7 @@ async function openPage(edit?: (markdown: string) => string): Promise<HostPage |
   };
   const html = await build(markdown, 1);
   const pagePath = path.join(root, "page.html");
-  fs.writeFileSync(pagePath, html);
+  writePageFile(pagePath, html);
   const sidecar = JSON.parse(files[PERF547_FILE.replace(/\.md$/u, ".comments.json")]!) as { threads: CommentThread[] };
   const threads = (text: string) => reanchorThreads(text, sidecar.threads).threads.map((thread) => ({ ...thread, orphaned: false }));
 
@@ -118,6 +119,7 @@ async function openPage(edit?: (markdown: string) => string): Promise<HostPage |
   }
   try {
     const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 });
+    watchPage(page);
     await page.addInitScript(() => {
       const posted: unknown[] = [];
       Object.assign(window, {
@@ -128,9 +130,8 @@ async function openPage(edit?: (markdown: string) => string): Promise<HostPage |
       });
     });
     await page.goto(pathToFileURL(pagePath).href);
-    await page.waitForFunction(() => document.documentElement.getAttribute("data-sphinx-preview-width") === "auto",
-      undefined, { timeout: TIMEOUT_MS });
-    await page.waitForFunction(() => [...document.images].every((image) => image.complete), undefined, { timeout: TIMEOUT_MS });
+    await waitForWidthMode(page, "auto", TIMEOUT_MS);
+    await withPageState(page, page.waitForFunction(() => [...document.images].every((image) => image.complete), undefined, { timeout: TIMEOUT_MS }));
     return {
       browser,
       page,

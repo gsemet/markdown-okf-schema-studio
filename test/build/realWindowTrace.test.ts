@@ -55,19 +55,23 @@ test("CR 454: a passing body returns its value and prints nothing", async () => 
   assert.deepEqual(captured.lines, []);
 });
 
-test("CR 454: a collector that never settles gives a collectError after the bound, and the scenario's error stays", async () => {
+test("CR 454: a collector that never settles gives a collectError after the bound, and the scenario's error stays", async (t) => {
   const captured = captureErrors();
   const original = new Error("the body failed");
-  const started = Date.now();
+  const turn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+  // With the test's clock, the trace ends at the 50 ms of the bound and not at the default 5 s.
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let failure: unknown;
   try {
-    await assert.rejects(
-      withFailureTrace("paste-url", () => new Promise<never>(() => undefined), async () => { throw original; }, 50),
-      (error) => error === original,
-    );
+    void withFailureTrace("paste-url", () => new Promise<never>(() => undefined), async () => { throw original; }, 50)
+      .catch((error: unknown) => { failure = error; });
+    await turn();
+    t.mock.timers.tick(50);
+    await turn();
   } finally {
     captured.restore();
   }
-  assert.ok(Date.now() - started < 4_000, "the bound, not the default 5 s, applied");
+  assert.equal(failure, original, "the bound of 50 ms, not the default 5 s, applied");
   assert.equal(captured.lines.length, 2);
   const trace = JSON.parse(captured.lines[1]!.slice("paste-url failure trace: ".length));
   assert.match(trace.collectError, /TIMEOUT: paste-url failure trace did not return within 50 ms/u);
