@@ -1,6 +1,7 @@
-// The scenario of the clip: the raw Markdown on the left, Studio on the right. A comment on part of a sentence is
-// open; the grip of its end, then the grip of its start, is dragged to other characters of the same paragraph. The
-// highlight follows the pointer and, on each release, the two markers move in the raw text.
+// The scenario of the clip: the raw Markdown on the left, Studio on the right. It starts on a plain text. Part of a
+// sentence is selected, commented and saved; the comment is opened, then the grip of its end and the grip of its start
+// are dragged to other characters of the same paragraph. The highlight follows the pointer and, on each release, the
+// two markers move in the raw text.
 // The text of every caption and time is in clip.md, not here.
 const FILE = "release-notes.md";
 
@@ -20,6 +21,7 @@ export const checks = { editMode: "off", paste: false };
 
 const NO_SCROLLBAR = "*, *::before, *::after { scrollbar-width: none !important; } ::-webkit-scrollbar { display: none !important; }";
 const BEFORE = "one file per chapter";
+const COMMENT = "Say what stays the same.";
 const LONGER = "one file per chapter and keeps the heading numbers";
 const AFTER = "keeps the heading numbers";
 
@@ -105,14 +107,10 @@ export async function setup(t) {
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   }, NO_SCROLLBAR);
 
-  // The comment of the stage is open when the clip starts.
-  const mark = frame.locator("mark[data-okf-comment-thread]").first();
-  await mark.waitFor({ state: "visible", timeout: 5000 });
-  await mark.click();
-  await frame.locator("[data-okf-comment-popover]").first().waitFor({ state: "visible", timeout: 3000 });
-  await frame.locator('[data-okf-comment-text-grip="end"]').first().waitFor({ state: "attached", timeout: 3000 });
+  if (t.workspaceFile(FILE).includes("COMMENT:")) throw new Error("the staged file already holds a comment marker");
+  if (await frame.locator("mark[data-okf-comment-thread]").count()) throw new Error("the page holds a comment highlight before the take");
+  // Off the heading and the text: a heading under the pointer shows its fold control.
   const offset = await (await frame.frameElement()).boundingBox();
-  // Off the heading and the popover: a heading under the pointer shows its fold control.
   await t.moveTo(offset.x + offset.width * 0.75, offset.y + offset.height * 0.88, 0.1);
   await t.sleep(800);
 }
@@ -143,27 +141,60 @@ export async function run(t) {
     frame = await frameWith(t, "Release notes");
     return { marked: await highlighted(frame), raw: marked(await rawText(page)) };
   }, (v) => v.marked === expected && v.raw === expected, 5000, `the page and the raw text do not mark "${expected}"`);
+  const park = async (seconds) => {
+    const offset = await (await frame.frameElement()).boundingBox();
+    await t.moveTo(offset.x + offset.width * 0.75, offset.y + offset.height * 0.88, seconds);
+  };
 
-  t.record("start", await highlighted(frame));
+  // 1. A plain text: select part of the sentence, comment, save.
   await at(0.6);
+  t.keyFrame("plain");
+  await t.selectText(frame, "one file", "chapter");
+  const selected = normalise(await frame.evaluate(() => getSelection()?.toString() ?? ""));
+  t.record("selection", selected);
+  if (selected !== BEFORE) throw new Error(`the page selection is not the passage: "${selected}"`);
+  const button = frame.locator("[data-okf-comment-create]");
+  await button.first().waitFor({ state: "visible", timeout: 2000 });
+  const b = await t.rectOf(button.first());
+  await t.moveTo(b.x + b.w / 2, b.y + b.h / 2, 0.5);
+  await at(2.8);
+  await t.click();
+  const input = frame.locator("[data-okf-comment-compose-input]");
+  await input.first().waitFor({ state: "visible", timeout: 2000 });
+  await at(3.1);
+  await page.keyboard.type(COMMENT, { delay: 40 });
+  t.keyFrame("typed");
+  await at(4.5);
+  await t.press("ControlOrMeta+Enter", "save");
+  await shows(BEFORE);
+  await at(5.6);
+  t.keyFrame("commented");
+
+  // 2. Open the comment.
+  const mark = await t.rectOf(frame.locator("mark[data-okf-comment-thread]").first());
+  await t.moveTo(mark.x + mark.w / 2, mark.y + mark.h / 2, 0.6);
+  await at(6.5);
+  await t.click();
+  await frame.locator("[data-okf-comment-popover]").first().waitFor({ state: "visible", timeout: 3000 });
+  await frame.locator('[data-okf-comment-text-grip="end"]').first().waitFor({ state: "attached", timeout: 3000 });
+  await at(7.6);
   t.keyFrame("open");
 
-  // 1. The end.
+  // 3. The end.
   await drag(t, frame, "end", { word: "numbers", edge: "to" }, 1.4);
   await shows(LONGER);
-  await at(4.2);
+  await at(11.0);
   t.keyFrame("end-moved");
 
-  // 2. The start.
-  await at(4.5);
+  // 4. The start.
+  await at(11.2);
   await drag(t, frame, "start", { word: "keeps", edge: "from" }, 1.4);
   await shows(AFTER);
-  const offset = await (await frame.frameElement()).boundingBox();
-  await t.moveTo(offset.x + offset.width * 0.75, offset.y + offset.height * 0.88, 0.6);
-  await at(8.3);
+  await park(0.6);
+  await at(14.8);
   t.keyFrame("start-moved");
   t.record("pasteWidgets", await page.locator(".post-edit-widget").count());
-  await at(9.0);
+  await at(15.5);
 }
 
 export async function verify(t) {
@@ -176,5 +207,7 @@ export async function verify(t) {
   if (marked(text) !== AFTER) throw new Error(`the markers are not around "${AFTER}": ${JSON.stringify(text)}`);
   const names = [...text.matchAll(/name="([^"]*)"/gu)].map((match) => match[1]);
   if (names.length !== 1 || names[0] !== "Reviewer") throw new Error(`the name is not once Reviewer: ${JSON.stringify(names)}`);
+  const bodies = [...text.matchAll(/<comment [^>]*>\n([\s\S]*?)\n<\/comment>/gu)].map((match) => match[1]);
+  if (bodies.length !== 1 || bodies[0] !== COMMENT) throw new Error(`the message is not unchanged: ${JSON.stringify(bodies)}`);
   return { before: BEFORE, after: marked(text) };
 }

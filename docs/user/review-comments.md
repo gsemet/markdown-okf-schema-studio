@@ -45,7 +45,7 @@ press **Save** (Cmd/Ctrl+Enter); Escape cancels. A thread popover has a reply bo
 **Reopen**) and **Delete**; Delete asks "Delete thread?" with Yes and No in the popover, and removes
 the thread block and its markers.
 
-![A sentence is commented in the preview and the thread appears in the Markdown text beside it; it gets a reply, then is resolved and its header in the file says resolved; a link then opens the CFM specification at the rules of a thread](../demo-video/clips/discussions-in-markdown/discussions-in-markdown.gif)
+![A sentence is commented in the preview and the thread appears in the Markdown text beside it; an agent replies in the same file; the reader asks for a change and a picture, the sentence changes and a timeline appears below it; the reader then resolves the thread and its header in the file says resolved](../demo-video/clips/discussions-in-markdown/discussions-in-markdown.gif)
 
 Each action edits the open document, as one undo step. The Studio does not save the file: save it
 yourself, or let autosave do it. It writes through the editor only, so a change another program
@@ -328,7 +328,7 @@ characters; Escape during a drag cancels it. Grips are for the pointer only.
 
 **A comment on text** has a grip at each end of its highlight too, while the popover is open or the pointer is over the highlight. Drag a grip to a character of the same block of text and release it: the two markers of the thread move to the new passage, in one undo step, and the thread block stays where it is. A passage in another block, or one that would take the whole block when the thread did not, is refused and nothing changes. Escape during a drag cancels it.
 
-![With the thread of a commented passage open, the grip at its end is dragged further along the sentence, then the grip at its start; the highlight follows, and the two markers move in the Markdown text beside the preview](../demo-video/clips/comment-edge-grips/comment-edge-grips.gif)
+![A passage of a plain sentence is selected, commented and saved; with its thread open, the grip at its end is dragged further along the sentence, then the grip at its start; the highlight follows, and the two markers move in the Markdown text beside the preview](../demo-video/clips/comment-edge-grips/comment-edge-grips.gif)
 
 **Set target** names the passage from a selection. With the popover open, select a passage in a code
 block and press **Set target**, next to **Comment**. Pressing in the code closes the popover, and
@@ -359,7 +359,7 @@ one frame; **Cancel**, Escape or a press outside the box drops the frames. A fra
 touch. A press without a drag does what it did before: it follows the link of a linked image, or
 opens the comment under it.
 
-![A frame is dragged around the export button on a picture of a settings panel, a comment is typed in the box and saved: the frame stays on the picture](../demo-video/clips/comment-picture-frame/comment-picture-frame.gif)
+![A frame is dragged around the chart on a picture of a shop dashboard, a comment is typed and saved: the frame stays on the picture; the clip then zooms on the Markdown text, where the frame line holds its x, y, width and height in pixels of the picture](../demo-video/clips/comment-picture-frame/comment-picture-frame.gif)
 
 These pictures take frames: a Markdown image (inline or by reference), an `<img>` tag, an `{image}`
 directive, a `{figure}`, an SVG file shown as an image, and an inline SVG (an `svg` fence or an
