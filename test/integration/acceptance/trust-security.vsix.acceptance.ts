@@ -54,6 +54,7 @@ interface ManifestTexts {
 }
 
 /** The extension of this window: the installed VSIX, never the repository. */
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S1
 function installedStudio(): vscode.Extension<unknown> {
   const installed = process.env.STUDIO_ACCEPTANCE_EXTENSION;
   assert.ok(installed, "STUDIO_ACCEPTANCE_EXTENSION is not set: the launcher installed no VSIX");

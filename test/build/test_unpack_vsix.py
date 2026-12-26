@@ -1,4 +1,4 @@
-"""scripts/unpack_vsix.py: the extension of a built VSIX, unpacked for the acceptance window that runs it."""
+"""scripts/unpack_vsix.py: the extension of a built VSIX, unpacked for the checks that read what ships."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def _vsix(path: Path, members: dict[str, bytes]) -> Path:
 
 
 def _unpack(vsix: Path, folder: Path) -> subprocess.CompletedProcess[str]:
-    # -I: the way the acceptance runner starts it, with nothing of the current folder on the path.
+    # -I: the way the install and package test starts it, with nothing of the current folder on the path.
     return subprocess.run([sys.executable, "-I", str(SCRIPT), str(vsix), str(folder)], capture_output=True, text=True)
 
 
