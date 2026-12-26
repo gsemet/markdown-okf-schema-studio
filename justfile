@@ -885,7 +885,8 @@ perf-kpi: (_require-unlocked-screen "perf-kpi")
     fi
 
 # The campaign on very complex generated documents, replayed at this checkout in real VS Code windows
-# (the KPIs, 38 minutes at most; `--journey comment --document 500k --launches 1` takes minutes).
+# (the KPIs, then a keystroke on a document of 400 render chunks, 38 minutes at most;
+# `--journey comment --document 500k --launches 1` takes minutes).
 # Reports under out/reports/perf-campaign/; a figure over its threshold never fails it. Arguments: see
 # "Performance campaign" in CONTRIBUTING.md.
 # Measure this checkout on very complex documents; opens real VS Code windows.

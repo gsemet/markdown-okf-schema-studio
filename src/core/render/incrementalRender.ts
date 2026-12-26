@@ -69,7 +69,7 @@ interface CachedChunkEntry {
   readonly targetCounts: TargetCountDelta;
 }
 
-const MAX_CACHED_CHUNKS = 256;
+export const MAX_CACHED_CHUNKS = 256;
 const MAX_CACHED_CHARS = 8_000_000;
 
 const chunkCache = new BoundedCache<CachedChunkEntry>(

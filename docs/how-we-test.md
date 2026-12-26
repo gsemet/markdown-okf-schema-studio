@@ -313,13 +313,14 @@ KPI's score, compared with its maximum (`test/shared/perfKpi.ts`).
 
 Very complex generated documents (about 500 kB and 2 MB) are opened, scrolled, commented and edited
 in real VS Code windows, then a work session is repeated, to measure times, memory and CPU
-(`test/integration/perfCampaign.ts`). Each figure is shown next to a threshold, which is information
+(`test/integration/perfCampaign.ts`). One more document, cut into about 400 render chunks, times a
+keystroke in a very large document. Each figure is shown next to a threshold, which is information
 only.
 
 - Command: `just perf-campaign`, by hand on an unlocked, idle machine; proven on Windows only. See
   "Performance campaign" in [CONTRIBUTING.md](../CONTRIBUTING.md).
 - Budget and result: 45 minutes at most with `just perf-kpi`, ending on the six KPIs of the 2 MB
-  document listed there.
+  document listed there, and the keystroke on the document of about 400 render chunks.
 - CI job: none. It is not in `check` or `preflight`.
 - Marker: none; it proves no requirement.
 
