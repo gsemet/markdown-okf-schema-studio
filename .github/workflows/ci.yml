@@ -748,8 +748,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    # About twice the slowest shard's measured healthy duration (run 45766254331, trust-security:
-    # job 115 s, test step 77 s); never above 30 for the job and 20 for the test step.
+    # About twice the slowest shard's measured healthy duration (run 51963048467, trust-security:
+    # job 95 s, test step 62 s); never above 30 for the job and 20 for the test step.
     timeout-minutes: 5
     strategy:
       fail-fast: false

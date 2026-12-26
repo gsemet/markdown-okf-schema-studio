@@ -1,4 +1,5 @@
-"""Unpack the `extension/` folder of a built VSIX, for the acceptance window that runs it.
+"""Unpack the `extension/` folder of a built VSIX, for the checks that read what ships: the
+security scan (gitleaks_scan.py) and the install and package test.
 
 Usage: unpack_vsix.py <vsix> <folder>
 

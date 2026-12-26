@@ -18,16 +18,32 @@ const VSIX = "out/reports/package/markdown-okf-schema-studio.vsix";
 const PRODUCT_NAME = "Markdown OKF-Schema Studio";
 const ICON = "images/logo.png";
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), "studio-install-package-"));
-after(() => fs.rmSync(work, { recursive: true, force: true, maxRetries: 5 }));
+// A CI runner names a temporary folder of its own (RUNNER_TEMP) on the drive of the checkout, which
+// the system temporary folder of a Windows runner is not on; an install writes many small files there.
+const work = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), "studio-install-package-"));
+after(() => timed("removing the work folder", () => fs.rmSync(work, { recursive: true, force: true, maxRetries: 5 })));
 
 /** The VSIX the first test wrote, read by the second one. */
 let writtenVsix: string | undefined;
 
-/** The environment of a maintainer's shell: what the npm that runs this test added to it is taken out. */
+/** Runs a phase of the walk and prints its time as it ends, so the log of a slow run says where it went. */
+function timed<T>(phase: string, action: () => T): T {
+  const started = Date.now();
+  try {
+    return action();
+  } finally {
+    console.log(`install-package: ${phase}: ${((Date.now() - started) / 1000).toFixed(1)} s`);
+  }
+}
+
+/**
+ * The environment of a maintainer's shell: what the npm that runs this test added to it is taken out,
+ * but for the path of its cache. A runner sets that path through another of these variables, so
+ * without it `npm ci` would start from an empty cache there.
+ */
 function maintainerEnvironment(): NodeJS.ProcessEnv {
   const environment: NodeJS.ProcessEnv = Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => !/^(?:npm_|init_cwd$|node_test_context$)/iu.test(name)));
+    Object.entries(process.env).filter(([name]) => !/^(?:npm_(?!config_cache$)|init_cwd$|node_test_context$)/iu.test(name)));
   const pathName = Object.keys(environment).find((name) => name.toUpperCase() === "PATH") ?? "PATH";
   const inherited = (environment[pathName] ?? "").split(path.delimiter)
     .filter((entry) => entry !== "" && !path.resolve(entry).startsWith(path.join(repositoryRoot, "node_modules")));
@@ -37,14 +53,15 @@ function maintainerEnvironment(): NodeJS.ProcessEnv {
   return environment;
 }
 
-/** Runs npm in `folder` as the maintainer does; fails with the end of its output. */
-function npm(folder: string, ...args: string[]): void {
+/** Runs npm in `folder` as the maintainer does and returns its output; fails with the end of it. */
+function npm(folder: string, ...args: string[]): string {
   const cli = process.env.npm_execpath
     ?? (process.platform === "win32" ? path.join(path.dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js") : undefined);
   const [command, commandArgs] = cli === undefined ? ["npm", args] : [process.execPath, [cli, ...args]];
   const run = spawnSync(command, commandArgs, { cwd: folder, env: maintainerEnvironment(), encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   assert.equal(run.error, undefined, `npm did not start: ${String(run.error)}`);
   assert.equal(run.status, 0, `npm ${args.join(" ")} failed (exit ${run.status}):\n${`${run.stdout}${run.stderr}`.slice(-8000)}`);
+  return run.stdout;
 }
 
 function copyTrackedFiles(folder: string): void {
@@ -67,19 +84,20 @@ function unpack(vsix: string): string {
 // @accepts_req StRS-MDOKFSTUDIO-TRUST-006#S1
 test("a maintainer installs from the pinned dependencies and packages the bundles the preview loads", (t) => {
   const copy = path.join(work, "copy");
-  copyTrackedFiles(copy);
+  timed("copying the tracked files", () => copyTrackedFiles(copy));
+  console.log(`install-package: work folder ${work}, npm cache ${npm(copy, "config", "get", "cache").trim()}`);
 
-  npm(copy, "ci", "--prefer-offline", "--no-audit", "--no-fund");
+  timed("npm ci", () => npm(copy, "ci", "--prefer-offline", "--no-audit", "--no-fund"));
   assertPinnedInstall(copy);
   assertExactEngine(copy);
   t.diagnostic(`Node.js ${process.versions.node}: npm ci succeeded on the files git tracks`);
 
-  npm(copy, "run", "package");
+  timed("npm run package", () => npm(copy, "run", "package"));
   const vsix = path.join(copy, VSIX);
   assert.ok(fs.existsSync(vsix), `npm run package wrote no ${VSIX}`);
   t.diagnostic(`VSIX read: ${vsix} (${fs.statSync(vsix).size} bytes)`);
 
-  const installed = unpack(vsix);
+  const installed = timed("unpacking the VSIX", () => unpack(vsix));
   const built = filesUnder(copy, "out/bundle").filter((file) => !file.endsWith(".map"));
   const packaged = filesUnder(installed, "out");
   for (const file of LOADED_BUNDLES) assert.ok(packaged.includes(`out/bundle/${file}`), `the VSIX holds no out/bundle/${file}`);

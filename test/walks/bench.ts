@@ -11,12 +11,16 @@
  *
  * A walk acts only as the user does: it opens a document, clicks, presses a key or types in the text
  * editor. It posts no page message, calls no controller and fakes no answer of the host.
+ *
+ * A walk fails when its host logged an error: the check is made as the walk closes, at the end of the
+ * test at the latest. A walk that expects an error takes it out of `host.errors`.
  */
+import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as http from "node:http";
 import type { AddressInfo } from "node:net";
 import * as path from "node:path";
-import type { TestContext } from "node:test";
+import { afterEach, type TestContext } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import type { BrowserContext, Page } from "playwright-core";
@@ -46,6 +50,20 @@ const WORKSPACE = path.resolve("/studio-walk/workspace");
 const PREVIEW_VIEW = "markdown-okf-schema-studio.preview";
 const SAVE_COMMAND = "markdown-okf-schema-studio.saveDocument";
 
+/** The shut-down of every walk the running test opened; each answers the errors its host logged. */
+const running: Array<() => Promise<readonly string[]>> = [];
+
+const assertNoHostError = (errors: readonly string[]): void =>
+  assert.deepEqual(errors, [], "the host of the walk logged errors");
+
+// A hook of the file, not `t.after`: when an `after` hook of a test fails, node:test skips the ones
+// registered after it, which would leave a walk's own servers open; when this one fails, they all run.
+afterEach(async () => {
+  const errors: string[] = [];
+  for (const shutDown of running.splice(0)) errors.push(...await shutDown());
+  assertNoHostError(errors);
+});
+
 /** What a walk starts from. */
 export interface WalkSetup {
   /** The files, by path relative to the workspace folder (`/` separators); `../` names a file outside it. */
@@ -66,7 +84,7 @@ export interface HostRecord {
   readonly notices: string[];
   /** Every link or document the host was asked to open. */
   readonly openedLinks: string[];
-  /** Every error the host logged. */
+  /** Every error the host logged: the walk fails on one still here as it closes. */
   readonly errors: string[];
 }
 
@@ -96,6 +114,7 @@ export interface Walk {
   documentText(): string;
   /** The user types `text` at the end of the document in the text editor beside the preview. */
   typeInEditor(text: string): Promise<void>;
+  /** Closes the preview before the test ends; fails when the host logged an error. */
   close(): Promise<void>;
 }
 
@@ -158,7 +177,7 @@ export async function until(what: string, check: () => boolean | Promise<boolean
 /**
  * Opens a preview of `setup.open` and resolves once its page shows the document and is ready, or
  * undefined after the test was skipped for the lack of Chromium (STUDIO_REQUIRE_CHROMIUM=1: it
- * fails instead). The walk is closed when the test ends.
+ * fails instead). The walk is closed when the test ends, and fails then on an error of its host.
  */
 export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk | undefined> {
   if (!fs.existsSync(path.join(BUNDLE, "preview.js"))) {
@@ -417,8 +436,8 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
   const participant = store.onWillSave((document) => manager.events.onDocumentWillSave(document));
 
   let session: PreviewSession | undefined;
-  const close = async (): Promise<void> => {
-    if (closed) return;
+  const shutDown = async (): Promise<readonly string[]> => {
+    if (closed) return [];
     closed = true;
     changes.dispose();
     participant.dispose();
@@ -427,8 +446,9 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     await closePages(browser);
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
+    return record.errors;
   };
-  t.after(close);
+  running.push(shutDown);
 
   const opened = pathOf(setup.open);
   const document = await documents.open(idOf(opened));
@@ -456,7 +476,7 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
       const end = document.getText().length;
       await documents.applyEdits(document, [{ start: end, end, text }]);
     },
-    close,
+    close: async () => assertNoHostError(await shutDown()),
   };
 }
 

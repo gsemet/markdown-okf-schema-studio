@@ -62,6 +62,7 @@ tested_in_files:
 - test/build/test_visual_scope.py
 - test/build/test_workflows.py
 - test/build/visualScope.test.ts
+- test/integration/acceptance/trust-security.vsix.acceptance.ts
 - test/site/e2eCampaign.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -181,7 +182,7 @@ Known limit: the group is keyed by the pull request number, never by the head SH
 
 ### Verification notes
 
-- Method: test/build/test_check_runner.py runs the recipes of the static scopes with stubbed steps; test/build/test_equality_job.py, test/build/equalityJobs.test.ts and test/page/editEqualitySharding.test.ts cover the equality jobs and their shards; test/build/test_workflows.py, test_ci_parts.py, test_visual_parts.py, test_visual_scope.py, test_perf_workflows.py and test_ci_concurrency.py read the workflows and the part and shard selection scripts; test/build/visualScope.test.ts keeps scripts/equality-scope-paths.txt equal to the shipped documents of the corpus and itself; test/build/runnerArgs.test.ts, mergeIntegrationParts.test.ts and selectAcceptanceAttempts.test.ts cover the runners.
+- Method: test/build/test_check_runner.py runs the recipes of the static scopes with stubbed steps; test/build/test_equality_job.py, test/build/equalityJobs.test.ts and test/page/editEqualitySharding.test.ts cover the equality jobs and their shards; test/build/test_workflows.py, test_ci_parts.py, test_visual_parts.py, test_visual_scope.py, test_perf_workflows.py and test_ci_concurrency.py read the workflows and the part and shard selection scripts; test/build/visualScope.test.ts keeps scripts/equality-scope-paths.txt equal to the shipped documents of the corpus and itself; test/build/runnerArgs.test.ts, mergeIntegrationParts.test.ts and selectAcceptanceAttempts.test.ts cover the runners; test/integration/acceptance/trust-security.vsix.acceptance.ts, in a heavy run, checks that the installed VSIX window runs the installed Studio.
 - Criteria: each static job, equality shard, acceptance shard, visual, integration and stress part and the performance job runs from the workflow with its own artifact names, and a superseded pull request run is cancelled.
 
 ### Related requirements

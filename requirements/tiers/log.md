@@ -15,7 +15,7 @@ Reason: CR-695. Git treated the files that hold the pinned versions and checksum
 
 Reason: CR-697. The main paths of the trust StRS had no test that walks them as a user does, and no test ran the Studio installed from its VSIX.
 
-- SwRS-MDOKFSTUDIO-DELIV-035 (proposed): S1, a row on the installed VSIX window; S5, part 3 of the visual stage runs the use case walks; statement unchanged.
+- SwRS-MDOKFSTUDIO-DELIV-035 (proposed): S1, a row on the installed VSIX window, which the acceptance test of that window now marks; S5, part 3 of the visual stage runs the use case walks; statement unchanged.
 - The nine main paths of TRUST-001 to TRUST-007 now have a test and an acceptance marker; test/page/chartCsp.test.ts names SwRS-MDOKFSTUDIO-TRUST-006#S2 instead of S3.
 - Verification: test/walks/trust.test.ts, test/security/installAndPackage.test.ts, test/integration/acceptance/trust-security.vsix.acceptance.ts, test/build/test_workflows.py and test/build/visualScope.test.ts.
 
