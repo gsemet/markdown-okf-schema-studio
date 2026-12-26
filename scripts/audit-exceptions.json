@@ -1,0 +1,32 @@
+[
+  {
+    "advisory": "GHSA-r5fr-rjxr-66jc",
+    "package": "lodash-es",
+    "version": "4.17.21",
+    "reason": "This version comes only through @excalidraw/mermaid-to-excalidraw, which scripts/excalidraw-bundle.mjs replaces with an empty module."
+  },
+  {
+    "advisory": "GHSA-xxjr-mmjv-4gpg",
+    "package": "lodash-es",
+    "version": "4.17.21",
+    "reason": "This version comes only through @excalidraw/mermaid-to-excalidraw, which scripts/excalidraw-bundle.mjs replaces with an empty module."
+  },
+  {
+    "advisory": "GHSA-g3hv-75wg-m249",
+    "package": "minimatch",
+    "version": "10.2.6",
+    "reason": "Only the development tools @vscode/vsce and @stryker-mutator/core use it; no build puts it in what ships."
+  },
+  {
+    "advisory": "GHSA-c859-jr93-m5j4",
+    "package": "minimatch",
+    "version": "10.2.6",
+    "reason": "Only the development tools @vscode/vsce and @stryker-mutator/core use it; no build puts it in what ships."
+  },
+  {
+    "advisory": "GHSA-238p-pmpm-9mq7",
+    "package": "katex",
+    "version": "0.16.47",
+    "reason": "This version comes only through @excalidraw/mermaid-to-excalidraw, which scripts/excalidraw-bundle.mjs replaces with an empty module."
+  }
+]

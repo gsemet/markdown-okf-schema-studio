@@ -73,6 +73,7 @@ scripts/excalidraw-licenses.txt
 scripts/drawio-bundle.mjs
 scripts/drawio-notices.txt
 scripts/embed-page-assets.mjs
+scripts/shipped-list.mjs
 scripts/web-host-bundle.mjs
 vendor/drawio/
 scripts/register-myst-patches.mjs

@@ -257,10 +257,11 @@ check:
         contracts:compile \
         security:compile
 
-# Audit the production npm dependencies against the registry advisories (online): fails on high or critical.
+# Audit the npm dependencies against the registry advisories (online): fails on high or critical in the production dependencies, and in every package that ships (VSIX, embed package, Copilot canvas plugin), development dependencies included. It removes out/bundle and builds the three.
 audit:
     {{ npm }} audit --omit=dev --audit-level=high
     {{ npm }} --prefix examples/embed-vite audit --omit=dev --audit-level=high
+    {{ node }} scripts/audit-shipped.mjs
 
 # Validate the okfreq requirements bundle: schemas, links, navigation, generated coverage, the Main paths citations, the wording rules (one SHALL and at most 60 words block, the others warn) and the use case diagrams.
 requirements-lint:
@@ -547,7 +548,7 @@ _merge-check-base:
     target="${GITHUB_BASE_REF:-${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-}}"
     echo "origin/${target:-main}"
 
-# CI jobs "static" and "static-unit" (on Linux), "static-windows" and "static-windows-unit". `just ci-static` (preflight, local runs): no merge commit in the branch, no requirement id the branch adds that another branch adds too (`requirements-ids-check`), justfile format check, then the steps of `check` less `check-secrets` (TypeScript, minimum-VS-Code type, boundary, size, marker companion, settings schema, unit, contract, security and requirements checks), online npm audit, Sphinx contract, requirements report. The scope `windows` keeps the steps whose result can depend on the OS and leaves `requirements-lint` (a step of `check`), `audit` and `requirements-report` to the Linux jobs: okfreq and the npm audit read the same files and the same lock file on every OS, so they give the same verdict. Neither runs `check-secrets` (a step of `check`): `just dev-ci` does not fill .venv/security, and the `security` job runs detect-secrets on every pull request. CI shares each of the two between two jobs that run side by side: `checks` and `windows-checks` run everything but the step `unit`, `unit` and `windows-unit` run `unit` and the steps it needs. Any other scope is refused.
+# CI jobs "static" and "static-unit" (on Linux), "static-windows" and "static-windows-unit". `just ci-static` (preflight, local runs): no merge commit in the branch, no requirement id the branch adds that another branch adds too (`requirements-ids-check`), justfile format check, then the steps of `check` less `check-secrets` (TypeScript, minimum-VS-Code type, boundary, size, marker companion, settings schema, unit, contract, security and requirements checks), online npm audit (which also builds the VSIX bundles, the embed package and the canvas plugin and judges the advisories of what they hold), Sphinx contract, requirements report. The scope `windows` keeps the steps whose result can depend on the OS and leaves `requirements-lint` (a step of `check`), `audit` and `requirements-report` to the Linux jobs: okfreq and the npm audit read the same sources and the same lock file on every OS, so they give the same verdict.Neither runs `check-secrets` (a step of `check`): `just dev-ci` does not fill .venv/security, and the `security` job runs detect-secrets on every pull request. CI shares each of the two between two jobs that run side by side: `checks` and `windows-checks` run everything but the step `unit`, `unit` and `windows-unit` run `unit` and the steps it needs. Any other scope is refused.
 ci-static SCOPE="":
     #!/usr/bin/env bash
     set -uo pipefail

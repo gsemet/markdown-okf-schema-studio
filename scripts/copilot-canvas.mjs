@@ -1,11 +1,12 @@
 import { build } from "esbuild";
-import { copyFile, cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import * as path from "node:path";
 
 import { bundledPackages } from "./embed-page-assets.mjs";
 import { thirdPartyNotices } from "./embed-package.mjs";
 import { mystPatchPlugin } from "./myst-patches.mjs";
+import { javaScriptOutputs, pageAssets, writeShippedList } from "./shipped-list.mjs";
 import { webHostBundleOptions } from "./web-host-bundle.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -26,11 +27,15 @@ const browser = await build({
   outdir: path.join(output, "assets"),
   metafile: true,
 });
-const packages = new Map(bundledPackages([host.metafile, browser.metafile]).map((item) => [`${item.name}@${item.version}`, item]));
-const page = path.join(root, "out/embed/page");
-for (const name of (await readdir(page)).filter((name) => name.endsWith(".packages.json"))) {
-  for (const item of JSON.parse(await readFile(path.join(page, name), "utf8"))) packages.set(`${item.name}@${item.version}`, item);
-}
+const page = pageAssets(root);
+const packages = new Map([...bundledPackages([host.metafile, browser.metafile]), ...page.packages]
+  .map((item) => [`${item.name}@${item.version}`, item]));
+writeShippedList("canvas", {
+  // The host metafile is relative to the working directory, the browser one to the root.
+  files: [...javaScriptOutputs([host.metafile], { base: process.cwd(), root }), ...javaScriptOutputs([browser.metafile], { base: root }), ...page.files],
+  packages: [...packages.values()],
+  root,
+});
 await copyFile(path.join(root, "LICENSE"), path.join(output, "LICENSE"));
 await writeFile(path.join(output, "THIRD-PARTY-NOTICES.md"), `${thirdPartyNotices(
   [...packages.keys()].sort().map((key) => packages.get(key)), "markdown-okf-schema-studio Copilot canvas",

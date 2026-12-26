@@ -72,6 +72,24 @@ Run `just check` before pushing an update. `just preflight` and the longer targe
 they are not required when the pull request CI is green at the same commit.
 CI uses `STUDIO_NPM` to run the Node.js version selected by `actions/setup-node` without `fnm`.
 
+### The audit of what ships
+
+`just audit` fails on a high or critical advisory of the production dependencies, and on one of any
+npm package whose code is in the VSIX, the embed package or the Copilot canvas plugin, development
+dependencies included (`scripts/audit-shipped.mjs`, which removes `out/bundle/` and builds the
+three). When it fails:
+
+1. Fix first: update or override the package, so that what ships holds a patched version.
+2. Record an advisory only for a version that does not ship, in `scripts/audit-exceptions.json`: one
+   entry per advisory and version of one package, with the reason it does not ship. A record never
+   hides a version that ships, nor a new high or critical advisory on a recorded package.
+3. When a recorded package changes version and the advisory still applies, the same pull request
+   updates the version and the reason of the record, whatever the severity. `npm ls <package>` shows
+   where a version comes from.
+
+A record that matches no advisory any more is printed and passes: remove it with the next change of
+the file.
+
 ### Security scan environments
 
 The scan tools are two dependency groups of `pyproject.toml`, each installed in an environment of
@@ -196,7 +214,8 @@ GHSA-2v37-7h3g-55p8, GHSA-xwg4-73v4-xw9w and GHSA-mwcw-c2x4-8c55). The override 
 of `@excalidraw/mermaid-to-excalidraw` from 4.0.2 down to the 3.x line; that copy does not ship,
 since `scripts/excalidraw-bundle.mjs` replaces the package with an empty module. Remove the override
 once the Excalidraw packages ask for a patched `nanoid` themselves, checked with `npm ls nanoid`.
-`just audit` skips development dependencies, Excalidraw among them, so it does not report this.
+`just audit` reports them when the override goes and a shipped copy falls back to an affected
+version; see "The audit of what ships".
 
 ## The CFM specification
 

@@ -34,6 +34,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
 import { bundledPackages, renderWorkerAsset } from "./embed-page-assets.mjs";
+import { javaScriptOutputs, pageAssets, writeShippedList } from "./shipped-list.mjs";
 import { PAGE_ASSETS_INDEX, webHostBundleOptions } from "./web-host-bundle.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -336,15 +337,21 @@ const sizeOf = (file) => {
 };
 const kilobytes = (bytes) => `${(bytes / 1024).toFixed(1)} kB`;
 
-/** Runs npm through its own script, which `npm run` and the Node.js installation both give: `npm` is a batch file on Windows. */
-function spawnNpm(args) {
+/**
+ * Runs npm through its own script, which `npm run` and the Node.js installation both give: `npm` is a
+ * batch file on Windows.
+ *
+ * @param {string[]} args
+ * @param {{ maxBuffer?: number }} [options]
+ */
+export function spawnNpm(args, options = {}) {
   const installed = [
     path.join(path.dirname(process.execPath), "node_modules/npm/bin/npm-cli.js"),
     path.join(path.dirname(process.execPath), "../lib/node_modules/npm/bin/npm-cli.js"),
   ];
   const script = [process.env.npm_execpath, ...installed].find((file) => file?.endsWith(".js") && existsSync(file));
-  if (!script) throw new PackageError("npm is not found: run this script with `npm run package:embed`");
-  return spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" });
+  if (!script) throw new PackageError("npm is not found beside Node.js: run this script with `npm run`, for example `npm run package:embed`");
+  return spawnSync(process.execPath, [script, ...args], { ...options, cwd: root, encoding: "utf8" });
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-EMBED-018
@@ -378,9 +385,13 @@ export async function buildPackage() {
   writeFileSync(path.join(folder, "LICENSE"), readRoot("LICENSE"), "utf8");
 
   const own = bundledPackages([result.metafile]);
-  const engines = readdirSync(path.join(root, "out/embed/page")).filter((name) => name.endsWith(".packages.json"))
-    .flatMap((name) => JSON.parse(readRoot(`out/embed/page/${name}`)));
-  const packages = new Map([...own, ...engines].map((item) => [`${item.name}@${item.version}`, item]));
+  const page = pageAssets(root);
+  const packages = new Map([...own, ...page.packages].map((item) => [`${item.name}@${item.version}`, item]));
+  writeShippedList("embed", {
+    files: [...javaScriptOutputs([result.metafile], { base: root }), ...page.files],
+    packages: [...packages.values()],
+    root,
+  });
   writeFileSync(
     path.join(folder, "THIRD-PARTY-NOTICES.md"),
     `${thirdPartyNotices([...packages.keys()].sort().map((key) => packages.get(key)))}\n`,

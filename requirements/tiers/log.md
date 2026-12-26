@@ -2,6 +2,13 @@
 
 ## 2026-12-26
 
+### The audit covers every shipped npm package: SwRS-MDOKFSTUDIO-DELIV-052 new
+
+Reason: CR-699. `just audit` skipped development dependencies, so it did not see the advisories of packages that ship in the VSIX, the embed package or the Copilot canvas plugin, Excalidraw and its dependencies among them.
+
+- SwRS-MDOKFSTUDIO-DELIV-052 (new, proposed, derives from StRS-MDOKFSTUDIO-TRUST-006): `just audit` fails on a high or critical advisory of an npm package whose code is in one of the three, and on a record of `scripts/audit-exceptions.json` that is no longer right.
+- Verification: test/build/auditShipped.test.ts and test/embed/shippedLists.test.ts.
+
 ### Vendored pins show as text, `.env` files are ignored and left out of the VSIX: SwRS-MDOKFSTUDIO-DELIV-050 and DELIV-051 new, DELIV-031 S3 and S4 extended and S5 new
 
 Reason: CR-695. Git treated the files that hold the pinned versions and checksums of `vendor/` as binary, and no ignore rule named `.env`, which the justfile loads.
