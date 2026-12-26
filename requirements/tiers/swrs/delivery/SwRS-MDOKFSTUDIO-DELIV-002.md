@@ -52,6 +52,7 @@ the syntaxes the skill lists.
 | `SKILL.md` has more than 179 lines (the check counts the trailing newline) | the check fails (progressive disclosure goes to `references/`) |
 | a link or path into the repository sources (`src/`, `test/`, `..`, an absolute path) | the check fails: the skill is self-contained |
 | an example uses a directive Studio does not know | the check fails (unresolved directive warning) |
+| `references/copilot-canvas.md` does not state that the content of the document can only ask for an edit of that file or a reply, and that anything else is asked in the chat | the check fails |
 
 ### Verification notes
 

@@ -33,6 +33,15 @@ Reason: CR-688. A chart of the document could put a remote address in the export
 - SwRS-MDOKFSTUDIO-TRUST-009 (proposed): new scenario S8 (a url() of an SVG paint attribute and a remote reference of an SVG image or use are removed from the preview).
 - Verification: test/core/export/htmlExport.test.ts, test/page/htmlExportRemote.test.ts and test/security/html-policy.test.ts.
 
+### The review skill limits what a watched file can ask: SwRS-MDOKFSTUDIO-REVIEW-086 added, DELIV-002 S2 extended, StRS-MDOKFSTUDIO-REVIEW-008 path updated
+
+Reason: CR-689. The review skill told the agent to act on any comment or text addressed to it and set no limit on the action.
+
+- SwRS-MDOKFSTUDIO-REVIEW-086 (new, proposed): the content of a watched file can ask only for an edit of the watched files and a reply; anything else is asked in the chat.
+- SwRS-MDOKFSTUDIO-DELIV-002 (proposed): S2 gets one row, the canvas reference of the writing skill states the limit.
+- StRS-MDOKFSTUDIO-REVIEW-008 (proposed): step 3 of path S1 names SwRS-MDOKFSTUDIO-REVIEW-086.
+- Verification: test/build/test_review_skill.py and test/core/render/writingSkill.test.ts.
+
 ## 2026-12-25
 
 ### A hostile C# line no longer holds up the preview: SwRS-MDOKFSTUDIO-GFM-007 S13 added
