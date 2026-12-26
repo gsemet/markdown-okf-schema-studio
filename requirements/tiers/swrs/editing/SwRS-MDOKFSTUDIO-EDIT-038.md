@@ -27,6 +27,8 @@ scenarios:
   title: Keys that belong to other controls
 - id: S5
   title: Walking an admonition
+- id: S6
+  title: The page reads of a structural key do not grow with the page
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -40,6 +42,7 @@ implemented_in_files:
 tested_in_files:
 - test/integration/realInput/blockKeys.ts
 - test/page/modules/structuralCursor.test.ts
+- test/page/runtimeBoundedPageScans.test.ts
 - test/page/runtimeStructuralNavigation.test.ts
 - test/session/alertBlockEditOpen.test.ts
 - test/session/boxBlockSourceLines.test.ts
@@ -107,6 +110,12 @@ A click on a list item opens the item, not the block under the click (SwRS-MDOKF
 
 In a tab set the first inner block is the tab panel, whose content is not mapped: Enter on it opens the tab item.
 
+### Scenario S6 (boundary): The page reads of a structural key do not grow with the page
+
+- GIVEN edit mode on, no editor open, and a block, a table cell or an inner block selected
+- WHEN the writer presses ArrowRight, ArrowUp, ArrowDown, Escape or Enter
+- THEN the selection moves or the editor opens as in the scenarios above, and the number of times the page reads all its mapped blocks to do so does not grow with the number of blocks
+
 ### Verification notes
 
 - Method: test/page/modules/structuralCursor.test.ts, unit tests of the model (down, up, grid moves with edge stops and column clamping, whole-document start, unknown positions).
@@ -115,6 +124,7 @@ In a tab set the first inner block is the tab panel, whose content is not mapped
 - Method: test/visual/scenarioDefinitions1.ts, visual scenarios block-editing/v20 (light) and v21 (dark): Down then Right leaves the first header cell outlined, with no editor open.
 - Method: test/integration/realInput/blockKeys.ts, real VS Code window: Right into the first cell and Escape back to the table block.
 - Method: walking-an-admonition scenario: test/page/runtimeStructuralNavigation.test.ts (`CR 157: Enter on an inner block opens that block's editor`, `Enter on an admonition selected as a whole opens the whole admonition, also after coming back to it`, `Right, Down, Right walk into a list item of an admonition and Enter opens that item only`, `the arrows walk on into a nested sub-list of an admonition and Enter opens that sub-item only`, on an admonition and a GitHub alert), test/session/alertBlockEditOpen.test.ts (`Enter on an element of ... reached with the arrows opens that element only`: the ranges on Markdown rendered like the preview), test/session/boxBlockSourceLines.test.ts (the list scenario inside an admonition and an alert: `... Enter on ... opens and erases no fence line`, `in an admonition, text after a code block of a tight item opens that item`, `... a formula ... opens only lines that hold all of it`, `in an admonition, a paragraph of an item keeps its lines above a closing HTML tag`, `in an admonition, inline HTML of a definition ... opens only lines that hold it`, `in an admonition, a details element ... opens only lines that hold all of it`, `in an admonition, ... of an item above a closing HTML tag leaves the tag`, `in an admonition, text right under a closing HTML tag does not open with that tag`, `in an admonition, with ..., nothing opens one tag line without the other`, `directly in a box body, ... opens only lines that hold all of it` and `a body mapped one line down opens its whole box: ...`) and the visual scenario block-editing/v59-admonition-keyboard-opens-first-item-dark-900 in test/visual/alertEditingScenarios.ts.
+- Method: test/page/runtimeBoundedPageScans.test.ts (scenario 6): the page scans of one key are counted on a small page and on one several times larger (Right into a container and into a table, an arrow from cell to cell, Down among inner blocks and between top-level blocks, Escape back up, Enter on an inner block).
 - Criteria: The structural listener of features/blockSelectionView.ts runs before the plain-key listener and the page input; the model is modules/structuralCursor.ts; Enter on an inner block calls `openMappedEditor` with `exact`, so `editingElementFor` (src/page/features/mappedBlocks.ts) gives a block inside a list item its own range (sourceRangeForInnerBlock) instead of the item's; inside an admonition or an alert that function takes the block's lines as the renderer mapped them (mapBoxSourceLines in src/core/render/mystBoxLines.ts, SwRS-MDOKFSTUDIO-EDIT-005) and extends nothing.
 
 <!-- okf:links:start -->

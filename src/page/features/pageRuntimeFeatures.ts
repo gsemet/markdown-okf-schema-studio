@@ -37,6 +37,19 @@ export interface LayoutEntry {
   domOrder: number;
 }
 
+/**
+ * The mapped blocks of one read of the page, for one action: a content patch replaces them, so it
+ * is not kept past the action.
+ */
+export interface MappedBlockTree {
+  /** As {@link MappedBlocks.topLevelMappedBlocks}. */
+  topLevelMappedBlocks(): HTMLElement[];
+  /** As {@link MappedBlocks.mappedChildren}, for a mapped block. */
+  mappedChildren(block: Element): HTMLElement[];
+  /** As {@link MappedBlocks.selectableBlocks}. */
+  selectableBlocks(): HTMLElement[];
+}
+
 /** Reads the mapped blocks of the page (`features/mappedBlocks.ts`). */
 export interface MappedBlocks {
   /** The mapped blocks of this document that no other mapped block contains, by source line. */
@@ -45,6 +58,8 @@ export interface MappedBlocks {
   mappedChildren(block: Element): HTMLElement[];
   /** The top-level blocks without the properties section. */
   selectableBlocks(): HTMLElement[];
+  /** One read of the page for a walk of many blocks. */
+  readBlockTree(): MappedBlockTree;
   /** The first and last source line of a block. */
   blockRange(block: Element): { line: number; endLine: number };
   /** True for a block that comes from an included file. */

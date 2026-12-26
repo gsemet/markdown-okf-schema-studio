@@ -9,7 +9,7 @@
  */
 
 import { structuralMove, type StructuralKey, type StructuralNode, type StructuralPosition } from "../modules/structuralCursor";
-import type { PageRuntime } from "./pageRuntime";
+import type { MappedBlockTree, PageRuntime } from "./pageRuntime";
 
 const SELECTED = "data-sphinx-preview-block-selected";
 const CELL_FOCUS = "data-sphinx-preview-cell-focus";
@@ -45,6 +45,8 @@ export interface StructuralNavigationView {
 interface ElementNode extends StructuralNode {
   readonly element: HTMLElement;
   readonly children: ElementNode[];
+  /** The table whose cells this block is walked by, if it is one. */
+  readonly table?: HTMLElement;
 }
 
 /** The structural navigation view of a page. */
@@ -54,9 +56,9 @@ export function installStructuralNavigationView(rt: PageRuntime, host: Structura
   let markedBlock: Element | undefined;
   let markedCell: Element | undefined;
 
-  function tableOf(block: HTMLElement): HTMLElement | undefined {
+  function tableOf(tree: MappedBlockTree, block: HTMLElement): HTMLElement | undefined {
     if (block.tagName === "TABLE") return block;
-    if (rt.blocks.mappedChildren(block).length > 0) return undefined;
+    if (tree.mappedChildren(block).length > 0) return undefined;
     return block.querySelector?.<HTMLElement>("table") ?? undefined;
   }
 
@@ -65,27 +67,35 @@ export function installStructuralNavigationView(rt: PageRuntime, host: Structura
     return Array.from(rows ?? []).map((row) => Array.from(row.cells ?? []));
   }
 
-  // The children are read when the model first asks for them: a key press walks one path, not the
-  // whole document.
-  function describe(element: HTMLElement, skip: boolean): ElementNode {
+  // The table (with its grid) and the children of a block are looked up when the model first asks
+  // for them: a key press walks one path, not the whole document. All of them come from the one
+  // read of the page that `tree` holds.
+  function describe(tree: MappedBlockTree, element: HTMLElement, skip: boolean): ElementNode {
     let children: ElementNode[] | undefined;
-    const table = tableOf(element);
+    let found: { table: HTMLElement | undefined } | undefined;
+    const table = (): HTMLElement | undefined => (found ??= { table: tableOf(tree, element) }).table;
     return {
       element,
       ...(skip ? { skip: true } : {}),
-      ...(table ? { grid: { columns: rowsOf(table).map((row) => row.length) } } : {}),
+      get table(): HTMLElement | undefined {
+        return table();
+      },
+      get grid(): StructuralNode["grid"] {
+        const own = table();
+        return own ? { columns: rowsOf(own).map((row) => row.length) } : undefined;
+      },
       get children(): ElementNode[] {
-        children ??= table ? [] : rt.blocks.mappedChildren(element).map((child) => describe(child, skip));
+        children ??= table() ? [] : tree.mappedChildren(element).map((child) => describe(tree, child, skip));
         return children;
       },
     };
   }
 
   function documentNode(): ElementNode {
-    const blocks = rt.blocks.selectableBlocks();
+    const tree = rt.blocks.readBlockTree();
     return {
       element: rt.document.documentElement as HTMLElement,
-      children: blocks.map((block) => describe(block, rt.blocks.isIncludedBlock(block))),
+      children: tree.selectableBlocks().map((block) => describe(tree, block, rt.blocks.isIncludedBlock(block))),
     };
   }
 
@@ -131,8 +141,7 @@ export function installStructuralNavigationView(rt: PageRuntime, host: Structura
     // Below the top level the outline moves from the top-level block to the selected block or cell.
     (top.closest?.("pre") || top).removeAttribute(SELECTED);
     if (position.cell) {
-      const table = tableOf(node.element);
-      const cell = table ? rowsOf(table)[position.cell.row]?.[position.cell.column] : undefined;
+      const cell = node.table ? rowsOf(node.table)[position.cell.row]?.[position.cell.column] : undefined;
       if (!cell) return;
       cell.setAttribute(CELL_FOCUS, "true");
       markedCell = cell;
@@ -157,7 +166,7 @@ export function installStructuralNavigationView(rt: PageRuntime, host: Structura
         if (!from || (from.path.length === 1 && !from.cell)) return false;
         const node = resolve(root, from.path);
         if (!node) return false;
-        const cell = from.cell ? rowsOf(tableOf(node.element) ?? node.element)[from.cell.row]?.[from.cell.column] : undefined;
+        const cell = from.cell ? rowsOf(node.table ?? node.element)[from.cell.row]?.[from.cell.column] : undefined;
         // `exact`: a block inside a list item opens on its own, not the whole item.
         rt.editMode.openMappedEditor(node.element, cell ?? node.element, undefined, undefined, true);
         return true;
