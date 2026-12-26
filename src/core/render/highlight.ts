@@ -17,7 +17,6 @@ import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 
 import c from "@shikijs/langs/c";
 import cpp from "@shikijs/langs/cpp";
-import csharp from "@shikijs/langs/csharp";
 import css from "@shikijs/langs/css";
 import diff from "@shikijs/langs/diff";
 import dockerfile from "@shikijs/langs/dockerfile";
@@ -51,6 +50,8 @@ import darkPlus from "@shikijs/themes/dark-plus";
 import lightPlus from "@shikijs/themes/light-plus";
 
 import { BoundedCache } from "./boundedCache";
+// The C# grammar with its slow patterns rewritten, in place of the published one.
+import csharp from "./csharpGrammar";
 import {
   DARK_CODE_SURFACE,
   darkColorClass,
@@ -75,11 +76,8 @@ const LIGHT_THEME = "light-plus";
  * coloured, a longer one is shown whole as plain text and the lines around it keep their colours.
  * Only the length bounds the work on one line (no clock, see `tokenizeLines`), and in many grammars
  * some shapes of a line cost the square of its length or more: at 20,000 `enum ` repeated in C++
- * takes about 30 s. At the lengths below, C# apart, the slowest shapes found take about 3 s on a
- * loaded machine.
- * Known limit: these lengths do not bound C#, whose time grows many times over with every few
- * characters: `f(` then `var .` repeated takes about a minute at 140 characters. Only a length of
- * about 100 would hold it.
+ * takes about 30 s. At the lengths below, the slowest shapes found take about 3 s on a loaded
+ * machine.
  */
 const MAX_COLOURED_LINE_LENGTH = 3_000;
 

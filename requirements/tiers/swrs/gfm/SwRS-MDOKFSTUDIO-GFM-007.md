@@ -41,17 +41,21 @@ scenarios:
   title: A line over the coloured length is shown whole as plain text
 - id: S12
   title: A Markdown or Haml line has a shorter coloured length
+- id: S13
+  title: A C# line of a hostile shape is coloured without holding up the preview
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - scripts/page-bundle.mjs
+- src/core/render/csharpGrammar.ts
 - src/core/render/highlight.ts
 - src/core/render/mystRenderer.ts
 tested_in_files:
 - test/build/bundleSplit.test.ts
 - test/core/preview/codeBlockStyles.test.ts
 - test/core/render/contentCaches.test.ts
+- test/core/render/csharpGrammar.test.ts
 - test/core/render/highlight.test.ts
 - test/core/render/renderReq.codeBlocks.requirements.test.ts
 - test/visual/scenarioDefinitions1.ts
@@ -153,15 +157,21 @@ A block inside a Markdown block (a fence written in the Markdown text) has the l
 
 A block of any language, JSON (`json`, `jsonc`) excepted, that holds the start of a Ruby `HAML` heredoc has this length too, for all its lines. The start is `<<`, an optional `-` or `~`, an optional quote, then a name of letters (of any script), marks, digits and `_` that ends in `HAML`: `<<~HAML`, `<<-'PAGE_HAML'`, `<<~é_HAML`. In a Ruby block, or a LaTeX block that holds Ruby, the text of the heredoc is coloured as Haml, which runs Markdown; the length does not depend on the language of the block.
 
+### Scenario S13 (boundary): A C# line of a hostile shape is coloured without holding up the preview
+
+- GIVEN a `csharp`, `cs` or `c#` block, or a C# fence inside a `markdown` block, with a line of one of these shapes: a part of a type repeated with spaces and never completed (`f(` then `var .`, `(` then `.end `, `class A : B { public ` then `[] ` or spaces only, `f(int[` then `, `, `x = (` then ` (a)`, `a.b<` then ` <a>`); several long runs of spaces split by words (`class C { delegate`, spaces, `delegate`, spaces, `x`; the same with `int`; `class C { ref`, spaces, `(a, b)`, spaces, `ref`, spaces, `,`); nested tuples and type arguments repeated after brackets never closed (`((` then `((a<(a)>v)x){} ` or `((k,(a,b)v)x){} `, `foreach ((int k, List<(` then `((int k,List<(a,b)>v)in x){} `); a binary literal with many `_` that ends on another character (`x = 0b1_1_1_…z;`); in a block that starts with U+200B, a long name then a long run of spaces (`a.bbb…`, spaces, `x`)
+- WHEN the preview renders the document
+- THEN the line is coloured like any other line, in seconds at most up to the coloured length of its language, and its colours are those the C# grammar of Shiki gives
+
 ### Verification notes
 
 - Method: test/core/render/highlight.test.ts (tokens of each bundled language, alias `py`, unknown language left unchanged, plain output equals the input block, special characters shown once, unknown named reference, colours under a clock that runs past any limit, a line at and just over the coloured length of Rust, JSON, Markdown under each of its labels, Haml, and a Ruby `HAML` heredoc, with an ASCII or a non-ASCII name, in Ruby, LaTeX and Python blocks)
 - Method: test/core/render/renderReq.codeBlocks.requirements.test.ts (label case and leading word, inline code not highlighted, literal fence text, shorter backtick line, failing grammar fallback with a throwing grammar stub, special characters shown once)
+- Method: test/core/render/csharpGrammar.test.ts (the time of each line of S13, in a C# block and in a C# fence inside Markdown; the colours of ordinary C#, of lines where the place of a space changes a colour and of random short lines, compared with the published grammar in both themes; nested tuples and type arguments from 1 to 8 deep and binary literals, compared the same way; blocks that start with U+200B, which rules of their own colour, compared the same way; every replacement of the rewrite found the expected number of times in the grammar of the installed package, no ambiguous part left in it, no empty alternative in the regular expression of a group that calls itself, and every rewritten pattern read by the engine)
 - Method: test/visual/scenarioDefinitions1.ts (highlighting family, unknown-language scenario, source-fragment scenarios)
 - Internal (cache): a block that did not change is not highlighted again; the unchanged block gets the same markup without a new grammar run, the edited block is highlighted again, and the memory kept for this is bounded (400 blocks, about 4 million characters): test/core/render/contentCaches.test.ts.
 - Internal (bundle): Shiki and its grammars are a separate file, `lazy/highlight.js`, read on the first code block, and `extension.js` holds no grammar: test/build/bundleSplit.test.ts (the split bundle highlights a block).
 - Criteria: token spans exist for each token class of the supported grammars; an empty block yields an empty block; an unlisted label, an empty leading word and an absent label yield none and no `shiki` class; only pre/code pairs are processed; rendered code text equals the source text; no `&amp;amp;` appears in the output; the fallback output is escaped wrapped text for wrapped blocks and the original block otherwise; no time limit cuts a line; the only bound on one line is its length: 3,000 (`MAX_COLOURED_LINE_LENGTH`), the lengths by grammar of `GRAMMAR_LINE_LENGTHS`, and Haml's for a block with a `HAML` heredoc (`HAML_HEREDOC`) whose grammar has no length of its own
-- Known issue: the length does not bound C#. The time of some C# lines grows many times over with every few characters: `f(` then `var .` repeated takes about 1.5 to 2 s at 100 characters and about a minute at 140 (measured on a loaded machine), so no length above about 100 avoids it; the clock limit did not stop it either.
 
 ### Related requirements
 
