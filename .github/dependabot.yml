@@ -1,4 +1,4 @@
-# Weekly update pull requests for the four locked dependency sets. Minor and patch updates of an
+# Weekly update pull requests for the five locked dependency sets. Minor and patch updates of an
 # ecosystem come in one pull request; a major update comes alone.
 # Commit prefixes follow .agents/guidelines/git-commit-allowed-scopes.md: `build` and `ci` take no
 # scope. Dependabot keeps the actions pinned to a commit SHA with the tag in a comment.
@@ -42,6 +42,20 @@ updates:
       prefix: build
     groups:
       embed-sample-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # The publish tools of release.yml (.github/release-tools): exact versions, their own lock.
+  - package-ecosystem: npm
+    directory: /.github/release-tools
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+    groups:
+      release-tools-minor-and-patch:
         update-types:
           - minor
           - patch
