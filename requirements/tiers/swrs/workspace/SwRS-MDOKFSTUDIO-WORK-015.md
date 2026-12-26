@@ -50,6 +50,8 @@ scenarios:
   title: An edit right after a comment
 - id: S17
   title: The page touches only the blocks an edit changed
+- id: S18
+  title: A long line of tags never closed
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -81,6 +83,8 @@ tested_in_files:
 - test/core/render/attributeShift.test.ts
 - test/core/render/chunkedRenderEqualsWhole.test.ts
 - test/core/render/referenceChunks.test.ts
+- test/core/render/scanCost.test.ts
+- test/core/render/scanEquivalence.test.ts
 - test/core/security/incrementalSanitize.test.ts
 - test/host-web/commentThenEditInChromium.test.ts
 - test/host-web/editEqualityInChromium.test.ts
@@ -235,6 +239,12 @@ the new content as a content patch that the page applies in place, instead of a 
 | A line added in a block, then a patch that moves the lines of the blocks below | The elements added, removed or changed (without the line attributes of the kept blocks, their insertion bars and their handles) are equal within 10 % at the two sizes; the reads of the blocks below the change are reported, not limited |
 | A patch that adds a block above the tab sets or the comment chips | The tab each set shows and the chips that are open are those of the page a whole-content patch gives (the state is kept by position, line or sync group) |
 
+### Scenario S18 (boundary): A long line of tags never closed
+
+- GIVEN a document of over 16384 characters and 120 lines with one long line of tags that no `>` closes
+- WHEN the document is cut into chunks
+- THEN the work to read the tags of the line grows in proportion to its length, and these tags move no cut
+
 ### Verification notes
 
 - Internal scenarios (moved from the scenarios, not observable by the reader): (a) The sanitiser serialises the shell of the page and its content apart, and the host records the page as parts (the shell, the properties table, the chunks and the blank runs) with its description (where the content starts and ends, and the key of the shell); the whole page text is put together only when something reads it (a load of the page, a full patch or an export). The delta is planned first, from the keys of the two shells and the chunks, with no parse and no whole text; each part of the new content (kept chunks, changed chunks, properties table and blank runs) is checked for a nonce attribute and a script element, once per chunk, and the whole content against its size bound. A full plan between two described pages compares the keys and slices the content, with no parse of either page; a page without a valid description (its HTML differs from the one described, or a path that records none) is analysed instead, once. The description stays true through a status change, a nonce reuse and a properties table edit, and is dropped when an edit cannot be checked. A page is parsed once per render when every chunk is parsed (a small document is one chunk); a chunk taken from the cache is not parsed, so a keystroke in a document rendered by chunks parses no page. The host also follows a comment action in its record (SwRS-MDOKFSTUDIO-REVIEW-076, S10), and the page brings its own records of the blocks to the new state after it. (b) What the key of a block holds: blocks whose start tags differ only in the line attributes (`SOURCE_POSITION_ATTRIBUTES` of contentMorph.ts: `data-line`, `data-end-line`, the `data-sphinx-source-*`, `data-okf-*-line` and `data-myst-*-line` numbers and `data-sphinx-preview-block`) have equal keys and the kept node gets the new values written onto it and its descendants, the elements paired by which of them carry such an attribute; text that reads like such an attribute stays part of the key; a patch that moves no block writes no attribute; the key is a hash of the block's HTML (two 32-bit hashes and the length), not the HTML itself; an insertion bar of edit mode after a kept block stays, the bar after a replaced or removed block is dropped; after a patch, a bar whose block and neighbouring blocks are unchanged is kept and only its line number moves.
@@ -255,6 +265,7 @@ the new content as a content patch that the page applies in place, instead of a 
 - Criteria (S15 and S16): the counters of `pageParseCounter.ts` (page parses, whole page texts built, full plans run) read 0 after one edit of a document rendered by chunks; the characters are those of the `previewContentPatch` message only (the source text posted after each render is not counted); after a comment the page keeps its document and the line of each block equals the line of the same block in a freshly loaded page.
 - Method (S13): in test/host-web/editEqualityInChromium.test.ts the cases of the two shipped documents (docs/how-we-test.md and docs/user/review-comments.md) count, they are no to-dos; only the cases of a change of the frontmatter and of an `eq` role are.
 - Method: test/page/editEqualitySharding.test.ts (S13, without a browser): a corpus document with nothing to edit fails, as does a shipped document with an edit that leaves its text unchanged, with the file and the cause named; both editEqualityInChromium tests run the same check in the test of each document, before Chromium starts.
+- Method: test/core/render/scanCost.test.ts ("CR 686: reading the tags of a line reads no more of each character for 400 tags never closed than for 200": the characters each attempt of the expressions reads per character of the line, not a time) and test/core/render/scanEquivalence.test.ts ("a document is cut where it was when the tags of a line were read on the whole line") (S18).
 - Statement detail (scenario S5): the page reports ready after it applies a patch.
 
 ### Known issues

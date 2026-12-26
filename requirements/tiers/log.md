@@ -9,6 +9,14 @@ Reason: CR-685. After a click on another block with changed text, on each struct
 - SwRS-MDOKFSTUDIO-EDIT-005 S12, SwRS-MDOKFSTUDIO-EDIT-038 S6 and SwRS-MDOKFSTUDIO-EDIT-024 S9 (all proposed): new boundary scenarios, the number of reads of the page's blocks does not grow with the number of blocks; statements unchanged.
 - Verification: test/page/runtimeBoundedPageScans.test.ts.
 
+### Labels and a long line of tags are read in linear time: SwRS-MDOKFSTUDIO-MYST-010 S5 and SwRS-MDOKFSTUDIO-WORK-015 S18 added
+
+Reason: CR-686. Giving the anchor icons their ids searched the whole page once for each label, and each tag never closed of a line was read to the end of the line: thousands of either held the preview for seconds. The rendered pages are unchanged.
+
+- SwRS-MDOKFSTUDIO-MYST-010 (proposed): S5, a document with thousands of labels; `resolveAnchorIds` gets its marker. Known issue recorded: a label written more than once in a document repeats its id.
+- SwRS-MDOKFSTUDIO-WORK-015 (proposed): S18, a long line of tags never closed.
+- Verification: test/core/render/scanCost.test.ts and test/core/render/scanEquivalence.test.ts.
+
 ## 2026-12-25
 
 ### A hostile C# line no longer holds up the preview: SwRS-MDOKFSTUDIO-GFM-007 S13 added

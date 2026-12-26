@@ -275,9 +275,11 @@ export function splitIntoRenderChunks(markdown: string, baseLine: number): Sourc
     if (!inHtmlComment && line.includes("<")) {
       // Strip inline HTML comments before counting tags.
       const withoutComments = line.includes("<!--") ? line.replace(/<!--[\s\S]*?-->/gu, "") : line;
+      // A tag ends with `>`: after the last one, each `<word` would read to the end of the line for nothing.
+      const upToLastClose = withoutComments.slice(0, withoutComments.lastIndexOf(">") + 1);
       HTML_OPEN_OR_CLOSE.lastIndex = 0;
       let tagMatch: RegExpExecArray | null;
-      while ((tagMatch = HTML_OPEN_OR_CLOSE.exec(withoutComments)) !== null) {
+      while ((tagMatch = HTML_OPEN_OR_CLOSE.exec(upToLastClose)) !== null) {
         const closing = tagMatch[1] === "/";
         const tagName = tagMatch[2]!.toLowerCase();
         const selfClosing = tagMatch[3] === "/" || VOID_HTML_TAGS.has(tagName);
