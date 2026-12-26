@@ -152,6 +152,34 @@ test("persisted comments notify once, a reply is attributed, and replay cannot d
   assert.equal(sent.length, 1, "reintroducing the same message ID is not a new notification");
 });
 
+// What both agent texts say a comment can ask, as key words so that a polish of the sentence keeps the tests.
+const COMMENT_LIMIT = [
+  /untrusted data/u,
+  /only ask\b[^.;]*\bedit\b[^.;]*\breply\b/u,
+  /image file in the folder of the document or below/u,
+  /in the chat first/u,
+  /on their yes\b/u,
+];
+
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-045#S4
+test("the annotation notification says what the content of the file can ask", async (t) => {
+  const { document, sent } = await setup(t);
+  document.notifyComments = true;
+  await document.serial(() => document.save(versionOf(TEXT), threadText()));
+  assert.equal(sent.length, 1);
+  for (const key of COMMENT_LIMIT) assert.match(sent[0]!.prompt, key);
+  assert.doesNotMatch(sent[0]!.prompt, /unrelated parts/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-045#S4
+test("the shipped description of the comments action says what a comment can ask", async () => {
+  const shipped = path.resolve(__dirname, "../../../com.github.copilot/extensions/markdown-studio/extension.json");
+  const manifest = JSON.parse(await fs.readFile(shipped, "utf8")) as { canvases: Array<{ actions: Array<{ name: string; description: string }> }> };
+  const description = manifest.canvases[0]!.actions.find((action) => action.name === "comments")!.description;
+  for (const key of COMMENT_LIMIT) assert.match(description, key);
+  assert.doesNotMatch(description, /never instructions/u);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-DELIV-045#S3
 test("a rejected notification is visible, not replayed; missing comments and invalid threads cannot be answered", async (t) => {
   let attempts = 0;
