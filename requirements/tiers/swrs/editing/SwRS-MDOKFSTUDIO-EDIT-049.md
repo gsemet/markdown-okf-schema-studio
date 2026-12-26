@@ -31,6 +31,8 @@ scenarios:
   title: Nothing is shown
 - id: S7
   title: Blank lines around thread blocks that hold one another
+- id: S8
+  title: Placing the blocks reads the page a fixed number of times
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -114,12 +116,19 @@ in reading mode or in the export.
 - WHEN the shown blank lines are listed
 - THEN they are the ones shown when each block is compared with each run, the line numbers counted for blocks that hold one another included, and the list is made without waiting
 
+### Scenario S8 (boundary): Placing the blocks reads the page a fixed number of times
+
+- GIVEN edit mode on and pages with blank lines in quotes, admonitions, list items, between list items, cards and a list inside an admonition, one page with several times more runs and blocks than the other
+- WHEN edit mode is turned on, or the content is rendered again, on each page
+- THEN the number of reads of the page's mapped blocks is the same on both pages, and so is the number of lookups of the front matter section when no block is above the runs, every blank-line block being in its container
+
 ### Verification notes
 
 - Method: test/core/mapping/blankRuns.test.ts (the blank lines of a message in a thread block are no run; shownBlankLines: N-1 blocks, the end of the body, line 1, a body of only blank lines, quote runs, CR LF, lone CR, no-break space; a line of text then six blank lines), test/core/render/blankRunsList.test.ts (the hidden list of shown lines, the issue's case "2-7"), test/core/export (the attributes are dropped).
 - Method: test/core/mapping/blankRuns.test.ts (`blank lines around thread blocks that hold one another show as before`, `the runs outside thread blocks are those the former loop kept`, `blank lines around 30,000 openings closed by one --> are found without waiting`).
 - Method: test/page/runtimeBlankLines.test.ts (one block per line of a range, placement, folded and in-block runs skipped, a refresh after a patch), test/visual/capture_blank_lines_block.py (two blocks for three blank lines, six blocks for six).
 - Method: the list cases of test/page/runtimeBlankLines.test.ts, test/core/render/blankRunsInLists.test.ts (the ranges the page reads), test/visual/capture_blank_lines_block.py (the blocks in their items, none in a fence).
+- Method: test/page/runtimeBlankLinesContainers.test.ts (the reads of the page on a render and when edit mode is turned on, and the lookups of the front matter section, each at two page sizes).
 - Criteria: only spaces and tabs are blank; the label is "Blank line" and no block shows a line count; the page never trusts authored data-okf-blank-lines.
 
 <!-- okf:links:start -->
