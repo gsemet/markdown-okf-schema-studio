@@ -54,6 +54,8 @@ scenarios:
   title: A long line of tags never closed
 - id: S19
   title: A one-word edit in a document larger than the render caches
+- id: S20
+  title: A long line does not slow the cut of a large document
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -88,6 +90,7 @@ tested_in_files:
 - test/core/render/cacheBound.test.ts
 - test/core/render/cacheBoundMemory.test.ts
 - test/core/render/chunkedRenderEqualsWhole.test.ts
+- test/core/render/longLineCost.test.ts
 - test/core/render/referenceChunks.test.ts
 - test/core/render/scanCost.test.ts
 - test/core/render/scanEquivalence.test.ts
@@ -257,6 +260,11 @@ the new content as a content patch that the page applies in place, instead of a 
 - WHEN one word of one chunk changes
 - THEN only the changed chunk is rendered and sanitized again
 
+### Scenario S20 (boundary): A long line does not slow the cut of a large document
+- GIVEN a large document with one long line of unclosed footnote openings, of `[`, or of spaces after `:name:`
+- WHEN the preview renders
+- THEN the work to cut the document grows in proportion to the length of the line, and the document is cut at the same places
+
 ### Verification notes
 
 - Internal scenarios (moved from the scenarios, not observable by the reader): (a) The sanitiser serialises the shell of the page and its content apart, and the host records the page as parts (the shell, the properties table, the chunks and the blank runs) with its description (where the content starts and ends, and the key of the shell); the whole page text is put together only when something reads it (a load of the page, a full patch or an export). The delta is planned first, from the keys of the two shells and the chunks, with no parse and no whole text; each part of the new content (kept chunks, changed chunks, properties table and blank runs) is checked for a nonce attribute and a script element, once per chunk, and the whole content against its size bound. A full plan between two described pages compares the keys and slices the content, with no parse of either page; a page without a valid description (its HTML differs from the one described, or a path that records none) is analysed instead, once. The description stays true through a status change, a nonce reuse and a properties table edit, and is dropped when an edit cannot be checked. A page is parsed once per render when every chunk is parsed (a small document is one chunk); a chunk taken from the cache is not parsed, so a keystroke in a document rendered by chunks parses no page. The host also follows a comment action in its record (SwRS-MDOKFSTUDIO-REVIEW-076, S10), and the page brings its own records of the blocks to the new state after it. (b) What the key of a block holds: blocks whose start tags differ only in the line attributes (`SOURCE_POSITION_ATTRIBUTES` of contentMorph.ts: `data-line`, `data-end-line`, the `data-sphinx-source-*`, `data-okf-*-line` and `data-myst-*-line` numbers and `data-sphinx-preview-block`) have equal keys and the kept node gets the new values written onto it and its descendants, the elements paired by which of them carry such an attribute; text that reads like such an attribute stays part of the key; a patch that moves no block writes no attribute; the key is a hash of the block's HTML (two 32-bit hashes and the length), not the HTML itself; an insertion bar of edit mode after a kept block stays, the bar after a replaced or removed block is dropped; after a patch, a bar whose block and neighbouring blocks are unchanged is kept and only its line number moves.
@@ -278,6 +286,7 @@ the new content as a content patch that the page applies in place, instead of a 
 - Method (S13): in test/host-web/editEqualityInChromium.test.ts the cases of the two shipped documents (docs/how-we-test.md and docs/user/review-comments.md) count, they are no to-dos; only the cases of a change of the frontmatter and of an `eq` role are.
 - Method: test/page/editEqualitySharding.test.ts (S13, without a browser): a corpus document with nothing to edit fails, as does a shipped document with an edit that leaves its text unchanged, with the file and the cause named; both editEqualityInChromium tests run the same check in the test of each document, before Chromium starts.
 - Method: test/core/render/scanCost.test.ts ("CR 686: reading the tags of a line reads no more of each character for 400 tags never closed than for 200": the characters each attempt of the expressions reads per character of the line, not a time) and test/core/render/scanEquivalence.test.ts ("a document is cut where it was when the tags of a line were read on the whole line") (S18).
+- Method (S20): test/core/render/longLineCost.test.ts counts the characters each expression tries in the long line at two lengths (equal per character within 10 %, with the same cuts and link definitions as with a short line); test/core/render/scanEquivalence.test.ts compares the footnote, label and bracket scans, the cuts and the link definitions with those of the former expressions on random texts and documents.
 - Statement detail (scenario S5): the page reports ready after it applies a patch.
 - Memory rule (S19): the chunk, sanitize and highlight caches evict nothing while a render that uses them runs. When the last such render ends, every entry it read or wrote stays, one over the cost bound included, and the other entries are evicted, least recently used first, until they fit the bounds: 256 chunks and about 8 million characters, 256 sanitized chunks and about 12 million characters, 400 code blocks and about 4 million characters. Renders that overlap count as one; a render that fails or falls back to the whole document ends too; a render that reads and writes no entry evicts nothing. For the highlight cache the render is the whole render of the document. In a document rendered by chunks only the chunks rendered again highlight their code blocks, so the blocks of the other chunks count among the others.
 - Method (S19): test/core/render/cacheBound.test.ts (the second render and the second sanitize pass of more than 256 chunks, more than 400 code blocks, a code block over the cost bound, a one-word edit in the first, a middle and the last chunk) and test/core/render/cacheBoundMemory.test.ts (what is kept besides the last render, failing, falling back and overlapping renders, the same page with warm and empty caches).
