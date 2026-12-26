@@ -1031,7 +1031,7 @@ test("a Vega-Lite and a Vega chart drawn again after a theme change keep their l
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-006#S3
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-006#S2
 test("a code-split Mermaid diagram type is drawn under a script-src with no host source, with no violation", async (t) => {
   const markdown = [
     "# Mermaid under the page policy",

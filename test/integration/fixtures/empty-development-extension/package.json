@@ -1,0 +1,7 @@
+{
+  "name": "studio-acceptance-host",
+  "publisher": "studio-test",
+  "version": "0.0.0",
+  "description": "The development extension of the installed-VSIX acceptance window: extension tests need one. It declares nothing.",
+  "engines": { "vscode": "*" }
+}

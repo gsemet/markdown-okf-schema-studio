@@ -1,6 +1,6 @@
 /**
  * One VS Code window spawned directly by the launcher, for what `runTests` cannot give: a Restricted
- * Mode window (runTests would trust the workspace) and a window that runs an unpacked VSIX. It gets
+ * Mode window (runTests would trust the workspace) and a window with an installed VSIX. It gets
  * its own loopback CDP port like the browser suites, and a user setting that keeps the startup trust
  * prompt away (the modal dialog would only cover the window in a capture); the workspace trust
  * itself is what `extraArgs` leaves it.
@@ -10,7 +10,7 @@ import { spawn } from "node:child_process";
 import { withCleanup } from "../shared/finallyCleanup";
 import { heartbeatFileFor } from "../shared/hangWatchdog";
 import { resetHeartbeat, watchLaunch } from "../shared/launchWatchdog";
-import { createRunDirectories, freePort } from "../shared/runIsolation";
+import { createRunDirectories, freePort, type RunDirectories } from "../shared/runIsolation";
 import { testProfileLaunchArgs, writeTestProfileSettings } from "../shared/testProfile";
 
 export interface SpawnedWindow {
@@ -29,6 +29,11 @@ export interface SpawnedWindow {
   /** Environment of the window, on top of the launcher's and the watchdog's variables. */
   readonly env?: Readonly<Record<string, string>>;
   readonly extraArgs?: readonly string[];
+  /**
+   * Fills the window's folders before it starts (installs a VSIX into the extensions folder);
+   * what it returns is added to the window's environment.
+   */
+  readonly prepare?: (directories: RunDirectories) => Readonly<Record<string, string>>;
 }
 
 /** Runs the window until it exits, under the hang watchdog; throws when it exits non-zero. */
@@ -56,6 +61,7 @@ export async function runSpawnedWindow(window: SpawnedWindow): Promise<void> {
     window.workspace,
   ];
   await withCleanup(async () => {
+    const prepared = window.prepare?.(directories);
     let child: ReturnType<typeof spawn> | undefined;
     // Hang watchdog (test/shared/launchWatchdog.ts): a frozen host or a launch past its deadline is
     // dumped and killed while the user-data directory still exists.
@@ -65,7 +71,7 @@ export async function runSpawnedWindow(window: SpawnedWindow): Promise<void> {
       child = spawn(window.executable, args, {
         env: {
           ...process.env, STUDIO_E2E_INSTANCE: window.instanceId, STUDIO_CDP_PORT: String(debugPort),
-          STUDIO_HEARTBEAT_FILE: heartbeatFile, STUDIO_USER_DATA_DIR: userDataDirectory, ...window.env,
+          STUDIO_HEARTBEAT_FILE: heartbeatFile, STUDIO_USER_DATA_DIR: userDataDirectory, ...window.env, ...prepared,
         },
         stdio: "inherit",
       });

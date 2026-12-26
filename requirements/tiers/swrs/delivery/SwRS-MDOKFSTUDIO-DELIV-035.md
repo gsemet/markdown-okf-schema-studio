@@ -80,6 +80,7 @@ When CI runs the static, equality, acceptance, visual, integration, stress and p
 | `--group` names no e2e group, has no value, is given twice, is written `--group=<id>`, or comes without `--acceptance-only` | the launcher refuses before any VS Code starts and says what to write |
 | an acceptance file is not named after an e2e group, or does not declare its window kind once, or the asked group has no file | the run fails before any window opens |
 | the screen is locked | `ci-acceptance` stops with exit code 3 and runs nothing |
+| an acceptance file declares the installed VSIX window | the runner installs the VSIX with `--install-extension` into a fresh extensions folder and starts VS Code with the empty development extension of `test/integration/fixtures/empty-development-extension/`, so the Studio that runs is the installed one |
 | the built VSIX to unpack has a member that would leave the destination folder or no `extension/package.json`, or the destination holds something | the unpacking fails and names the reason; nothing is written for an unsafe member |
 
 ### Scenario S2 (boundary): Artifacts of the acceptance shards
@@ -120,7 +121,7 @@ When CI runs the static, equality, acceptance, visual, integration, stress and p
 | `just ci-equality` without a shard | every case runs; `just preflight` runs it right after `just ci-visual` |
 | `just ci-equality` with a value other than 1, 2, 3 or 4 | a usage line and exit 2; nothing runs |
 | a red step of `just ci-equality` | the last line is `ci-equality: FAILED` and the exit status is not 0; a passing run ends `ci-equality: passed` |
-| the visual stage of a CI run | four jobs, `visual` (part 1, `just ci-visual 1`, with the page tests that need Chromium), `visual-2`, `visual-3` and `visual-4` (`just ci-visual 2` to `just ci-visual 4`), side by side, each uploading its own artifact; each part is a run of consecutive e2e groups, in the order of `test/shared/e2eGroups.ts`; no visual part runs the edit equality tests |
+| the visual stage of a CI run | four jobs, `visual` (part 1, `just ci-visual 1`, with the page tests that need Chromium), `visual-2`, `visual-3` and `visual-4` (`just ci-visual 2` to `just ci-visual 4`), side by side, each uploading its own artifact; each part is a run of consecutive e2e groups, in the order of `test/shared/e2eGroups.ts`; part 3 then runs the use case walks of `test/walks/` (`npm run test:walks`, Chromium required); no visual part runs the edit equality tests |
 | `just ci-visual` without a part | the screenshot folder and the first-gap and width-margins reports are emptied, the four parts run one after the other, then they are merged; a red step does not stop the next ones, and the target fails |
 | `just ci-visual` with another part | a usage line and exit 2; nothing runs |
 | the parts of the campaign | each e2e group is in exactly one part; a group in no part or in two parts stops `capture.py` with exit 2 and names the group |

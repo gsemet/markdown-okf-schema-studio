@@ -2,7 +2,7 @@
  * The built package, without VS Code: it reads the dependency tree installed in this checkout, builds
  * the bundles with the project's own bundle step in a temporary directory and asks the packaging tool
  * which files the VSIX would hold. It accepts no use-case path: nothing is installed again and no VSIX
- * is written.
+ * is written (installAndPackage.test.ts does both).
  */
 import * as assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -12,27 +12,9 @@ import * as path from "node:path";
 import { test } from "node:test";
 import { listFiles, PackageManager } from "@vscode/vsce";
 import { networkFindings } from "./networkScan";
+import { assertExactEngine, assertPinnedInstall, filesUnder, LOADED_BUNDLES, lockedPackages, readText } from "./packageChecks";
 
 const repositoryRoot = path.resolve(__dirname, "../../..");
-
-/** The files of `out/bundle` that the extension and the preview page load by name. */
-const LOADED_BUNDLES = [
-  "extension.js",
-  "renderWorker.js",
-  "lazy/highlight.js",
-  "lazy/katex.js",
-  "preview.js",
-  "preview.css",
-  "mermaidPreview.js",
-  "vegaPreview.js",
-  "plantumlPreview.js",
-  "excalidrawPreview.js",
-  "drawioPreview.js",
-  "katex/katex.min.css",
-  "plantuml/LICENSE",
-  "excalidraw/LICENSE",
-  "drawio/LICENSE",
-];
 
 /** Files a build or a test run leaves under `out/`, which no package may hold. */
 const LEFTOVERS = [
@@ -43,67 +25,17 @@ const LEFTOVERS = [
   "out/site/index.html",
 ];
 
-interface LockEntry {
-  readonly version?: string;
-  readonly resolved?: string;
-}
-
-function readText(...segments: string[]): string {
-  return fs.readFileSync(path.join(repositoryRoot, ...segments), "utf8");
-}
-
-function lockedPackages(...segments: string[]): Record<string, LockEntry> {
-  return (JSON.parse(readText(...segments)) as { packages: Record<string, LockEntry> }).packages;
-}
-
-/** The installation of this checkout: pinned Node.js, the lock file's versions, the official registry. */
-function assertPinnedInstall(): void {
-  assert.equal(readText(".nvmrc").trim(), "24", ".nvmrc pins another Node.js version");
-  assert.equal(process.versions.node.split(".")[0], "24",
-    `this run uses Node.js ${process.versions.node}, not the pinned major 24`);
-  const locked = lockedPackages("package-lock.json");
-  const installed = lockedPackages("node_modules", ".package-lock.json");
-  assert.ok(Object.keys(installed).length > 0, "npm records no installed package");
-  for (const [name, entry] of Object.entries(installed)) {
-    assert.equal(entry.version, locked[name]?.version, `${name} is installed in another version than the locked one`);
-  }
-  for (const [name, entry] of [...Object.entries(locked), ...Object.entries(installed)]) {
-    if (entry.resolved === undefined) continue;
-    assert.equal(new URL(entry.resolved).origin, "https://registry.npmjs.org", `${name} comes from ${entry.resolved}`);
-  }
-}
-
-/** The built-in PlantUML engine: one exact version, and that version installed. */
-function assertExactEngine(): void {
-  const manifest = JSON.parse(readText("package.json")) as {
-    dependencies?: Record<string, string>;
-    devDependencies?: Record<string, string>;
-  };
-  const pin = { ...manifest.dependencies, ...manifest.devDependencies }["@plantuml/core"] ?? "";
-  assert.match(pin, /^\d+\.\d+\.\d+$/u, `@plantuml/core is not pinned to one exact version: "${pin}"`);
-  assert.equal(lockedPackages("node_modules", ".package-lock.json")["node_modules/@plantuml/core"]?.version, pin,
-    "the installed PlantUML engine is not the pinned one");
-}
-
 /** The Excalidraw drawer and the React it runs on: each pinned to one exact version, and that version installed. */
 function assertExactExcalidraw(): void {
-  const manifest = JSON.parse(readText("package.json")) as {
+  const manifest = JSON.parse(readText(repositoryRoot, "package.json")) as {
     dependencies?: Record<string, string>;
     devDependencies?: Record<string, string>;
   };
   const pins = { ...manifest.dependencies, ...manifest.devDependencies };
   for (const name of ["@excalidraw/excalidraw", "react", "react-dom"]) {
     assert.match(pins[name] ?? "", /^\d+\.\d+\.\d+$/u, `${name} is not pinned to one exact version: "${pins[name]}"`);
-    assert.equal(lockedPackages("node_modules", ".package-lock.json")[`node_modules/${name}`]?.version, pins[name], `the installed ${name} is not the pinned one`);
+    assert.equal(lockedPackages(repositoryRoot, "node_modules", ".package-lock.json")[`node_modules/${name}`]?.version, pins[name], `the installed ${name} is not the pinned one`);
   }
-}
-
-/** The files below `folder` of `root`, as the forward-slash paths the packaging tool prints. */
-function filesUnder(root: string, folder: string): string[] {
-  return fs.readdirSync(path.join(root, folder), { recursive: true, encoding: "utf8" })
-    .filter((name) => fs.statSync(path.join(root, folder, name)).isFile())
-    .map((name) => `${folder}/${name.replace(/\\/gu, "/")}`)
-    .sort();
 }
 
 /**
@@ -141,8 +73,8 @@ async function shippedFilesList(directory: string, packaged: readonly string[]):
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-030#S3
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-038#S2
 test("the bundle step writes the files the preview loads and the package keeps them", async () => {
-  assertPinnedInstall();
-  assertExactEngine();
+  assertPinnedInstall(repositoryRoot);
+  assertExactEngine(repositoryRoot);
   assertExactExcalidraw();
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "studio-built-package-"));
   try {
@@ -156,7 +88,7 @@ test("the bundle step writes the files the preview loads and the package keeps t
     }
     assert.equal(
       fs.readFileSync(path.join(directory, "out", "bundle", "plantuml", "LICENSE"), "utf8"),
-      readText("node_modules", "@plantuml", "core", "LICENSE"),
+      readText(repositoryRoot, "node_modules", "@plantuml", "core", "LICENSE"),
       "the bundle does not carry the licence of the installed PlantUML engine",
     );
 
@@ -174,7 +106,7 @@ test("the bundle step writes the files the preview loads and the package keeps t
     for (const notice of ["draw.io", "DOMPurify", "pako", "spin.js", "regenerator-runtime", "rough.js", "Apache License", "The MIT License", "The zlib License"]) {
       assert.ok(drawioLicence.includes(notice), `the draw.io licence file does not name ${notice}`);
     }
-    assert.ok(drawioLicence.endsWith(readText("vendor", "drawio", "LICENSE")), "the draw.io licence file ends with the LICENSE of the vendored files");
+    assert.ok(drawioLicence.endsWith(readText(repositoryRoot, "vendor", "drawio", "LICENSE")), "the draw.io licence file ends with the LICENSE of the vendored files");
     const drawio = fs.readFileSync(path.join(directory, "out", "bundle", "drawioPreview.js"));
     assert.ok(drawio.length < 10 * 1024 * 1024, `the draw.io drawer is ${drawio.length} bytes, over the 10 MiB stop limit`);
     for (const name of ["viewer-static.min.js", "stencils.min.js"]) {
@@ -257,7 +189,7 @@ test("the host bundles and the shipped Python files load no network module and c
       .filter((file) => file.endsWith(".py"))
       .sort();
     assert.ok(python.length > 0, "the packaging tool lists no Python file");
-    for (const file of python) files.push({ name: file, text: readText(...file.split("/")) });
+    for (const file of python) files.push({ name: file, text: readText(repositoryRoot, ...file.split("/")) });
     const findings = files.flatMap((file) => networkFindings(file.name, file.text));
     assert.deepEqual(findings, [], `network use in the shipped code:\n${findings.join("\n")}\nfiles read: ${files.map((file) => file.name).join(", ")}`);
   } finally {

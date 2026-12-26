@@ -348,6 +348,8 @@ real-browser paths, and its filesystem/protocol unit tests run in `just check`.
   release (DELIV-002), the site (DELIV-003), the CFM specification pages (DELIV-004), the built VSIX (TRUST-006) and the Studio embedded in a web
   application (EMBED-001, walked in Chromium), whose `@accepts_req` sits on the test closest to that
   product under `test/build`, `test/security`, `test/site`, `test/core` or `test/host-web`.
+  The use case walks on the simulated VS Code host are in `test/walks/` (`npm run test:walks`): see
+  "Benches" in `requirements/guidelines/project.guidelines.md` for their rule.
   `just check-markers` fails an `@accepts_req` elsewhere, one on a SwRS, and a `@tests_req StRS-...`
   under `test/integration/`. It also fails a `@tests_req` or `@accepts_req` that has no `#S<n>` on a
   requirement that declares `scenarios:` (such a marker needs a fragment), one that has a fragment on
@@ -580,7 +582,8 @@ have no Chromium and skip those tests; their report is under `out/reports/breako
 code block breakout width tests assert the widths and the owner's verdicts on Windows, the
 reference, and are report-only on Linux CI: they print the widths and the verdicts and name each
 difference from Windows, and never fail on one. The tests of the aligned-float layout, of the style
-cost of one comment and of the selected text of a scroll assert wherever Chromium runs),
+cost of one comment and of the selected text of a scroll assert wherever Chromium runs; in part 3 then
+the use case walks of `test/walks/`, with Chromium required too, report under `out/reports/walks/`),
 `ci-viewer-graph` (the browser tests of the site, in a job of their own so that the visual jobs keep their
 time budget: they write the requirements chunks (`just requirements-chunks`) and check in
 Chromium, in pinned fonts, the requirements pages written from them (the home figures and table,
@@ -609,8 +612,8 @@ On a push to `main` that changes the package version (a release), the `release-c
 the change, and the release is tagged only when the four heavy jobs (`integration`, every
 `acceptance` shard, `stress` and `perf`, the three legs of `integration` and the two of `stress` included) succeed (see "Releases" below).
 The acceptance tests (`test/integration/acceptance/`) walk main paths of the use cases in real
-VS Code, one window per file: trusted, Restricted Mode, or one whose extension under test is the
-built VSIX. `npm run test:acceptance` runs them all (`-- --group <id>` for one e2e group of
+VS Code, one window per file: trusted, Restricted Mode, or one with the built VSIX installed (into a
+fresh extensions folder, beside an empty development extension). `npm run test:acceptance` runs them all (`-- --group <id>` for one e2e group of
 `test/shared/e2eGroups.ts`), and each group writes
 `out/reports/acceptance/<group>/acceptance-manifest.json`. `just ci-acceptance [GROUP]` starts the
 stage over: it first removes the earlier acceptance manifests, those of the other groups too.
