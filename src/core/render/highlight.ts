@@ -77,7 +77,8 @@ const LIGHT_THEME = "light-plus";
  * Only the length bounds the work on one line (no clock, see `tokenizeLines`), and in many grammars
  * some shapes of a line cost the square of its length or more: at 20,000 `enum ` repeated in C++
  * takes about 30 s. At the lengths below, the slowest shapes found take about 3 s on a loaded
- * machine.
+ * machine, except C# with a very long name in a non-Latin script: 4.1 to 7.2 s, as with the
+ * published grammar.
  */
 const MAX_COLOURED_LINE_LENGTH = 3_000;
 
