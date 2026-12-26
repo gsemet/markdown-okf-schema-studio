@@ -29,6 +29,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-037
 - SwRS-MDOKFSTUDIO-DELIV-047
 - SwRS-MDOKFSTUDIO-DELIV-048
+- SwRS-MDOKFSTUDIO-DELIV-049
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -92,4 +93,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-DELIV-037](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-037.md): The requirements lint refuses a statement of the wrong form
   - [SwRS-MDOKFSTUDIO-DELIV-047](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-047.md): The release comments on the issues it closes
   - [SwRS-MDOKFSTUDIO-DELIV-048](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-048.md): A test file that does not end is stopped with its processes and named
+  - [SwRS-MDOKFSTUDIO-DELIV-049](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-049.md): A release is built by a job that cannot publish
 <!-- okf:links:end -->

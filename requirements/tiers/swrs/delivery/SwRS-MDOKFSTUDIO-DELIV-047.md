@@ -48,7 +48,7 @@ When a release is published, Markdown OKF Studio SHALL post one fixed Released i
 ### Scenario S1 (nominal): The release comments on each issue it closes
 
 - GIVEN the stable tag `vX.Y.Z` is the version of `package.json` on `origin/main`, and the pull requests merged between the previous stable tag and `vX.Y.Z` close issues of this repository that are closed and have no "Released in" comment for this version
-- WHEN the `comment-issues` job of **Release VSIX** runs `scripts/release_comments.py vX.Y.Z`, once the `package` job succeeded
+- WHEN the `comment-issues` job of **Release VSIX** runs `scripts/release_comments.py vX.Y.Z`, once the `publish` job succeeded
 - THEN it posts on each issue, once, the text `Released in X.Y.Z: https://github.com/gsemet/markdown-okf-schema-studio/releases/tag/vX.Y.Z`, an empty line and the marker `<!-- release-comment:X.Y.Z -->`, the version written without the `v`
 - AND an issue closed by two pull requests is read and commented once, and the report lists each commented issue with its link
 
@@ -92,7 +92,7 @@ When a release is published, Markdown OKF Studio SHALL post one fixed Released i
 
 ### Verification notes
 
-- Method: `test/build/test_release_comments.py` runs `scripts/release_comments.py` with recorded `gh` and `git` answers, so nothing is posted and no network is used (S1 to S6, the report in `$GITHUB_STEP_SUMMARY` included); `test/build/test_release_comment_job.py` parses `.github/workflows/release.yml`: the job `comment-issues` needs `package`, has no `environment:`, is the only job with `issues: write`, keeps `persist-credentials: false` and runs the script with the release tag and no `--dry-run`. Both run in `just release-tests`.
+- Method: `test/build/test_release_comments.py` runs `scripts/release_comments.py` with recorded `gh` and `git` answers, so nothing is posted and no network is used (S1 to S6, the report in `$GITHUB_STEP_SUMMARY` included); `test/build/test_release_comment_job.py` parses `.github/workflows/release.yml`: the job `comment-issues` needs `publish`, has no `environment:`, is the only job with `issues: write`, keeps `persist-credentials: false` and runs the script with the release tag and no `--dry-run`. Both run in `just release-tests`.
 - Criteria: the comment text, the skip reasons, the exit codes, the warnings and the report lines are those of each scenario; a dry run and a non-current tag send no write request.
 - The first real post, with the real token and permissions, is at the next release.
 

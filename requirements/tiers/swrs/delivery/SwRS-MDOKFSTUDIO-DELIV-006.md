@@ -50,7 +50,7 @@ its images.
 
 - GIVEN a tag vX.Y.Z whose commit holds its notes folder
 - WHEN the **Release VSIX** workflow runs
-- THEN the notes are prepared before the Marketplace publication, the GitHub release body is the file with each image pointing to `releases/download/vX.Y.Z/{file}`, and the images are attached to the release next to the VSIX
+- THEN the job `package` prepares the notes and the job `publish`, which needs it, publishes: the notes are ready before the Marketplace publication, the GitHub release body is the file with each image pointing to `releases/download/vX.Y.Z/{file}`, and the images are attached to the release next to the VSIX and the embeddable package
 
 ### Scenario S3 (boundary): Notes that block the check or the release
 
@@ -65,7 +65,7 @@ its images.
 ### Verification notes
 
 - Method: test/build/test_release.py runs `scripts/release_notes.py` in isolated folders; test/build/test_workflows.py parses `.github/workflows/release.yml` and the `check` recipe of the justfile. Both run in `just release-tests`.
-- Criteria: every refusal above exits with a failure, no notes are written for a refused tag, and the notes step comes before the Marketplace step.
+- Criteria: every refusal above exits with a failure, no notes are written for a refused tag, and the notes step is in the job that the job of the Marketplace step needs.
 
 <!-- okf:links:start -->
 ### Links

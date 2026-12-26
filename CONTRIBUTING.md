@@ -60,6 +60,8 @@ Delete either one only when no test window is open.
 
 Run `just update` to upgrade JavaScript dependencies, regenerate the npm lockfile against the
 public registry, upgrade the Python environment and lockfile, and refresh Playwright Chromium.
+It also upgrades the publish tools of the release, `@vscode/vsce` and `ovsx`, which have a lock of
+their own in `.github/release-tools/`; its `overrides` copy the root ones that reach those tools.
 The Node.js runtime stays on the version selected by `.nvmrc`; its type declarations stay on
 Node 24, and the VS Code API declaration floor stays aligned with `engines.vscode`.
 Dependabot leaves the two Playwright packages (`playwright-core` and the Python `playwright`) to
@@ -1314,17 +1316,26 @@ release guideline).
 	A tag pushed by `GITHUB_TOKEN` starts no workflow, but a dispatch does; and a dispatch (not a
 	reusable-workflow call) is needed so that the OIDC token names `release.yml`, the workflow
 	both trusted publishers are registered for. Watch that **Release VSIX** run
-	(`gh run list --workflow release.yml --limit 3`), not only the CI run. The release job
-	verifies the tag, manifest, and default-branch ancestry, prepares the reviewed notes of the
-	tag, packages the extension, publishes to the VS Code Marketplace with trusted publishing
-	(OIDC), attaches the VSIX, the embeddable Studio package
-	(`markdown-okf-schema-studio-embed-X.Y.Z.tgz`, experimental, same version as the extension, built by
-	`npm run package:embed` and never published to the npm registry), the notes and their images to a
-	GitHub release, then publishes the same VSIX to Open VSX with trusted publishing. The notes must be
-	valid before publication. While the version has no tag, `just release-notes-check` also fails when
-	`docs/embed/api.d.ts` (the committed copy of the package's public API) differs from its content at
-	the previous version tag and the notes hold no section titled "Embedding API".
-	After the release job, watch both registries as described in step 6 of the
+	(`gh run list --workflow release.yml --limit 3`), not only the CI run. It releases in two jobs:
+
+	- `package` builds, with a read-only token, no `id-token` and no environment. It verifies the
+	  tag, manifest, and default-branch ancestry, prepares the reviewed notes of the tag, packages
+	  the extension and the embeddable Studio package (`markdown-okf-schema-studio-embed-X.Y.Z.tgz`,
+	  experimental, same version as the extension, built by `npm run package:embed` and never
+	  published to the npm registry), and uploads the files to publish as the artifact
+	  `release-files-vX.Y.Z-attempt-<n>`: the VSIX, the embeddable package, the notes and their
+	  images. It prints their sha256 checksums and passes the list to `publish` as a job output.
+	- `publish` builds nothing. It installs only the publish tools, from their own lock
+	  (`.github/release-tools/`, install scripts off), downloads the files and fails unless they are
+	  exactly those of the list. Then it publishes to the VS Code Marketplace with trusted
+	  publishing (OIDC), attaches the VSIX, the embeddable package, the notes and their images to a
+	  GitHub release, and publishes the same VSIX to Open VSX with trusted publishing.
+
+	The notes must be valid before publication. While the version has no tag,
+	`just release-notes-check` also fails when `docs/embed/api.d.ts` (the committed copy of the
+	package's public API) differs from its content at the previous version tag and the notes hold
+	no section titled "Embedding API".
+	After the `publish` job, watch both registries as described in step 6 of the
 	[release guideline](.agents/guidelines/release-process.guidelines.md).
 	CI also calls **Deploy GitHub Pages** with the tag: it builds the site from the
 	end-to-end reports of that same run (its heavy jobs are green) instead of running the
@@ -1422,9 +1433,10 @@ and at most 50 attempts per run; after that, release a new version.
 
 ### GitHub Configuration
 
-Create a GitHub environment named `release`, allowing releases from the default branch
-and `v*` tags. The workflow publishes to the VS Code Marketplace and to Open VSX with Trusted
-Publishing (GitHub Actions OIDC) and reads no stored token:
+Create a GitHub environment named `release`. The owner restricts its deployments, in the GitHub
+settings, to the default branch (CI dispatches the release there) and to `v*` tags (a tag pushed by
+hand): the workflow cannot make this setting. The workflow publishes to the VS Code Marketplace and
+to Open VSX with Trusted Publishing (GitHub Actions OIDC) and reads no stored token:
 
 - A Marketplace Trusted Publishing policy "Release workflow" exists on the `GaetanSemet`
   publisher: provider GitHub Actions, repository owner `gsemet`, repository
@@ -1434,29 +1446,51 @@ Publishing (GitHub Actions OIDC) and reads no stored token:
   repository `markdown-okf-schema-studio`, workflow `release.yml`, environment `release`. The
   namespace `GaetanSemet` must stay verified and equal to the `publisher` field of
   `package.json`. No `OVSX_PAT` secret exists: `ovsx` gives a token precedence over OIDC.
-- The `package` job of `release.yml` grants `id-token: write`; the `release` job of `ci.yml`
-  only dispatches it (`actions: write`).
+- The `publish` job of `release.yml` holds `id-token: write` and the environment; `package` has
+  neither. The `release` job of `ci.yml` only dispatches the workflow (`actions: write`).
 - Renaming `release.yml` or the `release` environment breaks both publications until the
   Marketplace policy and the Open VSX trusted publisher are updated. Calling `release.yml` as a
   reusable workflow breaks the Open VSX publication (the token would name the caller).
-- `VSCE_PAT` is no longer used by the workflow. It stays in the `release` environment until a
-  release published with `--oidc` has succeeded; the owner then deletes it.
+- No workflow reads a stored secret. The owner deletes `VSCE_PAT` and `COPILOT_GITHUB_TOKEN` from
+  the `release` environment.
 
 The workflow's normal `GITHUB_TOKEN` is used for tags and GitHub releases.
-Repository rules must permit the CI token to create version tags. Environment approval
-rules, when configured, pause publication after tagging. All committed dependency settings
-and GitHub jobs use public PyPI and npm registries; corporate proxy and CA settings belong
+Repository rules must permit the CI token to create version tags. An approval rule on the
+environment, if the owner adds one, pauses `publish` only, after tagging: the files are already
+built. All committed dependency settings and GitHub jobs use public PyPI and npm registries; corporate proxy and CA settings belong
 only in the developer's local environment, never in workflow files or lockfile URLs.
 
 ### Recovery and Release Notes
 
-If tagging succeeded but publication failed, re-run the failed job of the **Release VSIX** run or dispatch
-**Release VSIX** with the existing `vX.Y.Z` tag. Do not move the tag or bump again just
-to retry. Marketplace and Open VSX publications skip an already published version, allowing a
-retry to finish the GitHub release. Manual pushes of valid `vX.Y.Z` tags also run this workflow.
+If tagging succeeded but the **Release VSIX** run failed, find the job and the step that failed. A
+red job is run again once; if it fails again, stop the release and call the owner with the
+diagnosis.
+
+| What failed | What is already public | What to do |
+| --- | --- | --- |
+| `package` | nothing | `gh run rerun <run-id> --failed` |
+| `publish`, before the Marketplace step | nothing | `gh run rerun <run-id> --failed`. If the file check fails twice, stop: nothing is published from those files |
+| `publish`, Marketplace step | nothing, or the Marketplace if the step failed after the upload | Fix the cause, then `gh run rerun <run-id> --failed` |
+| `publish`, GitHub release step | the Marketplace | `gh run rerun <run-id> --failed`: the Marketplace step skips the version |
+| `publish`, Open VSX step | the Marketplace and the GitHub release | `gh run rerun <run-id> --failed`. The body of the GitHub release is written again from the reviewed notes, so an edit made by hand on GitHub is lost and must be redone |
+| The cause is in `release.yml` or in the publish tools | any of the above | Merge the fix, then dispatch **Release VSIX** with the existing tag: a re-run would use the old workflow |
+
+`--failed` runs `publish` again on the same artifact, so the bytes are those already checked. Never
+use "Re-run all jobs": it builds a new VSIX. A new dispatch builds again too, so the file on one
+registry may then differ from the other; the release report says so. The tag is never moved, and
+the version is not bumped again just to retry. Marketplace and Open VSX publications skip an already
+published version. Manual pushes of valid `vX.Y.Z` tags also run this workflow.
+
+To run the build job of a branch and publish nothing (`publish` and `comment-issues` are skipped):
+
+```bash
+gh workflow run release.yml --ref <branch> -f tag=vX.Y.Z -f dry_run=true
+```
+
+Without `-f dry_run=true`, a dispatch publishes for real.
 
 In every case, a re-run or a recovery dispatch of **Release VSIX** with the existing tag also runs the
-`comment-issues` job once `package` has succeeded. It posts the "Released in X.Y.Z" comments on the issues
+`comment-issues` job once `publish` has succeeded. It posts the "Released in X.Y.Z" comments on the issues
 the release closes that do not have one yet, and none twice (a hidden marker in the comment). When the
 publication is finished outside the workflow (a local `vsce publish` or `ovsx publish` in an emergency),
 post the comments by hand, first with `--dry-run` to read the list:
@@ -1469,18 +1503,18 @@ uv run --no-sync python scripts/release_comments.py vX.Y.Z
 Only the version of `package.json` on `main` posts: a dispatch on an older tag lists the issues and posts no
 comment.
 
-If the Marketplace token exchange (OIDC) fails, the job fails before the GitHub release is
-written. Fix the cause, then dispatch **Release VSIX** with the existing tag. In an emergency the
-owner publishes locally with `vsce publish` and the PAT they keep. There is no automatic fallback
-to the PAT.
+If the Marketplace token exchange (OIDC) fails, `publish` fails before the GitHub release is
+written. In an emergency the owner publishes by hand to the Marketplace, with the PAT they keep, and
+to Open VSX, with a personal token never stored in GitHub. There is no automatic fallback to a
+token. Both commands run the publish tools of the repository, installed from their lock, never an
+unpinned download, on the VSIX of the GitHub release (or of the run's `release-files-*` artifact):
 
-If the Open VSX step fails, the step is last: the Marketplace and the GitHub release are already
-done and the job is red. Fix the cause if any, then re-run the failed job or dispatch **Release
-VSIX** with the existing tag. The Marketplace step skips the duplicate, the GitHub release step
-rewrites the release body from the reviewed notes file (a hand edit made on GitHub in between is
-lost: redo it), and Open VSX is retried. In an emergency the owner publishes the VSIX of the
-GitHub release by hand with `npx ovsx publish <file.vsix> -p <token>` and a personal Open VSX
-token never stored in GitHub. There is no automatic fallback to a token.
+```bash
+cd .github/release-tools
+npm ci --ignore-scripts
+npx --no-install vsce publish --packagePath <path/to/file.vsix> -p <marketplace PAT>
+npx --no-install ovsx publish --packagePath <path/to/file.vsix> -p <Open VSX token>
+```
 
 A tag older than 1.4.0 has no notes folder: dispatch **Release VSIX** with `notes: placeholder`,
 then replace the notes by hand.
