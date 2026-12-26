@@ -16,12 +16,16 @@
  * | 2m nesting  | 1 992 658 | 14 427 |            0 |         144 |    24 |       24 |    200 |       32 |      0 |                  0 |        0 |
  * | 2m comments | 1 992 900 | 15 227 |            0 |           0 |     0 |        0 |      0 |        0 |      0 |            400 (0) |      799 |
  * | 500k refs   |   507 402 |  3 919 |            6 |          36 |     6 |        6 |     50 |        8 |      4 |           100 (50) |      199 |
+ * | 2m chunks   | 1 968 876 | 32 083 |            0 |           0 |     0 |        0 |      0 |        0 |      0 |              0 (0) |        0 |
  *
  * The `mix` variant has every factor; each one-factor variant keeps the count of its own factor at
  * the same size, the rest being prose. `references` is the 500k mix plus, in each tenth section (4), a
  * labelled section, a `{ref}` to it, a footnote, a link definition and a numbered figure: the constructs
- * that send a whole document to the full render. A `size` of "500k" is 1 unit, "2m" 4 units. Run as a script
- * to write the six documents and print their counts and SHA-256:
+ * that send a whole document to the full render. `chunks` is prose only, in 400 short sections of wrapped
+ * lines, one render chunk each: more chunks than the render cache keeps besides the document rendered
+ * last (the other documents have 160 at most). It holds nothing that sends a whole document to the full
+ * render. A `size` of "500k" is 1 unit, "2m" 4 units. Run as a script to write the seven documents and
+ * print their counts and SHA-256:
  *
  *   node out/test/probe/perfComplexDocument.js <output folder>
  */
@@ -31,7 +35,7 @@ import * as path from "node:path";
 
 export const PERF_COMPLEX_FILE = "report.md";
 export type PerfComplexSize = "500k" | "2m";
-export type PerfComplexVariant = "mix" | "diagrams" | "nesting" | "comments" | "references";
+export type PerfComplexVariant = "mix" | "diagrams" | "nesting" | "comments" | "references" | "chunks";
 
 export const PERF_COMPLEX_SIZES: Record<PerfComplexSize, { units: number; bytes: number }> = {
   "500k": { units: 1, bytes: 500_000 },
@@ -46,6 +50,7 @@ export const PERF_COMPLEX_DOCUMENTS = {
   nesting: { size: "2m", variant: "nesting" },
   comments: { size: "2m", variant: "comments" },
   references: { size: "500k", variant: "references" },
+  chunks: { size: "2m", variant: "chunks" },
 } as const satisfies Record<string, { size: PerfComplexSize; variant: PerfComplexVariant }>;
 
 /** Counts of one unit (about 500 kB). */
@@ -61,6 +66,8 @@ const PER_UNIT = {
   images: 4,
   threads: 100,
 };
+/** Sections of one unit of the `chunks` variant: the renderer cuts the document before each. */
+const CHUNK_SECTIONS_PER_UNIT = 100;
 /** The `references` variant adds its cross-reference constructs to every tenth section. */
 const REFERENCES_EVERY = 10;
 const TABLE_ROWS = 8;
@@ -136,6 +143,12 @@ interface Block {
 }
 
 const plain = (...lines: string[]): Block => ({ lines: [...lines, ""], marks: [] });
+
+/**
+ * A paragraph over four short source lines: a section of the `chunks` variant then holds the 60 lines
+ * that a cut at the next heading needs. No list, which a chunk cannot end with.
+ */
+const wrapped = (text: Text): Block => plain(text.sentence(9), text.sentence(10), text.sentence(8), text.sentence(9));
 
 function table(text: Text, id: string): Block {
   const lines = ["| Item | Owner | Status | Notes | Value |", "|------|-------|--------|-------|-------|"];
@@ -333,7 +346,7 @@ export function perfComplexDocument(
   // Round-robin over the kinds, each kind spread evenly over the whole document.
   const queue = kinds.flatMap((list, kind) => list.map((make, index) => ({ at: (index + 0.5) / list.length, kind, make })))
     .sort((a, b) => a.at - b.at || a.kind - b.kind);
-  const sectionCount = PER_UNIT.sections * units;
+  const sectionCount = (variant === "chunks" ? CHUNK_SECTIONS_PER_UNIT : PER_UNIT.sections) * units;
   const factors: Block[][] = Array.from({ length: sectionCount }, () => []);
   queue.forEach((item, index) => factors[Math.floor((index * sectionCount) / queue.length)]!.push(item.make()));
 
@@ -375,7 +388,9 @@ export function perfComplexDocument(
     let filler = 0;
     while (used() < perSection - 200) {
       filler += 1;
-      if (filler % 5 === 0) {
+      if (variant === "chunks") {
+        push(wrapped(text));
+      } else if (filler % 5 === 0) {
         push(plain(`- ${text.sentence(9)}`, `- ${text.sentence(11)}`, `- ${text.sentence(8)}`));
       } else {
         const quote = `mark${section}p${filler} ${text.word()} ${text.word()}`;

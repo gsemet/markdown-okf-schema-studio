@@ -3,7 +3,7 @@
  * `STUDIO_REAL_INPUT_SCENARIO=perf-complex`, driven by perfCampaign.ts). Real mouse and keyboard
  * through CDP. `STUDIO_PERF_COMPLEX` holds the run as JSON:
  *
- *   {"size":"500k"|"2m","variant":"mix"|"diagrams"|"nesting"|"comments"|"references",
+ *   {"size":"500k"|"2m","variant":"mix"|"diagrams"|"nesting"|"comments"|"references"|"chunks",
  *    "journeys":["open","scroll","select","comment","type","live","thread"],
  *    "profile":false,"profileCommits":1,"noQuietWait":false,"session":false,"output":"<absolute .json path>"}
  *

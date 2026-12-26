@@ -900,22 +900,31 @@ tab-sets, Mermaid, PlantUML, Vega-Lite and draw.io diagrams, includes, images an
 and three 2 MB variants with one factor each: `diagrams`, `nesting` and `comments`. A sixth document,
 `references`, is the 500 kB mix plus, in each tenth section, a labelled section, a `{ref}`, a
 footnote, a link definition and a numbered figure: the constructs that send a whole document to the
-full render. It runs only when it is named. The header of the file gives the counts of each, and
-the five other documents keep their bytes (the unit test pins their SHA-256). PlantUML uses the
-built-in engine.
+full render. It runs only when it is named. A seventh document, `chunks`, is about 2 MB of prose in
+short sections, which the preview cuts into 400 render chunks, with no diagram, include, image or
+comment thread. It is there for one slowdown of very large documents: the render caches once held 256
+entries, and past them each keystroke rendered the whole document (seconds at 400 chunks). They now
+keep every chunk of the document rendered last; no other document has more than 160 chunks, so none
+would show that slowdown coming back. The header of the file gives the counts of each, and the unit
+test pins the SHA-256 of all seven. PlantUML uses the built-in engine.
 
 It opens real VS Code windows and drives them with real input: run it on an unlocked screen, and
 leave the machine idle.
 
 ```bash
-just perf-campaign                                      # the KPIs, 38 minutes at most
+just perf-campaign                                      # the KPIs and chunks, 38 minutes at most
 just perf-campaign --document 500k --journey comment --launches 1   # one journey, a few minutes
 ```
 
-With neither `--document` nor `--journey`, it measures the KPIs only: three launches of the 2 MB mix
-with the journeys `open`, `comment`, `type`, `live` and `thread`. `open` runs first and gives no KPI:
-the KPIs and their margins were measured after it, and its figures are in the detailed tables. Every
-other case runs when it is named (see "Cases out of the default run or of the KPIs").
+With neither `--document` nor `--journey`, it measures the KPIs, then one figure on a very large
+document. First come three launches of the 2 MB mix with the journeys `open`, `comment`, `type`,
+`live` and `thread`. `open` runs first and gives no KPI: the KPIs and their margins were measured
+after it, and its figures are in the detailed tables. Then come three launches of `chunks` with the
+journey `live` only: a keystroke in the source editor, up to the change shown in the preview. That
+figure is in the "Document chunks" section of the summary, next to the 100 ms threshold of the same
+figure, and is not a KPI. `chunks` comes last, so that a budget that runs short cuts it or leaves it
+out, and the KPIs are measured as before. Every other case runs when it is named (see "Cases out of
+the default run or of the KPIs").
 
 **Time budget.** `just perf-campaign` and `just perf-kpi` are to take 45 minutes at most together. The
 run with neither `--document` nor `--journey` therefore has a budget of 38 minutes for its waits and
@@ -974,8 +983,8 @@ KPIs. Without `--journey session`, no run measures memory growth, so a leak does
 
 | Argument | Meaning | Default |
 |---|---|---|
-| `--document <names>` | `500k`, `2m`, `diagrams`, `nesting`, `comments`, `references`, comma-separated | `2m`; both mixed when `--journey` is given |
-| `--journey <names>` | `open`, `scroll`, `select`, `comment`, `type`, `live`, `thread`, `session` | `open` and those of the KPIs; all but `session` when `--document` is given |
+| `--document <names>` | `500k`, `2m`, `diagrams`, `nesting`, `comments`, `references`, `chunks`, comma-separated | `2m`, then `chunks`; both mixed when `--journey` is given |
+| `--journey <names>` | `open`, `scroll`, `select`, `comment`, `type`, `live`, `thread`, `session` | `open` and those of the KPIs for `2m`, `live` for `chunks`; all but `session` when `--document` is given |
 | `--launches <n>` | launches of each document | 3 |
 | `--budget-minutes <n>` | total time of the waits and launches, at least 1 | 38 with neither `--document` nor `--journey`, else none |
 | `--session-minutes <n>` | length of the work session | 10 |

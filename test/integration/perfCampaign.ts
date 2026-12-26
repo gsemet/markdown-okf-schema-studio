@@ -8,9 +8,10 @@
  *     [--launches <n>] [--budget-minutes <n>] [--session-minutes <n>] [--rest-seconds <n>]
  *     [--max-wait-minutes <n>] [--profile] [--profile-commits <n>] [--no-quiet-wait]
  *
- * With neither `--document` nor `--journey` it measures the KPIs only (`KPIS` of
- * perfCampaignReport.ts), after the `open` journey, within a time budget; every other case runs when it
- * is named. A figure over
+ * With neither `--document` nor `--journey` it measures the KPIs (`KPIS` of perfCampaignReport.ts),
+ * after the `open` journey, then, last, the keystroke in the source editor on the `chunks` document
+ * (a figure of the detailed tables, not a KPI), all within a time budget; every other case runs when
+ * it is named. A figure over
  * its threshold never fails it; a launch or a measure that fails, or a KPI the run asked for left
  * without a sample, gives exit code 1. A launch that the end of the budget cuts is not a failed launch:
  * what it had finished counts, and the reports mark it cut.
@@ -34,10 +35,16 @@ type DocumentName = keyof typeof PERF_COMPLEX_DOCUMENTS;
 const DOCUMENTS = Object.keys(PERF_COMPLEX_DOCUMENTS) as DocumentName[];
 /** The documents of a run that names journeys and no document. */
 const MIXED: readonly DocumentName[] = ["500k", "2m"];
-/** What the KPIs need: the run that names neither a document nor a journey measures these. */
+/** What the KPIs need: the run that names neither a document nor a journey measures these first. */
 const KPI_DOCUMENTS: readonly DocumentName[] = [...new Set(KPIS.map((kpi) => kpi.document))];
 /** `open` runs first though it gives no KPI: the KPIs and their margins were measured after it. */
 const KPI_JOURNEYS: readonly Journey[] = JOURNEYS.filter((journey) => journey === "open" || KPIS.some((kpi) => kpi.journey === journey));
+/**
+ * What that run measures after the KPI documents, with no KPI: the keystroke on a document of more render
+ * chunks than the render cache keeps besides the document rendered last. It comes last, so that a budget
+ * that runs short cuts it, or leaves it out, and not the KPIs.
+ */
+const AFTER_KPIS: { readonly document: DocumentName; readonly journeys: readonly Journey[] } = { document: "chunks", journeys: ["live"] };
 
 /** The budget of the run that names nothing, waits and launches together; `just perf-kpi` has the rest of 45 min. */
 const DEFAULT_BUDGET_MINUTES = 38;
@@ -47,9 +54,12 @@ const QUIET_LOAD_PERCENT = 25;
 const WAIT_OVERRUN_MS = 15_000;
 
 export interface CampaignOptions {
-  /** Absent: the KPI documents, or both mixed documents when journeys are named. */
+  /** Absent: the KPI documents then `chunks`, or both mixed documents when journeys are named. */
   readonly documents?: DocumentName[];
-  /** Absent: the KPI journeys, or every journey when documents are named. The session runs only when named. */
+  /**
+   * Absent: the KPI journeys (`live` for `chunks`), or every journey when documents are named. The session
+   * runs only when named.
+   */
   readonly journeys?: (Journey | "session")[];
   readonly launches: number;
   readonly sessionMinutes: number;
@@ -182,7 +192,7 @@ export async function runPerfCampaign(options: CampaignOptions, io: CampaignIo):
     launches: [], documents: [], profiles: {}, failures: [],
   };
 
-  /** A run that names neither documents nor journeys measures the KPIs only. */
+  /** A run that names neither documents nor journeys measures the KPIs, then `AFTER_KPIS`. */
   const kpiRun = options.documents === undefined && options.journeys === undefined;
   const asked = options.journeys?.filter((journey): journey is Journey => journey !== "session");
   const documents = options.documents ?? (kpiRun ? KPI_DOCUMENTS : MIXED);
@@ -311,6 +321,7 @@ export async function runPerfCampaign(options: CampaignOptions, io: CampaignIo):
   if (journeys.length > 0) {
     for (const name of documents) await measure(name, journeys);
   }
+  if (kpiRun) await measure(AFTER_KPIS.document, AFTER_KPIS.journeys);
   if (withSession) {
     const result = await launch("session", "session", {
       ...PERF_COMPLEX_DOCUMENTS["500k"], journeys: [], session: true,

@@ -3,6 +3,7 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { MAX_CACHED_CHUNKS, splitIntoRenderChunks } from "../../src/core/render/incrementalRender";
 import {
   PERF_COMPLEX_DOCUMENTS, PERF_COMPLEX_FILE, PERF_COMPLEX_SIZES, perfComplexDigest, perfComplexDocument,
   type PerfComplexCounts,
@@ -52,6 +53,8 @@ const EXPECTED: Record<Name, { counts: Partial<PerfComplexCounts>; sha256: strin
     // Built from two halves so that no scanner reads the digest as a credential.
     sha256: ["5a723f36", "d29cefae"].join(""),
   },
+  // Prose only, in 400 short sections (2026-12-26).
+  chunks: { counts: { bytes: 1_968_876, mainBytes: 1_968_876, lines: 32_083 }, sha256: ["23841ba2", "20d12706"].join("") },
 };
 
 test("each very complex document has its pinned bytes and counts, and is near the size of its name", () => {
@@ -77,9 +80,25 @@ test("the references document holds each cross-reference construct, in each tent
   assert.equal(generate("500k").files[PERF_COMPLEX_FILE]!.includes("ref-target-"), false);
 });
 
+test("the chunks document is cut into about 400 render chunks, more than the render cache keeps besides the last render", () => {
+  const { files } = generate("chunks");
+  assert.deepEqual(Object.keys(files), [PERF_COMPLEX_FILE], "no include, image or comments file");
+  // The body after the frontmatter, as the renderer cuts it.
+  const body = files[PERF_COMPLEX_FILE]!.replace(/^---\n[\s\S]*?\n---\n/u, "");
+  const chunks = splitIntoRenderChunks(body, 1);
+  assert.ok(chunks !== undefined, "the document is not rendered whole");
+  assert.ok(chunks.length >= 380 && chunks.length <= 420, `${chunks.length} chunks`);
+  assert.ok(chunks.length > MAX_CACHED_CHUNKS, `${chunks.length} chunks for a cache bound of ${MAX_CACHED_CHUNKS}`);
+  // What the journeys `live`, `type`, `select` and `comment` look for.
+  for (const start of ["Livemarker paragraph.", "Commitmarker paragraph", "Probe 1. ", "Probe 1200. "]) {
+    assert.equal(body.split(`\n${start}`).length - 1, 1, start);
+  }
+});
+
 test("two generations give the same files, and another seed gives other ones", () => {
   const first = generate("500k");
   assert.deepEqual(generate("500k"), first);
+  assert.deepEqual(generate("chunks"), generate("chunks"));
   const { size, variant } = PERF_COMPLEX_DOCUMENTS["500k"];
   assert.notEqual(perfComplexDigest(perfComplexDocument(size, variant, 1).files), perfComplexDigest(first.files));
 });

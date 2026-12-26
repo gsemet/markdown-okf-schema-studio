@@ -73,8 +73,9 @@ function kpi(journey: Journey, key: string): Kpi {
 
 /**
  * The campaign's KPIs. The run with no `--document` and no `--journey` measures these cases, after the
- * `open` journey. That journey gives none: between the two campaigns above, its first readable content
- * differed by 45.5 % and its complete preview by 26.3 %, over the margin.
+ * `open` journey, then one figure that is no KPI (the keystroke on `chunks`). The `open` journey gives
+ * none: between the two campaigns above, its first readable content differed by 45.5 % and its complete
+ * preview by 26.3 %, over the margin.
  */
 export const KPIS: readonly Kpi[] = [
   kpi("comment", "buttonToBox"),
