@@ -1,12 +1,14 @@
 /**
  * Builds the file of the "Export to HTML" command: one self-contained HTML document from the
  * snapshot the preview page sent. No script, no linked file, no `@import`: the style sheets, the
- * images and the math fonts are inline. Pure module: no host API, no DOM, no Node built-ins; the
+ * images and the math fonts are inline. It carries its own policy and no remote reference but the
+ * links the reader clicks. Pure module: no host API, no DOM, no Node built-ins; the
  * session reads the files and passes their data in.
  */
 
 import { parseFragment, serialize } from "parse5";
 import { escapeHtml } from "../syntax/markdownSyntax";
+import { createExportContentSecurityPolicy } from "../security/csp";
 import { PREVIEW_ACCESSIBILITY_CSS, PREVIEW_THEME_CSS, previewContentWidthCss } from "../preview/previewStyles";
 import { EXPORT_ROOT_ATTRIBUTES, type ExportSnapshot } from "./exportSnapshot";
 import { applyContentRules, firstHeadingText, imageSourcesOf } from "./exportContent";
@@ -78,6 +80,7 @@ export function buildHtmlExport(snapshot: ExportSnapshot, inputs: HtmlExportInpu
 <html lang="en"${rootAttributes}>
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${createExportContentSecurityPolicy()}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
 ${styles}

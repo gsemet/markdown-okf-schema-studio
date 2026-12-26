@@ -23,6 +23,7 @@ import {
   type HtmlElement,
   type HtmlParent,
 } from "./exportDom";
+import { holdsRemoteReference } from "./remoteReferences";
 
 /** `data-sphinx-preview-*` attributes the CSS needs: the frozen breakout of the width mode. */
 const KEPT_PREVIEW_ATTRIBUTES = new Set([
@@ -295,7 +296,8 @@ function isScriptUrl(value: string): boolean {
   return /^javascript:/iu.test(url);
 }
 
-/** The last guard: no event attribute, no script URL, no URL that points into the host. */
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-067
+/** The last guard: no event attribute, no script URL, no URL that points into the host, no remote reference. */
 function guardAttributes(root: HtmlParent): void {
   walkElements(root, (element) => {
     element.attrs = element.attrs.filter((entry) => {
@@ -303,7 +305,7 @@ function guardAttributes(root: HtmlParent): void {
       if (URL_ATTRIBUTES.has(entry.name) && (isScriptUrl(entry.value) || /vscode-(?:webview|resource|cdn)/iu.test(entry.value))) return false;
       if (ANIMATION_VALUE_ATTRIBUTES.has(entry.name) && isScriptUrl(entry.value)) return false;
       if (entry.name === "values" && entry.value.split(";").some(isScriptUrl)) return false;
-      return true;
+      return !holdsRemoteReference(element.tagName, entry.name, entry.value);
     });
   });
 }

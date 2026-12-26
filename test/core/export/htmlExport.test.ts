@@ -5,6 +5,7 @@ import { buildHtmlExport, snapshotHasMath, type HtmlExportInputs } from "../../.
 import { isExportSnapshot, type ExportSnapshot } from "../../../src/core/export/exportSnapshot";
 import { katexExportCss, katexFontUrls } from "../../../src/core/export/exportStyles";
 import { THEME_TOKEN_NAMES } from "../../../src/core/preview/themeTokens";
+import { within } from "../../shared/hostileInputs";
 
 const inputs = (overrides: Partial<HtmlExportInputs> = {}): HtmlExportInputs => ({
   stem: "notes",
@@ -414,6 +415,200 @@ test("a disguised script URL is dropped: a tab inside the scheme, a leading cont
   assert.doesNotMatch(html, /alert\(/u);
   assert.match(html, /<a href="https:\/\/example\.com\/page">kept<\/a>/u);
   assert.match(html, /<animate attributeName="opacity" values="0;1" from="0" to="1">/u);
-  assert.match(html, /<animate attributeName="href" to="https:\/\/example\.com\/">/u);
+  // Changed for CR-688: an animation value that holds a remote address is dropped, whatever it animates.
+  assert.match(html, /<animate attributeName="href">/u);
+  assert.doesNotMatch(html, /to="https:/u);
   assert.match(html, /<a href="#x">/u);
 });
+
+const EXPORT_POLICY = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'";
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-067#S5
+test("the file carries its own policy, once, right after the charset and before every style sheet", () => {
+  const { html } = build("<p>x</p>");
+  assert.equal(html.match(/Content-Security-Policy/gu)?.length, 1);
+  assert.ok(html.includes(`<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${EXPORT_POLICY}">\n`), html.slice(0, 400));
+  assert.ok(html.indexOf("Content-Security-Policy") < html.indexOf("<style"));
+});
+
+const svg = (inner: string): string => `<svg>${inner}</svg>`;
+
+/** One case per place an address can sit: the content, and the attribute that must be gone. */
+const REMOTE_PLACES: ReadonlyArray<readonly [place: string, content: string, attribute: string]> = [
+  ["style on an HTML element", '<p style="background: url(https://remote.test/a.png)">x</p>', "style"],
+  ["style on an SVG element", svg('<rect style="fill: url(https://remote.test/a.svg#a)"></rect>'), "style"],
+  ...["fill", "stroke", "clip-path", "mask", "filter", "marker-start", "marker-mid", "marker-end", "cursor"].map(
+    (name) => [name, svg(`<path ${name}="url(https://remote.test/a.svg#a)"></path>`), name] as const),
+  ...["image", "use", "feImage"].flatMap((element) => ["href", "xlink:href"].map(
+    (name) => [`${name} on ${element}`, svg(`<${element} ${name}="https://remote.test/a.svg#a"></${element}>`), name] as const)),
+  ["src", '<video src="https://remote.test/a.mp4"></video>', "src"],
+  ["src with a relative path", '<video src="beside.mp4"></video>', "src"],
+  ["srcset", '<picture><source srcset="data:image/png;base64,AAAA 1x, https://remote.test/b.png 2x"></picture>', "srcset"],
+  ["poster", '<video poster="https://remote.test/p.png"></video>', "poster"],
+  ["background", '<div background="https://remote.test/b.png">x</div>', "background"],
+  ["data", '<div data="https://remote.test/d">x</div>', "data"],
+  ["action", '<div action="https://remote.test/f">x</div>', "action"],
+  ["formaction", '<div formaction="https://remote.test/f">x</div>', "formaction"],
+  ["CSS in upper case", svg('<path fill="URL(HTTPS://remote.test/a.svg#a)"></path>'), "fill"],
+  ["CSS with an escape", svg('<path fill="u\\72l(https://remote.test/a.svg#a)"></path>'), "fill"],
+  ["CSS with an escape and its space", svg('<path fill="\\75 rl(https://remote.test/a.svg#a)"></path>'), "fill"],
+  ["CSS with a comment", svg('<path cursor="url(#a), /* url(#b) */ url(/**/https://remote.test/c.png), auto"></path>'), "cursor"],
+  ["CSS in double quotes", svg('<path fill=\'url( "https://remote.test/a.svg#a" )\'></path>'), "fill"],
+  ["CSS in single quotes", '<p style="background: url(\'https://remote.test/a.png\')">x</p>', "style"],
+  ["CSS image-set", '<p style="background-image: image-set(&quot;https://remote.test/a.png&quot; 1x)">x</p>', "style"],
+  ["CSS -webkit-image-set", '<p style="background-image: -webkit-image-set(\'https://remote.test/a.png\' 1x)">x</p>', "style"],
+  ["CSS src()", '<p style="background-image: src(\'https://remote.test/a.png\')">x</p>', "style"],
+  ["CSS image-set of a variable", '<p style="--a: \'https://remote.test/a.png\'; background-image: image-set(var(--a) 1x)">x</p>', "style"],
+  // Whatever can hand an address to a loading function counts, a function the guard does not know included.
+  ...["if(else: 'http://remote.test/a.png')", "if(style(--a: 1): 'http://remote.test/a.png'; else: none)", "first-valid('http://remote.test/a.png')",
+    "random-item(--k, 'http://remote.test/a.png', 'data:,b')", "inherit(--u)", "attr(data-u)", "env(u)", "--pick()",
+    "not-yet-specified()", "\\69 f(else: 'http://remote.test/a.png')"].map(
+    (call) => [`CSS image-set of ${call}`, `<p style="background-image: image-set(${call.replace(/'/gu, "&quot;")} 1x)">x</p>`, "style"] as const),
+  ["CSS src() of if()", '<p style="background-image: src(if(else: \'http://remote.test/a.png\'))">x</p>', "style"],
+  ["CSS a string deeper in image-set", '<p style="background-image: image-set(light-dark(\'http://remote.test/a.png\', \'data:,b\') 1x)">x</p>', "style"],
+  ["CSS //host", svg('<path fill="url(//remote.test/a.svg#a)"></path>'), "fill"],
+  ["CSS relative path", svg('<path fill="url(beside.svg#a)"></path>'), "fill"],
+  ["CSS fallback colour", svg('<path fill="url(https://remote.test/a.svg#a) red"></path>'), "fill"],
+  ["CSS one remote among several", svg('<path cursor="url(data:image/png;base64,AAAA), url(https://remote.test/c.png), auto"></path>'), "cursor"],
+  ...["to", "from", "by", "values"].map(
+    (name) => [`SMIL ${name}`, svg(`<animate attributeName="opacity" ${name}="https://remote.test/a"></animate>`), name] as const),
+  ["SMIL one item of values", svg('<animate attributeName="href" values="#a; https://remote.test/a"></animate>'), "values"],
+  ["SMIL //host", svg('<set attributeName="href" to="//remote.test/a"></set>'), "to"],
+  ["SMIL inside a url()", svg('<set attributeName="fill" to="url(https://remote.test/a.svg#a) red"></set>'), "to"],
+  ["SMIL inside a url() of values", svg('<animate attributeName="fill" values="red;url(\'//remote.test/a.svg#a\')"></animate>'), "values"],
+  ["SMIL with a leading control and a tab", svg('<set attributeName="href" to="&#x01; ht&#x09;tps://remote.test/a"></set>'), "to"],
+  // A url() the guard cannot read drops the value when an address is written in it.
+  ...["url(var(--x, https://remote.test/a))", "url(var(--x,//remote.test/a))", "url(var(--x, &quot;https://remote.test/a&quot;))",
+    "url(var(--x, h\\74 tps://remote.test/a))", "url(var(--x, /**/https://remote.test/a))", "url(var(--x, /&#x09;/remote.test/a))",
+    "url(var(--x)) url(https://remote.test/a)", "url(http://remote.test/a b)", "image-set(var(--x, 'https://remote.test/a') 1x)",
+    "image-set(if(else: 'https://remote.test/a') 1x)", "image-set(first-valid('//remote.test/a') 1x)"].map(
+    (value) => [`SMIL ${value}`, svg(`<set attributeName="fill" to="${value}"></set>`), "to"] as const),
+];
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-067#S5
+for (const [place, content, attribute] of REMOTE_PLACES) {
+  test(`a remote reference drops the attribute that holds it: ${place}`, () => {
+    const body = bodyOf(build(content).html);
+    assert.doesNotMatch(body, /remote\.test|beside\./iu);
+    assert.doesNotMatch(body, new RegExp(`\\s${attribute}=`, "u"));
+  });
+}
+
+/**
+ * SMIL values that hand a loading function an address kept elsewhere, here in the custom property
+ * `--x`: nothing is written in them, so the substitution alone drops the value.
+ */
+const SUBSTITUTED_VALUES: ReadonlyArray<readonly [attribute: string, value: string]> = [
+  ...["to", "from", "by"].map((name) => [name, "image-set(var(--x) 1x)"] as const),
+  ["to", "image-set(var(--x) 1x), auto"],
+  ["values", "image-set(var(--x) 1x)"],
+  ["values", "none;image-set(var(--x) 1x);none"],
+  ...["-webkit-image-set(var(--x) 1x)", "IMAGE-SET(VAR(--x) 1x)", "im\\61 ge-set(v\\61 r(--x) 1x)", "image-set(/**/var(--x) 1x)",
+    "image-set(var(--x) 1x", "image-set(linear-gradient(var(--x), red) 1x)", "image-set(if(style(--a: 1): var(--x)) 1x)",
+    "image-set(--pick() 1x)", "src(var(--x))", "image(var(--x))", "cross-fade(var(--x), red)", "-webkit-cross-fade(var(--x), red, 50%)",
+  ].map((value) => ["to", value] as const),
+];
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-067#S5
+for (const [attribute, value] of SUBSTITUTED_VALUES) {
+  test(`a substitution inside a loading function drops an animation value: ${attribute}="${value}"`, () => {
+    const animation = `<set attributeName="cursor" ${attribute}="${value}"></set>`;
+    const body = bodyOf(build(svg(`<path style="--x:'https://remote.test/a'">${animation}</path>`)).html);
+    assert.doesNotMatch(body, new RegExp(`\\s${attribute}=`, "u"));
+    // A string in a custom property loads nothing by itself.
+    assert.match(body, /<path style="--x:'https:\/\/remote\.test\/a'">/u);
+  });
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-067#S5
+test("local and data references, links, animation values that are no address and text stay", () => {
+  const kept = [
+    'fill="url(#g)"', 'stroke="url(\'#g\') red"', 'clip-path="url( #c )"', 'mask="url(#m)"', 'filter="url(#f)"',
+    'marker-end="url(\\23 m)"', 'cursor="url(data:image/png;base64,AAAA), auto"',
+    'style="fill: url(#g) /* https://x.test */; font-family: \'https://x.test\'"',
+    'style="background-image: image-set(&quot;data:image/png;base64,AAAA&quot; 1x type(&quot;image/png&quot;))"',
+    'style="background-image: image-set(linear-gradient(rgb(0 0 0), color-mix(in srgb, red, hsl(0 0% 0%))) calc(1x * 2))"',
+    'style="background-image: cross-fade(url(data:,a) 50%, repeating-conic-gradient(red, oklch(0.5 0 0)))"',
+    'style="fill: url(#g); color: var(--c); width: if(else: 1px)"',
+  ];
+  const elements = [
+    '<image href="data:image/png;base64,AAAA"></image>', '<image xlink:href="data:image/png;base64,AAAA"></image>',
+    '<use href="#s"></use>', '<use xlink:href="#s"></use>', '<feImage href="#s"></feImage>',
+    '<a href="https://example.com/in-svg"><text>t</text></a>',
+    '<animate attributeName="opacity" values="0;1" from="0" to="1" by="0.5"></animate>',
+    '<set attributeName="fill" to="#abc"></set>', '<set attributeName="fill" to="url(#g) red"></set>',
+    '<set attributeName="fill" to="url(var(--x))"></set>', '<set attributeName="fill" to="url(var(--x, #abc)) red"></set>',
+    '<set attributeName="href" to="beside.svg"></set>', '<set attributeName="href" to="data:image/png;base64,AAAA"></set>',
+    '<animateTransform attributeName="transform" values="0 0 0;360 0 0"></animateTransform>',
+  ];
+  const html = [
+    ...kept.map((attribute) => `<svg><path ${attribute}></path></svg>`),
+    ...elements.map(svg),
+    '<img src="vscode-webview://abc/pic.png" srcset="vscode-webview://abc/pic.png 1x, vscode-webview://abc/pic.png 2x" alt="p">',
+    '<picture><source srcset="data:image/png;base64,AAAA 1x,data:image/png;base64,BBBB 2x"></picture>',
+    '<video src="data:video/mp4;base64,AAAA" poster="data:image/png;base64,AAAA"></video>',
+    '<p><a data-sphinx-preview-navigation="http://example.com/a">h</a> <a data-sphinx-preview-navigation="mailto:a@b.c">m</a> '
+    + '<a data-sphinx-preview-navigation="#part">p</a></p>',
+    '<p aria-label="url(https://x.test/a)" title="url(https://x.test/b)">url(https://x.test/c)</p>'
+    + '<img src="data:image/png;base64,AAAA" alt="url(https://x.test/d)">',
+  ].join("");
+  const body = bodyOf(build(html).html);
+  const count = (pattern: RegExp): number => body.match(pattern)?.length ?? 0;
+  assert.equal(count(/ (?:fill|stroke|clip-path|mask|filter|marker-end|cursor)="url\(/gu), 7, body);
+  assert.equal(count(/ style="/gu), 5);
+  assert.equal(count(/<(?:image|use|feImage) (?:xlink:)?href="(?:#s|data:image\/png;base64,AAAA)"/gu), 5);
+  assert.match(body, /<a href="https:\/\/example\.com\/in-svg">/u);
+  assert.match(body, /values="0;1" from="0" to="1" by="0\.5"/u);
+  assert.match(body, /to="#abc"/u);
+  assert.match(body, /to="url\(#g\) red"/u);
+  assert.match(body, /to="beside\.svg"/u);
+  assert.match(body, /to="url\(var\(--x\)\)"/u);
+  assert.match(body, /to="url\(var\(--x, #abc\)\) red"/u);
+  assert.match(body, /to="data:image\/png;base64,AAAA"/u);
+  assert.match(body, /values="0 0 0;360 0 0"/u);
+  assert.match(body, /src="data:image\/png;base64,AAAA" srcset="data:image\/png;base64,AAAA 1x, data:image\/png;base64,AAAA 2x"/u);
+  assert.match(body, /srcset="data:image\/png;base64,AAAA 1x,data:image\/png;base64,BBBB 2x"/u);
+  assert.match(body, /<video src="data:video\/mp4;base64,AAAA" poster="data:image\/png;base64,AAAA">/u);
+  assert.match(body, /<a href="http:\/\/example\.com\/a">h<\/a> <a href="mailto:a@b\.c">m<\/a> <a href="#part">p<\/a>/u);
+  assert.match(body, /aria-label="url\(https:\/\/x\.test\/a\)" title="url\(https:\/\/x\.test\/b\)">url\(https:\/\/x\.test\/c\)/u);
+  assert.match(body, /alt="url\(https:\/\/x\.test\/d\)"/u);
+});
+
+/** A value of 200,000 characters made of `piece`, between `head` and `tail`. */
+const long = (piece: string, head = "", tail = ""): string =>
+  `${head}${piece.repeat(Math.ceil(200_000 / piece.length))}${tail}`;
+
+/** Hostile values of the guard, by the attribute that holds them. */
+const HOSTILE_VALUES: ReadonlyArray<readonly [what: string, attribute: string, value: string]> = [
+  ["unclosed url(", "style", long("url(")],
+  ["unclosed url( of a long address", "style", long("a", "url(#")],
+  ["unclosed string in url(", "style", long("a", 'url("#')],
+  ["unclosed quoted url(", "style", long('url("a\n')],
+  ["unclosed comment", "style", long("/*", "url(#a) ")],
+  ["many comments", "style", long("/**/")],
+  ["long run of spaces", "style", long(" ", "url(", "x")],
+  ["long run of spaces before a bad url", "style", long(" ", "url(a", "b)")],
+  ["long run of backslashes", "style", long("\\")],
+  ["long name of escapes", "style", long("\\75 ")],
+  ["nested image-set(", "style", long("image-set(")],
+  ["nested parentheses", "style", long("(")],
+  ["many local references", "fill", long("url(#a) ")],
+  ["long srcset", "srcset", long("data:,a 1x, ")],
+  ["srcset of commas", "srcset", long(",", "data:,a ")],
+  ["srcset with an open parenthesis", "srcset", long("(", "data:,a ")],
+  ["long values list", "values", long("0;")],
+  ["long run of spaces in values", "values", long(" ", "a", "b;1")],
+  ["values of unclosed url(", "values", long("url(;")],
+  ["long run of functions inside image-set(", "style", long("calc(1) ", "image-set(")],
+  ["unreadable url( in an animation value", "to", long("a ", "url(var(x) ")],
+  ["comment marks after an unreadable url(", "to", long("*/*", "url(a b) ")],
+  ["escapes after an unreadable url(", "to", long("\\2f ", "url(a b) a")],
+];
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-067#S5
+for (const [what, attribute, value] of HOSTILE_VALUES) {
+  test(`the guard reads a hostile value in linear time: ${what}`, () => {
+    const content = `<svg><path ${attribute}="${value.replace(/&/gu, "&amp;").replace(/"/gu, "&quot;")}"></path></svg>`;
+    within(3_000, () => build(content), what);
+  });
+}

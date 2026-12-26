@@ -28,6 +28,22 @@ export function createStandaloneContentSecurityPolicy(nonce: string, sources = "
   ].join("; ");
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-067
+/**
+ * The policy an exported HTML file carries: nothing is loaded but what the file holds, inline styles
+ * and `data:` images and fonts.
+ */
+export function createExportContentSecurityPolicy(): string {
+  return [
+    "default-src 'none'",
+    "img-src data:",
+    "style-src 'unsafe-inline'",
+    "font-src data:",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join("; ");
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-TRUST-006
 export function createContentSecurityPolicy(cspSource: string, nonce: string): string {
   return [

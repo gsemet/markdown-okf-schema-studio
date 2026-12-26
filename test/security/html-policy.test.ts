@@ -4,6 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, test } from "node:test";
 
+import { classifyPreviewReference } from "../../src/core/navigation/previewNavigation";
 import { createContentSecurityPolicy } from "../../src/core/security/csp";
 import {
   injectContentSecurityPolicy,
@@ -595,4 +596,59 @@ test("the SVG value check never touches aria attributes nor an HTML element", ()
   assert.match(result.html, /aria-label="Sales \(2025\)"/u);
   assert.match(result.html, /<rect[^>]* rotate="9"/u, "an SVG attribute stays on an SVG element");
   assert.doesNotMatch(result.html, /<p[^>]*(rotate|textlength)=/u, "but not on an HTML element");
+});
+
+/** The page sanitizer with the link rules of the preview page. */
+const sanitizeSvgContent = (svg: string) => rewriteSphinxHtml(`<!doctype html><html><body><svg>${svg}</svg></body></html>`, {
+  ...bareContext,
+  resolveNavigation: (request: string) => {
+    const reference = classifyPreviewReference(request);
+    return reference.kind === "relative" || reference.kind === "wiki" ? { kind: "deferred" as const, value: reference.value } : reference;
+  },
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-009#S8
+for (const name of ["fill", "stroke", "clip-path", "mask"]) {
+  test(`an SVG ${name} keeps a url() only when it names an id of the page`, () => {
+    for (const value of ["url(https://e.test/a.svg#a)", "url(a.svg#a) red", "url(data:image/svg+xml,a)", "u\\72l(//e.test/a)"]) {
+      const result = sanitizeSvgContent(`<path d="M0 0" ${name}="${value}"></path>`);
+      assert.doesNotMatch(result.html, new RegExp(` ${name}=`, "u"), value);
+      assert.ok(result.diagnostics.some((entry) => entry.code === "blocked-attribute"), value);
+    }
+    for (const value of ["url(#a)", "url(#a) red", "#abc", "none", "currentColor", "rgb(1, 2, 3)", "var(--studio-editor-foreground, currentColor)"]) {
+      const result = sanitizeSvgContent(`<path d="M0 0" ${name}="${value}"></path>`);
+      assert.ok(result.html.includes(` ${name}="${value}"`), `${value}: ${result.html}`);
+    }
+  });
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-009#S8
+for (const element of ["image", "use"]) {
+  for (const name of ["href", "xlink:href"]) {
+    test(`an SVG ${element} loses a remote ${name}, which is not kept as a navigation`, () => {
+      for (const value of ["http://e.test/a.svg#a", "HTTPS://e.test/a.svg#a", "mailto:a@b.c", "xmpp:a@b.c"]) {
+        const result = sanitizeSvgContent(`<${element} ${name}="${value}"></${element}>`);
+        assert.ok(result.html.includes(`<${element}></${element}>`), `${value}: ${result.html}`);
+        assert.ok(result.diagnostics.some((entry) => entry.code === "blocked-resource"), value);
+      }
+      // A local `href` beside the remote one stays.
+      if (name === "xlink:href") {
+        const both = sanitizeSvgContent(`<${element} xlink:href="https://e.test/a" href="#a"></${element}>`);
+        assert.match(both.html, / href="#a"/u);
+        assert.doesNotMatch(both.html, /e\.test/u);
+      }
+      const local = sanitizeSvgContent(`<${element} ${name}="#a"></${element}><${element} ${name}="other.svg"></${element}>`);
+      assert.ok(local.html.includes(` ${name}="#a"`), local.html);
+      assert.ok(local.html.includes(` ${name}="#"`), local.html);
+      for (const value of ["data:image/png;base64,AAAA", "//e.test/a"]) {
+        assert.doesNotMatch(sanitizeSvgContent(`<${element} ${name}="${value}"></${element}>`).html, / (?:xlink:)?href=/u, value);
+      }
+    });
+  }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-009#S8
+test("an SVG link keeps its remote address", () => {
+  const result = sanitizeSvgContent('<a href="https://e.test/a"><text>t</text></a>');
+  assert.match(result.html, /<a href="https:\/\/e\.test\/a" data-sphinx-preview-navigation="https:\/\/e\.test\/a">/u);
 });

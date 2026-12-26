@@ -58,6 +58,9 @@ network (SwRS-MDOKFSTUDIO-DIAG-023, `test/page/chartCsp.test.ts`).
   (SwRS-MDOKFSTUDIO-DIAG-021, `test/core/render/chartData.test.ts`).
 - An exported HTML file embeds the local images and keeps no script, external style sheet or
   reference to the extension (SwRS-MDOKFSTUDIO-PREVIEW-067, `test/core/export/htmlExport.test.ts`).
+  It carries a Content Security Policy that allows only what the file holds, beside a last guard that
+  removes remote references, so that opening it makes no remote request
+  (`test/page/htmlExportRemote.test.ts`).
 
 ## Restricted Mode
 

@@ -25,6 +25,14 @@ Reason: CR-686. Giving the anchor icons their ids searched the whole page once f
 - SwRS-MDOKFSTUDIO-WORK-015 (proposed): S18, a long line of tags never closed.
 - Verification: test/core/render/scanCost.test.ts and test/core/render/scanEquivalence.test.ts.
 
+### An exported HTML file makes no remote request: SwRS-MDOKFSTUDIO-PREVIEW-067 S5 and TRUST-009 S8
+
+Reason: CR-688. A chart of the document could put a remote address in the exported file, and opening the file then contacted the server. No script ran.
+
+- SwRS-MDOKFSTUDIO-PREVIEW-067 (proposed): the statement and description add that nothing in the file makes a remote request when it is opened; new scenario S5 (the policy the file carries, the removed references, animation values included, and what stays); the kept row of S4 says which animation value stays.
+- SwRS-MDOKFSTUDIO-TRUST-009 (proposed): new scenario S8 (a url() of an SVG paint attribute and a remote reference of an SVG image or use are removed from the preview).
+- Verification: test/core/export/htmlExport.test.ts, test/page/htmlExportRemote.test.ts and test/security/html-policy.test.ts.
+
 ## 2026-12-25
 
 ### A hostile C# line no longer holds up the preview: SwRS-MDOKFSTUDIO-GFM-007 S13 added

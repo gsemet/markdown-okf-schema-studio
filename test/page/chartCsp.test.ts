@@ -12,13 +12,11 @@ import * as path from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 
-import { build } from "esbuild";
 import type { Browser, Page } from "playwright-core";
 
-import type { ExportSnapshot } from "../../src/core/export/exportSnapshot";
 import { buildHtmlExport } from "../../src/core/export/htmlExport";
 import { chartCategories, chartThemeFrom } from "../../src/page/modules/chartTheme";
-import { CHART_DATA, CHART_DOCUMENT, CHART_EXPORT_DOCUMENT, CHART_SHOWCASE_DOCUMENT, openChartPage, openPreviewPage, type ChartPage } from "./chartPage";
+import { CHART_DATA, CHART_DOCUMENT, CHART_EXPORT_DOCUMENT, CHART_SHOWCASE_DOCUMENT, openChartPage, openPreviewPage, takeSnapshot, type ChartPage } from "./chartPage";
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-020#S1
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-021#S1
@@ -500,15 +498,6 @@ test("the HTML export shows only the Chart source section of the broken chart, c
     await opened.close();
   }
 });
-
-/** The export snapshot of the page as the real `takeExportSnapshot` takes it, run in the page. */
-async function takeSnapshot(page: Page): Promise<ExportSnapshot> {
-  const taken = await build({
-    stdin: { contents: 'import { takeExportSnapshot } from "./src/page/modules/exportSnapshot"; globalThis.__snapshot = () => takeExportSnapshot(document, window);', resolveDir: path.resolve(__dirname, "../.."), loader: "ts" },
-    bundle: true, write: false, platform: "browser", format: "iife", logLevel: "silent",
-  });
-  return await page.evaluate(`${taken.outputFiles[0]!.text}\n__snapshot()`) as ExportSnapshot;
-}
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-027#S1
 test("the HTML export keeps each chart as inline SVG with local gradients, no hover box and no script", async (t) => {
