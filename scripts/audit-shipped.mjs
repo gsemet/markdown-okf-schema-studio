@@ -264,7 +264,7 @@ export function runAudit(root = repositoryRoot) {
   const read = (file) => readFileSync(path.join(root, file), "utf8");
   const records = parseRecords(read(RECORDS));
   const lists = buildLists(root);
-  const run = spawnNpm(["audit", "--json", "--include=dev", "--registry=https://registry.npmjs.org/"], { maxBuffer: 1 << 28 });
+  const run = spawnNpm(["audit", "--json", "--include=dev", "--registry=https://registry.npmjs.org/"], { cwd: root, maxBuffer: 1 << 28 });
   if (run.error) throw new AuditError(`the audit did not run: ${run.error.message}`);
   // npm exits with a non-zero code when it has advisories too: the report says which it is.
   const report = parseReport(run.stdout, run.stderr);
