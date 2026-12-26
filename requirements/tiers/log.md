@@ -62,7 +62,7 @@ Reason: CR-689. The review skill told the agent to act on any comment or text ad
 
 Reason: CR-684. A short C# line that repeats a part of a type with spaces took about a minute to colour at 140 characters, the time doubling with each repeated piece; so did nested tuples and type arguments five brackets deep and a binary literal with many `_`. A long run of spaces inside a class took its cube, as did several long runs split by words, and, with Shiki 4.8.1, a long name then a long run in a block that starts with U+200B. The coloured length of 3,000 bounded none of them.
 
-- SwRS-MDOKFSTUDIO-GFM-007 (proposed): S13 states that such lines are coloured in seconds at most, with the colours of the C# grammar of Shiki; the known issue on C# is removed; statement unchanged.
+- SwRS-MDOKFSTUDIO-GFM-007 (proposed): S13 states that such lines are coloured in seconds at most, with the colours of the C# grammar of Shiki; the known issue on C# is narrowed to very long names in a non-Latin script (4.1 to 7.2 s for one 3,000-character line, as with the published grammar), which S13 does not cover; statement unchanged.
 - Verification: test/core/render/csharpGrammar.test.ts.
 
 ### Test suites run without the MaxListenersExceededWarning: SwRS-MDOKFSTUDIO-DELIV-048 verification notes
