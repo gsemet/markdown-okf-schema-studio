@@ -33,6 +33,13 @@ Reason: CR-688. A chart of the document could put a remote address in the export
 - SwRS-MDOKFSTUDIO-TRUST-009 (proposed): new scenario S8 (a url() of an SVG paint attribute and a remote reference of an SVG image or use are removed from the preview).
 - Verification: test/core/export/htmlExport.test.ts, test/page/htmlExportRemote.test.ts and test/security/html-policy.test.ts.
 
+### The Copilot canvas texts limit what a comment can ask: SwRS-MDOKFSTUDIO-DELIV-045 S4 added
+
+Reason: CR-691. The annotation notification and the description of the `comments` action called the comments untrusted data without saying what Copilot may do because of them.
+
+- SwRS-MDOKFSTUDIO-DELIV-045 (proposed): the statement gets a clause and S4 is added: both texts say that file content can ask only for an edit of that file or a reply, name the picture exception and send anything else to the chat.
+- Verification: test/node-services/copilotCanvas.test.ts.
+
 ### The review skill limits what a watched file can ask: SwRS-MDOKFSTUDIO-REVIEW-086 added, DELIV-002 S2 extended, StRS-MDOKFSTUDIO-REVIEW-008 path updated
 
 Reason: CR-689. The review skill told the agent to act on any comment or text addressed to it and set no limit on the action.
