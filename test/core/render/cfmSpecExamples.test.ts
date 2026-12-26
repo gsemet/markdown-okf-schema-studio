@@ -35,6 +35,7 @@ interface ExpectedThread {
   reason?: string;
   code?: { block: number; start: string; end: string; text: string };
   image?: { src?: string; picture?: string; frames: number };
+  diagram?: { diagram: number; element: string; id?: string; start: string; end: string; text: string };
   /** For the display test only: the tag of the element that carries the highlight itself, when it is no text (`pre`, a code block framed whole). */
   on?: string;
 }
@@ -193,6 +194,18 @@ async function checkThreads(example: CfmExample, text: string, html: HtmlNode, e
       assert.equal(target?.frames.length, want.image.frames, describeFailure(example, "the number of frames differs"));
       assert.equal(thread.pictureFound, true, describeFailure(example, "the picture of the target is not found"));
     }
+    if (want.diagram) {
+      const target = thread.target;
+      if (target?.kind !== "diagram") assert.fail(describeFailure(example, "the thread has no diagram target"));
+      const at = ({ line, column }: { line: number; column: number }): string => `${line}:${column}`;
+      assert.deepEqual(
+        { diagram: target.diagram, element: target.element, id: target.id, start: at(target.start), end: at(target.end), text: target.text.trim() },
+        want.diagram,
+        describeFailure(example, "the diagram target differs"),
+      );
+      assert.ok(thread.element, describeFailure(example, "the element of the target is not found in the source of the diagram"));
+      assert.equal(at(thread.element.start), want.diagram.start, describeFailure(example, "the element is not found at the stated position"));
+    }
   });
 }
 
@@ -237,6 +250,7 @@ describe("the examples of the CFM specification", () => {
       source.differenceRows.forEach((row, index) => {
         assert.ok(covered.has(index), `The difference from GFM "${row}" has no example that states it. ${WAYS_OUT}`);
       });
+      assert.equal(source.differenceRows.length, 3, `The table of differences from GFM is not read. ${WAYS_OUT}`);
       for (const index of covered) {
         assert.ok(index < source.differenceRows.length, `An example states the difference number ${index + 1}, which is not in the table. ${WAYS_OUT}`);
       }

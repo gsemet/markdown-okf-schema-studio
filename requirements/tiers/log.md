@@ -9,6 +9,16 @@ Reason: CR-699. `just audit` skipped development dependencies, so it did not see
 - SwRS-MDOKFSTUDIO-DELIV-052 (new, proposed, derives from StRS-MDOKFSTUDIO-TRUST-006): `just audit` fails on a high or critical advisory of an npm package whose code is in one of the three, and on a record of `scripts/audit-exceptions.json` that is no longer right.
 - Verification: test/build/auditShipped.test.ts and test/embed/shippedLists.test.ts.
 
+### A thread on an element of a Mermaid flowchart is read and shown: SwRS-MDOKFSTUDIO-REVIEW-087 to REVIEW-090 new, ten requirements updated
+
+Reason: CR-696. A review thread could name a passage of a code block or frames on a picture, not a box, an arrow or a subgraph of a diagram. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-REVIEW-087 to REVIEW-090 (new, proposed, derive from StRS-MDOKFSTUDIO-REVIEW-002, REVIEW-087 and REVIEW-088 from REVIEW-005 too): the diagram target format, finding the element again, its highlight that opens the thread, and the element that is not found or not drawn.
+- SwRS-MDOKFSTUDIO-REVIEW-010, REVIEW-027, REVIEW-047 (S8 new), REVIEW-057, REVIEW-064, REVIEW-075 (proposed): the highlight of an element opens and hides like the other marks, the thread is posted and never orphaned, `diagram` is a known target kind, and a diagram thread takes no code passage and no frame.
+- SwRS-MDOKFSTUDIO-REVIEW-080 (proposed): retitled "The comment CLI lists threads with their target", its statement names the diagram target, S4 new; REVIEW-053 and StRS-MDOKFSTUDIO-REVIEW-008 quote the new title.
+- SwRS-MDOKFSTUDIO-DELIV-013, DELIV-038 and DELIV-040 (proposed): the site has cfm/0.2/, the examples of every version are rendered, and an element of a diagram without a highlight stops the build.
+- Verification: test/core/comments/diagramTarget.test.ts, test/core/comments/flowchartSourceCost.test.ts, test/page/flowchartElementsInChromium.test.ts, test/page/diagramElementsInChromium.test.ts, test/page/modules/commentDiagramTargets.test.ts, test/session/diagramComments.test.ts, test/build/test_review_skill.py, test/core/render/cfmSpecExamples.test.ts and test/site/cfmSpec.browser.test.ts.
+
 ### Vendored pins show as text, `.env` files are ignored and left out of the VSIX: SwRS-MDOKFSTUDIO-DELIV-050 and DELIV-051 new, DELIV-031 S3 and S4 extended and S5 new
 
 Reason: CR-695. Git treated the files that hold the pinned versions and checksums of `vendor/` as binary, and no ignore rule named `.env`, which the justfile loads.

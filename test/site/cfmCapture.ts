@@ -179,6 +179,8 @@ const markOf = (id: string): string => `[data-okf-comment-thread="${id}"], [data
 const targetOf = (id: string, on: string): string => `${on}[data-okf-comment-thread="${id}"]`;
 /** The frames of an image thread. */
 const framesOf = (id: string): string => `[data-okf-comment-frame="true"][data-okf-comment-thread="${id}"]`;
+/** The highlight of a thread over the element of a drawn diagram: its badge beside the diagram is none. */
+const elementOf = (id: string): string => `[data-okf-comment-element][data-okf-comment-thread="${id}"]`;
 
 /**
  * Waits for the highlights, targets and frames of the stated threads: the page gets its threads in a later message
@@ -187,7 +189,7 @@ const framesOf = (id: string): string => `[data-okf-comment-frame="true"][data-o
  */
 async function waitForThreads(frame: Frame, threads: CfmDisplayExpectation["threads"]): Promise<void> {
   const wanted = threads.map((thread) => ({
-    marks: [markOf(thread.id), ...(thread.on === undefined ? [] : [targetOf(thread.id, thread.on)])],
+    marks: [markOf(thread.id), ...(thread.on === undefined ? [] : [targetOf(thread.id, thread.on)]), ...(thread.element ? [elementOf(thread.id)] : [])],
     framed: framesOf(thread.id),
     frames: thread.frames,
   }));
@@ -231,13 +233,17 @@ export async function checkDisplayed(opened: OpenedExample, example: CfmExample,
       if (thread.on !== undefined && (await frame.$$(targetOf(thread.id, thread.on))).length === 0) {
         fail(example, `the thread ${thread.id} is not highlighted on its ${thread.on}, as the stated result says`);
       }
+      if (thread.element && (await frame.$$(elementOf(thread.id))).length === 0) {
+        fail(example, `the thread ${thread.id} has no highlight over its element of the diagram`);
+      }
       if (thread.frames !== undefined) {
         const drawn = (await frame.$$(framesOf(thread.id))).length;
         if (drawn !== thread.frames) fail(example, `the page draws ${drawn} frames for the thread ${thread.id}, the stated result says ${thread.frames}`);
       }
     }
     const first = want.threads[0]!;
-    await (await frame.$(first.on ? targetOf(first.id, first.on) : markOf(first.id)))!.click();
+    const mark = first.element ? elementOf(first.id) : first.on ? targetOf(first.id, first.on) : markOf(first.id);
+    await (await frame.$(mark))!.click();
     const popover = await frame.waitForSelector(`[data-okf-comment-popover="${first.id}"]`, { timeout: 5_000 }).catch(() => undefined);
     if (!popover) fail(example, `the thread ${first.id} does not open when its highlight is clicked`);
     if (first.first !== undefined && !((await popover.textContent()) ?? "").includes(first.first)) fail(example, `the open thread ${first.id} does not show its first message`);

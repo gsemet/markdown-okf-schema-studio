@@ -15,6 +15,12 @@
  *     <frame x="1210" y="36" width="388.5" height="96"/>
  *     </target>
  *
+ * The target of an element of a diagram holds its source text (see `diagramTarget.ts`):
+ *
+ *     <target kind="diagram" diagram="1" element="box" id="B" start="2:19" end="2:26">
+ *     [Review]
+ *     </target>
+ *
  *     <comment id="c_5e6f7a8b" name="Ada" date="2026-12-03T13:00:00.000Z">
  *     the message
  *     </comment>
@@ -25,6 +31,7 @@
 
 import type { TextEdit } from "../edits/textEdit";
 import type { CodeTarget } from "./codeTarget";
+import type { DiagramTarget } from "./diagramTarget";
 import { type ImageTarget, sameFrame, writtenFrames } from "./imageTarget";
 import { cleanThreadAuthor } from "./inlineThread";
 import { trimBlankEnd } from "./trimEnds";
@@ -154,12 +161,20 @@ function serializeImageTarget(target: ImageTarget, eol: string): string {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-057
-/** The `<target>` element of a target: the text of a code target escaped as a message is. */
-function serializeTarget(target: CodeTarget | ImageTarget, eol: string): string {
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-087
+/** The `<target>` element of a target: the text of a code or diagram target escaped as a message is. */
+function serializeTarget(target: CodeTarget | ImageTarget | DiagramTarget, eol: string): string {
   if (target.kind === "image") return serializeImageTarget(target, eol);
-  const { block, start, end, text } = target;
+  const { start, end, text } = target;
+  const named = (): string => {
+    if (target.kind === "code") return `block="${target.block}"`;
+    const { diagram, element, id, from, to } = target;
+    const names = Object.entries({ id, from, to })
+      .flatMap(([name, value]) => value === undefined ? [] : [` ${name}="${escapeAttribute(value)}"`]);
+    return `diagram="${diagram}" element="${element}"${names.join("")}`;
+  };
   return [
-    `<target kind="code" block="${block}" start="${start.line}:${start.column}" end="${end.line}:${end.column}">`,
+    `<target kind="${target.kind}" ${named()} start="${start.line}:${start.column}" end="${end.line}:${end.column}">`,
     ...escapeThreadText(text).split(/\r\n?|\n/u),
     "</target>",
   ].join(eol);
@@ -235,7 +250,7 @@ export function serializeThreadBlock(
   resolved: boolean,
   comments: readonly ThreadComment[],
   eol: string,
-  target?: CodeTarget | ImageTarget,
+  target?: CodeTarget | ImageTarget | DiagramTarget,
 ): string {
   const parts = [headerLine(id, resolved), ...(target ? [serializeTarget(target, eol)] : [])];
   return [...parts, ...comments.map((comment) => serializeComment(comment, eol)), "-->"].join(eol);

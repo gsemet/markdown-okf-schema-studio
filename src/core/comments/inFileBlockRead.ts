@@ -8,6 +8,7 @@
 
 import { type CodeTarget, isCodeTarget } from "./codeTarget";
 import { MAX_BODY_LENGTH, MAX_COMMENTS_PER_THREAD } from "./commentModel";
+import { type DiagramTarget, readDiagramTarget } from "./diagramTarget";
 import { type ImageTarget, readImageTarget } from "./imageTarget";
 import { isThreadId, threadHeader, type ThreadComment, unescapeThreadAttribute, unescapeThreadBody } from "./inFileFormat";
 import { countBelow } from "./overlappingComments";
@@ -17,9 +18,12 @@ import { trimBlankEnd } from "./trimEnds";
 export interface ThreadBlock {
   resolved: boolean;
   comments: ThreadComment[];
-  target?: CodeTarget | ImageTarget;
+  target?: Target;
   valid: boolean;
 }
+
+/** What a `<target>` element can name. */
+export type Target = CodeTarget | ImageTarget | DiagramTarget;
 
 const OPENING = /^<comment((?:[ \t]+[a-z]+="[^"<>]*")*)[ \t]*>$/u;
 const ATTRIBUTE = /([a-z]+)="([^"]*)"/gu;
@@ -53,19 +57,23 @@ const TARGET_OPENING = /^<target((?:[ \t]+[a-z]+="[^"<>]*")*)[ \t]*>$/u;
 const TARGET_POSITION = /^([1-9]\d*):([1-9]\d*)$/u;
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-057
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-087
 /**
  * The target of an opening `<target>` line and its body lines, else `undefined`. `tooLong` says that
- * the text of the body is over the limit of a code target.
+ * the text of the body is over the limit of a code or diagram target.
  */
-function readTarget(line: string, body: () => readonly string[], tooLong: boolean): CodeTarget | ImageTarget | undefined {
+function readTarget(line: string, body: () => readonly string[], tooLong: boolean): Target | undefined {
   const attributes = new Map<string, string>();
   for (const [, name, value] of TARGET_OPENING.exec(line)![1]!.matchAll(ATTRIBUTE)) {
     if (attributes.has(name!)) return undefined;
     attributes.set(name!, value!);
   }
   if (attributes.get("kind") === "image") return readImageTarget(attributes, body(), unescapeThreadAttribute);
-  // A code target with such a text is refused: it is not built.
+  // A code or diagram target with such a text is refused: it is not built.
   if (tooLong) return undefined;
+  if (attributes.get("kind") === "diagram") {
+    return readDiagramTarget(attributes, unescapeThreadBody(body().join("\n")), unescapeThreadAttribute);
+  }
   const position = (name: string) => {
     const match = TARGET_POSITION.exec(attributes.get(name) ?? "");
     return match ? { line: Number(match[1]), column: Number(match[2]) } : undefined;
@@ -97,7 +105,7 @@ interface Rest {
   /** How many `<target>` elements, 2 standing for 2 or more. */
   targets: number;
   /** What the last `<target>` element holds; absent when it cannot be read. */
-  target?: CodeTarget | ImageTarget;
+  target?: Target;
   unreadableTarget: boolean;
   /** A message stands before a target. */
   messageFirst: boolean;
@@ -114,7 +122,7 @@ const withMessage = (rest: Rest, comment: ThreadComment): Rest => ({
   messageFirst: rest.messageFirst || rest.targets > 0,
 });
 
-const withTarget = (rest: Rest, target: CodeTarget | ImageTarget | undefined): Rest => ({
+const withTarget = (rest: Rest, target: Target | undefined): Rest => ({
   ...rest,
   targets: Math.min(rest.targets + 1, 2),
   // The target read last counts: this one only when no other follows.

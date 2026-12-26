@@ -42,12 +42,15 @@ export function buildThreadPopover(
   }
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-060
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-071
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-090
   if (thread.targetNotFound) {
     const line = document.createElement("div");
     line.setAttribute("data-okf-comment-target", "not-found");
-    line.textContent = thread.target?.kind === "image"
-      ? "Target not found: the framed image is no longer here."
-      : "Target not found: the commented passage is no longer in this code block.";
+    line.textContent = {
+      image: "Target not found: the framed image is no longer here.",
+      code: "Target not found: the commented passage is no longer in this code block.",
+      diagram: "Target not found: the commented element is no longer in this diagram.",
+    }[thread.target?.kind ?? "code"];
     root.appendChild(line);
   }
   for (const comment of thread.comments) {

@@ -44,6 +44,8 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-055
 - SwRS-MDOKFSTUDIO-REVIEW-057
 - SwRS-MDOKFSTUDIO-REVIEW-058
+- SwRS-MDOKFSTUDIO-REVIEW-087
+- SwRS-MDOKFSTUDIO-REVIEW-088
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -140,6 +142,8 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-055](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-055.md): A start marker written in an old form moves to its place on save
   - [SwRS-MDOKFSTUDIO-REVIEW-057](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-057.md): A thread block targets a passage of a code block
   - [SwRS-MDOKFSTUDIO-REVIEW-058](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-058.md): A code target is found at its stored start, else at the nearest copy
+  - [SwRS-MDOKFSTUDIO-REVIEW-087](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-087.md): A thread can name an element of a diagram
+  - [SwRS-MDOKFSTUDIO-REVIEW-088](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-088.md): A commented element of a diagram is found again
 - Depends on:
   - [SwRS-MDOKFSTUDIO-EDIT-013](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-013.md): A source edit made for the preview is one undo step and renders once
 <!-- okf:links:end -->

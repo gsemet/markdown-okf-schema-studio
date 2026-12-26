@@ -447,7 +447,8 @@ export function installCommentThreads(
       openGone(draft, target);
       return;
     }
-    const root = buildThreadPopover(document, thread, {
+    // A drawing can fail to give the element the source holds: only the placements know.
+    const root = buildThreadPopover(document, placements.lost(thread.id) ? { ...thread, targetNotFound: true } : thread, {
       actions: Boolean(hooks && (typeof hooks.resolve === "function" || typeof hooks.remove === "function"
         || typeof hooks.retarget === "function")),
       reply: typeof hooks?.reply === "function",

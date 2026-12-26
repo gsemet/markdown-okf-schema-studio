@@ -72,12 +72,21 @@ export type ClaimHolder = (claim: ThreadChangeClaim) => () => void;
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-060
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-071
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-090
 /** What the page is told of a thread's target, found or not. */
 function postedTarget(
   thread: DocumentThread,
-  target: CodeTarget | ImageTarget,
+  target: NonNullable<DocumentThread["target"]>,
 ): Pick<PostedCommentThread, "target" | "targetNotFound"> {
   if (target.kind === "image") return { target, ...(thread.pictureFound ? {} : { targetNotFound: true }) };
+  if (target.kind === "diagram") {
+    const { diagram, element } = target;
+    const name = thread.element?.name;
+    return {
+      target: { kind: "diagram", diagram, element, ...(name === undefined ? {} : { name }) },
+      ...(name === undefined ? { targetNotFound: true } : {}),
+    };
+  }
   const found = thread.found;
   return {
     target: { kind: "code", block: target.block, ...(found ? { from: found.from, to: found.to } : {}) },
@@ -158,8 +167,10 @@ export async function planCodeRetarget(source: string, threadId: string, target:
   const thread = editableThread((await readThreadSource(source)).threads, threadId);
   if (thread === undefined) return { refused: DOCUMENT_CHANGED };
   if ("refused" in thread) return thread;
-  // Markers inside a line, an orphan, or no target on markers around more than a code block.
-  if (!thread.retarget || thread.retarget === "text" || (!thread.target && thread.retarget === "content")) {
+  // Markers inside a line, an orphan, or no target on markers around more than a code block. A thread
+  // on a picture or on an element of a diagram never takes a code passage.
+  if ((thread.target && thread.target.kind !== "code")
+    || !thread.retarget || thread.retarget === "text" || (!thread.target && thread.retarget === "content")) {
     return { refused: DOCUMENT_CHANGED };
   }
   const edits = planRetarget(source, thread.block, target);

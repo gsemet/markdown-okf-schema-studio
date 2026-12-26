@@ -1,7 +1,9 @@
 import { GENERATED_TITLE } from "../../core/comments/inFileFormat";
+import type { FlowElementKind } from "../../core/comments/flowchartSource";
 import type { ImageFrame } from "../../core/comments/imageTarget";
 import { codesIn } from "./codeSelection";
 import { codeTarget, locate, type PageCommentThread } from "./commentThreadData";
+import { diagramsIn } from "./diagramElements";
 import { isSvgPicture, onePerPicture } from "./imagePictures";
 
 /**
@@ -14,7 +16,8 @@ import { isSvgPicture, onePerPicture } from "./imagePictures";
  * takes the text between its two marker elements; a thread of a comments file is found by its
  * quote, and a marker element never cuts the text a quote is found in. A thread with a code target
  * takes the characters of its passage in the code block of its rank between its markers; a thread
- * with a picture target takes the picture of its rank there, and no text. A thread with no target
+ * with a picture target takes the picture of its rank there, and no text, and a thread with a
+ * diagram target the element of the diagram of its rank there. A thread with no target
  * takes every code block between its markers whole (its `pre`), with its badge when the markers hold
  * nothing else to highlight; the first thread to hold a block (start marker first) takes it, and a
  * later one gets a badge beside it.
@@ -89,6 +92,8 @@ export type ThreadPlace =
   | { kind: "mark"; pieces: MarkPiece[]; images?: Element[]; codes?: Element[]; badge?: Element }
   /** The frames of a picture; without any, the pictures are only outlined. */
   | { kind: "frames"; pictures: Element[]; frames: readonly ImageFrame[] }
+  /** An element of a diagram, by the name Mermaid draws it under. */
+  | { kind: "element"; diagram: Element; element: FlowElementKind; name: string }
   | { kind: "badge"; block: Element; after: boolean }
   | { kind: "orphan" };
 
@@ -166,6 +171,8 @@ interface Found {
   images: Array<{ element: Element; order: number; run: number; svg?: true }>;
   /** The code blocks, collected only when a thread of the document can take one. */
   codes?: Array<{ element: Element; order: number }>;
+  /** The diagrams, collected only when a thread names an element of one. */
+  diagrams?: Array<{ element: Element; order: number }>;
 }
 
 const runOf = (members: Node[], breaks: number[]): TextRun => {
@@ -285,8 +292,11 @@ export function planThreads(
           } else if (markers && isSvgPicture(child as Element)) {
             markers.images.push({ element: child as Element, order: order++, run: found.length, svg: true });
           } else if (!skipped(child as Element)) walk(child);
-          else if (markers?.codes) {
-            for (const element of codesIn(child as Element)) markers.codes.push({ element, order: order++ });
+          else {
+            if (markers?.codes) for (const element of codesIn(child as Element)) markers.codes.push({ element, order: order++ });
+            if (markers?.diagrams) {
+              for (const element of diagramsIn(child as Element)) markers.diagrams.push({ element, order: order++ });
+            }
           }
         }
       }
@@ -309,10 +319,13 @@ export function planThreads(
   // Markers that hold text and a code block cannot be told from text alone before the walk.
   const withCodes = threads.some((thread) => thread.source === "document" && thread.orphaned !== true
     && thread.target?.kind !== "image" && !thread.wrapsOnePicture);
+  const withDiagrams = threads.some((thread) => thread.target?.kind === "diagram");
+  const noMarkers = (): Found => ({ starts: new Map(), ends: new Map(), images: [],
+    ...(withCodes ? { codes: [] } : {}), ...(withDiagrams ? { diagrams: [] } : {}) });
   const contentRoot = (): Element => document.getElementById?.("sphinx-myst-preview-content") ?? document.body;
   const readContent = (): NonNullable<typeof content> => {
     if (content) return content;
-    const markers: Found = { starts: new Map(), ends: new Map(), images: [], ...(withCodes ? { codes: [] } : {}) };
+    const markers = noMarkers();
     content = { runs: walkRuns(contentRoot(), markers), ...markers };
     return content;
   };
@@ -324,7 +337,7 @@ export function planThreads(
     if (range) {
       let found = windows.get(range.from)?.get(range.to);
       if (!found) {
-        const markers: Found = { starts: new Map(), ends: new Map(), images: [], ...(withCodes ? { codes: [] } : {}) };
+        const markers = noMarkers();
         found = { runs: walkRuns(contentRoot(), markers, undefined, { from: range.from, to: range.to }), ...markers };
         if (!windows.has(range.from)) windows.set(range.from, new Map());
         windows.get(range.from)!.set(range.to, found);
@@ -550,6 +563,28 @@ export function planThreads(
     return pictures.length > 0 ? { kind: "frames", pictures, frames: [] } : undefined;
   };
 
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-089
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-090
+  /**
+   * The element of a diagram target, in the diagram of its rank between the markers of its thread; a
+   * badge below that diagram, else below the first one there, when the element is not in the source;
+   * nothing when there is no diagram there, so the thread gets the badge of its block.
+   */
+  const pointed = (thread: PageCommentThread): ThreadPlace | undefined => {
+    const { starts, ends, diagrams } = contentOf(thread);
+    const start = starts.get(thread.id);
+    const stop = ends.get(thread.id);
+    const target = thread.target;
+    if (!start || !stop || !diagrams || target?.kind !== "diagram") return undefined;
+    const between = diagrams.filter(({ order }) => order > start.order && order < stop.order);
+    const ranked = between[target.diagram - 1]?.element;
+    if (ranked && target.name !== undefined && !thread.targetNotFound) {
+      return { kind: "element", diagram: ranked, element: target.element, name: target.name };
+    }
+    const beside = ranked ?? between[0]?.element;
+    return beside ? { kind: "badge", block: beside.closest(".myst-diagram-figure") ?? beside, after: true } : undefined;
+  };
+
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-009
   const highlight = (thread: PageCommentThread): ThreadPlace | undefined => {
     const quote = thread.anchor.quote;
@@ -615,7 +650,7 @@ export function planThreads(
   };
 
   // The threads of the document take their text first: their markers say exactly which.
-  const ofTarget = { code: targeted, image: framed };
+  const ofTarget = { code: targeted, image: framed, diagram: pointed };
   const place = (thread: PageCommentThread): ThreadPlace | undefined => {
     current = thread;
     return thread.source === "document" && thread.orphaned !== true

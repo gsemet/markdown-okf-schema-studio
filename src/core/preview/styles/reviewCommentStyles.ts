@@ -1,5 +1,78 @@
 import { DEFAULT_PREVIEW_CONTENT_WIDTH } from "../../configuration/previewConfiguration";
 
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-089
+/** The highlights of the elements of a flowchart, a part of the stylesheet below. */
+const DIAGRAM_ELEMENT_CSS = `/* The highlights of the elements of a flowchart, in a layer of their own: a box or a subgraph has
+   the border of a frame, an arrow a wide stroke along its line, and its label. */
+[data-okf-comment-elements] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 4;
+}
+
+[data-okf-comment-element] {
+  position: absolute;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+[data-okf-comment-element="box"],
+[data-okf-comment-element="subgraph"] {
+  border: 4px solid var(--studio-editor-findMatchHighlightBackground, rgba(234, 92, 0, 0.33));
+}
+
+[data-okf-comment-element="box"][data-okf-comment-resolved="true"],
+[data-okf-comment-element="subgraph"][data-okf-comment-resolved="true"] {
+  border: 2px dotted var(--studio-descriptionForeground, currentColor);
+}
+
+/* A press beside the line of an arrow goes to what is under it. */
+[data-okf-comment-element="arrow"] {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+[data-okf-comment-element="arrow"] svg {
+  position: absolute;
+  max-width: none;
+  overflow: visible;
+}
+
+[data-okf-comment-element="arrow"] path {
+  fill: none;
+  stroke: var(--studio-editor-findMatchHighlightBackground, rgba(234, 92, 0, 0.33));
+  stroke-width: 12px;
+  pointer-events: stroke;
+}
+
+[data-okf-comment-element="arrow"] rect {
+  fill: var(--studio-editor-findMatchHighlightBackground, rgba(234, 92, 0, 0.33));
+  pointer-events: all;
+}
+
+[data-okf-comment-element="arrow"][data-okf-comment-resolved="true"] path {
+  stroke: var(--studio-descriptionForeground, currentColor);
+  stroke-width: 2px;
+  stroke-dasharray: 2 3;
+}
+
+[data-okf-comment-element="arrow"][data-okf-comment-resolved="true"] rect {
+  fill: none;
+  stroke: var(--studio-descriptionForeground, currentColor);
+  stroke-width: 2px;
+  stroke-dasharray: 2 3;
+  vector-effect: non-scaling-stroke;
+}
+
+[data-okf-comment-element]:focus-visible {
+  outline: 2px solid var(--studio-focusBorder, Highlight);
+}
+
+`;
+
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-002
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-082
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
@@ -103,6 +176,8 @@ export const COMMENT_REVIEW_POPOVER_CSS = `/* Review comments: a highlighted quo
   cursor: pointer;
 }
 
+${DIAGRAM_ELEMENT_CSS}html[data-sphinx-preview-comments="off"] [data-okf-comment-elements],
+html[data-okf-show-comments="false"] [data-okf-comment-elements],
 html[data-sphinx-preview-comments="off"] [data-okf-comment-frames],
 html[data-okf-show-comments="false"] [data-okf-comment-frames],
 html[data-sphinx-preview-comments="off"] [data-okf-comment-drafts],

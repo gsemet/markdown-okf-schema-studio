@@ -47,6 +47,7 @@ tested_in_files:
 - test/core/comments/retargetPlan.test.ts
 - test/core/render/linearScans.test.ts
 - test/integration/realInput/codeRetarget.ts
+- test/session/diagramComments.test.ts
 - test/session/imageComments.test.ts
 - test/session/retargetComments.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -101,6 +102,7 @@ Each refusal answers the page ok false with the reason and changes nothing.
 | a retarget that names a code target, and the markers stand inside a line, or the thread is orphaned | "The document changed meanwhile. Try again." |
 | a thread without a target whose markers do not wrap a code block itself | "The document changed meanwhile. Try again." |
 | a thread with a picture target (SwRS-MDOKFSTUDIO-REVIEW-065) | "The document changed meanwhile. Try again." |
+| a thread with a diagram target (SwRS-MDOKFSTUDIO-REVIEW-087), found or not | "The document changed meanwhile. Try again." |
 | a Markdown edit is open in the preview | "Save or cancel the open Markdown edit before changing a thread." |
 | the file is read-only in VS Code | "This file is read-only in VS Code." |
 | preview.showComments is off | "Review comments are turned off (preview.showComments)." |
@@ -125,7 +127,7 @@ Each refusal answers the page ok false with the reason and changes nothing.
 
 ### Verification notes
 
-- Method: test. `test/core/comments/retargetPlan.test.ts` (S1, S2), `test/session/retargetComments.test.ts` (S3 to S7), `test/session/imageComments.test.ts` (the picture target row) and `test/integration/realInput/codeRetarget.ts` (S8).
+- Method: test. `test/core/comments/retargetPlan.test.ts` (S1, S2), `test/session/retargetComments.test.ts` (S3 to S7), `test/session/imageComments.test.ts` (the picture target row), `test/session/diagramComments.test.ts` (the diagram target row) and `test/integration/realInput/codeRetarget.ts` (S8).
 - Method: test/core/render/linearScans.test.ts (scenario S9)
 - Criteria: The document differs from the one before only in the target element of the thread block; each refusal leaves it byte for byte.
 

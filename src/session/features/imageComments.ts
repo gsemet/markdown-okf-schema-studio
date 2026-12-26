@@ -200,7 +200,8 @@ export async function planImageRetarget(
   if (thread === undefined) return changed;
   if ("refused" in thread) return thread;
   const stored = thread.target;
-  if (thread.reason || stored?.kind === "code") return changed;
+  // A thread on a code passage or on an element of a diagram never takes a frame.
+  if (thread.reason || (stored && stored.kind !== "image")) return changed;
   const found = stored !== undefined && thread.pictureFound === true;
   // The frames of a found target never leave their picture.
   if (found && sent.image !== stored.image) return changed;

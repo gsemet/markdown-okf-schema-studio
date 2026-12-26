@@ -1,13 +1,16 @@
-"""The verdict of the security scan summary (scripts/security_scan_summary.py) on prepared reports."""
+"""The security scan: the verdict of its summary (scripts/security_scan_summary.py) on prepared reports,
+and its environments in the justfile and CI job. The workflow helpers are those of test_workflows.py."""
 
 from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
 import pytest
+from test_workflows import ATTEMPT_SUFFIX, _ci_jobs, _needs, _recipe
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("security_scan_summary", ROOT / "scripts/security_scan_summary.py")
@@ -616,3 +619,90 @@ def test_the_working_tree_mode_refuses_missing_options(scan: Path, arguments: li
     with pytest.raises(SystemExit) as refused:
         summary.main(arguments)
     assert refused.value.code == 2
+
+
+# The two dependency groups of the security scan, each alone in its environment under .venv/: their
+# pins conflict, and a syncing `uv run` of the main environment would swap their packages.
+SCAN_GROUPS = ("security", "plugin-scanner")
+
+
+def _environment_split_problems(justfile: str) -> list[str]:
+    """Every line of a justfile that puts a scan group in the main environment, or that syncs or
+    runs for the scan outside the two nested environments."""
+    commands = [line.strip() for line in justfile.splitlines() if not line.strip().startswith("#")]
+    problems = [
+        f"adds a scan group to an environment: {command}"
+        for command in commands
+        if re.search(r"\buv (sync|run)\b", command)
+        and re.search(rf"--group[ =]({'|'.join(SCAN_GROUPS)})(?![\w-])", command)
+    ]
+    for command in commands:
+        for group in re.findall(rf"--only-group[ =]({'|'.join(SCAN_GROUPS)})(?![\w-])", command):
+            if f'UV_PROJECT_ENVIRONMENT="$root/.venv/{group}" uv ' not in command:
+                problems.append(f"does not set the environment of {group}: {command}")
+    environment = rf'UV_PROJECT_ENVIRONMENT="\$root/\.venv/({"|".join(SCAN_GROUPS)})" uv run --no-sync --project "\$root" '
+    for line in _recipe(justfile, "security-scan:").splitlines():
+        command = line.strip()
+        if not command.startswith("#") and len(re.findall(r"\buv run\b", command)) != len(re.findall(environment, command)):
+            problems.append(f"runs outside the scan environments: {command}")
+    return problems
+
+
+def test_the_scan_groups_never_enter_the_main_environment() -> None:
+    justfile = (ROOT / "justfile").read_text()
+    assert _environment_split_problems(justfile) == []
+    for group in SCAN_GROUPS:
+        assert f'UV_PROJECT_ENVIRONMENT="$root/.venv/{group}" uv sync --only-group {group}\n' in justfile
+    # detect-secrets, semgrep, plugin-scanner, the gitleaks pin check, its three scopes and its binary
+    # test, the manifest check and the summary.
+    assert len(re.findall(r"\buv run\b", _recipe(justfile, "security-scan:"))) == 10
+    for header in ("dev: ", 'dev-ci STAGE="":', "update:"):
+        assert "just _security-envs" in _recipe(justfile, header), header
+    assert "uv sync --group" not in _recipe(justfile, "_security-envs:")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "uv sync --group docs --group security",
+        "uv run --no-sync --group plugin-scanner plugin-scanner --version",
+        "uv sync --only-group security",
+        'UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv sync --only-group plugin-scanner',
+    ],
+)
+def test_a_justfile_that_mixes_the_scan_environments_is_refused(line: str) -> None:
+    justfile = f"{(ROOT / 'justfile').read_text()}\nmixed:\n    {line}\n"
+    problems = _environment_split_problems(justfile)
+    assert len(problems) == 1 and problems[0].endswith(line), problems
+
+
+def test_a_scan_command_outside_the_scan_environments_is_refused() -> None:
+    shipped = (ROOT / "justfile").read_text()
+    prefix = 'UV_PROJECT_ENVIRONMENT="$root/.venv/security" uv run --no-sync --project "$root" pytest'
+    assert prefix in shipped
+    problems = _environment_split_problems(shipped.replace(prefix, "uv run --no-sync pytest", 1))
+    assert len(problems) == 1 and problems[0].startswith("runs outside the scan environments"), problems
+
+
+def test_the_security_job_runs_the_scan_alone_and_gates_the_checks() -> None:
+    jobs = _ci_jobs()
+    job = jobs["security"]
+    assert job["runs-on"] == "ubuntu-latest"
+    assert job["permissions"] == {"contents": "read"}
+    assert job["timeout-minutes"] == 15
+    assert "needs" not in job and "if" not in job, "the scan runs on every pull request and push"
+    steps = job["steps"]
+    # Two targets; the other commands fetch the Git LFS files the VSIX packs.
+    assert [s["run"] for s in steps if "run" in s] == [
+        "git lfs pull", "git lfs fsck", "just dev-ci security", "just ci-security"]
+    assert [s["uses"].split("@")[0] for s in steps if "uses" in s] == [
+        "actions/checkout", "actions/setup-node", "astral-sh/setup-uv", "extractions/setup-just",
+        "actions/upload-artifact"]
+    assert steps[0]["with"] == {"lfs": True}, "the VSIX packs the content of the LFS files"
+    upload = steps[-1]
+    assert upload["if"] == "always()"
+    assert upload["with"]["name"] == "reports-security" + ATTEMPT_SUFFIX
+    assert upload["with"]["path"] == "out/reports/security/"
+    assert "security" in _needs(jobs["checks"])
+    recipe = _recipe((ROOT / "justfile").read_text(), "ci-security:")
+    assert recipe.index("just security-scan") < recipe.index("ci-security: passed") < recipe.index("ci-security: FAILED")

@@ -1,0 +1,131 @@
+/**
+ * The target of a review thread on an element of a diagram: which diagram between the markers of the
+ * thread, which box, arrow or subgraph of it, and the source text of that element with where it
+ * stands. The positions count the source of the diagram as its "Diagram source" panel shows it:
+ * 1-based lines and code point columns, the first and the last character both included. Only the
+ * elements of a Mermaid flowchart can be named so far.
+ *
+ * Pure module with no host API, no DOM and no parser: the thread format, the host and the page share it.
+ */
+
+import type { CodePosition } from "./codeTarget";
+import { MAX_BODY_LENGTH } from "./commentModel";
+import { type FlowElement, type FlowElementKind, type Flowchart, linkHasLabel } from "./flowchartSource";
+
+/** What the `<target kind="diagram">` element of a thread block holds. */
+export interface DiagramTarget {
+  kind: "diagram";
+  /** The 1-based rank of the diagram among those between the markers of the thread. */
+  diagram: number;
+  element: FlowElementKind;
+  /** The id the source writes: a box has one, a subgraph and an arrow only when it is written. */
+  id?: string;
+  /** The ids an arrow goes from and to. */
+  from?: string;
+  to?: string;
+  start: CodePosition;
+  end: CodePosition;
+  /** The source text of the element, its lines separated by LF. */
+  text: string;
+}
+
+/**
+ * What the page is told of a diagram target: the diagram and the kind of the element, and the name
+ * Mermaid draws the element under; no name: not found.
+ */
+export interface PostedDiagramTarget {
+  kind: "diagram";
+  diagram: number;
+  element: FlowElementKind;
+  name?: string;
+}
+
+const ELEMENTS: readonly unknown[] = ["box", "arrow", "subgraph"];
+
+const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 1;
+
+const isPosition = (value: unknown): value is CodePosition => typeof value === "object" && value !== null
+  && isCount((value as CodePosition).line) && isCount((value as CodePosition).column);
+
+const isName = (value: unknown): boolean => typeof value === "string" && value.length >= 1 && value.length <= MAX_BODY_LENGTH;
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-087
+/** Whether `value` is a target a thread block can hold. */
+function isDiagramTarget(value: unknown): value is DiagramTarget {
+  if (typeof value !== "object" || value === null) return false;
+  const { kind, diagram, element, id, from, to, start, end, text } = value as DiagramTarget;
+  if (kind !== "diagram" || !isCount(diagram) || !ELEMENTS.includes(element)) return false;
+  if (element === "arrow" ? !isName(from) || !isName(to) : from !== undefined || to !== undefined) return false;
+  if (element === "box" ? !isName(id) : id !== undefined && !isName(id)) return false;
+  return isPosition(start) && isPosition(end)
+    && (end.line > start.line || (end.line === start.line && end.column >= start.column))
+    && typeof text === "string" && text.length >= 1 && text.length <= MAX_BODY_LENGTH;
+}
+
+const NAMES = ["id", "from", "to"] as const;
+const KNOWN = new Set(["kind", "diagram", "element", "start", "end", ...NAMES]);
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-087
+/**
+ * The diagram target of the attributes of an opening `<target>` line and of the text of its body,
+ * else `undefined`. `unescape` reads an attribute value back from its written form.
+ */
+export function readDiagramTarget(
+  attributes: ReadonlyMap<string, string>,
+  text: string,
+  unescape: (value: string) => string,
+): DiagramTarget | undefined {
+  if (![...attributes.keys()].every((name) => KNOWN.has(name))) return undefined;
+  const rank = attributes.get("diagram") ?? "";
+  const position = (name: string): CodePosition | undefined => {
+    const match = /^([1-9]\d*):([1-9]\d*)$/u.exec(attributes.get(name) ?? "");
+    return match ? { line: Number(match[1]), column: Number(match[2]) } : undefined;
+  };
+  const names = NAMES.flatMap((name) => {
+    const value = attributes.get(name);
+    return value === undefined ? [] : [[name, unescape(value)] as const];
+  });
+  const target = {
+    kind: attributes.get("kind"),
+    diagram: /^[1-9]\d*$/u.test(rank) ? Number(rank) : 0,
+    element: attributes.get("element"),
+    ...Object.fromEntries(names),
+    start: position("start"),
+    end: position("end"),
+    text,
+  };
+  return isDiagramTarget(target) ? target : undefined;
+}
+
+/** The element nearest to `offset` in code points; of two at the same distance, the one after. */
+function nearest(elements: readonly FlowElement[], offset: number): FlowElement | undefined {
+  let best: FlowElement | undefined;
+  for (const element of elements) {
+    if (!best) best = element;
+    else {
+      const closer = Math.abs(element.offset - offset) - Math.abs(best.offset - offset);
+      if (closer < 0 || (closer === 0 && element.offset > best.offset)) best = element;
+    }
+  }
+  return best;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-088
+/**
+ * The element of `chart` a target names: the one with its id, or the arrows with its two ends; of
+ * several, those with its text; when the id or the ends name none, the elements with its text (an
+ * arrow only when that text carries a label); then the nearest to its stored start. Else none.
+ */
+export function findDiagramTarget(chart: Flowchart, target: DiagramTarget): FlowElement | undefined {
+  const ofKind = chart.elements.filter((element) => element.element === target.element);
+  const withText = (elements: readonly FlowElement[]): FlowElement[] => elements.filter(({ text }) => text === target.text);
+  let named = target.id === undefined ? [] : ofKind.filter(({ id }) => id === target.id);
+  if (named.length === 0 && target.element === "arrow") {
+    named = ofKind.filter(({ from, to }) => from === target.from && to === target.to);
+  }
+  let found: readonly FlowElement[];
+  if (named.length === 1) found = named;
+  else if (named.length > 1) found = withText(named);
+  else found = target.element !== "arrow" || linkHasLabel(target.text) ? withText(ofKind) : [];
+  return nearest(found, chart.offsetOf(target.start));
+}

@@ -35,6 +35,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/comments/imageRetargetPlan.test.ts
 - test/integration/realInput/imageFrames.ts
+- test/session/diagramComments.test.ts
 - test/session/imageRetarget.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -71,7 +72,7 @@ Each refusal answers the page ok false with the reason and changes nothing.
 
 | Condition | Reason |
 | --- | --- |
-| no thread of the document has that ID, the thread is orphaned or has a code target | "The document changed meanwhile. Try again." |
+| no thread of the document has that ID, the thread is orphaned or has a code target or a diagram target | "The document changed meanwhile. Try again." |
 | a rank that names no picture between the markers, an address that is not that picture's, or `picture="svg"` on an image file | "The document changed meanwhile. Try again." |
 | a found target sent on another picture | "The document changed meanwhile. Try again." |
 | a thread without a target whose markers wrap more than one picture alone | "The document changed meanwhile. Try again." |
@@ -88,7 +89,7 @@ Each refusal answers the page ok false with the reason and changes nothing.
 
 ### Verification notes
 
-- Method: test. `test/core/comments/imageRetargetPlan.test.ts` (S1 to S3), `test/session/imageRetarget.test.ts` (S1 to S4) and `test/integration/realInput/imageFrames.ts` (S5).
+- Method: test. `test/core/comments/imageRetargetPlan.test.ts` (S1 to S3), `test/session/imageRetarget.test.ts` (S1 to S4), `test/session/diagramComments.test.ts` (S4, the diagram target) and `test/integration/realInput/imageFrames.ts` (S5).
 - Criteria: the document differs from the one before only in the target element of the thread block; each refusal leaves it byte for byte.
 
 ### Related requirements

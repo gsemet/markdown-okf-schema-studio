@@ -4,7 +4,7 @@ id: SwRS-MDOKFSTUDIO-DELIV-038
 uuid: aa343b43-d9d1-4ea5-80a8-f7ae9523a0f8
 title: Every example of the CFM specification gives its stated result
 description: When the tests run, Markdown OKF Studio SHALL render every numbered
-  example of the latest version of the Collaborative Flavored Markdown
+  example of every version of the Collaborative Flavored Markdown
   specification to the result the specification states, and display it in the
   real Studio page.
 project: markdown-okf-schema-studio
@@ -36,11 +36,11 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the tests run, Markdown OKF Studio SHALL render every numbered example of the latest version of the Collaborative Flavored Markdown specification to the result the specification states, and display it in the real Studio page.
+When the tests run, Markdown OKF Studio SHALL render every numbered example of every version of the Collaborative Flavored Markdown specification to the result the specification states, and display it in the real Studio page.
 
 ### Scenario S1 (nominal): Every example gives its stated result
 
-- GIVEN the specification of the latest version, with its numbered examples and the expected result of each in a data file
+- GIVEN the specification of every version, with its numbered examples and the expected result of each in a data file
 - WHEN the tests run
 - THEN each example is rendered by the Studio pipeline and gives the result stated for it (highlights, thread messages, elements and diagnostics), and no example raises an unexpected diagnostic
 

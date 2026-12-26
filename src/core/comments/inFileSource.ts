@@ -12,7 +12,11 @@ import { bareAddresses } from "../render/bareAddresses";
 import { prepareDollarAmounts } from "../render/mystInlineTransforms";
 import type { MystNode } from "../render/mystNode";
 import { prepareRawSvg } from "../render/svgPictures";
-import { findCodeTarget } from "./codeTarget";
+import { diagramKindOfDirective, diagramKindOfFence } from "../render/diagramKinds";
+import { splitDiagramDirective } from "../render/diagramDirective";
+import { findCodeTarget, lfText } from "./codeTarget";
+import { findDiagramTarget } from "./diagramTarget";
+import { type Flowchart, readFlowchart } from "./flowchartSource";
 import { findThreadComments, readThreads, type DocumentThread, type SeenComment, type SourceComment } from "./inFileThreads";
 import { commentsByStart, holds, ownLine, resolveStart, textRegionAt, type ScannedSource } from "./inFileStart";
 import { outermostComments } from "./overlappingComments";
@@ -53,6 +57,12 @@ function marked(source: string, candidates: readonly SourceComment[]): string {
   return out + source.slice(copied);
 }
 
+/** A diagram whose source stands in the document: its kind and that source, lines separated by LF. */
+interface WrittenDiagram {
+  kind: string;
+  source: string;
+}
+
 /** What one walk of a parsed tree collects. */
 interface Walk {
   engine: MystEngine;
@@ -61,6 +71,8 @@ interface Walk {
   found: (index: number, topLevel: boolean, ahead?: () => number) => void;
   /** The content of the code blocks met, in page order; absent when no thread has a code target. */
   codes?: string[];
+  /** The diagrams met that are written in the file, in page order; kept as `codes` is. */
+  diagrams?: WrittenDiagram[];
   /** The counted pictures met, in tree order; absent when no thread has a target. */
   pictures?: ShownPicture[];
   /** The 0-based line, in the file, of the block walked; `lineOffset` is the front matter's. */
@@ -113,6 +125,18 @@ function commentsApart(node: MystNode): MystNode[] {
   return [...children.slice(0, from), ...text, ...children.slice(to)];
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-087
+/** The diagram `node` draws from text of the document: a fence, or a directive with a source; a file is none. */
+function writtenDiagram(node: MystNode): WrittenDiagram | undefined {
+  if (node.type === "code") {
+    const kind = diagramKindOfFence(node.lang);
+    return kind && { kind: kind.id, source: lfText(node.value ?? "") };
+  }
+  const kind = node.type === "mystDirective" ? diagramKindOfDirective(node.name) : undefined;
+  const source = kind && splitDiagramDirective(node).source;
+  return kind && source ? { kind: kind.id, source } : undefined;
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-064
 /** Notes, for each code block and lone picture of `siblings`, the comments that surround it and nothing else. */
 function noteWrapped(siblings: readonly MystNode[], around: Walk["around"], top: boolean): void {
@@ -151,7 +175,7 @@ function walk(node: MystNode, outer: Walk, depth: number, top: boolean): void {
   const start = node.position?.start?.line;
   const context = !outer.fixed && (top || outer.footnote) && start !== undefined
     ? { ...outer, line: start - 1 + outer.lineOffset } : outer;
-  const { engine, found, codes, around, pictures, line, lineOffset } = context;
+  const { engine, found, codes, diagrams, around, pictures, line, lineOffset } = context;
   const parse = (text: string): MystNode => engine.mystParse(text, MYST_PARSE_OPTIONS);
   if (node.type === "html") {
     const value = (node.value ?? "").trim();
@@ -164,7 +188,7 @@ function walk(node: MystNode, outer: Walk, depth: number, top: boolean): void {
         found(Number(match[1]), top && alone, () => {
           const ahead: ShownPicture[] = [];
           const before = { ...node, value: value.slice(0, match.index) };
-          walk(before, { ...context, codes: undefined, found: () => undefined, pictures: ahead, fixed: true, picturesOnly: true }, depth, false);
+          walk(before, { ...context, codes: undefined, diagrams: undefined, found: () => undefined, pictures: ahead, fixed: true, picturesOnly: true }, depth, false);
           return ahead.length;
         });
       }
@@ -179,6 +203,8 @@ function walk(node: MystNode, outer: Walk, depth: number, top: boolean): void {
   const code = codes ? shownCode(node) : undefined;
   // A comment written inside a code block was probed too: the content is the file's own.
   if (code !== undefined) codes!.push(code.replace(PROBED, "<!--"));
+  const diagram = diagrams ? writtenDiagram(node) : undefined;
+  if (diagram) diagrams!.push({ kind: diagram.kind, source: diagram.source.replace(PROBED, "<!--") });
   const raw = node.type === "mystDirective" && !node.children?.length
     && !RAW_DIRECTIVES.has(node.name ?? "") && node.value?.includes(PROBE);
   // A directive the parser keeps as text may hold Markdown; one the renderer does not expand shows no code block.
@@ -250,6 +276,29 @@ function findTargets(threads: DocumentThread[], codes: string[], codesBefore: Re
   }
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-088
+/**
+ * Finds the element of each anchored thread with a diagram target in the diagram of its rank between
+ * the markers, when that diagram is a flowchart. The elements of one diagram are listed once.
+ */
+function findElements(
+  threads: DocumentThread[],
+  diagrams: readonly WrittenDiagram[],
+  diagramsBefore: ReadonlyMap<number, number>,
+): void {
+  const charts = new Map<number, Flowchart | undefined>();
+  for (const thread of threads) {
+    const target = thread.target;
+    if (target?.kind !== "diagram" || thread.reason) continue;
+    const index = diagramsBefore.get(thread.starts[0]!.start)! + target.diagram - 1;
+    if (index >= diagramsBefore.get(thread.ends[0]!.start)! || diagrams[index]?.kind !== "mermaid") continue;
+    if (!charts.has(index)) charts.set(index, readFlowchart(diagrams[index]!.source));
+    const chart = charts.get(index);
+    const element = chart && findDiagramTarget(chart, target);
+    if (element) thread.element = element;
+  }
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-068
 /**
  * Says of each anchored thread with a picture target whether the picture of its rank between the
@@ -309,8 +358,8 @@ function findRetargetable(
   // Made when the first thread needs it, then used for all: a scan reads the whole document.
   let scanned: ScannedSource | undefined;
   for (const thread of threads) {
-    // The passage of a picture target is never set again.
-    if (thread.reason || thread.target?.kind === "image") continue;
+    // The passage of a picture target or of a diagram target is never set again.
+    if (thread.reason || thread.target?.kind === "image" || thread.target?.kind === "diagram") continue;
     const start = thread.starts[0]!;
     const end = thread.ends[0]!;
     const own = ownLine(source, start) && ownLine(source, end);
@@ -347,9 +396,10 @@ async function parseThreadSource(source: string): Promise<ThreadSource> {
   if (candidates.length === 0) return { seen: [], threads: [] };
   const engine = await loadEngine();
   const { text, lineOffset } = parserText(marked(source, candidates));
-  // The code blocks and pictures are only counted when a thread block names one.
+  // The code blocks, diagrams and pictures are only counted when a thread block names one.
   // The body of an outer comment holds those of the inner ones.
   const codes: string[] | undefined = outermostComments(candidates).some((candidate) => candidate.body.includes("<target")) ? [] : undefined;
+  const diagrams: WrittenDiagram[] | undefined = codes ? [] : undefined;
   // A raw `<svg>` block is a picture the markers of a thread without a target may wrap.
   const svg = codes || /<svg/iu.test(text) ? prepareRawSvg(text) : undefined;
   const root = engine.mystParse(svg?.text ?? text, MYST_PARSE_OPTIONS);
@@ -358,20 +408,23 @@ async function parseThreadSource(source: string): Promise<ThreadSource> {
   const hits = new Map<number, boolean>();
   const codesBefore = new Map<number, number>();
   const picturesBefore = new Map<number, number>();
+  const diagramsBefore = new Map<number, number>();
   const found = (index: number, topLevel: boolean, ahead?: () => number): void => {
     if (index >= candidates.length) return;
     hits.set(index, topLevel);
     codesBefore.set(candidates[index]!.start, codes?.length ?? 0);
+    diagramsBefore.set(candidates[index]!.start, diagrams?.length ?? 0);
     picturesBefore.set(candidates[index]!.start, (pictures?.length ?? 0) + (pictures && ahead ? ahead() : 0));
   };
   const around: Walk["around"] = [];
   noteWrapped(root.children ?? [], around, true);
-  for (const child of root.children ?? []) walk(child, { engine, found, codes, around, pictures, line: 0, lineOffset }, 0, true);
+  for (const child of root.children ?? []) walk(child, { engine, found, codes, diagrams, around, pictures, line: 0, lineOffset }, 0, true);
   const seen = [...hits]
     .sort((left, right) => left[0] - right[0])
     .map(([index, topLevel]) => ({ ...candidates[index]!, topLevel }));
   const threads = readThreads(source, seen);
   if (codes) findTargets(threads, codes, codesBefore);
+  if (diagrams) findElements(threads, diagrams, diagramsBefore);
   if (pictures) findPictures(threads, pictures, picturesBefore);
   findRetargetable(source, threads, candidates, around);
   findLonePictures(threads, candidates, around);

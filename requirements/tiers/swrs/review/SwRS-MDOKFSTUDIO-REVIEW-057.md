@@ -63,7 +63,7 @@ certain.
 
 | Input | Outcome |
 | --- | --- |
-| a `kind` other than `code` or `image` (a picture target: SwRS-MDOKFSTUDIO-REVIEW-065), or none | the thread block is not valid |
+| a `kind` other than `code`, `image` or `diagram` (a picture target: SwRS-MDOKFSTUDIO-REVIEW-065; a diagram target: SwRS-MDOKFSTUDIO-REVIEW-087), or none | the thread block is not valid |
 | an unknown or repeated attribute | the thread block is not valid |
 | a `block` or a line below 1, a position that is not `line:column`, an end before the start | the thread block is not valid |
 | an empty text, or one of more than 10 000 characters | the thread block is not valid |

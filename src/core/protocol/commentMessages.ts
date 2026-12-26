@@ -11,6 +11,7 @@
 
 import { isCodeTarget, type CodeTarget } from "../comments/codeTarget";
 import type { CommentThread } from "../comments/commentModel";
+import type { PostedDiagramTarget } from "../comments/diagramTarget";
 import { MAX_SELECTION_TEXT, type CommentSelection } from "../comments/inFileFormat";
 import { isImageTargetRequest, type ImageTarget, type ImageTargetRequest } from "../comments/imageTarget";
 import type { MovedStatusDiagnostic, ThreadChangeUpdate } from "../comments/threadChangeUpdate";
@@ -66,9 +67,10 @@ export type PostedCommentThread = CommentThread & {
   /**
    * The target of an anchored thread of the document. A code block passage: the rank of the code
    * block between its markers, and where the passage is in the content of that block (absent: not
-   * found). Frames on a picture: the target as the file holds it.
+   * found). Frames on a picture: the target as the file holds it. An element of a diagram: the rank
+   * of the diagram between the markers and the name the drawing gives the element (absent: not found).
    */
-  target?: { kind: "code"; block: number; from?: number; to?: number } | ImageTarget;
+  target?: { kind: "code"; block: number; from?: number; to?: number } | ImageTarget | PostedDiagramTarget;
   targetNotFound?: boolean;
   /**
    * The thread's code target can be set: its markers stand on lines of their own around a code

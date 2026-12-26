@@ -34,13 +34,13 @@ export type CfmSegment = { kind: "prose"; markdown: string } | { kind: "example"
 export interface CfmSource {
   segments: CfmSegment[];
   examples: CfmExample[];
-  /** The rows of the table under the heading "Where CFM 0.1 differs from GFM", one string per row. */
+  /** The rows of the table under the heading "Where CFM <version> differs from GFM", one string per row. */
   differenceRows: string[];
 }
 
 const EXAMPLE_HEADING = /^#### Example (\d+)\s*$/u;
 const OPEN_FENCE = /^(`{4,})markdown\s*$/u;
-const DIFFERENCES_HEADING = "Where CFM 0.1 differs from GFM";
+const DIFFERENCES_HEADING = /^Where CFM \d+\.\d+ differs from GFM$/u;
 
 /** The folders of `docs/cfm/` that are versions, lowest first (`0.1`, `0.2`, `0.10`: compared by number). */
 export function cfmVersions(root = CFM_ROOT): string[] {
@@ -96,7 +96,7 @@ export function parseCfmSource(text: string): CfmSource {
       const h3 = /^### (.+?)\s*$/u.exec(line);
       if (h2) { module = h2[1]!; section = ""; }
       if (h3) section = h3[1]!;
-      if (section === DIFFERENCES_HEADING && /^\|/u.test(line)) differenceRows.push(line);
+      if (DIFFERENCES_HEADING.test(section) && /^\|/u.test(line)) differenceRows.push(line);
       prose.push(line);
       continue;
     }
@@ -141,8 +141,11 @@ export function exampleId(number: number): string {
 /** What the stated results (`test/core/render/cfm-spec-examples/<version>.json`) say the page must show for an example. */
 export interface CfmDisplayExpectation {
   kind: string;
-  /** The threads of the example: identifier, text of the first message, the frames of an image target, and the tag of the element that carries the highlight itself. */
-  threads: Array<{ id: string; first?: string; frames?: number; on?: string }>;
+  /**
+   * The threads of the example: identifier, text of the first message, the frames of an image target, the tag of the
+   * element that carries the highlight itself, and `element` for a thread on an element of a diagram.
+   */
+  threads: Array<{ id: string; first?: string; frames?: number; on?: string; element?: boolean }>;
   /** The codes of the warnings the example is about; any other warning on the page is a failure. */
   diagnostics: string[];
 }
@@ -150,10 +153,10 @@ export interface CfmDisplayExpectation {
 /** The display expectations of every example of a version, by example number. */
 export function readDisplayExpectations(version: string): Map<number, CfmDisplayExpectation> {
   const file = path.join(EXTENSION_ROOT, "test", "core", "render", "cfm-spec-examples", `${version}.json`);
-  const parsed = JSON.parse(fs.readFileSync(file, "utf8")) as { examples: Record<string, { kind: string; threads?: Array<{ id: string; first?: string; on?: string; image?: { frames?: number } }>; diagnostics?: string[] }> };
+  const parsed = JSON.parse(fs.readFileSync(file, "utf8")) as { examples: Record<string, { kind: string; threads?: Array<{ id: string; first?: string; on?: string; image?: { frames?: number }; diagram?: object }>; diagnostics?: string[] }> };
   return new Map(Object.entries(parsed.examples).map(([number, want]) => [Number(number), {
     kind: want.kind,
-    threads: (want.threads ?? []).map((thread) => ({ id: thread.id, first: thread.first, frames: thread.image?.frames, on: thread.on })),
+    threads: (want.threads ?? []).map((thread) => ({ id: thread.id, first: thread.first, frames: thread.image?.frames, on: thread.on, element: thread.diagram !== undefined })),
     diagnostics: want.diagnostics ?? [],
   }]));
 }

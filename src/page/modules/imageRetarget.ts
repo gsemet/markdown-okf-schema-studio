@@ -177,7 +177,7 @@ export function installImageRetarget(
   const editable = (): PageCommentThread | undefined => {
     const key = deps.openId();
     const thread = key === undefined ? undefined : deps.thread(key);
-    if (!deps.send || deps.hidden() || !thread || thread.orphaned === true || thread.target?.kind === "code") return undefined;
+    if (!deps.send || deps.hidden() || !thread || thread.orphaned === true || (thread.target !== undefined && thread.target.kind !== "image")) return undefined;
     return shown(thread);
   };
 

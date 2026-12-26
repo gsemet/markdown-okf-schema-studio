@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-080
 uuid: 36018a17-42b8-41fd-a040-b73be8d03c90
-title: The comment CLI lists threads with their code or picture target
+title: The comment CLI lists threads with their target
 description: When the agent lists the threads of a Markdown file, Markdown OKF
   Studio SHALL show through the comment command of the review skill each thread
-  with its state and, for a thread that holds one, its code target or its
-  picture target.
+  with its state and, for a thread that holds one, its code target, its picture
+  target or its diagram target.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -24,6 +24,8 @@ scenarios:
   title: A thread with a code target
 - id: S3
   title: A thread with a picture target
+- id: S4
+  title: A thread with a diagram target
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -35,13 +37,13 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The comment CLI lists threads with their code or picture target
+## The comment CLI lists threads with their target
 
 ### Normative behavior
 
 When the agent lists the threads of a Markdown file, Markdown OKF Studio SHALL show through the
 comment command of the review skill each thread with its state and, for a thread that holds one, its
-code target or its picture target.
+code target, its picture target or its diagram target.
 
 ### Scenario S1 (nominal): The threads are listed
 
@@ -63,6 +65,14 @@ code target or its picture target.
 - WHEN `comment.py list FILE` runs, with or without `--json`
 - THEN after the passage it shows the rank of the picture, its address or that it is an inline SVG picture, and each frame as `x`, `y`, `width` and `height`; the frames are not listed as messages
 - AND a reply leaves the target element byte for byte, and Studio reads the thread with its picture found
+- AND `skills/review/SKILL.md` says what the element names and that the agent never writes or edits it
+
+### Scenario S4 (nominal): A thread with a diagram target
+
+- GIVEN threads whose blocks hold a diagram target (SwRS-MDOKFSTUDIO-REVIEW-087) on a box, an arrow and a subgraph
+- WHEN `comment.py list FILE` runs, with or without `--json`
+- THEN after the passage it shows the rank of the diagram, the kind of the element with its names, the start and end positions and the unescaped text of the target; the target is not listed as a message
+- AND a reply leaves the target element byte for byte
 - AND `skills/review/SKILL.md` says what the element names and that the agent never writes or edits it
 
 ### Verification notes

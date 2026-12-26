@@ -19,7 +19,7 @@ import { chromium, type Browser } from "playwright-core";
 import { hostBuilt, hostFolder } from "../host-web/hostServer";
 import { pageDocument, renderedMarkdownFiles, renderMarkdownBody } from "./buildSite";
 import { checkDisplayed, openExample, startCaptureServer } from "./cfmCapture";
-import { CFM_ROOT, latestCfmVersion, parseCfmSource, readCfmSource, readDisplayExpectations } from "./cfmSource";
+import { CFM_ROOT, cfmVersions, latestCfmVersion,parseCfmSource, readCfmSource, readDisplayExpectations } from "./cfmSource";
 import { writeCfmPages } from "./cfmSpec";
 
 const TYPES: Readonly<Record<string, string>> = {
@@ -94,6 +94,14 @@ test("a tool author reads an example beside its rendering and takes the page's M
     assert.ok(/<a href="(\.\/|\.\.\/|cfm\/)">CFM<\/a>/u.test(html), `${folder}: the CFM link of the header`);
   }
   for (const example of examples) assert.ok(fs.statSync(path.join(root, "cfm", version, "captures", `example-${example.number}.png`)).size > 0, `a picture of example ${example.number}`);
+  // An earlier version stays at its fixed address, byte for byte, and names cfm/ as the latest.
+  const earlier = cfmVersions().filter((name) => name !== version);
+  assert.ok(earlier.includes("0.1"), `0.1 is an earlier version: ${earlier.join(", ")}`);
+  for (const older of earlier) {
+    assert.ok(fs.readFileSync(path.join(root, "cfm", older, "index.md")).equals(fs.readFileSync(path.join(CFM_ROOT, older, "index.md"))), `cfm/${older}/index.md is the source`);
+    const html = fs.readFileSync(path.join(root, "cfm", older, "index.html"), "utf8");
+    assert.ok(html.includes('The latest version is always at <a href="../"><code>cfm/</code></a>'), `cfm/${older}/ names cfm/ as the latest version`);
+  }
   assert.ok(!renderedMarkdownFiles().some((file) => file.split(path.sep).join("/").includes("/docs/cfm/")), "the site build does not render the specification as an ordinary page");
   assert.ok(!/legacy|> \*\*(Note|Tip|Warning|Important|Caution)\*\*/iu.test(source), "the source names no former format");
 
@@ -140,8 +148,9 @@ test("a tool author reads an example beside its rendering and takes the page's M
     const pictures = await page.evaluate(() => [...document.querySelectorAll(".cfm-example img")].map((image) => ({ ok: (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0 || (image as HTMLImageElement).loading === "lazy", alt: image.getAttribute("alt") ?? "" })));
     assert.equal(pictures.length, examples.length, "one picture per example");
     assert.ok(pictures.every((picture) => picture.alt.startsWith("Rendering of example ")), "each picture has its sentence as text");
-    await page.locator("#example-63").scrollIntoViewIfNeeded();
-    await page.waitForFunction(() => { const image = document.querySelector("#example-63 + .cfm-example img") as HTMLImageElement | null; return !!image && image.complete && image.naturalWidth > 0; });
+    const last = `#example-${examples.length}`;
+    await page.locator(last).scrollIntoViewIfNeeded();
+    await page.waitForFunction((selector) => { const image = document.querySelector(`${selector} + .cfm-example img`) as HTMLImageElement | null; return !!image && image.complete && image.naturalWidth > 0; }, last);
 
     // Copy raw text puts the page's Markdown on the clipboard; Download .md saves cfm-<version>.md.
     await page.getByRole("button", { name: "Copy raw text" }).click();
@@ -236,6 +245,9 @@ test("the examples are displayed in the Cream theme, and a display that differs 
     assert.match(await attempt(1, (want) => { want.threads[0]!.id = "t_00000000"; }), /^example 1: the thread t_00000000 has no highlight/u);
     assert.match(await attempt(23, (want) => { want.threads[0]!.frames = 3; }), /^example 23: the page draws 2 frames for the thread t_8b9c0d1e, the stated result says 3/u);
     assert.match(await attempt(2, (want) => { want.diagnostics = []; want.kind = "thread"; want.threads = [{ id: "t_1a2b3c4d" }]; }), /^example 2: the thread t_1a2b3c4d has no highlight/u);
+    // An element of a diagram: its box is highlighted, and a thread that only marks the whole diagram is not enough.
+    assert.equal(await attempt(26, (want) => { assert.equal(want.threads[0]!.element, true); }), "", "example 26 highlights its box and opens its thread");
+    assert.match(await attempt(25, (want) => { want.threads[0]!.element = true; }), /^example 25: the thread t_0d1e2f3a has no highlight over its element of the diagram/u);
   } finally {
     await probe.close();
     await server?.stop();
