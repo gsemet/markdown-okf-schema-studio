@@ -27,6 +27,8 @@ src/**
 **/*.mjs
 tsconfig.json
 .npmrc
+**/.env
+**/.env.*
 .nvmrc
 .uv_cache
 uv.lock

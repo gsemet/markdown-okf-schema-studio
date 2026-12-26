@@ -13,6 +13,10 @@ __pycache__/
 *.vsix
 .agents/changes/
 .npmrc
+# Local environment files, which can hold secrets (the justfile loads .env). An example file takes a
+# name these rules let through, such as example.env.
+.env
+.env.*
 npm-debug.log*
 .playwright-*/
 /test/integration/fixtures/frontmatter-edit-*/

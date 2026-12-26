@@ -160,8 +160,11 @@ special for them.
 
 ### Dependency overrides
 
-The `overrides` field in `package.json` forces two parsers of the MyST packages onto current
-releases. The MyST packages still declare release lines that no longer get fixes:
+The `overrides` field in `package.json` forces a few transitive packages onto releases that their
+parents do not ask for. The `//overrides` note of that file covers the security floors of the
+development tools; this section covers the MyST parsers and Excalidraw's `nanoid`.
+
+The MyST packages still declare release lines that no longer get fixes:
 
 - `markdown-it` `^14.3.1`: `myst-parser`, `myst-to-html`, `markdown-it-myst`,
   `markdown-it-dollarmath` and `markdown-it-amsmath` ask for `^13` (or `^12 || ^13`).
@@ -184,6 +187,14 @@ names one of these parsers. Run `npm ls markdown-it csv-parse`: remove an overri
 package that pulls the parser asks for the forced line itself. Check that the parser is still on a
 patched release, and remove the matching patch of `scripts/myst-patches.mjs` when Markdown-It 14
 support arrives in the MyST packages.
+
+`nanoid` `^3.3.18`, under `@excalidraw/excalidraw` only: that package asks for exactly 3.3.3, which
+ships in the VSIX and in the embed package and has four advisories (GHSA-28wg-ghj8-5hjv,
+GHSA-2v37-7h3g-55p8, GHSA-xwg4-73v4-xw9w and GHSA-mwcw-c2x4-8c55). The override also moves the copy
+of `@excalidraw/mermaid-to-excalidraw` from 4.0.2 down to the 3.x line; that copy does not ship,
+since `scripts/excalidraw-bundle.mjs` replaces the package with an empty module. Remove the override
+once the Excalidraw packages ask for a patched `nanoid` themselves, checked with `npm ls nanoid`.
+`just audit` skips development dependencies, Excalidraw among them, so it does not report this.
 
 ## The CFM specification
 
@@ -216,9 +227,11 @@ secret scan (`vendor/gitleaks/`, below).
 
 - `vendor/drawio/SOURCE.json` records the repository, the release tag, the commit, and the size
   and sha256 of every file. `scripts/drawio-bundle.mjs` checks each file against it before every
-  build and fails when one differs: a vendored file is never edited, by hand or by a formatter
-  (`.gitattributes` marks `vendor/**` as `-text -diff linguist-vendored`, so no line ending is
-  rewritten).
+  build and fails when one differs: a vendored file is never edited, by hand or by a formatter.
+  `.gitattributes` marks `vendor/**` as `-text linguist-vendored`, so no line ending is rewritten.
+  Only the two minified files, `viewer-static.min.js` and `stencils.min.js`, are also `-diff`: the
+  `SOURCE.json` and `LICENSE` files and `gitleaks.toml` show as text, so a change to a pin can be
+  read.
 - esbuild never processes the two viewer files: `out/bundle/drawioPreview.js` is the project's
   prologue, the two files verbatim, then the drawer (`src/page/modules/drawioPreview.ts`), so the
   viewer's top-level declarations stay globals. The drawer's levers (a detached head, no request,

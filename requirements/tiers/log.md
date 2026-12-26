@@ -2,6 +2,15 @@
 
 ## 2026-12-26
 
+### Vendored pins show as text, `.env` files are ignored and left out of the VSIX: SwRS-MDOKFSTUDIO-DELIV-050 and DELIV-051 new, DELIV-031 S3 and S4 extended and S5 new
+
+Reason: CR-695. Git treated the files that hold the pinned versions and checksums of `vendor/` as binary, and no ignore rule named `.env`, which the justfile loads.
+
+- SwRS-MDOKFSTUDIO-DELIV-050 (new, proposed, derives from StRS-MDOKFSTUDIO-TRUST-006): git ignores `.env` and `.env.*` in every folder; marker companion src/core/security/environmentIgnore.markers.ts.
+- SwRS-MDOKFSTUDIO-DELIV-051 (new, proposed, derives from StRS-MDOKFSTUDIO-TRUST-006): git shows a text diff of every vendored file but the two large minified ones; marker companion src/core/security/vendorAttributes.markers.ts.
+- SwRS-MDOKFSTUDIO-DELIV-031 (proposed): S3 lists `**/.env` and `**/.env.*`, S4 the refusal of a `.vscodeignore` without them, and S5 (new) the listing of the packaging tool, which leaves the `.env` files out; statement unchanged. SwRS-MDOKFSTUDIO-DELIV-034 already refuses a `.env` that reaches the VSIX.
+- Verification: test/build/repositoryFiles.test.ts, test/security/builtPackage.test.ts and test/security/package-contract.test.ts.
+
 ### A document larger than the render caches is not rendered again whole: SwRS-MDOKFSTUDIO-WORK-015 S19 added
 
 Reason: CR-687. Each of the chunk, sanitize and highlight caches held a fixed number of entries, so a document with more of them lost every entry before it was read again, and each edit computed the whole document.
