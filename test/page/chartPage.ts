@@ -13,6 +13,7 @@ import { pathToFileURL } from "node:url";
 
 import { chromium, type Browser, type Page } from "playwright-core";
 
+import type { ExportSnapshot } from "../../src/core/export/exportSnapshot";
 import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
 import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { THEMES } from "../visual/themes";
@@ -297,6 +298,15 @@ export async function openPreviewPage(
     await browser.close().catch(() => undefined);
     throw error;
   }
+}
+
+/** The export snapshot of the page as the real `takeExportSnapshot` takes it, run in the page. */
+export async function takeSnapshot(page: Page): Promise<ExportSnapshot> {
+  const taken = await build({
+    stdin: { contents: 'import { takeExportSnapshot } from "./src/page/modules/exportSnapshot"; globalThis.__snapshot = () => takeExportSnapshot(document, window);', resolveDir: path.resolve(__dirname, "../.."), loader: "ts" },
+    bundle: true, write: false, platform: "browser", format: "iife", logLevel: "silent",
+  });
+  return await page.evaluate(`${taken.outputFiles[0]!.text}\n__snapshot()`) as ExportSnapshot;
 }
 
 /** The same document without the chart that fails (the screenshots of the README and the docs). */

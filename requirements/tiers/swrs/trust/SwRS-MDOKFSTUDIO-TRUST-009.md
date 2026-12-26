@@ -31,6 +31,8 @@ scenarios:
   title: Elements and attributes outside the allow-list
 - id: S7
   title: Many removals and deep nesting
+- id: S8
+  title: Remote references of an SVG element
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -115,8 +117,18 @@ The list holds the elements and attributes the supported rendering needs: the HT
 | 50 000 sibling elements of an unknown name | all removed, each with the diagnostic blocked-element, in well under a second |
 | Nesting of 10 000 levels | no error; content deeper than 256 levels is replaced by a visible marker and the diagnostic truncated-depth is recorded |
 
+### Scenario S8 (refusal): Remote references of an SVG element
+
+| Input | Outcome |
+| --- | --- |
+| `fill`, `stroke`, `clip-path` or `mask` on an SVG element with a `url()` that is not `url(#id)`, a scheme or a CSS escape | the attribute is removed; the diagnostic blocked-attribute is recorded |
+| `fill`, `stroke`, `clip-path` or `mask` with `url(#id)`, a colour, a theme variable or a keyword | the attribute stays |
+| `href` or `xlink:href` on an SVG `image` or `use` with an `http:`, `https:`, `mailto:` or `xmpp:` address | the attribute is removed and not kept as a navigation; the diagnostic blocked-resource is recorded |
+| the address of an SVG link | kept, under SwRS-MDOKFSTUDIO-TRUST-010 |
+
 ### Verification notes
 
+- Method: Unit test test/security/html-policy.test.ts (an SVG fill, stroke, clip-path or mask keeps a url() only when it names an id of the page; an SVG image or use loses a remote href or xlink:href, which is not kept as a navigation; an SVG link keeps its remote address) covers the Remote references of an SVG element scenario.
 - Method: Unit test test/security/html-policy.test.ts (rewrites local resources and removes active HTML content; removes refresh metadata with surrounding whitespace; rewrites sanitized table styles into a nonce-bearing stylesheet; keeps deferred relative navigation inert and host-routable; reduced previews remove external scripts while retaining contained media) covers the iframe and foreignObject with their neighbours, the refresh with spaces, the event handlers, the style of a paragraph, the empty alt and the kept alt. The removal test asserts blocked-inline-script for the SVG script and blocked-active-element with its message for the foreignObject and the iframe.
 - Method: Unit test test/security/trustReq.requirements.test.ts (the sanitizer removes style elements and records blocked-inline-style; the sanitizer keeps only listed elements and attributes; the sanitizer reports a removed element and a removed attribute) covers the style element and the elements and attributes outside the allow-list (a base element, a link, a template, a dialog, an unknown element, a data-example, ping and formaction attribute are removed, class and aria-label stay). The table-style branch (data-myst-table-style) is covered by the tests of SwRS-MDOKFSTUDIO-GFM-017.
 - Method: Unit test test/security/trustReq.requirements.test.ts (an automatic refresh is removed in any letter case and the viewport meta stays; event, srcdoc and style attributes are removed and each removal is recorded; an image without an alternative text gets an empty one, an existing one is kept) checks the Automatic refresh, Event, srcdoc and style attributes and Alternative text of an image scenarios.

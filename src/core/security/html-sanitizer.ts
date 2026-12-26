@@ -124,8 +124,10 @@ const ALLOWED_DATA_ATTRIBUTES = new Set([
 // The geometry and presentation attributes of a sanitized SVG picture (svgSanitizer.ts) that the
 // list above does not already allow. On an SVG element only, they pass only with a value that holds
 // no scheme, no function but the allowed ones and no url() but url(#id). The attributes the lists
-// above allow (aria-* included) keep their own rules.
-const SVG_VALUE_ATTRIBUTES = new Set(SVG_ATTRIBUTE_NAMES.map((name) => name.toLowerCase()).filter((name) => !isAllowedAttribute(name)));
+// above allow (aria-* included) keep their own rules, but those that load a url() follow this one too.
+const SVG_URL_PAINT_ATTRIBUTES = new Set(["fill", "stroke", "clip-path", "mask"]);
+const SVG_VALUE_ATTRIBUTES = new Set(SVG_ATTRIBUTE_NAMES.map((name) => name.toLowerCase())
+  .filter((name) => SVG_URL_PAINT_ATTRIBUTES.has(name) || !isAllowedAttribute(name)));
 
 function isAllowedAttribute(name: string): boolean {
   return ALLOWED_ATTRIBUTES.has(name)
@@ -506,7 +508,12 @@ function rewriteNode(
       if (name === "href" || name === "xlink:href") {
         const originalRequest = attribute.value;
         const link = context.resolveNavigation(originalRequest, context.outputRoot);
-        if ("uri" in link) {
+        // @implements_req SwRS-MDOKFSTUDIO-TRUST-009
+        if (!("uri" in link) && link.kind === "external" && node.namespaceURI === SVG_NAMESPACE && (tagName === "image" || tagName === "use")) {
+          // Loaded, not followed: removed by identity, so a local `href` beside a remote `xlink:href` stays.
+          node.attrs = node.attrs!.filter((candidate) => candidate !== attribute);
+          addDiagnostic(diagnostics, "blocked-resource", "Removed a remote reference of an SVG picture.", originalRequest);
+        } else if ("uri" in link) {
           attribute.value = name === "href" && tagName === "a" ? "#" : link.uri;
           if (name === "href" && tagName === "a") {
             setAttr(node, "data-sphinx-preview-navigation", originalRequest);

@@ -38,7 +38,8 @@ when off.
 
 The Export button, or the command **Export to HTML** of the command palette, saves the page as one
 `.html` file that a reader opens in any browser, with no editor and no other file. A save dialog
-proposes the name of the page with the `.html` extension; Cancel writes nothing.
+proposes the name of the page with the `.html` extension; Cancel writes nothing. The file carries its
+own security policy and no remote reference, except the links the reader clicks.
 
 ![A long report page in Cream, with a wide table breaking out of the column, diagrams and charts, scrolled in Studio and exported with Export; opened in VS Code's Integrated Browser, the file shows the same page, the wide table and the drawings](../demo-video/clips/export-html/export-html.gif)
 
