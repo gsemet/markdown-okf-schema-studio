@@ -212,6 +212,31 @@ test("the bundle step writes the files the preview loads and the package keeps t
   }
 });
 
+// A local environment file, which can hold secrets, stays out of the package wherever it sits. The
+// packaging tool lists a copy of this head's .vscodeignore in a temporary folder.
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-031#S5
+test("the packaging tool lists no .env file, at the root or in a folder that ships", async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "studio-env-files-"));
+  try {
+    for (const file of ["package.json", ".vscodeignore"]) {
+      fs.copyFileSync(path.join(repositoryRoot, file), path.join(directory, file));
+    }
+    // The first two show that the folder ships.
+    const kept = ["images/logo.png", "images/example.env"];
+    const environmentFiles = [".env", ".env.local", "images/.env", "images/.env.local"];
+    for (const file of [...kept, ...environmentFiles]) {
+      fs.mkdirSync(path.dirname(path.join(directory, file)), { recursive: true });
+      fs.writeFileSync(path.join(directory, file), "leftover\n", "utf8");
+    }
+    const packaged = (await listFiles({ cwd: directory, packageManager: PackageManager.None }))
+      .map((file) => file.replace(/\\/gu, "/"));
+    for (const file of kept) assert.ok(packaged.includes(file), `the package leaves out ${file}: ${packaged.join(", ")}`);
+    assert.deepEqual(packaged.filter((file) => environmentFiles.includes(file)), [], "the package holds environment files");
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 /** The host bundles: the files of `LOADED_BUNDLES` that the extension host loads (the page bundles are left out). */
 const HOST_BUNDLES = ["extension.js", "renderWorker.js", "lazy/highlight.js", "lazy/katex.js"];
 

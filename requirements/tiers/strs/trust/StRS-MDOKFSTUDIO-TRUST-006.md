@@ -28,6 +28,8 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-033
 - SwRS-MDOKFSTUDIO-DELIV-034
 - SwRS-MDOKFSTUDIO-DELIV-046
+- SwRS-MDOKFSTUDIO-DELIV-050
+- SwRS-MDOKFSTUDIO-DELIV-051
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -85,4 +87,6 @@ flowchart LR
   - [SwRS-MDOKFSTUDIO-DELIV-033](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-033.md): The security scan runs the pinned gitleaks on the files and the VSIX
   - [SwRS-MDOKFSTUDIO-DELIV-034](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-034.md): The package step refuses a VSIX entry that is not on the allowlist
   - [SwRS-MDOKFSTUDIO-DELIV-046](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-046.md): The repository check refuses an unallowed detect-secrets finding
+  - [SwRS-MDOKFSTUDIO-DELIV-050](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-050.md): Git ignores a local environment file in every folder
+  - [SwRS-MDOKFSTUDIO-DELIV-051](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-051.md): Git shows a change to a vendored pin as a text diff
 <!-- okf:links:end -->

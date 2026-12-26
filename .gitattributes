@@ -130,8 +130,12 @@
 *.tptbin filter=lfs diff=lfs merge=lfs -text
 *.vopt filter=lfs diff=lfs merge=lfs -text
 
-# Vendored third-party files keep their upstream bytes: no line-ending conversion, no diff.
-vendor/** -text -diff linguist-vendored
+# Vendored third-party files keep their upstream bytes: no line-ending conversion. Only the two large
+# minified files show no diff: the pins (SOURCE.json), the licences and the gitleaks rules show as text,
+# so a change to a pinned version or checksum can be read.
+vendor/** -text linguist-vendored
+vendor/drawio/stencils.min.js -diff
+vendor/drawio/viewer-static.min.js -diff
 
 # Parallel changes each add an entry to the requirements log, so a rebase takes the lines of both
 # sides instead of stopping on a conflict. `just requirements-update` then merges repeated dates and

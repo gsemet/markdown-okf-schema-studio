@@ -426,7 +426,7 @@ test("CR 144: Cmd/Ctrl+F runs the find command on the focused preview only", () 
 
 /** The contract of .vscodeignore: the leftovers are excluded; out/bundle and the docs folder are not. */
 function assertIgnoreContract(ignore: readonly string[]): void {
-  for (const pattern of ["**/*.map", ".claude/**", "pyproject.toml", "docs/*.md", "docs/performance/**", "out/embed/**", "release-notes.md", ".python-version", "tsconfig.vscode-min.json"]) {
+  for (const pattern of ["**/*.map", ".claude/**", "pyproject.toml", "docs/*.md", "docs/performance/**", "out/embed/**", "release-notes.md", ".python-version", "tsconfig.vscode-min.json", "**/.env", "**/.env.*"]) {
     assert.ok(ignore.includes(pattern), `.vscodeignore must exclude ${pattern}`);
   }
   assert.ok(!ignore.some((line) => /^docs\/(\*\*)?$/u.test(line)), "docs/user pages linked from the README must ship");
@@ -457,6 +457,10 @@ test("the .vscodeignore contract fails when out is excluded or source maps are k
     assert.throws(() => assertIgnoreContract(ignore.filter((line) => line !== stray)),
       new RegExp(`must exclude ${stray.replace(/\./gu, "\\.")}`, "u"));
   }
+  assert.throws(() => assertIgnoreContract(ignore.filter((line) => line !== "**/.env")),
+    /must exclude \*\*\/\.env$/mu);
+  assert.throws(() => assertIgnoreContract(ignore.filter((line) => line !== "**/.env.*")),
+    /must exclude \*\*\/\.env\.\*/u);
 });
 
 test("the Marketplace listing declares its categories and keywords", () => {
