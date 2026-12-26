@@ -339,10 +339,10 @@ const kilobytes = (bytes) => `${(bytes / 1024).toFixed(1)} kB`;
 
 /**
  * Runs npm through its own script, which `npm run` and the Node.js installation both give: `npm` is a
- * batch file on Windows.
+ * batch file on Windows. It runs in this repository unless `cwd` names another folder.
  *
  * @param {string[]} args
- * @param {{ maxBuffer?: number }} [options]
+ * @param {{ cwd?: string; maxBuffer?: number }} [options]
  */
 export function spawnNpm(args, options = {}) {
   const installed = [
@@ -351,7 +351,7 @@ export function spawnNpm(args, options = {}) {
   ];
   const script = [process.env.npm_execpath, ...installed].find((file) => file?.endsWith(".js") && existsSync(file));
   if (!script) throw new PackageError("npm is not found beside Node.js: run this script with `npm run`, for example `npm run package:embed`");
-  return spawnSync(process.execPath, [script, ...args], { ...options, cwd: root, encoding: "utf8" });
+  return spawnSync(process.execPath, [script, ...args], { cwd: root, ...options, encoding: "utf8" });
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-EMBED-018
