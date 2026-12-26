@@ -11,7 +11,7 @@ import {
   cutByBudget, launchEnvironment, launchTimeout, parseCampaignArgs, runPerfCampaign, type CampaignIo, type LaunchRun,
 } from "../integration/perfCampaign";
 import {
-  fallbackCounts, kpiResults, KPIS, METRICS, patchReceiptFigures, reloadCounts, slopeOf, withoutHomePaths, type CampaignReport,
+  addLaterFigures, fallbackCounts, kpiResults, KPIS, METRICS, patchReceiptFigures, reloadCounts, slopeOf, withoutHomePaths, type CampaignReport,
   type Journey,
 } from "../integration/perfCampaignReport";
 import { PERF_COMPLEX_DOCUMENTS } from "../probe/perfComplexDocument";
@@ -279,6 +279,52 @@ test("a launch the budget cuts does not fail the run: its finished journeys coun
   assert.ok(result.summary.indexOf(`- ${message}`) < result.summary.indexOf("## KPIs"));
   assert.match(result.summary, /3 launch\(es\), 1 of them cut by the budget;/u);
   assert.match(result.summary, /\| 2m-3 \| 1 \| 840 \| 0 \| 3 \| 3 \| no \| yes \|/u);
+});
+
+const LATER = ["clickToOtherEditor", "arrowToSelection"];
+
+/** The launch report with the `type` journey as `addLaterFigures` leaves it without the later figures. */
+const withoutLater = (report: Record<string, any>, failed?: string): Record<string, any> => ({
+  ...report,
+  type: {
+    ...Object.fromEntries(Object.entries(report.type).filter(([key]) => !LATER.includes(key))),
+    laterSteps: { figures: LATER, ...(failed ? { failed } : {}) },
+  },
+});
+
+test("the later steps of a journey keep its other figures, saved first, when they fail or are cut", async () => {
+  const run = async (steps: () => Promise<object>) => {
+    const journey: Record<string, unknown> = { blockOpen: 1 };
+    const saved: unknown[] = [];
+    const failed = await addLaterFigures(journey, LATER, () => saved.push(structuredClone(journey)), steps);
+    return { journey, saved, failed };
+  };
+  const pending = { blockOpen: 1, laterSteps: { figures: LATER } };
+  const done = await run(async () => ({ arrowToSelection: 2 }));
+  assert.deepEqual([done.failed, done.journey], [undefined, { blockOpen: 1, arrowToSelection: 2 }]);
+  // What a launch cut during the steps leaves on disk.
+  assert.deepEqual(done.saved, [pending]);
+  const thrown = await run(async () => { throw new Error("no editor"); });
+  assert.deepEqual(thrown.saved, [pending]);
+  assert.equal(thrown.failed, "Error: no editor");
+  assert.deepEqual(thrown.journey, { blockOpen: 1, laterSteps: { figures: LATER, failed: "Error: no editor" } });
+});
+
+test("later steps that fail give exit 1 and keep the KPIs; cut by the budget, they are said and fail nothing", async (context) => {
+  const failed = await campaign(context, [], {
+    alter: (name, report) => (name === "2m-3" ? withoutLater(report, "no editor") : report),
+  });
+  assert.equal(failed.code, 1);
+  assert.deepEqual(failed.report.failures,
+    ["2m-3: type: the steps of clickToOtherEditor and arrowToSelection failed: no editor"]);
+  assert.deepEqual(failed.report.kpis.map((kpi) => kpi.samples), [9, 9, 9, 9, 9, 9]);
+  const cut = await campaign(context, [], {
+    ...thirdCut, alter: (name, report) => (name === "2m-3" ? withoutLater(cutAfter(report, "open", "comment", "type")) : report),
+  });
+  assert.equal(cut.code, 0, cut.logs.join("\n"));
+  assert.deepEqual(cut.report.kpis.map((kpi) => kpi.samples), [9, 9, 9, 9, 6, 6]);
+  assert.match(cut.summary,
+    /journeys finished: open, comment, type \(without clickToOtherEditor and arrowToSelection\)$/mu);
 });
 
 test("a run the budget ends exits 1 only when a KPI has no sample", async (context) => {

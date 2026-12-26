@@ -42,6 +42,8 @@ export type Until =
   | { kind: "count"; selector: string; atLeast: number }
   | { kind: "moreMarks"; box: string; before: number }
   | { kind: "paragraph"; starts: string; contains: string; editorGone: boolean }
+  | { kind: "editorStarts"; starts: string }
+  | { kind: "selectionMoved" }
   | { kind: "next" }
   | { kind: "event"; type: string };
 
@@ -64,6 +66,8 @@ function armInPage(request: ProbeRequest): void {
   holder.__probe = new Promise((resolve) => {
     const marks = (): number => document.querySelectorAll("mark[data-okf-comment-thread], [data-okf-comment-badge]").length;
     const until = request.until;
+    const selected = (): Element | null => document.querySelector("[data-sphinx-preview-block-selected]");
+    const selectedAtArm = selected();
     const holds = (): boolean => {
       switch (until.kind) {
         case "selector": return document.querySelector(until.selector) !== null;
@@ -78,6 +82,9 @@ function armInPage(request: ProbeRequest): void {
           }
           return false;
         }
+        case "editorStarts": return [...document.querySelectorAll<HTMLTextAreaElement>(
+          "[data-sphinx-preview-block-editor] textarea")].some((area) => area.value.startsWith(until.starts));
+        case "selectionMoved": return selected() !== null && selected() !== selectedAtArm;
         default: return true;
       }
     };

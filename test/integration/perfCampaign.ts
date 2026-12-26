@@ -27,7 +27,7 @@ import { removeFolders } from "../shared/removeFolders";
 import {
   campaignMarkdown, fallbackCounts, JOURNEYS, journeysOver, kpiResults, KPIS, measureFailures, pooledFigures, receiptFigures,
   reloadCounts, resourcesOf, sessionSummary,
-  withoutHomePaths, type CampaignReport, type DocumentResult, type Journey, type NamedReport,
+  withoutHomePaths, type CampaignReport, type DocumentResult, type Journey, type LaterSteps, type NamedReport,
 } from "./perfCampaignReport";
 
 type DocumentName = keyof typeof PERF_COMPLEX_DOCUMENTS;
@@ -259,7 +259,11 @@ export async function runPerfCampaign(options: CampaignOptions, io: CampaignIo):
     const parsed = read ?? undefined;
     if (cut) {
       // The scenario saves its report after each journey: what it holds was measured in full.
-      const done = run.journeys.filter((journey) => (run.profile ? parsed?.profiles : parsed)?.[journey] !== undefined);
+      const done = run.journeys.filter((journey) => (run.profile ? parsed?.profiles : parsed)?.[journey] !== undefined)
+        .map((journey) => {
+          const later: LaterSteps | undefined = parsed?.[journey]?.laterSteps;
+          return later && !later.failed ? `${journey} (without ${later.figures.join(" and ")})` : journey;
+        });
       const message = `perf-campaign: ${name} cut at the end of the ${options.budgetMinutes} min budget`
         + (run.session ? "" : `, journeys finished: ${done.join(", ") || "none"}`)
         + (read === null ? " (its report is unreadable)" : "");
