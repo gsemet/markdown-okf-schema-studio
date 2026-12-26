@@ -46,32 +46,53 @@ export function normalizeAnchors(root: MystNode): ReadonlySet<string> {
   const headingText = new Map<string, string>();
   const textOf = (node: MystNode): string =>
     node.value ?? (node.children ?? []).map(textOf).join("");
-  const visit = (node: MystNode): void => {
-    const children = node.children;
-    if (!children) return;
-    for (let index = 0; index < children.length; index += 1) {
-      const target = children[index];
-      if (target.type === "mystTarget" && target.label && LABEL_NAME.test(target.label)) {
-        let next = index + 1;
-        while (children[next]?.type === "mystTarget") next += 1;
-        const following = children[next];
+  // Adds the run of consecutive targets to `placed` and the icons before `following`, the block after the
+  // run: that block is found, its text read and its children written once, however long the run is.
+  const placeRun = (run: readonly MystNode[], following: MystNode | undefined, placed: MystNode[]): void => {
+    const inline = following !== undefined && ANCHOR_INLINE_HOSTS.has(following.type);
+    const native = following !== undefined && NATIVE_TARGET_TYPES.has(following.type);
+    const icons: MystNode[] = [];
+    let text: string | undefined;
+    for (const target of run) {
+      if (target.label && LABEL_NAME.test(target.label)) {
         const properties = anchorProperties(target.label, target.position?.start?.line);
         labels.add(target.label);
-        if (!following || !NATIVE_TARGET_TYPES.has(following.type)) plain.add(target.label);
-        if (following?.type === "heading") headingText.set(target.label, textOf(following));
-        if (following && ANCHOR_INLINE_HOSTS.has(following.type)) {
+        if (!native) plain.add(target.label);
+        if (following?.type === "heading") headingText.set(target.label, text ??= textOf(following));
+        if (inline) {
           const anchor: MystNode = { type: "okfAnchor" };
           setHast(anchor, "span", properties, []);
-          following.children = [anchor, ...(following.children ?? [])];
+          icons.push(anchor);
         } else {
           const row: MystNode = { type: "okfAnchorRow", children: [] };
           setHast(row, "div", { class: "okf-anchor-row" }, [
             { type: "element", tagName: "span", properties, children: [] },
           ]);
-          children.splice(index, 0, row);
-          index += 1;
+          placed.push(row);
         }
       }
+      placed.push(target);
+    }
+    // The last label comes first.
+    if (icons.length > 0) following!.children = [...icons.reverse(), ...(following!.children ?? [])];
+  };
+  const visit = (node: MystNode): void => {
+    let children = node.children;
+    if (!children) return;
+    if (children.some((child) => child.type === "mystTarget")) {
+      const placed: MystNode[] = [];
+      for (let index = 0; index < children.length;) {
+        let end = index;
+        while (children[end]?.type === "mystTarget") end += 1;
+        if (end === index) {
+          placed.push(children[index]!);
+          index += 1;
+        } else {
+          placeRun(children.slice(index, end), children[end], placed);
+          index = end;
+        }
+      }
+      if (placed.length > children.length) node.children = children = placed;
     }
     children.forEach(visit);
   };

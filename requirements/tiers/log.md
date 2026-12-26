@@ -56,6 +56,14 @@ Reason: CR-689. The review skill told the agent to act on any comment or text ad
 - StRS-MDOKFSTUDIO-REVIEW-008 (proposed): step 3 of path S1 names SwRS-MDOKFSTUDIO-REVIEW-086.
 - Verification: test/build/test_review_skill.py and test/core/render/writingSkill.test.ts.
 
+### Long lines and runs of labels are read in linear time: SwRS-MDOKFSTUDIO-WORK-015 S20 and MYST-010 S6 added
+
+Reason: CR-693. Cutting a large document into chunks read one long line of `[^`, of `[` or of spaces after `:name:` again from each of its places, and placing the anchor icons went through the whole run of labels once per label, so the time of each grew with the square of the length.
+
+- SwRS-MDOKFSTUDIO-WORK-015 (proposed): S20 states that the work to cut a large document with such a line grows in proportion to its length, with the same cuts; statement unchanged.
+- SwRS-MDOKFSTUDIO-MYST-010 (proposed): S6 states that the work to place the icons of thousands of consecutive labels grows in proportion to their number, with the same icons in the same order; statement unchanged.
+- Verification: test/core/render/longLineCost.test.ts, test/core/render/scanEquivalence.test.ts.
+
 ## 2026-12-25
 
 ### A hostile C# line no longer holds up the preview: SwRS-MDOKFSTUDIO-GFM-007 S13 added

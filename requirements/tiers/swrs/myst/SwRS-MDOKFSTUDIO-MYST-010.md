@@ -27,12 +27,15 @@ scenarios:
   title: The labelled block keeps its own mapping
 - id: S5
   title: A document with thousands of labels
+- id: S6
+  title: Thousands of consecutive labels before one block
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/render/mystInlineTransforms.ts
 tested_in_files:
+- test/core/render/longLineCost.test.ts
 - test/core/render/mystPaletteRendering.test.ts
 - test/core/render/scanCost.test.ts
 - test/core/render/scanEquivalence.test.ts
@@ -77,10 +80,16 @@ When a document holds a label line, Markdown OKF Studio SHALL show a faint ancho
 - WHEN the preview gives each anchor icon its id
 - THEN the work grows in proportion to the size of the document, and an icon does not repeat an id that a heading or figure already carries
 
+### Scenario S6 (boundary): Thousands of consecutive labels before one block
+- GIVEN thousands of consecutive labels before one block
+- WHEN the preview renders
+- THEN the work to place the icons grows in proportion to their number, and the icons and their order do not change
+
 ### Verification notes
 - Method: test/core/render/mystPaletteRendering.test.ts ("a label before a paragraph renders an anchor icon span that is the link target": scenarios 1, 3 and 4)
 - Method: visual scenario `figure-anchors-${theme}-${mode ?? "theme"}` in test/visual/scenarioDefinitions2.ts (scenarios 1 and 2: icon in the margin, zero-height row)
 - Method: test/core/render/scanCost.test.ts ("CR 686: giving the anchor icons their ids reads no more of each character for 200 labels than for 100": the characters read per character of the page, not a time) and test/core/render/scanEquivalence.test.ts ("an anchor icon gets the id that a search of the whole page for its label gave it") (scenario 5)
+- Method: test/core/render/longLineCost.test.ts counts the nodes read per label before a paragraph, a heading and a list at two numbers of labels, and test/core/render/scanEquivalence.test.ts compares the trees with those of placing each label alone (scenario 6)
 - Criteria: Label characters are letters, digits and _ . : -; consecutive labels each get an icon. The icon has role img and aria-label Anchor: name.
 
 ### Known issues

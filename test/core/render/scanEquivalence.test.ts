@@ -9,11 +9,17 @@ import { stringify } from "yaml";
 
 import { parseDelimited } from "../../../src/core/render/chartInline";
 import { showFrontmatterValues } from "../../../src/core/render/frontmatterValues";
-import { splitIntoRenderChunks } from "../../../src/core/render/incrementalRender";
+import { LABEL_NAME } from "../../../src/core/mapping/labelRename";
+import {
+  bracketTexts,
+  hasFootnoteSyntax,
+  lineLabelKey,
+  splitIntoRenderChunks,
+} from "../../../src/core/render/incrementalRender";
 import { detailsCloses, normalizeRawDetailsAndKbd, rawDetailsBody } from "../../../src/core/render/mystBlockTransforms";
 import { normalizeContextTagContainers } from "../../../src/core/render/mystContextTags";
-import { resolveAnchorIds } from "../../../src/core/render/mystInlineTransforms";
-import type { MystNode } from "../../../src/core/render/mystNode";
+import { normalizeAnchors, resolveAnchorIds } from "../../../src/core/render/mystInlineTransforms";
+import { type MystNode, setHast } from "../../../src/core/render/mystNode";
 import { detectMystSyntax } from "../../../src/core/render/mystSyntaxDetect";
 import { atxHeading, cleanHeading, explicitTitle } from "../../../src/core/render/toctreeText";
 
@@ -457,4 +463,294 @@ test("a document is cut where it was when the tags of a line were read on the wh
   t.diagnostic(`${runs} documents, ${cut} cut into chunks, ${tagged} of them cut elsewhere than without their tags`);
   assert.ok(cut > runs / 4 && cut < runs, `${cut} of ${runs} are cut`);
   assert.ok(tagged > runs / 20, `the tags move the cuts of ${tagged} of ${runs} documents`);
+});
+
+// The expressions the chunk cut used before CR 693, which read a long line again from many of its places.
+const FOOTNOTE_REFERENCE = /\[\^[^\]\s]+\]/u;
+const BRACKET_REFERENCE = /\[([^\]\n]+(?:\n[^\]\n]+)*)\]/gu;
+
+const referenceLabelText = (label: string): string =>
+  label.replace(/[\t\n\r ]+/gu, " ").replace(/['\u2018\u2019"\u201c\u201d]+/gu, "").trim().toLowerCase();
+
+function referenceLineLabel(line: string): string | undefined {
+  const label = (line.includes(")=") ? /^ {0,3}\(([A-Za-z0-9_.:-]+)\)=[ \t]*$/u.exec(line)?.[1] : undefined)
+    ?? (line.includes(":") ? /^[ \t]*:(?:name|label):[ \t]*(\S.*?)[ \t]*$/u.exec(line)?.[1] : undefined)
+    ?? (line.includes("$$") ? /\$\$[ \t]*\(([^()\s]+)\)[ \t]*$/u.exec(line)?.[1] : undefined);
+  return label === undefined ? undefined : referenceLabelText(label);
+}
+
+/** Text pieces that no scan treats as plain words. */
+const ODD_PIECES = [
+  "a", "b", " ", "  ", "\t", "\u00a0", "\u2028", "\u2029", "\"", "'", "\u2019", "\u{1F600}", "\ud800", "\udc00",
+];
+
+const DEFINED = ["a", "a b", "b a", "far away"] as const;
+
+/**
+ * Documents of sections that are cut at their headings, with a few lines made by `snippet` in them and
+ * some link definitions, against the cuts, the definitions of each chunk and the labels of today's
+ * expressions. Returns how many are cut into chunks and how many chunks receive a definition.
+ */
+function compareChunks(runs: number, snippet: (generator: ReturnType<typeof random>) => string): {
+  cut: number;
+  whole: number;
+  given: number;
+} {
+  let cut = 0;
+  let given = 0;
+  for (let seed = 1; seed <= runs; seed += 1) {
+    const generator = random(seed);
+    const { below } = generator;
+    // Blocks of lines with a blank line after each.
+    const blocks = Array.from({ length: 8 }, (_, section) => [
+      [`## Section ${section}`],
+      ...Array.from({ length: 40 }, (_, line) => [`Some words of line ${line}, long enough to fill a page.`]),
+    ]);
+    const add = (section: number, block: string[]): void => {
+      blocks[section]!.splice(1 + below(30), 0, block);
+    };
+    for (let count = 1 + below(5); count > 0; count -= 1) add(below(8), snippet(generator).split(/\r\n|\r|\n/u));
+    const definitions = new Map<string, { section: number; line: string }>();
+    for (const key of DEFINED.filter(() => below(2) === 0)) {
+      const definition = { section: below(8), line: `[${key}]: https://example.org/${key.replaceAll(" ", "-")}` };
+      definitions.set(key, definition);
+      add(definition.section, [definition.line]);
+    }
+    const sections = blocks.map((section) => section.flatMap((block) => [...block, ""]));
+    const lines = sections.flat();
+    const source = lines.join("\n");
+
+    const labels = new Map<string, number>();
+    let labelTwice = false;
+    sections.forEach((section, at) => {
+      for (const line of section) {
+        const key = line.trim() === "" ? undefined : referenceLineLabel(line);
+        if (key === undefined) continue;
+        if (labels.has(key)) labelTwice = true;
+        labels.set(key, at);
+      }
+    });
+    let startLine = 1;
+    const expected = FOOTNOTE_REFERENCE.test(source) || labelTwice ? undefined : sections.map((section, at) => {
+      const text = section.join("\n");
+      const used = new Set<string>();
+      for (const bracket of text.matchAll(BRACKET_REFERENCE)) {
+        const definition = definitions.get(referenceLabelText(bracket[1]!));
+        if (definition !== undefined && definition.section !== at) used.add(definition.line);
+      }
+      const chunk = {
+        text,
+        startLine,
+        lineCount: section.length,
+        ...(used.size === 0 ? {} : { definitions: `\n\n${[...used].sort().join("\n")}\n` }),
+        ...([...labels.values()].includes(at) || text.includes("{include}") ? { numbered: true } : {}),
+      };
+      startLine += section.length;
+      given += used.size;
+      return chunk;
+    });
+    assert.ok(source.length >= 16_384, "the document is large enough to be cut");
+    assert.deepStrictEqual(splitIntoRenderChunks(source, 1), expected, `seed ${seed}`);
+    if (expected) cut += 1;
+  }
+  return { cut, whole: runs - cut, given };
+}
+
+/** A line of its own for each line of `text`, so that none of them opens a block. */
+const asProse = (text: string): string =>
+  text.split("\n").map((line) => line.trim() === "" ? line : `Words ${line}`).join("\n");
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S20
+test("a footnote is found, and a document cut, where the former expression found one", (t) => {
+  const pieces = [
+    ...ODD_PIECES, "[", "[", "[^", "[^", "[^", "[^", "[^", "[^", "^", "]", "]", "]", "]", "a", "a", "1", "\n", "\n\n", "\r",
+  ];
+  let matched = 0;
+  const runs = 20_000;
+  for (let seed = 1; seed <= runs; seed += 1) {
+    const text = random(seed).joined(pieces, 16);
+    const expected = FOOTNOTE_REFERENCE.test(text);
+    assert.equal(hasFootnoteSyntax(text), expected, JSON.stringify(text));
+    if (expected) matched += 1;
+  }
+  t.diagnostic(`${runs} texts, ${matched} with a footnote`);
+  assert.ok(matched > runs / 10 && matched < runs, `${matched} of ${runs} match`);
+  const documents = compareChunks(300, ({ joined }) => asProse(joined(pieces.filter((piece) => piece !== "\r"), 9)));
+  t.diagnostic(`300 documents, ${documents.cut} cut into chunks, ${documents.whole} rendered whole`);
+  assert.ok(documents.cut > 150 && documents.whole > 30, `${documents.cut} of 300 are cut`);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S20
+test("a `:name:` or `:label:` line gives the label the former expression captured", (t) => {
+  const starts = [":name:", ":label: ", "  :name: ", "\t:label:\t", ":name: ", ":nam: ", "x :name:", "", "(a)= ", "$$ (b) "];
+  const pieces = [...ODD_PIECES, " ", "\t", "\u3000", "\f", "\v", "B", ":", "\n", "\r"];
+  let labelled = 0;
+  const runs = 20_000;
+  for (let seed = 1; seed <= runs; seed += 1) {
+    const { below, joined } = random(seed);
+    for (const line of `${starts[below(starts.length)]}${joined(pieces, 10)}`.split(/\r\n|\r|\n/u)) {
+      const expected = referenceLineLabel(line);
+      assert.equal(lineLabelKey(line), expected, JSON.stringify(line));
+      if (expected !== undefined) labelled += 1;
+    }
+  }
+  t.diagnostic(`${runs} texts, ${labelled} lines with a label`);
+  assert.ok(labelled > runs / 10 && labelled < runs, `${labelled} of ${runs} have a label`);
+  const short = [...ODD_PIECES.filter((piece) => piece !== "\u2029"), "c", "d"];
+  const documents = compareChunks(300, ({ below, joined }) =>
+    `${starts[below(5)]}${joined(short, 4)}`);
+  t.diagnostic(`300 documents, ${documents.cut} cut into chunks, ${documents.whole} with a label twice`);
+  assert.ok(documents.cut > 100 && documents.whole > 10, `${documents.cut} of 300 are cut`);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S20
+test("the bracket texts, and the definitions a chunk receives, are those of the former expression", (t) => {
+  const pieces = [...ODD_PIECES, "[", "[", "[", "]", "]", "\n", "\n\n", "\r", "far", " away"];
+  let matched = 0;
+  const runs = 20_000;
+  for (let seed = 1; seed <= runs; seed += 1) {
+    const text = random(seed).joined(pieces, 16);
+    const expected = Array.from(text.matchAll(BRACKET_REFERENCE), (match) => match[1]);
+    assert.deepStrictEqual([...bracketTexts(text)], expected, JSON.stringify(text));
+    if (expected.length > 0) matched += 1;
+  }
+  t.diagnostic(`${runs} texts, ${matched} with a bracket text`);
+  assert.ok(matched > runs / 10 && matched < runs, `${matched} of ${runs} match`);
+  const named = ["[", "[", "]", "]", "a", "b", " ", "\n", "\n\n", "far", " away", "\"", "'", "\t", "\u00a0", "\u2028"];
+  // A defined label written with other spaces, a line break or quotes, between brackets.
+  const documents = compareChunks(300, ({ below, joined }) => {
+    const spaces = [" ", "\n", "  ", "\t", " '"] as const;
+    const name = DEFINED[below(DEFINED.length)]!.replace(" ", () => spaces[below(spaces.length)]!);
+    return asProse(below(3) === 0 ? joined(named, 12) : `${joined(named, 2)}[${name}]`);
+  });
+  t.diagnostic(`300 documents, ${documents.cut} cut into chunks, ${documents.given} definitions given to a chunk`);
+  assert.ok(documents.cut > 250 && documents.given > 100, `${documents.given} definitions are given`);
+});
+
+// The walk over the labels, the copy of the children, the heading text and the insertion, once per label.
+function referenceAnchors(root: MystNode): ReadonlySet<string> {
+  const plain = new Set<string>();
+  const labels = new Set<string>();
+  const headingText = new Map<string, string>();
+  const textOf = (node: MystNode): string => node.value ?? (node.children ?? []).map(textOf).join("");
+  const anchorProperties = (label: string, line: number | undefined): Record<string, unknown> => ({
+    class: "okf-anchor",
+    "data-okf-anchor-id": label,
+    "data-okf-label": label,
+    ...(line === undefined ? {} : { "data-okf-label-line": String(line) }),
+    title: `Anchor: ${label}`,
+    role: "img",
+    "aria-label": `Anchor: ${label}`,
+  });
+  const visit = (node: MystNode): void => {
+    const children = node.children;
+    if (!children) return;
+    for (let index = 0; index < children.length; index += 1) {
+      const target = children[index]!;
+      if (target.type === "mystTarget" && target.label && LABEL_NAME.test(target.label)) {
+        let next = index + 1;
+        while (children[next]?.type === "mystTarget") next += 1;
+        const following = children[next];
+        const properties = anchorProperties(target.label, target.position?.start?.line);
+        labels.add(target.label);
+        if (!following || !["heading", "container", "math"].includes(following.type)) plain.add(target.label);
+        if (following?.type === "heading") headingText.set(target.label, textOf(following));
+        if (following && ["paragraph", "heading"].includes(following.type)) {
+          const anchor: MystNode = { type: "okfAnchor" };
+          setHast(anchor, "span", properties, []);
+          following.children = [anchor, ...(following.children ?? [])];
+        } else {
+          const row: MystNode = { type: "okfAnchorRow", children: [] };
+          setHast(row, "div", { class: "okf-anchor-row" }, [{ type: "element", tagName: "span", properties, children: [] }]);
+          children.splice(index, 0, row);
+          index += 1;
+        }
+      }
+    }
+    children.forEach(visit);
+  };
+  visit(root);
+  const linkRefs = (node: MystNode): void => {
+    for (const child of node.children ?? []) {
+      const reference = child.type === "mystRole" && child.name === "ref" ? child.children?.[0] : undefined;
+      if (reference?.type === "crossReference" && reference.identifier && plain.has(reference.identifier)) {
+        child.type = "link";
+        child.url = `#${reference.identifier}`;
+        child.children = reference.children?.length ? reference.children : [{ type: "text", value: reference.identifier }];
+        delete child.name;
+        delete child.value;
+      } else {
+        if (reference?.type === "crossReference" && !reference.children?.length
+          && reference.identifier && headingText.has(reference.identifier)) {
+          reference.children = [{ type: "text", value: headingText.get(reference.identifier) }];
+        }
+        linkRefs(child);
+      }
+    }
+  };
+  linkRefs(root);
+  return labels;
+}
+
+/** A tree of labels, the blocks that can follow them and references to them, at several depths. */
+function labelledTree(seed: number): MystNode {
+  const { below } = random(seed);
+  const pick = <Value>(values: readonly Value[]): Value => values[below(values.length)]!;
+  const names = ["a", "b", "c.d", "e-1:_", "A", "not a label", "x y", "", undefined] as const;
+  const words = (): MystNode => ({ type: "text", value: pick(["Title", "a", " ", "\u2028", ""]) });
+  const reference = (): MystNode => ({
+    type: "mystRole",
+    name: pick(["ref", "ref", "numref"]),
+    value: "a",
+    children: [{
+      type: "crossReference",
+      identifier: pick(names),
+      ...(below(3) === 0 ? { children: [words()] } : below(2) === 0 ? { children: [] } : {}),
+    }],
+  });
+  const inline = (): MystNode => pick([words, words, reference, (): MystNode => ({ type: "strong", children: [words()] })])();
+  const inlines = (): { children?: MystNode[] } =>
+    below(6) === 0 ? {} : { children: Array.from({ length: below(3) }, inline) };
+  const label = (): MystNode => ({
+    type: "mystTarget",
+    ...(below(10) === 0 ? {} : { label: pick(names) }),
+    ...(below(3) === 0 ? { position: { start: { line: 1 + below(9) }, end: { line: 10 } } } : {}),
+  });
+  const block = (depth: number): MystNode => {
+    const nested = (): MystNode[] => depth < 3 ? blocks(depth + 1) : [];
+    return pick([
+      (): MystNode => ({ type: "paragraph", ...inlines() }),
+      (): MystNode => ({ type: "heading", ...inlines() }),
+      (): MystNode => ({ type: "list", children: [{ type: "listItem", children: nested() }] }),
+      (): MystNode => ({ type: "blockquote", children: nested() }),
+      (): MystNode => ({ type: "container", children: nested() }),
+      (): MystNode => ({ type: "math", value: "x" }),
+      (): MystNode => ({ type: "code", value: "a" }),
+      (): MystNode => ({ type: "table", children: [] }),
+    ])();
+  };
+  const blocks = (depth: number): MystNode[] => Array.from(
+    { length: below(5) },
+    () => below(2) === 0 ? Array.from({ length: 1 + below(4) }, label) : [block(depth)],
+  ).flat();
+  return rootOf(...blocks(0), ...(below(3) === 0 ? [label(), label()] : []));
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-MYST-010#S6
+test("a run of labels gives the tree that placing each label alone gave", (t) => {
+  let labelled = 0;
+  let rows = 0;
+  const runs = 20_000;
+  for (let seed = 1; seed <= runs; seed += 1) {
+    const expected = labelledTree(seed);
+    const actual = labelledTree(seed);
+    const labels = referenceAnchors(expected);
+    assert.deepStrictEqual([...normalizeAnchors(actual)], [...labels], `seed ${seed}`);
+    assert.deepStrictEqual(actual, expected, `seed ${seed}`);
+    if (labels.size > 0) labelled += 1;
+    if (JSON.stringify(expected).includes("okfAnchorRow")) rows += 1;
+  }
+  t.diagnostic(`${runs} trees, ${labelled} with labels, ${rows} with a row of their own`);
+  assert.ok(labelled > runs / 2 && labelled < runs, `${labelled} of ${runs} have labels`);
+  assert.ok(rows > runs / 4, `${rows} of ${runs} have a row`);
 });
