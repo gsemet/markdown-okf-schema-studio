@@ -10,6 +10,13 @@ Reason: CR-687. Each of the chunk, sanitize and highlight caches held a fixed nu
 - SwRS-MDOKFSTUDIO-GFM-007 (proposed): the internal note on the highlight cache states the new rule; statement and scenarios unchanged.
 - Verification: test/core/render/cacheBound.test.ts, test/core/render/cacheBoundMemory.test.ts and test/build/bundleSplit.test.ts.
 
+### Placing the blank-line blocks reads the page a fixed number of times: SwRS-MDOKFSTUDIO-EDIT-049 S8 added
+
+Reason: CR-692. In edit mode, placing the blank-line blocks of runs inside quotes, admonitions, lists and cards read all the mapped blocks of the page again for each run, so the number of reads grew with the number of runs.
+
+- SwRS-MDOKFSTUDIO-EDIT-049 (proposed): S8, a new boundary scenario, the number of reads of the page does not grow with the number of runs or of blocks; statement unchanged.
+- Verification: test/page/runtimeBlankLinesContainers.test.ts.
+
 ### A click on a block and a key in edit mode read the page a bounded number of times: SwRS-MDOKFSTUDIO-EDIT-005 S12, EDIT-038 S6 and EDIT-024 S9
 
 Reason: CR-685. After a click on another block with changed text, on each structural key and after a move inside an admonition, the page read all its mapped blocks once per block, so the time grew with the square of the number of blocks.

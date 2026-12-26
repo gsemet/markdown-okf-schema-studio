@@ -126,16 +126,17 @@ export function installBlankLines(rt: PageRuntime): BlankLines {
   }
 
   // Puts `block` where its run is: after the insertion bar that follows the block above it, before
-  // the "Start writing" entry of an empty body, or first in the content.
-  function place(block: HTMLElement, above: HTMLElement | undefined): void {
+  // the "Start writing" entry of an empty body, or first in the content. `hasProperties` says whether
+  // the page shows the front matter section.
+  function place(block: HTMLElement, above: HTMLElement | undefined, hasProperties: () => boolean): void {
     const content = document.getElementById?.(CONTENT_ID);
     const points = rt.insertPoints.points();
     const start = points.find((point) => hasClass(point, `${INSERT_POINT_CLASS}--start`));
     const isProperties = above?.getAttribute("data-okf-properties") !== null && above !== undefined;
     if (!above) {
-      if (start && start.getAttribute("data-sphinx-insert-after-line") === "0" && !rt.blocks.propertiesSection()) {
+      if (start && start.getAttribute("data-sphinx-insert-after-line") === "0" && !hasProperties()) {
         start.insertAdjacentElement("beforebegin", block);
-      } else if (rt.blocks.propertiesSection()) {
+      } else if (hasProperties()) {
         const afterProperties = points.find((point) => point.getAttribute("data-sphinx-insert-after-line") === "0");
         if (afterProperties) afterProperties.insertAdjacentElement("afterend", block);
         else content?.insertBefore(block, content.firstChild);
@@ -263,11 +264,17 @@ export function installBlankLines(rt: PageRuntime): BlankLines {
     }
     lastRunsText = text;
     numberedFor = change;
-    const blocks = rt.blocks.topLevelMappedBlocks();
+    // One read of the page for every run of this placement: a patch replaces the elements, so nothing
+    // is kept for the next one.
+    const tree = rt.blocks.readBlockTree();
+    const blocks = tree.topLevelMappedBlocks();
+    // The front matter section is looked for at most once: a lookup that finds none reads the whole page.
+    let properties: boolean | undefined;
+    const hasProperties = (): boolean => (properties ??= Boolean(rt.blocks.propertiesSection()));
     const kept = new Set<HTMLElement>();
     const put = (block: HTMLElement, spot: NonNullable<ReturnType<typeof locateRun>>, run: RunLines): void => {
-      if ("host" in spot) placeInHost(rt, block, spot.host, run, skipOwn);
-      else place(block, spot.above);
+      if ("host" in spot) placeInHost(block, spot.host, run, tree, skipOwn);
+      else place(block, spot.above, hasProperties);
     };
     const runOfHost = (found: Run, host: Host): Run => ({
       ...found,
@@ -282,7 +289,7 @@ export function installBlankLines(rt: PageRuntime): BlankLines {
       const held = runs.get(editing as HTMLElement);
       const frame = state.activeBlockEdit?.element;
       if (held && !attached(editing as HTMLElement, held)) {
-        const spot = locateRun(rt, held, blocks);
+        const spot = locateRun(rt, held, blocks, tree);
         if (spot) put(editing as HTMLElement, spot, held);
         if (frame) (editing as HTMLElement).insertAdjacentElement("afterend", frame);
       }
@@ -299,7 +306,7 @@ export function installBlankLines(rt: PageRuntime): BlankLines {
       if (anchor.nextElementSibling !== block) anchor.insertAdjacentElement("afterend", block);
     };
     for (const found of readRuns()) {
-      const spot = locateRun(rt, found, blocks);
+      const spot = locateRun(rt, found, blocks, tree);
       if (!spot) continue;
       const base: Run = "host" in spot ? runOfHost({ ...found, first: found.line }, spot.host) : { ...found, first: found.line };
       let previous: HTMLElement | undefined;

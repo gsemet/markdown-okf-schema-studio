@@ -5,7 +5,7 @@
  * blocks and the page-only attributes of the render; they never change the page.
  */
 
-import { MAPPINGS_SELECTOR, type PageRuntime } from "./pageRuntime";
+import { MAPPINGS_SELECTOR, type MappedBlockTree, type PageRuntime } from "./pageRuntime";
 
 const ALERT_ATTRIBUTE = "data-okf-github-alert";
 const DEFINITION_LINE_ATTRIBUTE = "data-okf-definition-line";
@@ -153,10 +153,10 @@ function holds(rt: PageRuntime, element: HTMLElement, run: RunLines): boolean {
 }
 
 /** The holders of a run, from the top-level block down; undefined when one of them is not a container. */
-function chainOf(rt: PageRuntime, top: HTMLElement, run: RunLines): HTMLElement[] | undefined {
+function chainOf(rt: PageRuntime, top: HTMLElement, run: RunLines, tree: MappedBlockTree): HTMLElement[] | undefined {
   const chain: HTMLElement[] = [top];
   const walk = (parent: HTMLElement): void => {
-    for (const child of rt.blocks.mappedChildren(parent)) {
+    for (const child of tree.mappedChildren(parent)) {
       if (!holds(rt, child, run)) continue;
       chain.push(child);
       walk(child);
@@ -172,11 +172,17 @@ function chainOf(rt: PageRuntime, top: HTMLElement, run: RunLines): HTMLElement[
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-049
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-051
 /** The host of a run held by the top-level block `top`, or undefined when the run shows nothing. */
-function heldHost(rt: PageRuntime, top: HTMLElement, run: RunLines, blocks: readonly HTMLElement[]): Host | undefined {
+function heldHost(
+  rt: PageRuntime,
+  top: HTMLElement,
+  run: RunLines,
+  blocks: readonly HTMLElement[],
+  tree: MappedBlockTree,
+): Host | undefined {
   if (top.getAttribute(FOLDED_ATTRIBUTE) !== null || rt.blocks.isIncludedBlock(top)) return undefined;
   // A footnote written inside a container has its paragraphs at the end of the page: nothing there.
   if (footnoteOf(nearestMapped(rt, run, blocks, -1)) && footnoteOf(nearestMapped(rt, run, blocks, 1))) return undefined;
-  const chain = chainOf(rt, top, run);
+  const chain = chainOf(rt, top, run, tree);
   if (!chain) return undefined;
   const deepest = chain[chain.length - 1];
   const kind = kindOf(deepest);
@@ -184,7 +190,7 @@ function heldHost(rt: PageRuntime, top: HTMLElement, run: RunLines, blocks: read
   if (kind === "grid") return undefined;
   if (kind === "list") {
     const item = deepest.tagName === "LI" ? deepest
-      : rt.blocks.mappedChildren(deepest).filter((child) =>
+      : tree.mappedChildren(deepest).filter((child) =>
         child.tagName === "LI" && rt.blocks.blockRange(child).line < run.line).pop();
     return item && lineOf(item) < run.line ? { container: item, itemLine: lineOf(item), holder: top } : undefined;
   }
@@ -200,14 +206,19 @@ function heldHost(rt: PageRuntime, top: HTMLElement, run: RunLines, blocks: read
 
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-049
 /**
- * Where the block of `run` goes. `blocks` are the top-level mapped blocks of the page. A run held by a
- * container shows inside it; any other run shows after the block above it, unless that block or the
- * one below is folded.
+ * Where the block of `run` goes. `tree` is the read of the mapped blocks of the page for this placement,
+ * and `blocks` its top-level blocks. A run held by a container shows inside it; any other run shows
+ * after the block above it, unless that block or the one below is folded.
  */
-export function locateRun(rt: PageRuntime, run: RunLines, blocks: readonly HTMLElement[]): Spot {
+export function locateRun(
+  rt: PageRuntime,
+  run: RunLines,
+  blocks: readonly HTMLElement[],
+  tree: MappedBlockTree,
+): Spot {
   const top = blocks.find((block) => isBody(block) && holds(rt, block, run));
   if (top) {
-    const host = heldHost(rt, top, run, blocks);
+    const host = heldHost(rt, top, run, blocks, tree);
     return host ? { host } : undefined;
   }
   const footnote = footnoteHost(rt, run, blocks);
@@ -224,15 +235,15 @@ export function locateRun(rt: PageRuntime, run: RunLines, blocks: readonly HTMLE
  * blank-line blocks, the editor frame, the insertion bars).
  */
 export function placeInHost(
-  rt: PageRuntime,
   block: HTMLElement,
   host: Host,
   run: RunLines,
+  tree: MappedBlockTree,
   skip: (child: HTMLElement) => boolean,
 ): void {
   const { container } = host;
   const children = (hasClass(container, "myst-card")
-    ? rt.blocks.mappedChildren(container)
+    ? tree.mappedChildren(container)
     : (Array.from(container.children) as HTMLElement[]).filter((child) => !skip(child)));
   const anchor = children.filter((child) => lineOf(child) < run.line).pop();
   if (anchor) {

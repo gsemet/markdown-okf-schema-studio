@@ -1,5 +1,5 @@
 import * as assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 
 import { createRuntimeHarness, RuntimeElement, type RuntimeHarness } from "./runtimeHarness";
 import { insertPointAfterLine, MOVE_IDENTIFIERS, patchMessage, plainClick } from "./runtimeTestSupport";
@@ -478,4 +478,167 @@ test("Delete on a footnote blank line selects nothing when its run has no line l
   const { harness } = build("62-62", FOOTNOTES([footnote(60, p(60), p(64))]));
   deleteFirst(harness, "");
   assert.ok(noneSelected(harness));
+});
+
+// ---------------------------------------------------------------------------------------------
+// The page scans of a placement (a read of every mapped block of the page) do not grow with the
+// number of runs or of blocks: each action runs on a small page and on a page with several times more
+// of both. No test here reads a clock.
+
+/** The groups of a page: small, then large. */
+const SCAN_SIZES = [1, 6] as const;
+/** The lines of one group. */
+const GROUP_LINES = 100;
+
+/** Where the blank lines of one run go: right after `anchor`, one block per line. */
+interface ExpectedRun {
+  anchor: RuntimeElement;
+  lines: number[];
+}
+
+/** One run in each kind of container, each of one or two lines, from line `at`. */
+function addScanGroup(harness: RuntimeHarness, at: number): ExpectedRun[] {
+  const list = (line: number, end: number, items: Shape[]): Shape => ({ tag: "ul", line, end, children: items });
+  const item = (line: number, end: number, ...children: Shape[]): Shape => ({ tag: "li", line, end, children });
+  const admonition = (line: number, end: number, ...children: Shape[]): Shape => ({
+    tag: "aside", line, end, className: "admonition note",
+    children: [{ tag: "p", className: "admonition-title" }, ...children],
+  });
+  const quote = addShape(harness, { tag: "blockquote", line: at, end: at + 8, children: [p(at), p(at + 6)] });
+  const note = addShape(harness, admonition(at + 10, at + 18, p(at + 11), p(at + 16)));
+  const inItem = addShape(harness, list(at + 20, at + 28, [item(at + 20, at + 28, p(at + 20), p(at + 26))]));
+  const between = addShape(harness, list(at + 30, at + 38, [
+    item(at + 30, at + 32, p(at + 30)), item(at + 35, at + 38, p(at + 35)),
+  ]));
+  const card = addShape(harness, {
+    tag: "div", line: at + 40, end: at + 48, className: "myst-card", children: [
+      { tag: "div", line: at + 40, end: at + 40 },
+      { tag: "div", className: "myst-grid-card-body", children: [p(at + 41), p(at + 46)] },
+    ],
+  });
+  const nested = addShape(harness, admonition(at + 50, at + 58,
+    list(at + 52, at + 58, [item(at + 52, at + 58, p(at + 52), p(at + 56))])));
+  const child = (element: RuntimeElement, ...path: number[]): RuntimeElement =>
+    path.reduce((found, index) => found.childElements[index]!, element);
+  return [
+    { anchor: child(quote, 0), lines: [at + 2, at + 3] },
+    { anchor: child(note, 1), lines: [at + 13] },
+    { anchor: child(inItem, 0, 0), lines: [at + 23, at + 24] },
+    { anchor: child(between, 0, 0), lines: [at + 33] },
+    { anchor: child(card, 1, 0), lines: [at + 43] },
+    { anchor: child(nested, 1, 0, 0), lines: [at + 54] },
+  ];
+}
+
+const listOf = (expected: ExpectedRun[]): string =>
+  expected.map((run) => `${run.lines[0]}-${run.lines.at(-1)}`).join(" ");
+
+/** A page of `groups` groups with its runs, edit mode as `editMode` says. */
+function scanPage(groups: number, editMode: boolean): { harness: RuntimeHarness; expected: ExpectedRun[] } {
+  const harness = createRuntimeHarness({ savedState: { editMode }, trackFocus: true });
+  const expected = Array.from({ length: groups }, (_, index) => addScanGroup(harness, (index + 1) * GROUP_LINES)).flat();
+  setRuns(harness, listOf(expected));
+  return { harness, expected };
+}
+
+/**
+ * The line each blank-line block stands for, read from the request its delete button sends.
+ * `identifiers` are those of the content the page shows.
+ */
+function blockLines(harness: RuntimeHarness, identifiers: Record<string, unknown> = {}): unknown[] {
+  return blankBlocks(harness).map((block) => {
+    const before = harness.messages.length;
+    block.childElements[0]!.dispatch("click", plainClick());
+    const [request] = sent(harness, "previewBlankRunDelete", before);
+    // A refused delete changes nothing, and lets the next block send its own.
+    harness.dispatchMessage({ type: "previewBlocksResult", ...MOVE_IDENTIFIERS, ...identifiers, op: "delete-blank-lines", ok: false });
+    return request?.line;
+  });
+}
+
+/** Every run has its blocks right after its anchor, in line order. */
+function assertPlaced(harness: RuntimeHarness, expected: ExpectedRun[], identifiers: Record<string, unknown> = {}): void {
+  const blocks = blankBlocks(harness);
+  const lines = expected.flatMap((run) => run.lines);
+  assert.equal(blocks.length, lines.length, "one block for each blank line");
+  let next = 0;
+  for (const run of expected) {
+    let after = run.anchor;
+    for (const line of run.lines) {
+      const block = blocks[next]!;
+      next += 1;
+      assert.equal(block.parentElement, run.anchor.parentElement, `the block of line ${line} is in its container`);
+      assert.ok(after.insertedElements.includes(block), `the block of line ${line} follows what is above it`);
+      after = block;
+    }
+  }
+  assert.deepEqual(blockLines(harness, identifiers), lines, "the blocks are in line order");
+}
+
+/** Runs `run` at both sizes and checks that what it counts is the same on both. */
+function assertSameCount(context: TestContext, what: string, run: (groups: number) => number): void {
+  const [small, large] = SCAN_SIZES.map(run);
+  const counts = `${what}: ${small} with ${SCAN_SIZES[0]} groups of runs, ${large} with ${SCAN_SIZES[1]}`;
+  context.diagnostic(`${context.name}: ${counts}`);
+  assert.ok(small! >= 1, "at least one is counted, " + counts);
+  assert.equal(large, small, "the count does not grow with the runs or the blocks, " + counts);
+}
+
+function scansOf(harness: RuntimeHarness, action: () => void): number {
+  const before = harness.counters.mappedBlockQueries;
+  action();
+  return harness.counters.mappedBlockQueries - before;
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S8
+test("page scans of a content render that places the runs in containers again", (context) => {
+  assertSameCount(context, "page scans", (groups) => {
+    const { harness, expected } = scanPage(groups, true);
+    harness.editModeButton.dispatch("click");
+    harness.editModeButton.dispatch("click");
+    // What the first placement inserted is forgotten: only the render's own insertions are checked.
+    for (const run of expected) run.anchor.insertedElements.length = 0;
+    for (const block of blankBlocks(harness)) block.insertedElements.length = 0;
+    const scans = scansOf(harness, () => harness.dispatchMessage(patchMessage()));
+    assertPlaced(harness, expected, patchMessage().next as Record<string, unknown>);
+    return scans;
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S8
+test("page scans when edit mode is turned on with runs in containers", (context) => {
+  assertSameCount(context, "page scans", (groups) => {
+    const { harness, expected } = scanPage(groups, false);
+    assert.equal(blankBlocks(harness).length, 0, "reading mode");
+    const scans = scansOf(harness, () => harness.editModeButton.dispatch("click"));
+    assertPlaced(harness, expected);
+    return scans;
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S8
+test("front matter lookups for runs with no block above them", (context) => {
+  assertSameCount(context, "lookups of [data-okf-properties]", (groups) => {
+    const harness = createRuntimeHarness({ emptyBody: true, trackFocus: true });
+    const runs = Array.from({ length: groups * 4 }, (_, index) => ({ lines: [index * 4 + 2, index * 4 + 3] }));
+    runs.forEach((_, index) => addShape(harness, p(1000 + index * 2)));
+    setRuns(harness, runs.map((run) => `${run.lines[0]}-${run.lines[1]}`).join(" "));
+    let lookups = 0;
+    const querySelector = harness.document.querySelector as (selector: string) => RuntimeElement | null;
+    harness.document.querySelector = (selector: string): RuntimeElement | null => {
+      if (selector === "[data-okf-properties]") lookups += 1;
+      return querySelector(selector);
+    };
+    harness.editModeButton.dispatch("click");
+    const counted = lookups;
+    const blocks = blankBlocks(harness);
+    assert.equal(blocks.length, runs.length * 2, "one block for each blank line");
+    runs.forEach((run, index) => {
+      const [first, second] = blocks.slice(index * 2, index * 2 + 2);
+      assert.equal(first!.parentElement, harness.previewContent, `the run of line ${run.lines[0]} is in the content`);
+      assert.ok(first!.insertedElements.includes(second!), "its second line follows its first");
+    });
+    assert.deepEqual(blockLines(harness), runs.flatMap((run) => run.lines), "the blocks are in line order");
+    return counted;
+  });
 });
