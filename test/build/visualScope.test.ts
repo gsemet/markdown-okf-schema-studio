@@ -11,8 +11,8 @@ import { SHIPPED } from "../page/editEqualityCorpus";
 /**
  * The scope list of the visual stage (`scripts/visual-scope-paths.txt`) covers everything the stage
  * imports. The stage is `npm run bundle` (`node esbuild.mjs`), `visual:render`
- * (`out/test/visual/renderFixtures.js`), `capture.py`, and the page tests of `test:breakout`; this
- * test bundles each entry with esbuild (every package left external) and reads the repository files
+ * (`out/test/visual/renderFixtures.js`), `capture.py`, the page tests of `test:breakout` and the use
+ * case walks of `test:walks` (every `test/walks/*.test.ts`); this test bundles each entry with esbuild (every package left external) and reads the repository files
  * of the metafile. A file that no entry of the list covers fails the test, with the entry it came from.
  * The list of the equality tests (`scripts/equality-scope-paths.txt`) holds their shipped documents
  * and itself.
@@ -116,6 +116,13 @@ function breakoutTests(): string[] {
   return files;
 }
 
+/** The `test:walks` files: every test of test/walks/, so a new walk file needs no edit here. */
+function walkTests(): string[] {
+  const files = fs.readdirSync(path.join(root, "test/walks")).filter((name) => name.endsWith(".test.ts"));
+  assert.ok(files.length > 0, "test/walks/ holds its walks");
+  return files.map((name) => `test/walks/${name}`);
+}
+
 /** Every file of the repository that a bundle of `options` imports. */
 async function importedFiles(options: BuildOptions): Promise<string[]> {
   const result = await build({
@@ -188,6 +195,7 @@ test("the scope list covers every repository file that the visual stage imports"
     ...COVERED_BUILDS.map((item) => ({ name: `${item.entry} (esbuild.mjs)`, options: item.options })),
     { name: "test/visual/renderFixtures.ts (visual:render)", options: nodeOptions("test/visual/renderFixtures.ts") },
     ...breakoutTests().map((file) => ({ name: `${file} (test:breakout)`, options: nodeOptions(file) })),
+    ...walkTests().map((file) => ({ name: `${file} (test:walks)`, options: nodeOptions(file) })),
     { name: "src/host-web/index.ts (bundle:web-host)", options: webHostBuild() },
     ...BUILD_TOOLS.map((file) => ({ name: `${file} (build tool)`, options: { entryPoints: [file], platform: "node" as const } })),
   ];
@@ -197,7 +205,7 @@ test("the scope list covers every repository file that the visual stage imports"
   assert.deepEqual(uncovered, [], "add each of these to scripts/visual-scope-paths.txt, or remove the import");
   // The closure is real: the entries reach the folders the list names first.
   const reached = new Set(files.flatMap((item) => item.files));
-  for (const folder of ["src/core/", "src/page/", "src/node-services/", "test/visual/", "test/page/", "test/shared/"]) {
+  for (const folder of ["src/core/", "src/page/", "src/node-services/", "test/visual/", "test/page/", "test/shared/", "test/walks/"]) {
     assert.ok([...reached].some((file) => file.startsWith(folder)), `no entry imports ${folder}`);
   }
 });
@@ -226,7 +234,8 @@ const READ_WITHOUT_IMPORT: Record<string, string> = {
   "test/visual/external-img/markdown-logo.png": "capture_layout_checks.py reads it (the figures reach external-img/ with a relative path)",
   "test/visual/capture.py": "`uv run python test/visual/capture.py` is the last step of test:visual",
   "test/visual/merge_parts.py": "ci-visual runs it to merge the parts",
-  "package.json": "npm runs the scripts that start the stage, and test:breakout names its files",
+  "package.json": "npm runs the scripts that start the stage, test:breakout names its files and the walk bench reads the save key binding",
+  "test/integration/fixtures/acceptance/trust-security/offline.md": "test/walks/bench.ts reads the fixtures of a walk",
   "package-lock.json": "npm ci installs the packages the bundles import",
   "pyproject.toml": "uv installs the Python groups of the capture drivers",
   "uv.lock": "uv installs the Python groups of the capture drivers",

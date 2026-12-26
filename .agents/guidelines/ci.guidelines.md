@@ -100,7 +100,8 @@ The CI only runs what a developer can run locally. All logic lives in the task r
       never to ignore.
 13. **Real VS Code jobs run on every push to `main`, never on a pull request.**
     A pull request runs the simulated tests only: the static checks, `security` and `embed` (the packed Studio in a sample web application in Chromium, no VS Code window), and the
-    Playwright/Chromium visual tests against a mock host only when it changes a path of
+    Playwright/Chromium visual tests against a mock host, and the use case walks of `test/walks/`
+    (part 3, against the Studio's own host logic over files in memory), only when it changes a path of
     `scripts/visual-scope-paths.txt` (job `visual-scope`, `just ci-visual-scope`), then `ci-report`
     with the real VS Code stage reported as skipped (`just ci-report visual`). The edit equality
     tests (job `equality`, `just ci-equality`) run in the same cases, and also, alone, when the pull

@@ -344,7 +344,7 @@ def _ci_visual(tmp_path: Path, part: str, red: str = "", recipe: str = "ci-visua
 
 
 PART_1_CALLS = ["npm run test:visual -- --part 1 chromium=", "npm run test:breakout chromium=1"]
-PART_2_CALLS, PART_3_CALLS, PART_4_CALLS = ([f"npm run test:visual -- --part {n} chromium="] for n in (2, 3, 4))
+PART_2_CALLS, PART_3_CALLS, PART_4_CALLS = ([f"npm run test:visual -- --part {n} chromium="] + ["npm run test:walks chromium=1"] * (n == 3) for n in (2, 3, 4))
 MERGE_CALL = "uv run --no-sync --group docs python test/visual/merge_parts.py"
 
 
@@ -388,6 +388,7 @@ def test_ci_visual_runs_the_table_breakout_width_tests_with_chromium_required(
     assert scripts["test:equality"].endswith(" ".join(f"out/test/{layer}/editEqualityInChromium.test.js" for layer in ("page", "host-web")))
     # The embedded Studio's tests load the web host bundle: it is built before they run.
     assert scripts["test:breakout"].startswith("npm run bundle:web-host && ")
+    assert scripts["test:walks"] == 'node scripts/node-test.mjs walks "out/test/walks/*.test.js"'
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5

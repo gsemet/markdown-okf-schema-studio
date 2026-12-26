@@ -11,6 +11,14 @@ Reason: CR-695. Git treated the files that hold the pinned versions and checksum
 - SwRS-MDOKFSTUDIO-DELIV-031 (proposed): S3 lists `**/.env` and `**/.env.*`, S4 the refusal of a `.vscodeignore` without them, and S5 (new) the listing of the packaging tool, which leaves the `.env` files out; statement unchanged. SwRS-MDOKFSTUDIO-DELIV-034 already refuses a `.env` that reaches the VSIX.
 - Verification: test/build/repositoryFiles.test.ts, test/security/builtPackage.test.ts and test/security/package-contract.test.ts.
 
+### Use case walks of the trust area and the installed VSIX window: SwRS-MDOKFSTUDIO-DELIV-035 S1 and S5 extended
+
+Reason: CR-697. The main paths of the trust StRS had no test that walks them as a user does, and no test ran the Studio installed from its VSIX.
+
+- SwRS-MDOKFSTUDIO-DELIV-035 (proposed): S1, a row on the installed VSIX window; S5, part 3 of the visual stage runs the use case walks; statement unchanged.
+- The nine main paths of TRUST-001 to TRUST-007 now have a test and an acceptance marker; test/page/chartCsp.test.ts names SwRS-MDOKFSTUDIO-TRUST-006#S2 instead of S3.
+- Verification: test/walks/trust.test.ts, test/security/installAndPackage.test.ts, test/integration/acceptance/trust-security.vsix.acceptance.ts, test/build/test_workflows.py and test/build/visualScope.test.ts.
+
 ### A document larger than the render caches is not rendered again whole: SwRS-MDOKFSTUDIO-WORK-015 S19 added
 
 Reason: CR-687. Each of the chunk, sanitize and highlight caches held a fixed number of entries, so a document with more of them lost every entry before it was read again, and each edit computed the whole document.

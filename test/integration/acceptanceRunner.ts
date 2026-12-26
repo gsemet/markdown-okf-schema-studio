@@ -6,11 +6,11 @@
  * `scripts/e2e-campaign.mjs report` reads. Every file runs even after one failed, so a red run
  * shows every failing path.
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { runTests } from "@vscode/test-electron";
+import { resolveCliPathFromVSCodeExecutablePath, runTests } from "@vscode/test-electron";
 
 import { ACCEPTANCE_REPORT_ROOT, E2E_REPORT_ROOT } from "../reportPaths";
 import {
@@ -27,7 +27,7 @@ import { heartbeatFileFor } from "../shared/hangWatchdog";
 import { resetHeartbeat, watchLaunch } from "../shared/launchWatchdog";
 import { removeFolders } from "../shared/removeFolders";
 import { createRunDirectories, fixtureRoot, freePort, instanceTag, shortTemporaryRoot,
-  trustedWorkspaceDefinition } from "../shared/runIsolation";
+  trustedWorkspaceDefinition, type RunDirectories } from "../shared/runIsolation";
 import { testProfileLaunchArgs, writeTestProfileSettings } from "../shared/testProfile";
 import { runSpawnedWindow } from "./spawnedWindow";
 
@@ -116,30 +116,56 @@ async function launchRestricted(context: Context, file: PlannedFile): Promise<vo
   });
 }
 
+/** The extension development host that extension tests need; it declares nothing. */
+const EMPTY_DEVELOPMENT_EXTENSION = "test/integration/fixtures/empty-development-extension";
+
 /**
- * A window whose extension under test is the built VSIX, unpacked into a temporary folder. It opens
+ * Installs the VSIX with VS Code's own `--install-extension` into the window's extensions folder,
+ * as a user installs it, and returns the folder VS Code made for it.
+ */
+function installVsix(executable: string, vsix: string, directories: RunDirectories): string {
+  const cli = resolveCliPathFromVSCodeExecutablePath(executable);
+  const args = ["--install-extension", vsix, `--extensions-dir=${directories.extensionsDirectory}`,
+    `--user-data-dir=${directories.userDataDirectory}`];
+  const options = { stdio: "inherit", timeout: 120_000 } as const;
+  // The CLI is a .cmd file on Windows, which only a shell runs.
+  if (process.platform === "win32") execSync([cli, ...args].map((part) => `"${part}"`).join(" "), options);
+  else execFileSync(cli, args, options);
+  const installed = fs.readdirSync(directories.extensionsDirectory)
+    .map((entry) => path.join(directories.extensionsDirectory, entry))
+    .filter((folder) => {
+      const manifest = path.join(folder, "package.json");
+      return fs.existsSync(manifest)
+        && (JSON.parse(fs.readFileSync(manifest, "utf8")) as { name?: unknown }).name === "markdown-okf-schema-studio";
+    });
+  if (installed.length !== 1) {
+    throw new Error(`VS Code installed ${installed.length} folders of the Studio: ${installed.join(", ")}`);
+  }
+  return installed[0];
+}
+
+/**
+ * A window with the built VSIX installed, whose path `STUDIO_ACCEPTANCE_EXTENSION` names. It opens
  * an empty temporary workspace, trusted as an installed extension's user would have it.
  */
 async function launchVsix(context: Context, file: PlannedFile): Promise<void> {
-  const root = fs.mkdtempSync(path.join(shortTemporaryRoot(), `studio-${instanceTag(context.instanceId)}-v-`));
+  const workspace = fs.mkdtempSync(path.join(shortTemporaryRoot(), `studio-${instanceTag(context.instanceId)}-v-`));
   await withCleanup(async () => {
-    const unpacked = path.join(root, "extension");
-    const workspace = path.join(root, "workspace");
-    fs.mkdirSync(workspace);
-    execFileSync("uv", ["run", "--no-sync", "python", "-I", "scripts/unpack_vsix.py", context.vsix(), unpacked],
-      { cwd: context.extensionRoot, stdio: "inherit" });
+    const vsix = context.vsix();
+    const executable = await context.executable();
     await runSpawnedWindow({
-      executable: await context.executable(),
+      executable,
       name: file.name,
       label: `The VSIX acceptance window of ${file.name}`,
       instanceId: context.instanceId,
       testsPath: SUITE_ENTRY,
-      developmentPath: unpacked,
+      developmentPath: path.join(context.extensionRoot, EMPTY_DEVELOPMENT_EXTENSION),
       workspace,
-      env: { ...fileEnvironment(context, file), STUDIO_ACCEPTANCE_EXTENSION: unpacked },
+      env: fileEnvironment(context, file),
+      prepare: (directories) => ({ STUDIO_ACCEPTANCE_EXTENSION: installVsix(executable, vsix, directories) }),
       extraArgs: ["--disable-workspace-trust"],
     });
-  }, async () => removeFolders([root]), "remove the VSIX folder");
+  }, async () => removeFolders([workspace]), "remove the VSIX window's workspace");
 }
 
 const LAUNCHERS: Readonly<Record<WindowKind, (context: Context, file: PlannedFile) => Promise<void>>> = {

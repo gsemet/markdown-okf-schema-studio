@@ -391,7 +391,7 @@ this project: okfreq counts markers by their verb and knows no bench.
 
 | Marker | The test walks the path | Where it sits | When it runs |
 | --- | --- | --- | --- |
-| `@tests_req <StRS-ID>#S<n>` | on the simulated VS Code host | outside `test/integration/` | on every pull request |
+| `@tests_req <StRS-ID>#S<n>` | on the simulated VS Code host (for the walk bench, see below) | outside `test/integration/` | on every pull request |
 | `@accepts_req <StRS-ID>#S<n>` | end to end in real VS Code | `test/integration/` | on every push to `main` |
 
 - The only exceptions are the StRS whose product is not the editor. StRS-MDOKFSTUDIO-DELIV-002 (the
@@ -404,6 +404,23 @@ this project: okfreq counts markers by their verb and knows no bench.
 - StRS-MDOKFSTUDIO-DELIV-005, StRS-MDOKFSTUDIO-DELIV-006 and StRS-MDOKFSTUDIO-DELIV-007 (the Copilot canvas) take `@accepts_req` on `test/embed/copilotCanvas.test.ts`:
   the real Studio page and its workspace file host run in Chromium and WebKit. A live Copilot App discovery,
   open and action walkthrough additionally checks the SDK integration; browser tests alone do not prove it.
+- The walk bench (`test/walks/bench.ts`) is where a StRS path is **tested** on the simulated VS Code
+  host: a Chromium page driven by the real preview session, render, sanitizer, page builder, content
+  security policy and built page, over memory ports with the capabilities of VS Code. The walks of a
+  scope are in `test/walks/<scope>.test.ts`; their documents are in
+  `test/integration/fixtures/acceptance/<group>/`, where the walks in real VS Code open them too.
+  `npm run test:walks` runs them, in the visual job `visual-3`.
+  - A walk acts only as the user does: it opens a document, clicks, presses a key or types in the text
+    editor beside the preview. It posts no page message, calls no controller and fakes no answer of the
+    host.
+  - The bench stands for VS Code's webview and workbench only. The save key is a VS Code key binding
+    that the page never posts: the bench reads the binding of `package.json`, hears the key and runs the
+    save command. The walk in a Restricted Mode window proves the binding itself.
+- One test may carry both markers when the product is the built VSIX: path S1 of TRUST-006 is walked
+  once, in `test/security`, with `@tests_req` and `@accepts_req`.
+- The one exception to the rule of the walks is path S2 of StRS-MDOKFSTUDIO-TRUST-005: the test that
+  marks it `@tests_req` sits in `test/security` and reads the built VSIX as the Extensions view does;
+  its acceptance walks the real view. The exception holds for that path only.
 - `@accepts_req` never targets a SwRS, and no `@tests_req StRS-...` sits under `test/integration/`:
   a walk in real VS Code is an acceptance.
 - `just check-markers` holds these placement rules. Its list of exceptions is

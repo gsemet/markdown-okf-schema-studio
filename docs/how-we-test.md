@@ -52,7 +52,7 @@ One example, from the `trust-security` area:
 | --- | --- | --- | --- | --- |
 | Unit | `just unit` | `static-unit`, `static-windows-unit`; every pull request | SwRS scenario | `@tests_req <SwRS-ID>#S<n>` |
 | Contract | `just contracts`, `just sphinx-check` | `static`, `static-windows`; every pull request | SwRS scenario (no contract test carries a marker today) | `@tests_req <SwRS-ID>#S<n>` |
-| Security | `just security`, `just audit`, `just ci-security` | `static`, `static-windows`, `security`; every pull request | SwRS scenario; may accept a TRUST-006 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-006 |
+| Security | `just security`, `just audit`, `just ci-security` | `static`, `static-windows`, `security`; every pull request | SwRS scenario; may accept a TRUST-006 path; tests TRUST-006 and TRUST-005 paths | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-006 |
 | Release and tooling | `just release-tests` | `static`, `static-windows`; every pull request | SwRS scenario; may accept a DELIV-002 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for DELIV-002 |
 | Simulated VS Code host | `just ci-visual`, `just ci-equality [SHARD]`, `just ci-viewer-graph` | `visual-scope`, `visual`, `visual-2`, `visual-3`, `visual-4`, `equality`, `viewer-graph`; pull request in the visual scope (`viewer-graph`: every pull request; `equality`: also a change to a shipped document it edits), push to `main`, dispatch | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
 | Embedded in a web page | `just ci-embed` | `embed`; every pull request, push to `main`, dispatch | the packed Studio sample and the Copilot canvas workspace host in Chromium (EMBED-001 and DELIV-005..007 paths, their SwRS) | `@accepts_req <StRS-ID>#S<n>` (EMBED-001 and DELIV-005..007); `@tests_req <SwRS-ID>#S<n>` |
@@ -81,6 +81,9 @@ The rules of the markers, which `just check-markers` holds:
   StRS-MDOKFSTUDIO-DELIV-005, StRS-MDOKFSTUDIO-DELIV-006 and StRS-MDOKFSTUDIO-DELIV-007 (the Copilot canvas)
   use the real Studio and Copilot canvas file host in `test/embed/copilotCanvas.test.ts`, with an additional
   SDK/app walkthrough for plugin integration.
+- Where the product is the built VSIX, one test may carry both markers: path `S1` of TRUST-006, walked
+  in `test/security`. Path `S2` of TRUST-005 is the one exception to the rule of the walks: its
+  `@tests_req` sits on a test of `test/security` that reads the built VSIX.
 - `@accepts_req` never targets a SwRS. No new `@tests_req <StRS-ID>` goes under
   `test/integration/`.
 - A test or acceptance marker on a requirement that declares `scenarios:` has a `#S<n>` fragment
@@ -128,6 +131,10 @@ scan of the committed files. The folder `test/release` holds a lockfile audit sc
   stays `just security-scan`.
 - Marker: `@tests_req <SwRS-ID>#S<n>`; a TRUST-006 path may take `@accepts_req <StRS-ID>#S<n>`. The
   scan itself carries no marker; the tests of its gitleaks step do.
+- Use case paths: `test/security/installAndPackage.test.ts` installs the locked dependencies on a copy
+  of the files git tracks and packages the VSIX from them, which tests and accepts
+  StRS-MDOKFSTUDIO-TRUST-006 path `S1`; its next test reads that VSIX and tests path `S2` of
+  StRS-MDOKFSTUDIO-TRUST-005.
 
 The scan, `just security-scan`, reads the tracked files of the checked-out commit with
 detect-secrets, semgrep, plugin-scanner and gitleaks, packages a VSIX from the working tree and runs
@@ -168,6 +175,14 @@ requirements bundles, in Python Playwright's Chromium).
 The edit equality tests, in `test/page` and `test/host-web`, also run in Chromium, with their own
 command and CI job: they check that an edit of a document leaves the preview equal to a fresh render
 of it.
+
+The walks of the use case paths are in `test/walks`, one file per scope (`test/walks/trust.test.ts`).
+Their bench, `test/walks/bench.ts`, shows in Chromium a page driven by the real preview session,
+render, sanitizer, page builder, policy and built page, over files in memory, with the capabilities of
+VS Code. A walk acts only as the user does: it opens a document, clicks, presses a key or types. The
+documents of the walks are in `test/integration/fixtures/acceptance/`, shared with the walks in real
+VS Code. `npm run test:walks` runs them after the bundle build, in `just ci-visual 3`, where Chromium
+is required; a report goes to `out/reports/walks/`.
 
 - Command: `just ci-visual` (visual scenarios and those page tests); `just ci-viewer-graph` (requirements
   pages, the real chunks, the okfreq chunks step, gallery link, video gallery and CFM specification page tests; the last one shows every example of the specification in the Studio and needs the web host bundles). The visual scenarios come in four parts:
@@ -228,13 +243,17 @@ file and others), with real keys and pointer input through `test/integration/rea
 ### Acceptance
 
 The acceptance files are `test/integration/acceptance/<group>[.<kind>].acceptance.ts`, with one
-real VS Code launch per file. Each file declares its window: trusted, in Restricted Mode, or running
-the built VSIX. An acceptance test walks one path of a use case in such a window and carries the
+real VS Code launch per file. Each file declares its window: trusted, in Restricted Mode, or with the
+built VSIX installed. An acceptance test walks one path of a use case in such a window and carries the
 marker of that path. A human step is a simulated input: the test checks the gate, never a judgment.
 
-Not every check of these files is an acceptance test. The checks of the built VSIX file of
-`trust-security` read the texts of the manifest with the label of the preview tab, and the icon of
-the installed package. They walk no path in full, so they carry no marker and accept no path.
+In the installed VSIX window, the runner installs the VSIX with `--install-extension` into a fresh
+extensions folder, then starts VS Code with an empty development extension
+(`test/integration/fixtures/empty-development-extension/`), so the Studio that runs is the installed
+one. `trust-security` accepts the paths of StRS-MDOKFSTUDIO-TRUST-001 to 004 in its trusted and
+Restricted Mode windows, and those of TRUST-005 and TRUST-007 in the installed VSIX window: the texts
+and the entry of the Extensions view under the product name and icon, and no connection of the Studio
+while a document is shown.
 
 Groups with acceptance files: `trust-security`.
 The other groups have no acceptance file yet.
