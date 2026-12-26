@@ -178,9 +178,10 @@ export function installBlockMoves(rt: PageRuntime): BlockMoves {
   // The block that starts at `line`: a body block, or with `inner` the outermost block inside one.
   function movedBlockAtLine(line: number, inner: boolean): HTMLElement | undefined {
     if (!inner) return rt.blocks.bodyBlockAtLine(line);
-    let level = rt.blocks.topLevelMappedBlocks();
+    const tree = rt.blocks.readBlockTree();
+    let level = tree.topLevelMappedBlocks();
     while (level.length > 0) {
-      level = level.flatMap((block) => rt.blocks.mappedChildren(block));
+      level = level.flatMap((block) => tree.mappedChildren(block));
       const found = level.find((block) => rt.blocks.blockRange(block).line === line);
       if (found) return found;
     }

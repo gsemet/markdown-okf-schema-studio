@@ -1,5 +1,14 @@
 # Update Log
 
+## 2026-12-26
+
+### A click on a block and a key in edit mode read the page a bounded number of times: SwRS-MDOKFSTUDIO-EDIT-005 S12, EDIT-038 S6 and EDIT-024 S9
+
+Reason: CR-685. After a click on another block with changed text, on each structural key and after a move inside an admonition, the page read all its mapped blocks once per block, so the time grew with the square of the number of blocks.
+
+- SwRS-MDOKFSTUDIO-EDIT-005 S12, SwRS-MDOKFSTUDIO-EDIT-038 S6 and SwRS-MDOKFSTUDIO-EDIT-024 S9 (all proposed): new boundary scenarios, the number of reads of the page's blocks does not grow with the number of blocks; statements unchanged.
+- Verification: test/page/runtimeBoundedPageScans.test.ts.
+
 ## 2026-12-25
 
 ### A hostile C# line no longer holds up the preview: SwRS-MDOKFSTUDIO-GFM-007 S13 added

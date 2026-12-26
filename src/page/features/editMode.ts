@@ -222,11 +222,12 @@ export function installEditMode(rt: PageRuntime): EditMode {
       Boolean(pending.blockId && element.getAttribute("data-sphinx-preview-block") === pending.blockId)
       || (!pending.blockId && Number(element.getAttribute("data-sphinx-source-line")) === sourceLine
         && (!sameTag || !pending.tagName || element.tagName === pending.tagName));
+    const tree = rt.blocks.readBlockTree();
     const find = (sameTag: boolean): HTMLElement | undefined => {
-      const queue = [...rt.blocks.topLevelMappedBlocks()];
+      const queue = tree.topLevelMappedBlocks();
       for (let block = queue.shift(); block; block = queue.shift()) {
         if (isPending(block, sameTag)) return block;
-        queue.push(...rt.blocks.mappedChildren(block));
+        queue.push(...tree.mappedChildren(block));
       }
       return undefined;
     };

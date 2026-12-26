@@ -36,6 +36,8 @@ scenarios:
   title: The move chord is always consumed in the text box
 - id: S8
   title: The move chord in the editor of a block inside an admonition
+- id: S9
+  title: The page reads of a move inside an admonition do not grow with the page
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -43,12 +45,14 @@ implemented_in_files:
 - src/core/render/mystBoxLines.ts
 - src/page/features/blockEditor.ts
 - src/page/features/blockMoves.ts
+- src/page/features/mappedBlocks.ts
 tested_in_files:
 - test/integration/listItemMoves.ts
 - test/integration/realInput/blockKeys.ts
 - test/page/blockReq.requirements.test.ts
 - test/page/runtimeBlockEditorLineEndings.test.ts
 - test/page/runtimeBlockMoves.test.ts
+- test/page/runtimeBoundedPageScans.test.ts
 - test/session/boxBlockSourceLines.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -138,6 +142,12 @@ A direct block of an admonition or an alert is a block of its body with no eleme
 | The edited block, or the block it would swap with, is not a direct block, as the table of a `{table}` directive, with or without a caption, held in a figure that carries no source line | The key is consumed and nothing moves |
 | The edited block, or the block it would swap with, is a directive of the body (`{mermaid}`, `{math}`, `{code-block}` with or without a caption, `{list-table}`, `{csv-table}`, a nested one-line admonition) or a bare LaTeX environment | The two blocks swap whole, opening line to closing line; no line enters a fence |
 
+### Scenario S9 (boundary): The page reads of a move inside an admonition do not grow with the page
+
+- GIVEN edit mode on and the editor of a direct block of an admonition open
+- WHEN the writer moves the block with the chord and the render of the move arrives
+- THEN the editor of the moved block opens at its new place, and the number of times the page reads all its mapped blocks to do so does not grow with the number of blocks
+
 ### Verification notes
 
 - Method: test/page/runtimeBlockMoves.test.ts: `T37: Alt+ArrowDown on a focused block and Alt+ArrowUp on its bar button post the move` (scenario 1), `T37: a key repeat during the round trip does not move twice; the block takes the focus` (scenarios 1 and 2), `T37: other chords and other targets do not move a block` and `T37: plain Alt+Arrow in the text box stays native; the shortcut chord is the only one handled` (scenarios 3 and 7), `T37: a refused keyboard move can be retried` (scenario 4; it asserts only that the second chord posts a second message, so the focus and the missing reason are untested), `T37: Ctrl+Alt+ArrowDown saves, moves, then reopens the editor with the caret in place` and `T37: with nothing to save the chord closes the editor and moves at once` (scenario 6), `T37: on macOS the chord is Cmd+Alt, and Ctrl+Alt does nothing special` (scenario 7).
@@ -148,6 +158,7 @@ A direct block of an admonition or an alert is a block of its body with no eleme
 - Method: test/page/runtimeBlockMoves.test.ts (`T37: Alt+ArrowDown on a focused block and Alt+ArrowUp on its bar button post the move`, changed: the refusal after a key press shows its reason) and test/page/blockReq.requirements.test.ts (`a keyboard move that never lands is forgotten after five seconds`, changed: the flight timer is replaced by the six-second reason timer).
 - Method: test/page/runtimeBlockMoves.test.ts, on a MyST admonition and a GitHub alert (scenario 8): `the chord in the editor of a block of an admonition moves it among the blocks of that admonition`, `the chord stops at the edge of an admonition body and leaves a block that is not a direct one`, `after a move inside an admonition the block's editor reopens, and the chord moves it again to the edge` and `with unsaved text the chord in an admonition saves, moves the list, then reopens its editor`. The quote prefixes the host keeps are checked by SwRS-MDOKFSTUDIO-EDIT-021.
 - Method: test/session/boxBlockSourceLines.test.ts, with the neighbour `moveNeighbour` gives on the rendered page, moved by the real `PreviewManager`: every directive of an admonition and of an alert, a `{list-table}`, a `{csv-table}`, a LaTeX environment and a nested one-line admonition swap whole with the blocks beside them, as do a directive and a code block that end an admonition left open at the end of the file; neither a `{table}`, with or without a caption, nor its neighbour moves past it, in an admonition and in an alert, while two blocks away from it swap (scenario 8).
+- Method: test/page/runtimeBoundedPageScans.test.ts (scenario 9): the page scans of the render that ends the move are counted on a small page and on one several times larger.
 - Criteria: A single message per key press. blockOfTarget returns the block of the bar. inFlight blocks requestBlockMove. moveChordDirection and the target checks of the keydown listener return no move for other chords. blockMoveInFlight is undefined after a refusal and after 5000 ms. The pending navigation carries direction and caretOffset. closeBlockEdit(true) precedes requestBlockMove. moveBlockFromEditor returns true for every handled chord. moveNeighbour gives the neighbour of every move, a body block's or a direct block's inside its admonition, and a move in flight finds its block again whether it is top-level or inner.
 
 ### Related requirements

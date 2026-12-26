@@ -52,7 +52,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     selectTopLevel(index) {
       const blocks = syncSelectionModel();
       blockSelection.clear();
-      selectBlocksNow(undefined, index);
+      selectAmong(blocks, undefined, index);
       rememberSelectionAnchor(blocks[index]);
     },
     announce(text) {
@@ -124,7 +124,12 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
   // `scroll` false keeps the page where it is: a block left selected by a closing editor is already
   // where the reader saw it.
   function selectBlocksNow(anchor: SelectionAnchor | undefined, targetIndex: number, scroll = true): void {
-    const blocks = syncSelectionModel();
+    selectAmong(syncSelectionModel(), anchor, targetIndex, scroll);
+  }
+
+  // The same for a caller that has just read `blocks` into the selection model: no second read.
+  function selectAmong(blocks: HTMLElement[], anchor: SelectionAnchor | undefined, targetIndex: number,
+    scroll = true): void {
     if (!(targetIndex >= 0 && targetIndex < blocks.length)) return;
     rt.blankLines.select(undefined);
     if (!blockSelection.isActive()) {
@@ -391,7 +396,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
         return;
       }
       blockSelection.clear();
-      selectBlocksNow(undefined, next.index);
+      selectAmong(blocks, undefined, next.index);
       rememberSelectionAnchor(blocks[next.index]);
       return;
     }
@@ -411,7 +416,7 @@ export function installBlockSelectionView(rt: PageRuntime): BlockSelectionView {
     }
     if (target < 0) return;
     blockSelection.clear();
-    selectBlocksNow(undefined, target);
+    selectAmong(blocks, undefined, target);
     rememberSelectionAnchor(blocks[target]);
   }
 

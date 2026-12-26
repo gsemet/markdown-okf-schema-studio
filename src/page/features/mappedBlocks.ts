@@ -5,7 +5,7 @@
  */
 
 import type { PreviewRuntimeContext } from "../../core/protocol/bootContext";
-import { MAPPINGS_SELECTOR, type MappedBlocks } from "./pageRuntime";
+import { MAPPINGS_SELECTOR, type MappedBlocks, type MappedBlockTree } from "./pageRuntime";
 
 /** A source path with forward slashes, to compare paths written on different platforms. */
 export function normalizeSourcePath(value: string): string {
@@ -63,9 +63,42 @@ export function createMappedBlocks(document: Document, context: PreviewRuntimeCo
 
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-026
   // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-040
+  function isSelectable(block: Element): boolean {
+    return block.getAttribute("data-okf-properties") === null && block.getAttribute("data-okf-folded") === null;
+  }
+
   function selectableBlocks(): HTMLElement[] {
-    return topLevelMappedBlocks().filter((block) => block.getAttribute("data-okf-properties") === null
-      && block.getAttribute("data-okf-folded") === null);
+    return topLevelMappedBlocks().filter(isSelectable);
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-005
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-038
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-024
+  // One read of the page for a walk of the blocks: {@link topLevelMappedBlocks} and
+  // {@link mappedChildren} read the whole page at each call.
+  function readBlockTree(): MappedBlockTree {
+    const mapped = validMappedBlocks();
+    const mappedSet = new Set<Element>(mapped);
+    const topLevel: HTMLElement[] = [];
+    const childrenOf = new Map<Element, HTMLElement[]>();
+    for (const element of mapped) {
+      let parent = element.parentElement;
+      while (parent && !mappedSet.has(parent)) parent = parent.parentElement;
+      if (!parent) {
+        topLevel.push(element);
+        continue;
+      }
+      const siblings = childrenOf.get(parent);
+      if (siblings) siblings.push(element);
+      else childrenOf.set(parent, [element]);
+    }
+    topLevel.sort(byLine);
+    childrenOf.forEach((children) => children.sort(byLine));
+    return {
+      topLevelMappedBlocks: () => [...topLevel],
+      selectableBlocks: () => topLevel.filter(isSelectable),
+      mappedChildren: (block) => [...(childrenOf.get(block) ?? [])],
+    };
   }
 
   function blockRange(block: Element): { line: number; endLine: number } {
@@ -302,6 +335,7 @@ export function createMappedBlocks(document: Document, context: PreviewRuntimeCo
     topLevelMappedBlocks,
     mappedChildren,
     selectableBlocks,
+    readBlockTree,
     blockRange,
     isIncludedBlock,
     bodyBlockAtLine,
