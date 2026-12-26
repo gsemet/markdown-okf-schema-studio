@@ -9,8 +9,10 @@ import { stringify } from "yaml";
 
 import { parseDelimited } from "../../../src/core/render/chartInline";
 import { showFrontmatterValues } from "../../../src/core/render/frontmatterValues";
+import { splitIntoRenderChunks } from "../../../src/core/render/incrementalRender";
 import { detailsCloses, normalizeRawDetailsAndKbd, rawDetailsBody } from "../../../src/core/render/mystBlockTransforms";
 import { normalizeContextTagContainers } from "../../../src/core/render/mystContextTags";
+import { resolveAnchorIds } from "../../../src/core/render/mystInlineTransforms";
 import type { MystNode } from "../../../src/core/render/mystNode";
 import { detectMystSyntax } from "../../../src/core/render/mystSyntaxDetect";
 import { atxHeading, cleanHeading, explicitTitle } from "../../../src/core/render/toctreeText";
@@ -355,4 +357,104 @@ test("a colour span that opens inside a <details> and closes after it wraps noth
   assert.deepStrictEqual(wrappedShape(values), [
     { rawDetails: ["summary", "<span style=\"color:red\">", "text"] }, "</span>",
   ]);
+});
+
+// The whole page searched again for each label.
+function referenceAnchorIds(page: string, labels: ReadonlySet<string>): { html: string; removed: number } {
+  let removed = 0;
+  if (!page.includes("data-okf-anchor-id=")) return { html: page, removed };
+  const html = page.replace(/ data-okf-anchor-id="([^"]*)"/gu, (_match, label: string) => {
+    if (!labels.has(label) || !page.includes(` id="${label}"`)) return ` id="${label}"`;
+    removed += 1;
+    return "";
+  });
+  return { html, removed };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-MYST-010#S5
+test("an anchor icon gets the id that a search of the whole page for its label gave it", (t) => {
+  const labels = new Set(["a", "b", "c.d", "e-1:_", "A"]);
+  const pieces = [
+    " id=\"a\"", " id=\"b\"", " id=\"c.d\"", " id=\"e-1:_\"", " id=\"zz\"", " id=\"a b\"", " id=\" id=\"a\"", " id=\"",
+    " id='a'", " data-id=\"a\"", "id=\"b\"", " ID=\"b\"", "\"", " ", "\n", "<p", "<span", ">", "text", "=",
+    " data-okf-anchor-id=\"a\"", " data-okf-anchor-id=\"b\"", " data-okf-anchor-id=\"c.d\"", " data-okf-anchor-id=\"e-1:_\"",
+    " data-okf-anchor-id=\"A\"", " data-okf-anchor-id=\"zz\"",
+  ];
+  let changed = 0;
+  let removed = 0;
+  const runs = 20_000;
+  for (let seed = 1; seed <= runs; seed += 1) {
+    const page = random(seed).joined(pieces, 14);
+    const expected = referenceAnchorIds(page, labels);
+    assert.equal(resolveAnchorIds(page, labels), expected.html, JSON.stringify(page));
+    if (expected.html !== page) changed += 1;
+    if (expected.removed > 0) removed += 1;
+  }
+  t.diagnostic(`${runs} texts, ${changed} changed, ${removed} with a placeholder removed`);
+  assert.ok(changed > runs / 2 && changed < runs, `${changed} of ${runs} change`);
+  assert.ok(removed > runs / 10 && removed < changed, `${removed} of ${runs} lose a placeholder`);
+});
+
+/** The first line of each chunk, by the depth count and the cut rule, with the tags read on the whole line. */
+function referenceChunkStarts(lines: readonly string[]): number[] | undefined {
+  const tag = /<(\/?)([a-z][a-z0-9_-]*)(?=[\s/>])[^>]*?(\/?)>/giu;
+  const voids = new Set(["br", "img", "hr", "input"]);
+  const starts = [1];
+  let depth = 0;
+  let comment = false;
+  let blankBefore = true;
+  let contentBefore = "";
+  let chunkStart = 0;
+  for (const [index, line] of lines.entries()) {
+    const blank = line.trim() === "";
+    if (index > chunkStart && blankBefore && !blank && !comment && depth === 0
+      && !/^(?:=+|-+|:[\w-]+:|>|\|)/u.test(line) && !/^(?:\s+\S|[-*+]\s|\d+[.)]\s)/u.test(contentBefore)) {
+      const size = index - chunkStart;
+      if ((size >= 60 && /^#{1,6}[ \t]+\S/u.test(line)) || (size >= 180 && /^(?:[A-Za-z#`~:]|!\[)/u.test(line))) {
+        starts.push(index + 1);
+        chunkStart = index;
+      }
+    }
+    if (!blank) contentBefore = line;
+    if (comment) comment = !line.includes("-->");
+    else if (line.includes("<!--")) comment = line.lastIndexOf("-->") < line.lastIndexOf("<!--");
+    if (!comment && line.includes("<")) {
+      for (const [, slash, name, selfClosed] of line.replace(/<!--[\s\S]*?-->/gu, "").matchAll(tag)) {
+        if (selfClosed === "/" || voids.has(name!.toLowerCase())) continue;
+        depth = slash === "/" ? Math.max(0, depth - 1) : depth + 1;
+      }
+    }
+    blankBefore = blank;
+  }
+  return comment || depth > 0 || starts.length < 2 ? undefined : starts;
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S18
+test("a document is cut where it was when the tags of a line were read on the whole line", (t) => {
+  const pieces = [
+    "<div>", "<div ", "</div>", "<div/>", "<div />", "<br>", "<br", "<img src='a'>", "<input ", "<A>", "</a>", "<a ",
+    "<a ", "<x-y", "</x-y>", "<!--", "-->", "<!-- <p> -->", ">", ">", "<", "/", " ", " ", "words", "# ",
+  ];
+  const fillers = ["Some words of a paragraph, long enough to fill the page.", "A second sentence of that paragraph.", ""];
+  let cut = 0;
+  let tagged = 0;
+  const runs = 600;
+  for (let seed = 1; seed <= runs; seed += 1) {
+    const { below, joined } = random(seed);
+    const lines = Array.from({ length: 800 }, (_, index) => (index % 7 === 0 ? `## Heading ${index}` : fillers[below(3)]!));
+    const places = Array.from({ length: 1 + below(6) }, () => below(lines.length));
+    for (const at of places) lines[at] = joined(pieces, 10);
+    // Half of the documents close what their lines left open, further down.
+    if (below(2) === 0) lines[Math.min(lines.length - 1, Math.max(...places) + below(200))] = `--> ${"</div>".repeat(20)}`;
+    const expected = referenceChunkStarts(lines);
+    const actual = splitIntoRenderChunks(lines.join("\n"), 1)?.map((chunk) => chunk.startLine);
+    assert.deepStrictEqual(actual, expected, JSON.stringify(places.map((at) => lines[at])));
+    if (expected) cut += 1;
+    // The same lines with no tag: another cut means that the tags of this document count.
+    const bare = referenceChunkStarts(lines.map((line) => line.replaceAll("<", "(")));
+    if (expected && String(expected) !== String(bare)) tagged += 1;
+  }
+  t.diagnostic(`${runs} documents, ${cut} cut into chunks, ${tagged} of them cut elsewhere than without their tags`);
+  assert.ok(cut > runs / 4 && cut < runs, `${cut} of ${runs} are cut`);
+  assert.ok(tagged > runs / 20, `the tags move the cuts of ${tagged} of ${runs} documents`);
 });

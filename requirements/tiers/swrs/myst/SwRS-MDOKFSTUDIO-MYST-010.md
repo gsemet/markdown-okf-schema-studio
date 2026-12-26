@@ -25,6 +25,8 @@ scenarios:
   title: The icon is not a mapped block and carries its source line
 - id: S4
   title: The labelled block keeps its own mapping
+- id: S5
+  title: A document with thousands of labels
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -32,6 +34,8 @@ implemented_in_files:
 - src/core/render/mystInlineTransforms.ts
 tested_in_files:
 - test/core/render/mystPaletteRendering.test.ts
+- test/core/render/scanCost.test.ts
+- test/core/render/scanEquivalence.test.ts
 - test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
@@ -68,10 +72,20 @@ When a document holds a label line, Markdown OKF Studio SHALL show a faint ancho
 - WHEN the preview renders
 - THEN it keeps its own mapping
 
+### Scenario S5 (boundary): A document with thousands of labels
+- GIVEN a document with thousands of label lines
+- WHEN the preview gives each anchor icon its id
+- THEN the work grows in proportion to the size of the document, and an icon does not repeat an id that a heading or figure already carries
+
 ### Verification notes
 - Method: test/core/render/mystPaletteRendering.test.ts ("a label before a paragraph renders an anchor icon span that is the link target": scenarios 1, 3 and 4)
 - Method: visual scenario `figure-anchors-${theme}-${mode ?? "theme"}` in test/visual/scenarioDefinitions2.ts (scenarios 1 and 2: icon in the margin, zero-height row)
+- Method: test/core/render/scanCost.test.ts ("CR 686: giving the anchor icons their ids reads no more of each character for 200 labels than for 100": the characters read per character of the page, not a time) and test/core/render/scanEquivalence.test.ts ("an anchor icon gets the id that a search of the whole page for its label gave it") (scenario 5)
 - Criteria: Label characters are letters, digits and _ . : -; consecutive labels each get an icon. The icon has role img and aria-label Anchor: name.
+
+### Known issues
+
+- Known issue: a label written more than once in a document repeats its id: two such labels before paragraphs give two icons with the same id, and before headings two headings with the same id.
 
 <!-- okf:links:start -->
 ### Links

@@ -101,11 +101,15 @@ export function normalizeAnchors(root: MystNode): ReadonlySet<string> {
   return labels;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-MYST-010
 /** Turns each anchor's id placeholder into `id`, unless a heading or figure already carries it. */
 export function resolveAnchorIds(html: string, labels: ReadonlySet<string>): string {
   if (!html.includes("data-okf-anchor-id=")) return html;
+  // The ids are read once: a search of the whole page for each label grows with the square of the labels.
+  // The characters are those of LABEL_NAME: with `[^"]*`, the text ` id=" id="a"` would hide the id `a`.
+  const ids = new Set(Array.from(html.matchAll(/ id="([A-Za-z0-9_.:-]+)"/gu), (match) => match[1]));
   return html.replace(/ data-okf-anchor-id="([^"]*)"/gu, (_match, label: string) =>
-    labels.has(label) && html.includes(` id="${label}"`) ? "" : ` id="${label}"`);
+    labels.has(label) && ids.has(label) ? "" : ` id="${label}"`);
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-004
