@@ -25,6 +25,7 @@ import type { Browser, Frame, Page } from "playwright-core";
 import * as vscode from "vscode";
 
 import { getActivePreviewForTests } from "./extensionApi";
+import { addLaterFigures } from "./perfCampaignReport";
 import { closeAllEditors, createFixture, openSidePreview, openStudioEditor } from "./realInput/harness";
 import {
   PERF_COMPLEX_FILE, perfComplexDigest, perfComplexDocument, type PerfComplexSize, type PerfComplexVariant,
@@ -51,7 +52,7 @@ interface Run {
   output: string;
 }
 
-const SAMPLES = { open: 3, scroll: 30, select: 8, comment: 5, type: 15, commit: 3, live: 8, thread: 3 };
+const SAMPLES = { open: 3, scroll: 30, select: 8, comment: 5, type: 15, commit: 3, live: 8, thread: 3, otherBlock: 3, arrow: 4 };
 const SECOND_SEED = 593;
 const LONG = 180_000;
 const TOGGLE = "[data-sphinx-preview-edit-toggle]";
@@ -442,6 +443,13 @@ async function setEditMode(context: Context, on: boolean): Promise<number> {
   return (await awaitProbe(frame)).ms;
 }
 
+/** Runs in the page: the first sentence of probe paragraph `index`, which its source starts with too. */
+function probeStarts(index: number): string {
+  const paragraphs = [...document.querySelectorAll("#sphinx-myst-preview-content p")]
+    .filter((item) => (item.textContent ?? "").startsWith("Probe ") && !item.closest("li, table"));
+  return (paragraphs[index % paragraphs.length]!.textContent ?? "").split(". ")[0] + ".";
+}
+
 /** Clicks probe paragraph `index` in edit mode; the ms from the click to its textarea. */
 async function openBlock(context: Context, index: number): Promise<{ ms: number; starts: string }> {
   const { page } = context;
@@ -449,17 +457,80 @@ async function openBlock(context: Context, index: number): Promise<{ ms: number;
   await frame.evaluate(probeTarget, { index, words: false });
   await pause(800);
   const target = await frame.evaluate(probeTarget, { index, words: false });
-  const starts = await frame.evaluate((at) => {
-    const paragraphs = [...document.querySelectorAll("#sphinx-myst-preview-content p")]
-      .filter((item) => (item.textContent ?? "").startsWith("Probe ") && !item.closest("li, table"));
-    return (paragraphs[at % paragraphs.length]!.textContent ?? "").split(". ")[0] + ".";
-  }, index);
+  const starts = await frame.evaluate(probeStarts, index);
   await arm(frame, { start: "click", until: { kind: "selector", selector: EDITOR }, timeoutMs: LONG });
   await click(page, frame, target.from.x + 40, target.from.y);
   return { ms: (await awaitProbe(frame)).ms, starts };
 }
 
-async function type(context: Context, keys = SAMPLES.type, commits = SAMPLES.commit): Promise<void> {
+/**
+ * The two actions of the edit mode that look blocks up in the page: a click on another block with a
+ * changed editor open, to that block's editor (the save and its render included), and an arrow key
+ * with no editor open, to the new selection.
+ */
+async function otherBlockAndArrows(context: Context): Promise<{ clickToOtherEditor: unknown; arrowToSelection: unknown }> {
+  const { page } = context;
+  const clicks: number[] = [];
+  for (let round = 0; round < SAMPLES.otherBlock; round += 1) {
+    await quiet(context);
+    await setEditMode(context, true);
+    const from = 60 + round * 11;
+    await openBlock(context, from);
+    await page.keyboard.press("Control+End");
+    await page.keyboard.type(" zq");
+    await pause(500);
+    const frame = await frameOf(context);
+    await frame.evaluate(probeTarget, { index: from + 1, words: false });
+    await pause(800);
+    const target = await frame.evaluate(probeTarget, { index: from + 1, words: false });
+    const starts = await frame.evaluate(probeStarts, from + 1);
+    const done = await timed(context, { start: "click", until: { kind: "editorStarts", starts }, timeoutMs: LONG },
+      () => click(page, frame, target.from.x + 40, target.from.y));
+    clicks.push(done.ms);
+    context.log(`type ${round}: another block open in ${Math.round(done.ms)} ms${done.reloaded ? " (reloaded)" : ""}`);
+    await settled(context.document);
+    await page.keyboard.press("Escape");
+    await until("the editor to close", async () => (await (await frameOf(context)).locator(EDITOR).count()) === 0);
+  }
+  await quiet(context);
+  const frame = await frameOf(context);
+  const arrows: number[] = [];
+  // A first key gives the page a selection to move from.
+  await page.keyboard.press("ArrowDown");
+  await pause(1_000);
+  for (let index = 0; index < SAMPLES.arrow; index += 1) {
+    await arm(frame, { start: "keydown", until: { kind: "selectionMoved" }, timeoutMs: LONG });
+    await page.keyboard.press("ArrowDown");
+    arrows.push((await awaitProbe(frame)).ms);
+    context.log(`type: arrow key ${index}: ${Math.round(arrows[index]!)} ms`);
+    await pause(200);
+  }
+  context.log(`type: arrow keys median ${series(arrows).median} ms`);
+  await setEditMode(context, false);
+  await settled(context.document);
+  return { clickToOtherEditor: series(clicks), arrowToSelection: series(arrows) };
+}
+
+/**
+ * Adds the figures of `otherBlockAndArrows` to the `type` report, already complete without them, so that
+ * the other figures measure what they measured before these two were added.
+ */
+async function addOtherBlockAndArrows(context: Context): Promise<void> {
+  const failed = await addLaterFigures(context.report.type as Record<string, unknown>,
+    ["clickToOtherEditor", "arrowToSelection"], () => context.save(), () => otherBlockAndArrows(context));
+  if (failed === undefined) return;
+  context.log(`type: click on another block and arrow keys FAILED, the other figures of type are kept: ${failed}`);
+  // The journeys that follow start outside the edit mode, with no editor open.
+  try {
+    await context.page.keyboard.press("Escape");
+    await setEditMode(context, false);
+    await settled(context.document);
+  } catch (error) {
+    context.log(`type: the edit mode was not left: ${String(error)}`);
+  }
+}
+
+async function type(context: Context, keys = SAMPLES.type, commits = SAMPLES.commit, others = false): Promise<void> {
   const { page } = context;
   const counted = renders();
   const startedAt = performance.now();
@@ -537,6 +608,7 @@ async function type(context: Context, keys = SAMPLES.type, commits = SAMPLES.com
     commitToRender: series(committed), longTasks, typingCpu, reloadedDuringCommit: reloaded,
     renders: { before: counted, after: renders() }, patches: patchesSince(startedAt),
   };
+  if (others) await addOtherBlockAndArrows(context);
 }
 
 async function live(context: Context, count = SAMPLES.live): Promise<void> {
@@ -845,7 +917,7 @@ export async function scenarioPerfComplex(browser: Browser, page: Page): Promise
     } else {
       const journeys: Record<Exclude<Journey, "open">, () => Promise<void>> = {
         scroll: () => scroll(context), select: () => select(context), comment: () => comment(context),
-        type: () => type(context), live: () => live(context), thread: () => thread(context),
+        type: () => type(context, SAMPLES.type, SAMPLES.commit, true), live: () => live(context), thread: () => thread(context),
       };
       if (run.journeys.includes("open")) await open(context);
       else await openOnce(context);

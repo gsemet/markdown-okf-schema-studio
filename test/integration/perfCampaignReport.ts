@@ -31,6 +31,8 @@ export const METRICS: readonly Metric[] = [
   { journey: "type", key: "blockOpen", label: "block open (click to editor)", limitMs: 100 },
   { journey: "type", key: "keyToCharacter", label: "keystroke in preview editor", limitMs: 100 },
   { journey: "type", key: "commitToRender", label: "block commit to re-rendered", limitMs: 500 },
+  { journey: "type", key: "clickToOtherEditor", label: "click on another block, a changed editor open, to its editor" },
+  { journey: "type", key: "arrowToSelection", label: "arrow key in edit mode to the new selection" },
   { journey: "live", key: "keyToPreview", label: "keystroke in source editor to preview", limitMs: 100 },
   { journey: "thread", key: "firstAction", label: "thread first action (move into the document) to the reply shown", limitMs: 500 },
   { journey: "thread", key: "reply", label: "thread Reply to the reply shown", limitMs: 500 },
@@ -166,8 +168,36 @@ export function journeysOver(figures: readonly Figure[]): Journey[] {
 }
 
 /**
+ * `laterSteps` of a journey of a launch report: there while the steps that run after its other figures
+ * have not added `figures`; `failed` when they threw.
+ */
+export interface LaterSteps {
+  readonly figures: readonly string[];
+  failed?: string;
+}
+
+/**
+ * Adds to `journey`, whose other figures are complete, the `figures` that `steps` measure. The report is
+ * saved first, so that a failure or a cut of the steps leaves the other figures and says which are
+ * missing. Gives the error of the steps, when they threw.
+ */
+export async function addLaterFigures(journey: Record<string, unknown>, figures: readonly string[], save: () => void,
+  steps: () => Promise<object>): Promise<string | undefined> {
+  const later: LaterSteps = { figures };
+  journey.laterSteps = later;
+  save();
+  try {
+    Object.assign(journey, await steps());
+    delete journey.laterSteps;
+  } catch (error) {
+    later.failed = String(error);
+  }
+  return later.failed;
+}
+
+/**
  * What a launch report says went wrong with the measure: a missing, failed or unfinished journey. Of a
- * launch the budget cut, only the journeys it finished are judged.
+ * launch the budget cut, only the journeys and the later steps it finished are judged.
  */
 export function measureFailures({ name, report, cut }: NamedReport, journeys: readonly Journey[]): string[] {
   const failures: string[] = [];
@@ -179,7 +209,10 @@ export function measureFailures({ name, report, cut }: NamedReport, journeys: re
       failures.push(`${name}: ${journey} failed: ${String(result.failed)}`);
       continue;
     }
-    for (const metric of METRICS.filter((item) => item.journey === journey)) {
+    const later: LaterSteps | undefined = result?.laterSteps;
+    if (later?.failed) failures.push(`${name}: ${journey}: the steps of ${later.figures.join(" and ")} failed: ${later.failed}`);
+    const unmeasured = later && (later.failed || cut) ? later.figures : [];
+    for (const metric of METRICS.filter((item) => item.journey === journey && !unmeasured.includes(item.key))) {
       const raw = result?.[metric.key];
       if (valuesOf(raw).length === 0) failures.push(`${name}: no sample of ${journey}.${metric.key}`);
       else if (valuesOf(raw).some((ms) => ms < 0)) failures.push(`${name}: ${metric.label}: the preview never completed`);

@@ -957,6 +957,14 @@ reports its last edit-mode toggle, the leaving one after the commits, on its own
 `editModeLeave` (limit 100 ms): `editModeToggle` keeps every toggle, so the long one is lost in its
 median.
 
+The `type` journey then times, after the figures above, the two actions of edit mode that look blocks
+up in the page: a click on another block, with an editor open on changed text, to the editor of that
+block, save and render included (three for each launch); and an arrow key with no editor open, to the
+new selection shown (four for each launch). Both are figures of the detailed tables, with no limit,
+and not KPIs. The other figures of `type` are saved before these two steps, and stay when the steps
+fail or the budget cuts them: a failure fails the run and is listed in the reports, and a cut is
+noted in them.
+
 With `--document`, only the named documents run. The work session, 10 minutes on the 500 kB document
 followed by 2 minutes of rest, runs only when `--journey session` names it.
 
