@@ -109,7 +109,10 @@ Is week 3 realistic?
 -->
 ```
 
-A thread on a passage of a code block also holds one `<target>` element, before its first message:
+A thread on a part of what it wraps also holds one `<target>` element, before its first message.
+It is not a message, and you never write or edit it, even when you change what it names: the Studio
+finds the part again, or tells the writer that it is not found. `comment.py list` shows it with its
+thread, so read it to know which part the writer means. On a passage of a code block:
 
 ```text
 <target kind="code" block="1" start="2:12" end="2:25">
@@ -117,14 +120,9 @@ width * height
 </target>
 ```
 
-It names what the writer comments on: the exact text, the code block it is in (`block`, counted
-among the code blocks between the two markers) and the `line:column` of its first and last
-characters in that code. It is not a message, and you never write or edit it: the code itself holds
-no marker. `comment.py list` shows it with its thread, so read it to know which part of the code the
-writer means. If you change that code, leave the element as it is: the Studio finds the text again
-in the same block, or tells the writer that it is not found.
-
-A thread on frames drawn on a picture holds a `<target>` of kind `image` instead:
+It holds the exact text, the code block it is in (`block`, counted among the code blocks between
+the two markers) and the `line:column` of its first and last characters. On frames drawn on a
+picture:
 
 ```text
 <target kind="image" image="1" src="images/settings.png">
@@ -133,11 +131,13 @@ A thread on frames drawn on a picture holds a `<target>` of kind `image` instead
 ```
 
 It names the picture (its address `src` as the source writes it, or `picture="svg"` for an inline
-SVG, and its rank `image` among the pictures between the two markers) and each frame as `x y width
-height` in the picture's own pixels from its top-left corner (the top-left of its `viewBox` for an
-inline SVG). `comment.py list` shows them, so open the picture, if the rule above allows it, to know
-what the writer means. Never write or edit this element: if you change the picture or its address,
-leave it as it is, and the Studio tells the writer when the framed image is no longer there.
+SVG, and its rank `image` among the pictures between the markers) and each frame as `x y width
+height` in the picture's own pixels from its top-left corner (for an inline SVG, that of its
+`viewBox`). You may open the picture, if the rule above allows it, to know what the writer means.
+
+On a Mermaid flowchart, a line `<target kind="diagram" …>` opens one that names a `box`, `arrow`
+(its ends in `from` and `to`) or `subgraph`, the rank `diagram` of the diagram between the
+markers, and the place (`start`, `end`) and text of the element in the diagram's source.
 
 Each message is a `<comment>` element; `&`, `<` and `>` are escaped in its body. A header ending
 with the word `resolved` (`<!-- COMMENT:t_1a2b3c4d:thread resolved`) means the writer closed the

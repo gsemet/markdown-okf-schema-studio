@@ -32,6 +32,7 @@ implemented_in_files:
 - src/core/protocol/pageToHost.ts
 tested_in_files:
 - test/core/protocol/pageToHost.test.ts
+- test/session/diagramComments.test.ts
 - test/session/imageRetarget.test.ts
 - test/session/retargetComments.test.ts
 default_owner_email: gaetan@xeberon.net

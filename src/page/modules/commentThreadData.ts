@@ -3,6 +3,7 @@
  * threads. Thread content comes from the document or from a file next to it and is untrusted.
  */
 import { isImageTarget, type ImageTarget, MAX_IMAGE_FRAMES } from "../../core/comments/imageTarget";
+import type { PostedDiagramTarget } from "../../core/comments/diagramTarget";
 
 export interface PageCommentEntry {
   id: string;
@@ -40,10 +41,10 @@ export interface PageCommentThread {
   reason?: string;
   /**
    * The passage of a code block the thread comments on (its offsets in that block when it is found),
-   * or the frames of a picture.
+   * the frames of a picture, or an element of a diagram (its name in the drawing when it is found).
    */
-  target?: PageCodeTarget | ImageTarget;
-  /** The passage of the target is no longer in its code block. */
+  target?: PageCodeTarget | ImageTarget | PostedDiagramTarget;
+  /** The passage or the element of the target is no longer there. */
   targetNotFound?: boolean;
   /** A thread without a target whose markers wrap one picture and nothing else: frames can narrow it. */
   wrapsOnePicture?: true;
@@ -91,6 +92,17 @@ const imageTargetOf = (value: unknown): ImageTarget | undefined => {
   return isImageTarget(target) ? target : undefined;
 };
 
+const DIAGRAM_ELEMENTS: readonly unknown[] = ["box", "arrow", "subgraph"];
+
+// A copy with only the fields of a diagram target.
+const diagramTargetOf = (value: unknown): PostedDiagramTarget | undefined => {
+  if (!value || typeof value !== "object") return undefined;
+  const { kind, diagram, element, name } = value as Partial<PostedDiagramTarget>;
+  if (kind !== "diagram" || !Number.isSafeInteger(diagram) || diagram! < 1 || !DIAGRAM_ELEMENTS.includes(element)) return undefined;
+  const found = typeof name === "string" && name !== "" && name.length <= MAX_TEXT;
+  return { kind, diagram: diagram!, element: element!, ...(found ? { name } : {}) };
+};
+
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-001
 // Keeps only well-formed threads, as fresh objects (the host validated them already).
 export const sanitize = (value: unknown): PageCommentThread[] => {
@@ -117,7 +129,7 @@ export const sanitize = (value: unknown): PageCommentThread[] => {
     let key = id;
     for (let copy = 2; keys.has(key); copy += 1) key = `${id}#${copy}`;
     keys.add(key);
-    const target = codeTargetOf(raw.target) ?? imageTargetOf(raw.target);
+    const target = codeTargetOf(raw.target) ?? imageTargetOf(raw.target) ?? diagramTargetOf(raw.target);
     result.push({
       id: key,
       ...(key === id ? {} : { hostId: id }),

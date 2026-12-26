@@ -8,6 +8,8 @@
 
 import { sourceLines, type SourceLines, type TextEdit } from "../edits/textEdit";
 import type { CodeRange, CodeTarget } from "./codeTarget";
+import type { DiagramTarget } from "./diagramTarget";
+import type { FlowElement } from "./flowchartSource";
 import type { ImageTarget } from "./imageTarget";
 import { MAX_COMMENTS_PER_THREAD, MAX_THREADS } from "./commentModel";
 import { readThreadBlocks } from "./inFileBlockRead";
@@ -57,8 +59,13 @@ export interface DocumentThread {
   id: string;
   resolved: boolean;
   comments: ThreadComment[];
-  /** The passage of a code block or the frames of a picture the thread is about; absent: the whole commented passage. */
-  target?: CodeTarget | ImageTarget;
+  /**
+   * The passage of a code block, the frames of a picture or the element of a diagram the thread is
+   * about; absent: the whole commented passage.
+   */
+  target?: CodeTarget | ImageTarget | DiagramTarget;
+  /** The element a diagram target names, for an anchored thread; absent: not found. */
+  element?: FlowElement;
   /** Where the code target is found in its block, for an anchored thread; absent: not found. */
   found?: CodeRange & { exact: boolean };
   /** The contents of the code blocks between its markers, for a thread with a code target. */

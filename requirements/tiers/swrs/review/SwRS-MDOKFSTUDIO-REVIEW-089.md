@@ -1,0 +1,97 @@
+---
+type: SwRS
+id: SwRS-MDOKFSTUDIO-REVIEW-089
+uuid: 698cbb2a-750b-4cef-8ce8-a4d321e770d5
+title: A commented element of a diagram is highlighted and opens its thread
+description: When the page shows a thread whose element is drawn, Markdown OKF
+  Studio SHALL highlight the box, arrow or subgraph over the diagram and open
+  the thread when the highlight is activated.
+project: markdown-okf-schema-studio
+scope: review
+req_lifecycle: proposed
+status: stable
+origin: native
+tier: SwRS
+derives_from:
+- StRS-MDOKFSTUDIO-REVIEW-002
+scenarios:
+- id: S1
+  title: The highlight stands over the drawn element
+- id: S2
+  title: The highlight opens the thread
+- id: S3
+  title: The highlight follows the page
+- id: S4
+  title: The drawing and the content stay as they are
+annotation_exemption: false
+exemption_reason:
+derived_by: []
+implemented_in_files:
+- src/core/preview/styles/reviewCommentStyles.ts
+- src/page/modules/commentPlan.ts
+- src/page/modules/diagramElements.ts
+- src/page/modules/diagramOverlay.ts
+tested_in_files:
+- test/page/diagramElementsInChromium.test.ts
+- test/page/modules/commentDiagramTargets.test.ts
+default_owner_email: gaetan@xeberon.net
+---
+
+## A commented element of a diagram is highlighted and opens its thread
+
+### Normative behavior
+
+When the page shows a thread whose element is drawn, Markdown OKF Studio SHALL highlight the box, arrow or subgraph over the diagram and open the thread when the highlight is activated.
+
+### Scenario S1 (nominal): The highlight stands over the drawn element
+
+- GIVEN threads on a box, an arrow and a subgraph, and on a box of a diagram with `:width:`
+- WHEN the page shows them, at 100%, zoomed out and zoomed in
+- THEN each highlight stands within 1.5 CSS pixels of its element as the browser draws it: a frame around a box or a subgraph, a wide stroke along an arrow and the fill of its label
+
+### Scenario S2 (nominal): The highlight opens the thread
+
+| Input | Outcome |
+| --- | --- |
+| a click on a highlight, in reading mode or in edit mode | the popover of its thread opens; in edit mode no block editor opens |
+| Enter or Space on a focused highlight | the popover of its thread opens |
+| a press on the diagram beside the highlights, in edit mode | the block editor opens, as without a thread |
+
+### Scenario S3 (boundary): The highlight follows the page
+
+| Given | Outcome |
+| --- | --- |
+| a new drawing (another theme, an edit of the source) | the highlights stand over the elements of the new drawing |
+| a resolved thread | its highlight carries the resolved state, drawn as a dotted frame |
+| two elements that overlap (a box in a subgraph) | the smaller one is on top |
+| two threads on one element | one highlight for the first, a badge below the diagram for the second |
+| comments hidden | no highlight shows |
+| the old side of a comparison, or a diagram inside an element that is not the document's | no highlight |
+
+### Scenario S4 (boundary): The drawing and the content stay as they are
+
+- GIVEN a page with threads on diagram elements, and the same page without diagram targets
+- WHEN both are shown
+- THEN the diagrams and the text of the content are the same, each targeted drawing is read once, and a page with no diagram target reads no drawing
+
+### Verification notes
+
+- Method: test. `test/page/diagramElementsInChromium.test.ts` (S1 to S4), `test/page/modules/commentDiagramTargets.test.ts` (S3, the diagrams that are not the document's).
+- Criteria: The highlights stand on their elements at each zoom and open their thread, and the content of the page is unchanged.
+- Detail: The highlights are drawn in a layer after the content, as the frames of a picture are, so a copy and an export hold no highlight. The drawing is a picture whose elements cannot be reached: a copy of its SVG, without styles, scripts and picture addresses, is laid out once, hidden, to read where they stand.
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-010: what opens a popover.
+- SwRS-MDOKFSTUDIO-REVIEW-027: the Comments button and its setting hide the highlights.
+- SwRS-MDOKFSTUDIO-REVIEW-088: the element of the thread.
+- SwRS-MDOKFSTUDIO-REVIEW-090: a thread whose element is not drawn.
+
+<!-- okf:links:start -->
+### Links
+
+<!-- Generated from the frontmatter relations; edit them instead. -->
+
+- Derives from:
+  - [StRS-MDOKFSTUDIO-REVIEW-002](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-002.md): A reviewer comments, replies, resolves and deletes, losing no comment
+<!-- okf:links:end -->

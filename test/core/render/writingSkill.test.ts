@@ -222,7 +222,7 @@ test("every review thread example of the writing skill reads back anchored and s
   }
 });
 
-/** The two shipped files that show a thread on a target: a passage of a code block, frames on a picture. */
+/** The two shipped files that show a thread on a target: a passage of a code block, frames on a picture, a diagram element. */
 const TARGET_DOCUMENTS = [
   path.join(referencesDirectory, "examples.md"),
   path.resolve(__dirname, "../../../../docs/user/review-comments.md"),
@@ -261,6 +261,26 @@ test("the image target example of the writing skill and of the user guide is fou
     assert.doesNotMatch(html, /okf-comment-chip|data-okf-comment-kind|Should these|COMMENT:|&lt;(?:target|frame)/u, "no chip, no message and no marker text");
     const images = findElements(parseHtml(html), (element) => element.tagName === "img");
     assert.equal(images.length, 1, path.basename(file));
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-088#S1
+test("the diagram target example of the writing skill and of the user guide is found, the diagram unchanged", async () => {
+  for (const file of TARGET_DOCUMENTS) {
+    const example = examplesOf(file).find((text) => text.includes('<target kind="diagram"'));
+    assert.ok(example, `${path.basename(file)} shows no diagram target`);
+    const { threads } = await readThreadSource(example);
+    assert.deepEqual(
+      threads.map((thread) => [thread.reason, thread.target?.kind, thread.element?.element, thread.element?.id, thread.element?.text]),
+      [[undefined, "diagram", "box", "B", "[Review]"]],
+      path.basename(file),
+    );
+    const { html, diagnostics } = await renderExample(example);
+    assert.deepEqual(diagnostics, [], path.basename(file));
+    assert.doesNotMatch(html, /okf-comment-chip|data-okf-comment-kind|Who reviews|COMMENT:|&lt;target/u, "no chip, no message and no marker text");
+    const diagrams = findElements(parseHtml(html), (element) => hasClass(element, "myst-mermaid-diagram"));
+    assert.deepEqual(diagrams.map((element) => textContent(element).trim()), ["flowchart LR\n  A[Request] --> B[Review]\n  B -->|yes| C[Merge]"]);
   }
 });
 

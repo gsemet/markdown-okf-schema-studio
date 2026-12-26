@@ -26,8 +26,9 @@ highlight to read the thread in a popover: author, date, the comments as plain t
 cell, a list item or a note too, and the exact passage commented inside a code block (see
 [Comment on a passage of code](#comment-on-a-passage-of-code)). A thread whose markers stand
 around a whole code block, with no target, outlines the block itself (click it to open the thread)
-and shows its badge below it. When the passage cannot be highlighted (a diagram or math), a small
-badge marks the block instead. Of two threads around one code block, the one whose start marker
+and shows its badge below it. When the passage cannot be highlighted (math, or a diagram with no
+element named), a small badge marks the block instead; a thread can name one
+[element of a flowchart](#comments-on-an-element-of-a-flowchart), which the preview highlights. Of two threads around one code block, the one whose start marker
 comes first outlines it and the other shows its badge beside it. A thread on a passage of code whose
 code block is no longer between the markers shows its badge beside the first code block there, and its
 popover says the passage was not found.
@@ -426,6 +427,66 @@ frames go back and the popover says why.
 A comment on a whole picture takes frames too, when its two markers surround that picture and
 nothing else: open it and drag on the picture. A comment whose target is not found takes a new one:
 open it and draw a frame on any picture between its markers.
+
+## Comments on an element of a flowchart
+
+A thread can be about one box, arrow or subgraph of a Mermaid flowchart (a `mermaid` fence or a
+`{mermaid}` directive that holds its source). The preview highlights that element in the drawing, in
+preview and in edit mode, and a click on the highlight opens the thread.
+
+The diagram is never changed. The two markers stand around the whole block, each on its own line, and
+the thread block holds a `<target>` element that names the element:
+
+````markdown
+<!-- COMMENT:t_9c8d7e6f:start -->
+
+```mermaid
+flowchart LR
+  A[Request] --> B[Review]
+  B -->|yes| C[Merge]
+```
+
+<!-- COMMENT:t_9c8d7e6f:end -->
+
+<!-- COMMENT:t_9c8d7e6f:thread
+<target kind="diagram" diagram="1" element="box" id="B" start="2:19" end="2:26">
+[Review]
+</target>
+<comment id="c_1f2e3d4c" name="Ada" date="2026-12-25T13:00:00.000Z">
+Who reviews here?
+</comment>
+-->
+````
+
+- `diagram` is the rank of the diagram among the diagrams between the two markers: 1, unless they
+  surround several. A diagram read from a file does not count.
+- `element` is `box`, `arrow` or `subgraph`. `id` is the id the source writes; a subgraph written
+  without one has none. An arrow has `from` and `to`, the ids of its two ends, and `id` only when it
+  is named (`e1@-->`).
+- The text is the source of the element without what the attributes already say (`[Review]`,
+  `-->|yes|`, the title of a subgraph), with `&`, `<` and `>` written `&amp;`, `&lt;` and `&gt;`.
+- `start` and `end` are the `line:column` of the first and the last character of that text in the
+  source of the diagram, both counted from 1.
+
+When the diagram changes, the Studio looks for the element in the diagram of that rank, among the
+elements of the same kind:
+
+1. by its `id`; an arrow without one, or whose id is gone, by its `from` and `to`;
+2. else by the stored text, exactly. An arrow is looked for by its text only when it carries a label,
+   so a bare `-->` whose end was renamed is not found. Of several arrows between the same ends, only
+   those with the stored text are kept;
+3. of several matches, the nearest to the stored start wins (of two at the same distance, the one
+   after).
+
+It never rewrites what the thread holds. When the element is no longer there, the thread stays on
+the diagram, a badge marks it and its popover says "Target not found: the commented element is no
+longer in this diagram." The same happens when the diagram cannot be drawn. The thread is not listed
+as orphaned.
+
+Where two highlights overlap, the smaller one opens. Of two threads on one element, the first one
+highlights it and the other shows its badge beside the diagram. The old side of a comparison shows
+no highlight. A version of the Studio that does not know a diagram target lists such a thread as
+orphaned ("the thread block is not valid") and does not rewrite it.
 
 ## Orphaned threads
 

@@ -63,7 +63,11 @@ export class FakeElement extends FakeNode {
     return this.tagName.toLowerCase() === token.toLowerCase();
   }
   matches(selector: string): boolean {
-    return selector.split(",").map((token) => token.trim()).some((token) => this.matchesToken(token));
+    return selector.split(",").map((token) => token.trim()).some((token) => {
+      // `.class:not([attribute])`, the one compound form the page asks for.
+      const [base, not] = token.split(":not(");
+      return this.matchesToken(base!) && !(not && this.matchesToken(not.slice(0, -1)));
+    });
   }
   closest(selector: string): FakeElement | null {
     for (let node: FakeElement | null = this; node; node = node.parentNode) if (node.matches(selector)) return node;

@@ -968,3 +968,90 @@ def test_reply_keeps_the_picture_target_byte_for_byte(eol: str, tmp_path: Path) 
 
 def test_skill_describes_the_picture_target() -> None:
     assert '<target kind="image" image="1" src="images/settings.png">' in SKILL.read_text(encoding="utf-8")
+
+
+DIAGRAM_TARGETED = """# Flow
+
+<!-- COMMENT:t_8d9e0f1a:start -->
+<!-- COMMENT:t_9e0f1a2b:start -->
+<!-- COMMENT:t_0f1a2b3c:start -->
+
+```mermaid
+flowchart LR
+  A[Request] --> B[Review]
+  B -->|yes| C[Merge]
+  subgraph Two more
+    D --> E
+  end
+```
+
+<!-- COMMENT:t_0f1a2b3c:end -->
+<!-- COMMENT:t_9e0f1a2b:end -->
+<!-- COMMENT:t_8d9e0f1a:end -->
+
+<!-- COMMENT:t_8d9e0f1a:thread
+<target kind="diagram" diagram="1" element="box" id="B" start="2:19" end="2:26">
+[Review]
+</target>
+<comment id="c_1a2b3c4d" name="Ada" date="2026-12-25T13:00:00.000Z">
+Who reviews here?
+</comment>
+-->
+
+<!-- COMMENT:t_9e0f1a2b:thread
+<target kind="diagram" diagram="1" element="arrow" from="B" to="C" start="3:5" end="3:12">
+--&gt;|yes|
+</target>
+<comment id="c_2b3c4d5e" name="Ada" date="2026-12-25T13:00:00.000Z">
+And when it is no?
+</comment>
+-->
+
+<!-- COMMENT:t_0f1a2b3c:thread
+<target kind="diagram" diagram="1" element="subgraph" start="4:12" end="4:19">
+Two more
+</target>
+<comment id="c_3c4d5e6f" name="Ada" date="2026-12-25T13:00:00.000Z">
+Why apart?
+</comment>
+-->
+"""
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-080#S4
+def test_list_shows_the_diagram_target_of_a_thread(tmp_path: Path) -> None:
+    path = tmp_path / "flow.md"
+    write(path, DIAGRAM_TARGETED)
+    out = run(COMMENT, "list", path).stdout
+    assert "  target: diagram 1, box B, 2:19 to 2:26\n    [Review]\n" in out
+    assert "  target: diagram 1, arrow B to C, 3:5 to 3:12\n    -->|yes|\n" in out
+    assert "  target: diagram 1, subgraph, 4:12 to 4:19\n    Two more\n" in out
+    threads = json.loads(run(COMMENT, "list", path, "--json").stdout)
+    assert [thread["target"] for thread in threads] == [
+        {"kind": "diagram", "diagram": 1, "element": "box", "id": "B", "start": "2:19", "end": "2:26", "text": "[Review]"},
+        {"kind": "diagram", "diagram": 1, "element": "arrow", "from": "B", "to": "C", "start": "3:5", "end": "3:12", "text": "-->|yes|"},
+        {"kind": "diagram", "diagram": 1, "element": "subgraph", "start": "4:12", "end": "4:19", "text": "Two more"},
+    ]
+    assert [[message["body"] for message in thread["messages"]] for thread in threads] == [
+        ["Who reviews here?"], ["And when it is no?"], ["Why apart?"]]
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-080#S4
+@pytest.mark.parametrize("eol", ["\n", "\r\n"])
+@pytest.mark.parametrize("thread", ["t_8d9e0f1a", "t_9e0f1a2b", "t_0f1a2b3c"])
+def test_reply_keeps_the_diagram_target_byte_for_byte(thread: str, eol: str, tmp_path: Path) -> None:
+    path = tmp_path / "flow.md"
+    write(path, DIAGRAM_TARGETED, eol)
+    before = path.read_bytes()
+    result = reply(path, thread, "Done.")
+    assert result.returncode == 0, result.stderr
+    after = path.read_bytes()
+    closing = before.index(b"-->", before.index(b"</comment>", before.index(thread.encode() + b":thread")))
+    assert after.startswith(before[:closing]) and after.endswith(before[closing:])
+
+
+# @tests_req SwRS-MDOKFSTUDIO-REVIEW-080#S4
+def test_skill_describes_the_diagram_target() -> None:
+    text = " ".join(SKILL.read_text(encoding="utf-8").split())
+    assert '<target kind="diagram" …>' in text
+    assert "never write or edit it, even when you change what it names" in text

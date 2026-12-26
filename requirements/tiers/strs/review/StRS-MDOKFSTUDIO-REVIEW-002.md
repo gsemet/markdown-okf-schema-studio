@@ -82,6 +82,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-083
 - SwRS-MDOKFSTUDIO-REVIEW-084
 - SwRS-MDOKFSTUDIO-REVIEW-085
+- SwRS-MDOKFSTUDIO-REVIEW-087
+- SwRS-MDOKFSTUDIO-REVIEW-088
+- SwRS-MDOKFSTUDIO-REVIEW-089
+- SwRS-MDOKFSTUDIO-REVIEW-090
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -238,4 +242,8 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-083](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-083.md): The host moves the two markers of a text thread to the dragged passage
   - [SwRS-MDOKFSTUDIO-REVIEW-084](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-084.md): A new comment follows its passage when the document changes
   - [SwRS-MDOKFSTUDIO-REVIEW-085](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-085.md): A typed comment or reply is kept until it is saved or discarded
+  - [SwRS-MDOKFSTUDIO-REVIEW-087](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-087.md): A thread can name an element of a diagram
+  - [SwRS-MDOKFSTUDIO-REVIEW-088](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-088.md): A commented element of a diagram is found again
+  - [SwRS-MDOKFSTUDIO-REVIEW-089](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-089.md): A commented element of a diagram is highlighted and opens its thread
+  - [SwRS-MDOKFSTUDIO-REVIEW-090](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-090.md): A commented element that is not there is told, not lost
 <!-- okf:links:end -->

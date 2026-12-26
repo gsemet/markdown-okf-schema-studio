@@ -246,6 +246,37 @@ Should these two buttons look the same?
 -->
 ````
 
+A thread on one box, arrow or subgraph of a Mermaid flowchart (a `mermaid` fence or a `{mermaid}`
+directive that holds its source). The diagram holds no marker: the markers stand around the whole
+block, and one `target` element, before the first message, names the element. `diagram` is the rank
+of the diagram among the diagrams between the markers (1 for one diagram), `element` is `box`,
+`arrow` or `subgraph`, `id` is the id the source writes (a subgraph written without one has none; an
+arrow has one only when written `e1@-->`), and an arrow also has `from` and `to`, the ids of its two
+ends. The body is the source of the element without what the attributes say (`[Review]`, `-->|yes|`,
+a subgraph title), with `&`, `<` and `>` escaped, and `start` and `end` are the `line:column` of its
+first and last character, counted from 1 in the source of the diagram, without its fence.
+
+````markdown
+<!-- COMMENT:t_9c8d7e6f:start -->
+
+```mermaid
+flowchart LR
+  A[Request] --> B[Review]
+  B -->|yes| C[Merge]
+```
+
+<!-- COMMENT:t_9c8d7e6f:end -->
+
+<!-- COMMENT:t_9c8d7e6f:thread
+<target kind="diagram" diagram="1" element="box" id="B" start="2:19" end="2:26">
+[Review]
+</target>
+<comment id="c_1f2e3d4c" name="Ada" date="2026-12-25T13:00:00.000Z">
+Who reviews here?
+</comment>
+-->
+````
+
 Two threads in a row, the second on the first item of a list that follows the first thread:
 
 ````markdown

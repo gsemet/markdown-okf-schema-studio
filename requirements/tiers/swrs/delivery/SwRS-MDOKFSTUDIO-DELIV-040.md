@@ -37,7 +37,7 @@ When a maintainer builds the Pages site, Markdown OKF Studio SHALL show each exa
 
 - GIVEN an example of the specification
 - WHEN the site is built
-- THEN the page shows the example's Markdown beside a picture of the Studio displaying it, taken in Chromium in the Cream theme with its diagrams drawn, and the build stops, naming the example, when a diagram cannot be drawn, an image is broken, a thread has no highlight or does not open, a frames example draws another number of frames than stated, or the page shows a warning that is not its subject
+- THEN the page shows the example's Markdown beside a picture of the Studio displaying it, taken in Chromium in the Cream theme with its diagrams drawn, and the build stops, naming the example, when a diagram cannot be drawn, an image is broken, a thread has no highlight or does not open, the element of a diagram a thread names has no highlight, a frames example draws another number of frames than stated, or the page shows a warning that is not its subject
 
 ### Verification notes
 

@@ -65,6 +65,7 @@ popover of that thread, which lists every comment as plain text and stays inside
 | a highlighted quote | the reader clicks it | the popover opens, and the click edits no block and follows no link |
 | a highlighted passage inside a code block (SwRS-MDOKFSTUDIO-REVIEW-059) | the reader clicks it | the popover opens |
 | a whole code block highlighted by its thread (SwRS-MDOKFSTUDIO-REVIEW-047) | the reader clicks it, or presses Enter or Space on it | the popover opens |
+| a highlight over an element of a flowchart (SwRS-MDOKFSTUDIO-REVIEW-089) | the reader clicks it, or presses Enter or Space on it | the popover opens |
 | a frame of a thread on a picture, or the outline of a picture that shows no frame (SwRS-MDOKFSTUDIO-REVIEW-070) | the reader clicks it | the popover opens |
 | the popover is open | the reader clicks the same highlight again | the popover closes, or asks Discard or Keep editing when the reply box holds text; a click on a frame, a grip or a picture of the open thread that takes frames keeps it open (SwRS-MDOKFSTUDIO-REVIEW-072, SwRS-MDOKFSTUDIO-REVIEW-074) |
 | a popover open for one thread | the reader clicks the highlight of another thread | the popover of the second thread replaces the first |
@@ -83,7 +84,7 @@ popover of that thread, which lists every comment as plain text and stays inside
 - GIVEN a thread with a first comment and a reply
 - WHEN the popover opens
 - THEN both entries appear in order, each with author, date in the local format and body
-- AND a thread whose code target or picture target is not found shows its line above them (SwRS-MDOKFSTUDIO-REVIEW-060, SwRS-MDOKFSTUDIO-REVIEW-071)
+- AND a thread whose code target, picture target or diagram target is not found shows its line above them (SwRS-MDOKFSTUDIO-REVIEW-060, SwRS-MDOKFSTUDIO-REVIEW-071, SwRS-MDOKFSTUDIO-REVIEW-090)
 - GIVEN a comment body made of an HTML tag
 - WHEN the popover opens
 - THEN the tag is shown as text

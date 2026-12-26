@@ -80,7 +80,7 @@ sequenceDiagram
    - SwRS-MDOKFSTUDIO-REVIEW-052: the watcher reports the saved comment with its diff once the file is quiet
    - Option SwRS-MDOKFSTUDIO-REVIEW-052 (refusal): a file that cannot be read stops the review before any wait
 3. The agent holds the change
-   - SwRS-MDOKFSTUDIO-REVIEW-080: the comment CLI lists the threads with their code or picture target
+   - SwRS-MDOKFSTUDIO-REVIEW-080: the comment CLI lists the threads with their target
    - SwRS-MDOKFSTUDIO-REVIEW-053: the comment CLI writes the reply in the thread and leaves it open
    - SwRS-MDOKFSTUDIO-REVIEW-086: the skill limits what the watched file can make the agent do
    - Option SwRS-MDOKFSTUDIO-REVIEW-053 (refusal): a reply it cannot write leaves the file unchanged
@@ -95,7 +95,7 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-052](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-052.md): The watcher reports a quiet change with its diff
   - [SwRS-MDOKFSTUDIO-REVIEW-053](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-053.md): The comment CLI replies in the format Studio reads
   - [SwRS-MDOKFSTUDIO-REVIEW-054](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-054.md): The review skill declares its two forms and stays self-contained
-  - [SwRS-MDOKFSTUDIO-REVIEW-080](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-080.md): The comment CLI lists threads with their code or picture target
+  - [SwRS-MDOKFSTUDIO-REVIEW-080](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-080.md): The comment CLI lists threads with their target
   - [SwRS-MDOKFSTUDIO-REVIEW-081](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-081.md): The review skill tells the agent which wait to use and when to stop it
   - [SwRS-MDOKFSTUDIO-REVIEW-086](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-086.md): The review skill limits what a watched file can make the agent do
 <!-- okf:links:end -->

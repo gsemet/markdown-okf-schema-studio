@@ -66,7 +66,7 @@ a reply it cannot write.
 
 - Method: test. `test/build/test_review_skill.py` runs the shipped script; `test/core/comments/reviewSkillReply.test.ts` reads the result with `readThreadSource`, the reader Studio uses.
 - Criteria: every scenario above passes against `skills/review/scripts/comment.py`.
-- Detail: The listing of the threads with their code or picture target is SwRS-MDOKFSTUDIO-REVIEW-080.
+- Detail: The listing of the threads with their target is SwRS-MDOKFSTUDIO-REVIEW-080.
 
 <!-- okf:links:start -->
 ### Links
@@ -76,5 +76,5 @@ a reply it cannot write.
 - Derives from:
   - [StRS-MDOKFSTUDIO-REVIEW-008](../../strs/review/StRS-MDOKFSTUDIO-REVIEW-008.md): A writer reviews a Markdown document with an agent via its comments
 - Relates to:
-  - [SwRS-MDOKFSTUDIO-REVIEW-080](SwRS-MDOKFSTUDIO-REVIEW-080.md): The comment CLI lists threads with their code or picture target
+  - [SwRS-MDOKFSTUDIO-REVIEW-080](SwRS-MDOKFSTUDIO-REVIEW-080.md): The comment CLI lists threads with their target
 <!-- okf:links:end -->

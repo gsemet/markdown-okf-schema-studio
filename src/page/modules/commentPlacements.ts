@@ -4,6 +4,7 @@ import type { PageCommentThread } from "./commentThreadData";
 import type { ContentChange } from "./contentChange";
 import type { ImageFrame } from "../../core/comments/imageTarget";
 import { createImageOverlay } from "./imageOverlay";
+import { createDiagramOverlay, type DiagramThread } from "./diagramOverlay";
 
 /** On a block that holds a badge. */
 export const BADGED = "data-okf-comment-badged";
@@ -81,6 +82,8 @@ export function createCommentPlacements(
   marks(): readonly Element[];
   /** The elements that open a thread: highlights, badges, orphan entries. */
   holders(): Element[];
+  /** Whether the drawing of a diagram gives no element for the thread that names one. */
+  lost(id: string): boolean;
 } {
   // What the updates added, so removing it never searches the page (and works after a patch).
   let marks: Element[] = [];
@@ -89,6 +92,7 @@ export function createCommentPlacements(
   let badgedBlocks = new Set<Element>();
   let orphans: { box: Element; title: Element; entries: OrphanEntry[] } | undefined;
   const frames = createImageOverlay(document, window, paintMark, framesDrawn);
+  const elements = createDiagramOverlay(document, window, paintMark, framesDrawn);
 
   // Puts back the text a mark wrapped and merges it with its neighbouring text nodes. Returns the
   // text node that now holds it.
@@ -345,6 +349,7 @@ export function createCommentPlacements(
 
   const framed = new Map<string, { id: string; resolved: boolean; comments: number; pictures: Element[]; frames: readonly ImageFrame[] }>();
   const orphanIds = new Set<string>();
+  const pointed = new Map<string, DiagramThread>();
 
   // Changes the page to the places of `planned` (all the threads, or the ones planned again), then
   // draws the frames and the orphan box of every thread.
@@ -356,9 +361,13 @@ export function createCommentPlacements(
       if (place.kind === "frames") {
         framed.set(thread.id, { id: thread.id, resolved: thread.resolved, comments: thread.comments.length,
           pictures: place.pictures, frames: place.frames });
+      } else if (place.kind === "element") {
+        pointed.set(thread.id, { id: thread.id, resolved: thread.resolved, comments: thread.comments.length,
+          diagram: place.diagram, element: place.element, name: place.name });
       } else if (place.kind === "orphan") orphanIds.add(thread.id);
     });
     frames.update(threads.flatMap((thread) => framed.get(thread.id) ?? []));
+    elements.update(threads.flatMap((thread) => pointed.get(thread.id) ?? []));
     const badged = updateBadges(planned, places);
     updateOrphans(threads.filter((thread) => orphanIds.has(thread.id)));
     return marked || badged;
@@ -391,12 +400,14 @@ export function createCommentPlacements(
         const id = holder.getAttribute(holder.hasAttribute(BADGE) ? BADGE : MARK);
         if (id !== null && !connected(holder)) gone.add(id);
       }
+      for (const { id, diagram } of pointed.values()) if (!connected(diagram)) gone.add(id);
       const ids = memory.begin(threads, change, first !== undefined, gone);
       const session = memory.session(onPlanned);
       if (!ids) {
         const places = planThreads(document, threads, new Set<Node>(marks), first, session);
         memory.end(threads, threads, places, true);
         framed.clear();
+        pointed.clear();
         orphanIds.clear();
         return show(threads, threads, places);
       }
@@ -418,6 +429,7 @@ export function createCommentPlacements(
       badges = badges.filter((badge) => mine(badge, BADGE));
       badgedBlocks = new Set([...badgedBlocks].filter((block) => !keptBlocks.has(block)));
       for (const id of [...framed.keys()]) if (ids.has(id) || !current.has(id)) framed.delete(id);
+      for (const id of [...pointed.keys()]) if (ids.has(id) || !current.has(id)) pointed.delete(id);
       for (const id of [...orphanIds]) if (ids.has(id) || !current.has(id)) orphanIds.delete(id);
       const moved = show(threads, planned, places);
       marks = [...fixed.marks, ...marks];
@@ -426,7 +438,9 @@ export function createCommentPlacements(
       badgedBlocks = new Set([...keptBlocks, ...badgedBlocks]);
       return moved;
     },
-    marks: () => [...marks, ...images, ...frames.boxes()],
-    holders: () => [...marks, ...images, ...frames.boxes(), ...badges, ...(orphans?.entries.map((entry) => entry.element) ?? [])],
+    marks: () => [...marks, ...images, ...frames.boxes(), ...elements.boxes()],
+    holders: () => [...marks, ...images, ...frames.boxes(), ...elements.boxes(), ...badges, ...elements.badges(),
+      ...(orphans?.entries.map((entry) => entry.element) ?? [])],
+    lost: elements.lost,
   };
 }

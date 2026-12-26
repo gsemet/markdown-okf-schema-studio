@@ -15,6 +15,7 @@ or deletes a thread.
 
 # @implements_req SwRS-MDOKFSTUDIO-REVIEW-053
 # @implements_req SwRS-MDOKFSTUDIO-REVIEW-080
+# @implements_req SwRS-MDOKFSTUDIO-REVIEW-087
 
 from __future__ import annotations
 
@@ -76,13 +77,25 @@ class ImageTarget:
 
 
 @dataclass
+class DiagramTarget:
+    """The element of a diagram that a thread is about."""
+
+    diagram: int
+    element: str
+    names: dict[str, str]
+    start: str
+    end: str
+    text: str
+
+
+@dataclass
 class Thread:
     id: str
     resolved: bool
     header: int
     closing: int | None
     messages: list[Message] = field(default_factory=list)
-    target: Target | ImageTarget | None = None
+    target: Target | ImageTarget | DiagramTarget | None = None
 
 
 def unescape(value: str) -> str:
@@ -133,8 +146,18 @@ def image_target(attributes: dict[str, str], body: str) -> ImageTarget | None:
     )
 
 
-def parse_target(lines: list[str], header: int, closing: int) -> Target | ImageTarget | None:
-    """The `<target>` element (kind `code` or `image`) before the messages, if the block holds one."""
+def diagram_target(attributes: dict[str, str], body: str) -> DiagramTarget | None:
+    """A `<target kind="diagram">` element: the diagram's rank, the element and where its source stands."""
+    rank = attributes.get("diagram", "")
+    element = attributes.get("element")
+    if not rank.isdigit() or element not in ("box", "arrow", "subgraph"):
+        return None
+    names = {key: unescape(attributes[key]) for key in ("id", "from", "to") if key in attributes}
+    return DiagramTarget(int(rank), element, names, attributes.get("start", ""), attributes.get("end", ""), body)
+
+
+def parse_target(lines: list[str], header: int, closing: int) -> Target | ImageTarget | DiagramTarget | None:
+    """The `<target>` element (kind `code`, `image` or `diagram`) before the messages, if the block holds one."""
     index = header + 1
     while index < closing and not OPENING.match(bare(lines[index])):
         match = TARGET.match(bare(lines[index]))
@@ -145,6 +168,8 @@ def parse_target(lines: list[str], header: int, closing: int) -> Target | ImageT
         attributes = dict(ATTRIBUTE.findall(match.group(1)))
         if end is not None and attributes.get("kind") == "image":
             return image_target(attributes, element_body(lines, index, end))
+        if end is not None and attributes.get("kind") == "diagram":
+            return diagram_target(attributes, element_body(lines, index, end))
         block = attributes.get("block", "")
         if end is None or attributes.get("kind") != "code" or not block.isdigit():
             return None
@@ -240,7 +265,17 @@ def number(written: str) -> int | float:
     return float(written) if "." in written else int(written)
 
 
-def describe_target(target: Target | ImageTarget) -> dict:
+def describe_target(target: Target | ImageTarget | DiagramTarget) -> dict:
+    if isinstance(target, DiagramTarget):
+        return {
+            "kind": "diagram",
+            "diagram": target.diagram,
+            "element": target.element,
+            **target.names,
+            "start": target.start,
+            "end": target.end,
+            "text": target.text[:200],
+        }
     if isinstance(target, ImageTarget):
         return {
             "kind": "image",
@@ -274,7 +309,14 @@ def print_target(target: dict) -> None:
         for frame in target["frames"]:
             print(f"    frame {' '.join(str(frame[key]) for key in FRAME_KEYS)}")
         return
-    print(f"  target: block {target['block']}, {target['start']} to {target['end']}")
+    if target.get("kind") == "diagram":
+        if target["element"] == "arrow":
+            named = f"arrow {target.get('from', '?')} to {target.get('to', '?')}"
+        else:
+            named = f"{target['element']} {target.get('id', '')}".rstrip()
+        print(f"  target: diagram {target['diagram']}, {named}, {target['start']} to {target['end']}")
+    else:
+        print(f"  target: block {target['block']}, {target['start']} to {target['end']}")
     for line in target["text"].split("\n"):
         print(f"    {line}")
 
