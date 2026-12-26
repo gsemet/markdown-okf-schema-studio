@@ -110,7 +110,9 @@ named by the date of the pull request (the date may differ from the tag's; nothi
    package, `markdown-okf-schema-studio-embed-X.Y.Z.tgz`) and Pages, recovering a red heavy job as in "After
    the merge" above. The version push dispatches a separate **Release VSIX** run (event
    `workflow_dispatch`, branch `main`, found with `gh run list --workflow release.yml --limit 3`);
-   watch it with `gh run watch <run-id>`. Its `comment-issues` job runs after `package` (step 9). Its Open VSX step must be green without a recovery
+   watch it with `gh run watch <run-id>`. Its `package` job builds and publishes nothing, `publish`
+   publishes, and `comment-issues` runs after `publish` (step 9). A failed job is recovered as in
+   "Recovery and Release Notes" of CONTRIBUTING.md. Its Open VSX step must be green without a recovery
    dispatch; a recovery dispatch is still allowed, and its use is reported as a failure of the
    version-push path. After the release run, watch **both** registries for 10 to 15 minutes (poll
    about once a minute) until each serves the new version, and report each one's state (served,
@@ -130,8 +132,8 @@ named by the date of the pull request (the date may differ from the tag's; nothi
    The Marketplace publication uses the Marketplace Trusted Publishing policy "Release workflow"
    (no stored token). A failed OIDC exchange is recovered as in "Recovery and Release Notes" of
    CONTRIBUTING.md. The Open VSX publication uses the trusted publisher registered on
-   open-vsx.org (no stored token). The owner deletes `VSCE_PAT` once a release published with
-   `--oidc` has succeeded.
+   open-vsx.org (no stored token). No workflow reads a stored secret: the owner deletes `VSCE_PAT`
+   and `COPILOT_GITHUB_TOKEN` from the `release` environment.
 7. **Publish the clip** (owner only, for a release with a clip; after the GitHub release exists and
    the version is served):
    1. In the GitHub release editor, the owner drags `<clip>.mp4` (at most 10 MB) from the release
@@ -157,7 +159,7 @@ named by the date of the pull request (the date may differ from the tag's; nothi
    For a release with a clip, `04-report.md` also records the clip's name and whether step 7 was
    done (the release body plays the MP4, post 1 carries it), as the owner reports it.
 9. The release comments on the issues it closes by itself: the `comment-issues` job of **Release VSIX**
-   runs `scripts/release_comments.py` once the `package` job succeeded, and posts one fixed comment on
+   runs `scripts/release_comments.py` once the `publish` job succeeded, and posts one fixed comment on
    each issue that a pull request of the release range closes:
    `Released in X.Y.Z: https://github.com/gsemet/markdown-okf-schema-studio/releases/tag/vX.Y.Z`, then
    the marker `<!-- release-comment:X.Y.Z -->` (the version written without the `v`). The owner
@@ -178,7 +180,8 @@ named by the date of the pull request (the date may differ from the tag's; nothi
    request (the tag must exist). Only the
    current version of `package.json` on `main` posts: a dispatch on an older tag, and a run with
    `--dry-run`, report and post nothing. A recovery dispatch of **Release VSIX** with the existing
-   tag re-runs `package`, then `comment-issues`, which posts the comments itself and none twice
+   tag runs `package`, `publish`, then `comment-issues`, which posts the comments itself and none
+   twice
    (the marker). Only when the publication was finished outside the workflow does the agent that
    talks to the owner run `uv run --no-sync python scripts/release_comments.py vX.Y.Z` by hand.
    Any other text on a tracker issue still needs the owner's approval.

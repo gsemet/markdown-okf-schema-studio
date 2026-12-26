@@ -1,0 +1,14 @@
+{
+  "name": "markdown-okf-schema-studio-release-tools",
+  "private": true,
+  "description": "The publish tools of the job `publish` of .github/workflows/release.yml, with a lock of their own.",
+  "devDependencies": {
+    "@vscode/vsce": "4.1.1",
+    "ovsx": "1.5.0"
+  },
+  "//overrides": "Copied from the root package.json. @azure/msal-node: GHSA-xcx6-jx8p-x3h5 (@azure/identity, under vsce, asks for a line below the fixed 7.1.0). qs: GHSA-6pq8-jhm2-2vcw (fixed in 6.17.0).",
+  "overrides": {
+    "@azure/msal-node": ">=7.1.0",
+    "qs": ">=6.17.0"
+  }
+}

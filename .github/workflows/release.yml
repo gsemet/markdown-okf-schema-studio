@@ -18,6 +18,11 @@ on:
         options:
           - reviewed
           - placeholder
+      dry_run:
+        description: "Build the release files only: publish nothing and post no comment"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,14 +32,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Builds the release files with a read-only token and no environment: the build runs the project's
+  # code and dependencies, so this job can publish nothing.
   package:
-    environment: release
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
-      contents: write
-      id-token: write
+      contents: read
     env:
       RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    outputs:
+      checksums: ${{ steps.files.outputs.checksums }}
+      artifact: ${{ steps.files.outputs.artifact }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,8 +55,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      # Dependency install scripts stay off in the job that holds the publish secrets; and
-      # the build needs no install step: the MyST source patches are applied in memory by esbuild.
+      # Dependency install scripts stay off; the build needs no install step: the MyST source
+      # patches are applied in memory by esbuild.
       - run: npm ci --ignore-scripts
       - name: Verify release tag
         shell: bash
@@ -92,40 +101,135 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.notes == 'placeholder'
         shell: bash
         run: printf '## Maintenance\n\n- Release notes to be published by hand.\n' > release-notes.md
+      # overwrite: the name has no attempt number, so a re-run of this job after a later failure
+      # replaces the artifact of the failed attempt.
       - name: Upload validated notes
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-notes-${{ env.RELEASE_TAG }}
           path: release-notes.md
           if-no-files-found: error
+          overwrite: true
       - run: npm run package
       # The embeddable Studio (experimental), as a file of the GitHub release: not published to the npm registry.
       - name: Package the embeddable Studio
         run: npm run package:embed
+      # What the publish job receives. The checksums travel as a job output, not in the artifact, so
+      # a changed artifact cannot bring its own list; the publish job computes the list again with
+      # the same command.
+      - name: Gather the release files
+        id: files
+        shell: bash
+        env:
+          ARTIFACT: release-files-${{ env.RELEASE_TAG }}-attempt-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          files="$RUNNER_TEMP/release-files"
+          mkdir -p "$files"
+          cp out/reports/package/markdown-okf-schema-studio.vsix out/reports/package/markdown-okf-schema-studio-embed-*.tgz release-notes.md "$files/"
+          if compgen -G "$RUNNER_TEMP/release-assets/*" > /dev/null; then
+            mkdir -p "$files/assets"
+            cp "$RUNNER_TEMP"/release-assets/* "$files/assets/"
+          fi
+          checksums="$(cd "$files" && find . ! -type d | LC_ALL=C sort | tr '\n' '\0' | xargs -0 -r sha256sum)"
+          printf '%s\n' "$checksums"
+          printf '## Release files\n\n```text\n%s\n```\n' "$checksums" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "checksums<<END_OF_CHECKSUMS"
+            printf '%s\n' "$checksums"
+            echo "END_OF_CHECKSUMS"
+            echo "artifact=$ARTIFACT"
+          } >> "$GITHUB_OUTPUT"
+      - name: Upload the release files
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ steps.files.outputs.artifact }}
+          path: ${{ runner.temp }}/release-files/
+          if-no-files-found: error
+
+  # Publishes the files of the build job and builds nothing: it installs only the publish tools, from
+  # their own lock (.github/release-tools), and runs no project script. It holds the OIDC token that
+  # both registries trust for release.yml and the environment release. A dry run skips it whole.
+  publish:
+    needs: package
+    if: ${{ !inputs.dry_run }}
+    environment: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      # No ref: the publish tools are those of the workflow's own commit, so an older tag can
+      # still be published.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            /.nvmrc
+            /.github/release-tools/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      # No npm cache, the action's automatic one included: the build job writes that cache.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Install the publish tools
+        working-directory: .github/release-tools
+        run: npm ci --ignore-scripts
+      - name: Download the release files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ needs.package.outputs.artifact }}
+          path: ${{ runner.temp }}/release-files
+      # Nothing is published unless the folder holds exactly the files of the build job: a changed,
+      # missing or added file changes the list.
+      - name: Check the files
+        shell: bash
+        env:
+          CHECKSUMS: ${{ needs.package.outputs.checksums }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CHECKSUMS" ]]; then
+            echo "The build job gave no list of checksums" >&2
+            exit 1
+          fi
+          cd "$RUNNER_TEMP/release-files"
+          actual="$(find . ! -type d | LC_ALL=C sort | tr '\n' '\0' | xargs -0 -r sha256sum)"
+          if [[ "$actual" != "$CHECKSUMS" ]]; then
+            echo "The files are not those of the build job (< expected, > found):" >&2
+            diff <(printf '%s\n' "$CHECKSUMS") <(printf '%s\n' "$actual") >&2 || true
+            exit 1
+          fi
+          printf '%s\n' "$actual"
       - name: Publish to VS Code Marketplace
-        run: npx --no-install vsce publish --oidc --skip-duplicate --packagePath out/reports/package/markdown-okf-schema-studio.vsix
+        working-directory: .github/release-tools
+        run: npx --no-install vsce publish --oidc --skip-duplicate --packagePath "$RUNNER_TEMP/release-files/markdown-okf-schema-studio.vsix"
       - name: Attach VSIX and images to GitHub release
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          body_path: release-notes.md
+          body_path: ${{ runner.temp }}/release-files/release-notes.md
           draft: false
           files: |
-            out/reports/package/markdown-okf-schema-studio.vsix
-            out/reports/package/markdown-okf-schema-studio-embed-*.tgz
-            ${{ runner.temp }}/release-assets/*
+            ${{ runner.temp }}/release-files/markdown-okf-schema-studio.vsix
+            ${{ runner.temp }}/release-files/markdown-okf-schema-studio-embed-*.tgz
+            ${{ runner.temp }}/release-files/assets/*
       # Open VSX trusted publishing: an OIDC token of this job, no stored token. Last, so an Open
       # VSX failure leaves the Marketplace publication and the GitHub release done.
       - name: Publish to Open VSX
-        run: npx --no-install ovsx publish --trusted-publishing --skip-duplicate --packagePath out/reports/package/markdown-okf-schema-studio.vsix
+        working-directory: .github/release-tools
+        run: npx --no-install ovsx publish --trusted-publishing --skip-duplicate --packagePath "$RUNNER_TEMP/release-files/markdown-okf-schema-studio.vsix"
 
   # The fixed "Released in" comment on each issue the release closes, once the publication succeeded
-  # (needs: package; a re-run or a recovery dispatch of this workflow runs it again, and the marker
+  # (needs: publish; a re-run or a recovery dispatch of this workflow runs it again, and the marker
   # keeps a comment from being posted twice). It runs outside the release environment: it holds no
   # publish secret, only the token of the run with issues: write, which no other job has. It runs the
   # script of the workflow ref; only the current version of main posts, any other tag is a dry run.
   comment-issues:
-    needs: package
+    needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
