@@ -2,6 +2,13 @@
 
 ## 2026-12-25
 
+### A hostile C# line no longer holds up the preview: SwRS-MDOKFSTUDIO-GFM-007 S13 added
+
+Reason: CR-684. A short C# line that repeats a part of a type with spaces took about a minute to colour at 140 characters, the time doubling with each repeated piece; so did nested tuples and type arguments five brackets deep and a binary literal with many `_`. A long run of spaces inside a class took its cube, as did several long runs split by words, and, with Shiki 4.8.1, a long name then a long run in a block that starts with U+200B. The coloured length of 3,000 bounded none of them.
+
+- SwRS-MDOKFSTUDIO-GFM-007 (proposed): S13 states that such lines are coloured in seconds at most, with the colours of the C# grammar of Shiki; the known issue on C# is removed; statement unchanged.
+- Verification: test/core/render/csharpGrammar.test.ts.
+
 ### Test suites run without the MaxListenersExceededWarning: SwRS-MDOKFSTUDIO-DELIV-048 verification notes
 
 Reason: CR-681. Every suite run by `scripts/node-test.mjs` printed `MaxListenersExceededWarning`, Node putting 4 `end` listeners on its event stream for each of the three reporters.
