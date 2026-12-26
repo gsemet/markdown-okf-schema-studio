@@ -47,6 +47,16 @@ Reason: CR-691. The annotation notification and the description of the `comments
 - SwRS-MDOKFSTUDIO-DELIV-045 (proposed): the statement gets a clause and S4 is added: both texts say that file content can ask only for an edit of that file or a reply, name the picture exception and send anything else to the chat.
 - Verification: test/node-services/copilotCanvas.test.ts.
 
+### The release is built by a job that cannot publish: SwRS-MDOKFSTUDIO-DELIV-049 added, DELIV-047 and DELIV-006 updated
+
+Reason: CR-690. One job of **Release VSIX** installed every dependency, built the VSIX and held the token that publishes it.
+
+- SwRS-MDOKFSTUDIO-DELIV-049 (new, proposed, derives from StRS-MDOKFSTUDIO-DELIV-002): `package` builds with a read-only token and no environment; `publish` checks the sha256 of each file, then publishes; a dry run runs `package` only.
+- SwRS-MDOKFSTUDIO-DELIV-047 (proposed): `comment-issues` runs once `publish` succeeded.
+- SwRS-MDOKFSTUDIO-DELIV-006 (proposed): S2 and its criteria name the two jobs; behaviour unchanged.
+- SwRS-MDOKFSTUDIO-DELIV-042 (proposed): text unchanged; its test lists the new job, and no job publishes the plugin.
+- Verification: test/build/test_release_split.py, test/build/test_workflows.py, test/build/test_release_comment_job.py and test/build/test_release_copilot_plugin_job.py.
+
 ### The review skill limits what a watched file can ask: SwRS-MDOKFSTUDIO-REVIEW-086 added, DELIV-002 S2 extended, StRS-MDOKFSTUDIO-REVIEW-008 path updated
 
 Reason: CR-689. The review skill told the agent to act on any comment or text addressed to it and set no limit on the action.

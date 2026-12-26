@@ -33,6 +33,7 @@ def test_candidate_workflow_updates_the_existing_release_branch_without_store_de
 def test_vsix_release_has_no_plugin_publication_job_or_recovery_switch() -> None:
     release = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
     # comment-issues posts the "Released in" comments (SwRS-MDOKFSTUDIO-DELIV-047); it publishes no plugin.
-    assert set(release["jobs"]) == {"package", "comment-issues"}
+    # publish sends the VSIX to the registries (SwRS-MDOKFSTUDIO-DELIV-049), not the plugin.
+    assert set(release["jobs"]) == {"package", "publish", "comment-issues"}
     assert "publish" not in release[True]["workflow_dispatch"]["inputs"]
     assert "if" not in release["jobs"]["package"]

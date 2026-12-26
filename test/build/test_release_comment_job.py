@@ -20,9 +20,9 @@ def _job() -> dict[str, Any]:
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-047#S1
-def test_the_comment_job_runs_once_the_package_job_succeeded_with_no_other_condition() -> None:
+def test_the_comment_job_runs_once_the_publish_job_succeeded_with_no_other_condition() -> None:
     job = _job()
-    assert job["needs"] == "package"
+    assert job["needs"] == "publish"
     assert "if" not in job
     assert all("if" not in step for step in job["steps"])
 
@@ -30,14 +30,15 @@ def test_the_comment_job_runs_once_the_package_job_succeeded_with_no_other_condi
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-047#S1
 def test_the_comment_job_runs_outside_the_release_environment() -> None:
     assert "environment" not in _job()
-    assert _release()["jobs"]["package"]["environment"] == "release"
+    assert _release()["jobs"]["publish"]["environment"] == "release"
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-047#S1
 def test_only_the_comment_job_may_write_issues_and_the_other_permissions_are_unchanged() -> None:
     release = _release()
     assert release["permissions"] == {"contents": "read"}
-    assert release["jobs"]["package"]["permissions"] == {"contents": "write", "id-token": "write"}
+    assert release["jobs"]["package"]["permissions"] == {"contents": "read"}
+    assert release["jobs"]["publish"]["permissions"] == {"contents": "write", "id-token": "write"}
     assert _job()["permissions"] == {"contents": "read", "pull-requests": "read", "issues": "write"}
     for name, job in release["jobs"].items():
         assert ("issues" in job["permissions"]) == (name == "comment-issues"), name

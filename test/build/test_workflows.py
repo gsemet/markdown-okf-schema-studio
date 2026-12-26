@@ -65,18 +65,18 @@ def test_release_job_keeps_dependency_install_scripts_off() -> None:
 
 
 def test_release_publishes_to_the_marketplace_with_trusted_publishing() -> None:
-    package = _release()["jobs"]["package"]
-    assert package["permissions"]["id-token"] == "write"
+    publishing = _release()["jobs"]["publish"]
+    assert publishing["permissions"]["id-token"] == "write"
     publish = _step("Publish to VS Code Marketplace")
     for flag in (
         "--oidc",
         "--skip-duplicate",
-        "--packagePath out/reports/package/markdown-okf-schema-studio.vsix",
+        '--packagePath "$RUNNER_TEMP/release-files/markdown-okf-schema-studio.vsix"',
     ):
         assert flag in publish["run"]
     assert "env" not in publish
     assert "VSCE_PAT" not in RELEASE.read_text()
-    names = [step.get("name") for step in package["steps"]]
+    names = [step.get("name") for step in publishing["steps"]]
     assert "Verify Marketplace token" not in names
     assert names.index("Publish to VS Code Marketplace") < names.index(
         "Attach VSIX and images to GitHub release"
@@ -84,21 +84,21 @@ def test_release_publishes_to_the_marketplace_with_trusted_publishing() -> None:
 
 
 def test_release_publishes_to_open_vsx_with_trusted_publishing() -> None:
-    package = _release()["jobs"]["package"]
-    assert package["permissions"]["id-token"] == "write"
-    assert package["environment"] == "release"
+    publishing = _release()["jobs"]["publish"]
+    assert publishing["permissions"]["id-token"] == "write"
+    assert publishing["environment"] == "release"
     publish = _step("Publish to Open VSX")
     for part in (
         "npx --no-install ovsx publish",
         "--trusted-publishing",
         "--skip-duplicate",
-        "--packagePath out/reports/package/markdown-okf-schema-studio.vsix",
+        '--packagePath "$RUNNER_TEMP/release-files/markdown-okf-schema-studio.vsix"',
     ):
         assert part in publish["run"]
     assert "env" not in publish
     assert "continue-on-error" not in publish
     assert "OVSX_PAT" not in RELEASE.read_text()
-    names = [step.get("name") for step in package["steps"]]
+    names = [step.get("name") for step in publishing["steps"]]
     assert names.index("Publish to VS Code Marketplace") < names.index("Publish to Open VSX")
     assert names.index("Attach VSIX and images to GitHub release") < names.index(
         "Publish to Open VSX"
@@ -126,9 +126,9 @@ def test_the_version_push_dispatches_release_yml_so_its_token_names_release_yml(
     assert "push" in triggers
     for workflow in WORKFLOWS:
         assert "uses: ./.github/workflows/release.yml" not in workflow.read_text()
-    package = _release()["jobs"]["package"]
-    assert package["environment"] == "release"
-    assert package["permissions"]["id-token"] == "write"
+    publishing = _release()["jobs"]["publish"]
+    assert publishing["environment"] == "release"
+    assert publishing["permissions"]["id-token"] == "write"
 
 
 def test_static_ci_target_runs_an_online_audit_of_production_dependencies() -> None:
@@ -229,7 +229,7 @@ def _release() -> dict:
 
 
 def _release_steps() -> list[dict]:
-    return _release()["jobs"]["package"]["steps"]
+    return [step for job in ("package", "publish") for step in _release()["jobs"][job]["steps"]]  # in run order
 
 
 def _step(name: str) -> dict:
@@ -259,7 +259,8 @@ def test_release_tag_push_runs_the_notes_script_of_the_tag() -> None:
     step = _step("Prepare the reviewed release notes")
     assert str(step["if"]) == "github.event_name != 'workflow_dispatch'"
     assert step["run"].strip() == 'uv run python scripts/release_notes.py --prepare "$RELEASE_TAG" --assets "$RUNNER_TEMP/release-assets"'
-    checkout = [s for s in _release_steps() if str(s.get("uses", "")).startswith("actions/checkout@")]
+    # The build job's: the publish job takes only the publish tools, from the workflow's commit.
+    checkout = [s for s in _release()["jobs"]["package"]["steps"] if str(s.get("uses", "")).startswith("actions/checkout@")]
     assert len(checkout) == 1
     assert checkout[0]["with"]["ref"] == "${{ inputs.tag || github.ref_name }}"
     assert checkout[0]["with"]["lfs"] is True, "the images to attach are in Git LFS"
@@ -271,11 +272,11 @@ def test_release_prepares_the_notes_before_publishing_and_attaches_the_images() 
     publish = _step("Publish to VS Code Marketplace")
     attach = _step("Attach VSIX and images to GitHub release")
     assert steps.index(_step("Prepare the reviewed release notes")) < steps.index(publish)
-    assert attach["with"]["body_path"] == "release-notes.md"
+    assert attach["with"]["body_path"] == "${{ runner.temp }}/release-files/release-notes.md"
     assert attach["with"]["files"].splitlines() == [
-        "out/reports/package/markdown-okf-schema-studio.vsix",
-        "out/reports/package/markdown-okf-schema-studio-embed-*.tgz",
-        "${{ runner.temp }}/release-assets/*",
+        "${{ runner.temp }}/release-files/markdown-okf-schema-studio.vsix",
+        "${{ runner.temp }}/release-files/markdown-okf-schema-studio-embed-*.tgz",
+        "${{ runner.temp }}/release-files/assets/*",
     ]
 
 
@@ -286,7 +287,7 @@ def test_release_builds_the_embed_package_and_attaches_its_tgz() -> None:
     # Built before the first publication: a failing package stops the release before anything is public.
     assert steps.index(_step("Prepare the reviewed release notes")) < steps.index(build) < steps.index(_step("Publish to VS Code Marketplace"))
     attach = _step("Attach VSIX and images to GitHub release")
-    assert "out/reports/package/markdown-okf-schema-studio-embed-*.tgz" in attach["with"]["files"].splitlines()
+    assert "${{ runner.temp }}/release-files/markdown-okf-schema-studio-embed-*.tgz" in attach["with"]["files"].splitlines()
     assert steps.index(attach) < steps.index(_step("Publish to Open VSX"))
     assert "npm publish" not in RELEASE.read_text()  # attached to the GitHub release only
 

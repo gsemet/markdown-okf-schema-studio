@@ -6,7 +6,13 @@ The CI only runs what a developer can run locally. All logic lives in the task r
 ## Rules
 
 1. **One job = at most two targets.** `just dev-ci` (setup), then one `just ci-<name>` that runs
-   its steps in sequence. No inline scripts in the workflow beyond these calls.
+   its steps in sequence. No inline scripts in the workflow beyond these calls. One named
+   exception, `release.yml`: `Verify release tag`, `Load the release notes script of the workflow
+   ref`, `Write placeholder release notes`, the checksums of the job `package` (`Gather the release
+   files`) and the file check of the job `publish` (`Check the files`) are inline. `publish` runs no
+   project script, so its check cannot move to the `justfile` or to `scripts/`, and the checksums
+   stay inline beside it, so that both halves of the hand-over are read and tested together. The
+   exception covers no other workflow.
 2. **Every `ci-<name>` target runs locally** with the same result, on a machine set up by
    `just dev` (or `just dev-ci`). If a CI failure cannot be reproduced with
    `just ci-<name>`, the target is incomplete.
