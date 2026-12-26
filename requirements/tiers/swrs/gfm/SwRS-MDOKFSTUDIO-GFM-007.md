@@ -48,12 +48,15 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - scripts/page-bundle.mjs
+- src/core/render/boundedCache.ts
 - src/core/render/csharpGrammar.ts
 - src/core/render/highlight.ts
 - src/core/render/mystRenderer.ts
 tested_in_files:
 - test/build/bundleSplit.test.ts
 - test/core/preview/codeBlockStyles.test.ts
+- test/core/render/cacheBound.test.ts
+- test/core/render/cacheBoundMemory.test.ts
 - test/core/render/contentCaches.test.ts
 - test/core/render/csharpGrammar.test.ts
 - test/core/render/highlight.test.ts
@@ -169,7 +172,7 @@ A block of any language, JSON (`json`, `jsonc`) excepted, that holds the start o
 - Method: test/core/render/renderReq.codeBlocks.requirements.test.ts (label case and leading word, inline code not highlighted, literal fence text, shorter backtick line, failing grammar fallback with a throwing grammar stub, special characters shown once)
 - Method: test/core/render/csharpGrammar.test.ts (the time of each line of S13, in a C# block and in a C# fence inside Markdown; the colours of ordinary C#, of lines where the place of a space changes a colour and of random short lines, compared with the published grammar in both themes; nested tuples and type arguments from 1 to 8 deep and binary literals, compared the same way; blocks that start with U+200B, which rules of their own colour, compared the same way; every replacement of the rewrite found the expected number of times in the grammar of the installed package, no ambiguous part left in it, no empty alternative in the regular expression of a group that calls itself, and every rewritten pattern read by the engine)
 - Method: test/visual/scenarioDefinitions1.ts (highlighting family, unknown-language scenario, source-fragment scenarios)
-- Internal (cache): a block that did not change is not highlighted again; the unchanged block gets the same markup without a new grammar run, the edited block is highlighted again, and the memory kept for this is bounded (400 blocks, about 4 million characters): test/core/render/contentCaches.test.ts.
+- Internal (cache): a block that did not change is not highlighted again; the unchanged block gets the same markup without a new grammar run, the edited block is highlighted again, and nothing is evicted while a render runs: at its end every block it highlighted or read stays, and the other blocks are cut to 400 blocks and about 4 million characters: test/core/render/contentCaches.test.ts, test/core/render/cacheBound.test.ts and test/core/render/cacheBoundMemory.test.ts.
 - Internal (bundle): Shiki and its grammars are a separate file, `lazy/highlight.js`, read on the first code block, and `extension.js` holds no grammar: test/build/bundleSplit.test.ts (the split bundle highlights a block).
 - Criteria: token spans exist for each token class of the supported grammars; an empty block yields an empty block; an unlisted label, an empty leading word and an absent label yield none and no `shiki` class; only pre/code pairs are processed; rendered code text equals the source text; no `&amp;amp;` appears in the output; the fallback output is escaped wrapped text for wrapped blocks and the original block otherwise; no time limit cuts a line; the only bound on one line is its length: 3,000 (`MAX_COLOURED_LINE_LENGTH`), the lengths by grammar of `GRAMMAR_LINE_LENGTHS`, and Haml's for a block with a `HAML` heredoc (`HAML_HEREDOC`) whose grammar has no length of its own
 

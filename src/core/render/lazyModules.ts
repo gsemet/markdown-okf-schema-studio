@@ -14,7 +14,15 @@ export function loadKatex(): Katex {
   return loaded.default ?? loaded;
 }
 
+let highlighter: typeof import("./highlight") | undefined;
+
 export function loadHighlighter(): typeof import("./highlight") {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return require("./highlight") as typeof import("./highlight");
+  highlighter ??= require("./highlight") as typeof import("./highlight");
+  return highlighter;
+}
+
+/** The highlighter when a render already loaded it; this never loads it. */
+export function loadedHighlighter(): typeof import("./highlight") | undefined {
+  return highlighter;
 }

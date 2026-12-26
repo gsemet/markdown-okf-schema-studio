@@ -4,7 +4,8 @@
  * Large chunked documents reuse cached sanitized chunk HTML across edits, skipping `parse5` parsing,
  * tree walking, source-mapping injection, and serialization for every unchanged chunk. Only chunks
  * that changed are sanitized; unchanged chunks that moved vertically or after block-count changes
- * have their line attributes and `data-sphinx-preview-block` numbers shifted in place.
+ * have their line attributes and `data-sphinx-preview-block` numbers shifted in place. The cache keeps
+ * every chunk of the page sanitized last, and a bounded number of others (see `boundedCache.ts`).
  */
 
 import type { DefaultTreeAdapterTypes } from "parse5";
@@ -136,11 +137,24 @@ function remapMathStyles(
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-TRUST-022
+// @implements_req SwRS-MDOKFSTUDIO-WORK-015
 /**
  * Sanitizes a chunked body using the per-chunk cache, returning `undefined` when any chunk
  * contains document-level HTML or table styles that require a full-document `rewriteSphinxHtml` pass.
+ * One call is one render of the cache: it evicts nothing before the last chunk is read.
  */
 export function rewriteSphinxHtmlChunks(
+  ...args: Parameters<typeof sanitizeEachChunk>
+): ChunkedRewriteResult | undefined {
+  const endRender = sanitizeCache.startRender();
+  try {
+    return sanitizeEachChunk(...args);
+  } finally {
+    endRender();
+  }
+}
+
+function sanitizeEachChunk(
   chunks: readonly RenderedHtmlChunk[],
   blankRunsHtml: string,
   context: HtmlRewriteContext,

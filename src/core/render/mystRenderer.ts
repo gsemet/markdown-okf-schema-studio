@@ -26,7 +26,7 @@ import {
   type TargetCountDelta,
   trackChunkContext,
 } from "./incrementalRender";
-import { loadHighlighter } from "./lazyModules";
+import { loadedHighlighter, loadHighlighter } from "./lazyModules";
 import { expandSvgPictures, prepareRawSvg, restoreRawSvgBlocks } from "./svgPictures";
 import { convertRadioGroups } from "./radioGroups";
 import {
@@ -85,6 +85,22 @@ import type { MystIncludeSource, MystRenderContext, MystRenderResult, RenderDiag
 function highlightCodeBlocks(html: string): string {
   if (!html.includes("<code")) return html;
   return loadHighlighter().highlightCodeBlocks(html);
+}
+
+/**
+ * The highlighter as one `renderMyst` call uses it: its cache evicts nothing until `end`. The call
+ * counts from its start when the highlighter is loaded (the cache may hold this document), else from
+ * its first code block: a document without one does not load the highlighter.
+ */
+function highlightingOfRender(): { readonly highlight: (html: string) => string; readonly end: () => void } {
+  let end = loadedHighlighter()?.startHighlightRender();
+  return {
+    highlight: (html) => {
+      if (html.includes("<code")) end ??= loadHighlighter().startHighlightRender();
+      return highlightCodeBlocks(html);
+    },
+    end: () => end?.(),
+  };
 }
 
 export { parseMystSource, preloadMystEngine } from "./mystEngine";
@@ -258,6 +274,8 @@ interface RenderState {
   /** The two tag lines of every HTML element written on several lines (see `mystBoxLines.ts`). */
   htmlTagLines: readonly Lines[];
   readonly tableAlignments: Array<TableAlignmentSpec | undefined>;
+  /** Highlights the code blocks of the written HTML. */
+  readonly highlight: (html: string) => string;
   /** Lazily split lines of `source` and `parsedText`, shared across every pass that needs them. */
   readonly sourceLines: () => string[];
   readonly parsedLines: () => string[];
@@ -448,7 +466,7 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
 /** The HTML passes, in order, on the writer's output. */
 const HTML_PASSES: ReadonlyArray<{ readonly name: string; readonly run: (html: string, state: RenderState) => string }> = [
   { name: "table alignments", run: (html, state) => applyTableAlignments(html, state.tableAlignments) },
-  { name: "code highlighting", run: (html) => highlightCodeBlocks(html) },
+  { name: "code highlighting", run: (html, state) => state.highlight(html) },
   { name: "anchor ids", run: (html, state) => resolveAnchorIds(html, state.anchorLabels) },
   {
     // @implements_req SwRS-MDOKFSTUDIO-EDIT-049
@@ -469,6 +487,7 @@ export async function renderSinglePass(
   context: MystRenderContext | undefined,
   engine: MystEngine,
   startCounts: TargetCountDelta = {},
+  highlight: (html: string) => string = highlightCodeBlocks,
 ): Promise<MystRenderResult & { includeExpansions: number; includeBytes: number; targetCounts: TargetCountDelta }> {
   const { mystParse, mystToHtml } = engine;
   // The source passes: frontmatter removed, checkbox markers set aside, GitHub alerts rewritten.
@@ -500,6 +519,7 @@ export async function renderSinglePass(
     anchorLabels: new Set<string>(),
     htmlTagLines: [],
     tableAlignments: [],
+    highlight,
     sourceLines: () => (cachedSourceLines ??= source.split(/\r\n|\r|\n/u)),
     parsedLines: () => (cachedParsedLines ??= parsedText.split(/\r\n|\r|\n/u)),
     hasDollarPlaceholder: parsedText !== alerts.text,
@@ -544,37 +564,42 @@ export async function renderMyst(
   const removedPrefix = source.slice(0, source.length - markdown.length);
   const lineOffset = removedPrefix.match(/\r\n|\r|\n/gu)?.length ?? 0;
   const chunks = splitIntoRenderChunks(markdown, lineOffset + 1);
-  if (chunks) {
-    const chunked = await renderChunkedDocument(chunks, removedPrefix, lineOffset + 1, context, {
-      renderSingleChunk: async (chunkSource, chunkContext, startCounts) => {
-        const tracked = trackChunkContext(chunkContext);
-        const rendered = await renderSinglePass(chunkSource, tracked.context, engine, startCounts);
-        return {
-          html: rendered.html,
-          targetCounts: rendered.targetCounts,
-          diagnostics: rendered.diagnostics,
-          dependencies: rendered.dependencies,
-          plantUmlBases: rendered.plantUmlBases,
-          includeExpansions: rendered.includeExpansions,
-          includeBytes: rendered.includeBytes,
-          verifications: tracked.verifications,
-        };
-      },
-      maxIncludeExpansions: INCLUDE_BUDGET_MAX_EXPANSIONS,
-      maxIncludeChars: INCLUDE_BUDGET_MAX_CHARS,
-      maxExtensionWarnings: MAX_EXTENSION_WARNINGS,
-    });
-    if (chunked) {
-      return chunked;
+  const highlighting = highlightingOfRender();
+  try {
+    if (chunks) {
+      const chunked = await renderChunkedDocument(chunks, removedPrefix, lineOffset + 1, context, {
+        renderSingleChunk: async (chunkSource, chunkContext, startCounts) => {
+          const tracked = trackChunkContext(chunkContext);
+          const rendered = await renderSinglePass(chunkSource, tracked.context, engine, startCounts, highlighting.highlight);
+          return {
+            html: rendered.html,
+            targetCounts: rendered.targetCounts,
+            diagnostics: rendered.diagnostics,
+            dependencies: rendered.dependencies,
+            plantUmlBases: rendered.plantUmlBases,
+            includeExpansions: rendered.includeExpansions,
+            includeBytes: rendered.includeBytes,
+            verifications: tracked.verifications,
+          };
+        },
+        maxIncludeExpansions: INCLUDE_BUDGET_MAX_EXPANSIONS,
+        maxIncludeChars: INCLUDE_BUDGET_MAX_CHARS,
+        maxExtensionWarnings: MAX_EXTENSION_WARNINGS,
+      });
+      if (chunked) {
+        return chunked;
+      }
     }
+    const single = await renderSinglePass(source, context, engine, {}, highlighting.highlight);
+    return {
+      html: single.html,
+      diagnostics: single.diagnostics,
+      dependencies: single.dependencies,
+      plantUmlBases: single.plantUmlBases,
+    };
+  } finally {
+    highlighting.end();
   }
-  const single = await renderSinglePass(source, context, engine);
-  return {
-    html: single.html,
-    diagnostics: single.diagnostics,
-    dependencies: single.dependencies,
-    plantUmlBases: single.plantUmlBases,
-  };
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-002
