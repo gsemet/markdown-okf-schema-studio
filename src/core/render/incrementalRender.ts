@@ -101,16 +101,19 @@ export function contentDigest(text: string): string {
 const LINK_REF_DEF = /^ {0,3}\[[^\]\n]+\]:[ \t]*\S/u;
 /** A link definition as one whole line: `[label]: destination "title"`; anything else keeps the full render. */
 const LINK_REF_DEF_LINE = /^ {0,3}\[([^\]\n^][^\]\n]*)\]:[ \t]*(?:<[^<>\n]*>|[^\s<]\S*)(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\)))?[ \t]*$/u;
-const FOOTNOTE_SYNTAX = /\[\^[^\]\s]+\]/u;
+// The footnote and bracket expressions stop before the closing `]`: see `closedByBracket`.
+const FOOTNOTE_SYNTAX = /\[\^[^\]\s]+/gu;
 const MYST_TARGET_LABEL = /^ {0,3}\(([A-Za-z0-9_.:-]+)\)=[ \t]*$/u;
 const ROLE_OPEN = /\{(?:ref|numref|eq)\}/gu;
 const ROLE = /\{(?:ref|numref|eq)\}`([^`\n]*)`/gu;
 const ROLE_TITLED_LABEL = /<([^<>]+)>[ \t]*$/u;
-const DIRECTIVE_NAME_OR_LABEL = /^[ \t]*:(?:name|label):[ \t]*(\S.*?)[ \t]*$/u;
+// The capture holds the spaces at the end of the line, which `normalizeLabel` trims: an expression that
+// left them out would read a long run of spaces again from each of them.
+const DIRECTIVE_NAME_OR_LABEL = /^[ \t]*:(?:name|label):[ \t]*(\S.*)$/u;
 const DOLLAR_LABEL = /\$\$[ \t]*\(([^()\s]+)\)[ \t]*$/u;
 const LINK_URL = /\]\(<?([^()\s<>]*)/gu;
 // A bracket text may span lines (never a blank one): `[multi\nline]` names `[multi line]: url`.
-const BRACKET_TEXT = /\[([^\]\n]+(?:\n[^\]\n]+)*)\]/gu;
+const BRACKET_TEXT = /\[([^\]\n]+(?:\n[^\]\n]+)*)/gu;
 /** A definition inside a quote: the scanner does not read it, so the full render keeps it. */
 const QUOTED_LINK_REF_DEF = /^[ \t]*>[> \t]*\[[^\]\n]+\]:[ \t]*\S/u;
 const TOC_MARKER = /^[ \t]*(?:\[TOC\]|<!--\s*toc\s*-->)[ \t]*$/iu;
@@ -139,6 +142,31 @@ function countMatches(pattern: RegExp, line: string): number {
   return count;
 }
 
+/**
+ * The matches of `pattern` that a `]` follows, as if `pattern` ended with `\]`. An attempt that no `]`
+ * follows is not made again from a later `[` of the text it read: that one would stop at the same place.
+ * With the `\]` in the expression, each `[` of a long line read the rest of the line.
+ */
+function* closedByBracket(pattern: RegExp, text: string): Generator<RegExpExecArray> {
+  pattern.lastIndex = 0;
+  let found: RegExpExecArray | null;
+  while ((found = pattern.exec(text)) !== null) {
+    if (text[pattern.lastIndex] !== "]") continue;
+    pattern.lastIndex += 1;
+    yield found;
+  }
+}
+
+/** True when `markdown` holds a footnote reference or definition, `[^name]`. */
+export function hasFootnoteSyntax(markdown: string): boolean {
+  return !closedByBracket(FOOTNOTE_SYNTAX, markdown).next().done;
+}
+
+/** The texts written between brackets in `text`, in order. */
+export function* bracketTexts(text: string): Generator<string> {
+  for (const bracket of closedByBracket(BRACKET_TEXT, text)) yield bracket[1]!;
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-WORK-015
 /**
  * Splits `markdown` (body after frontmatter) into safe independent top-level chunks, or returns
@@ -147,7 +175,7 @@ function countMatches(pattern: RegExp, line: string): number {
 export function splitIntoRenderChunks(markdown: string, baseLine: number): SourceChunk[] | undefined {
   if (markdown.length < INCREMENTAL_MIN_CHARS) return undefined;
   // Quick whole-text checks before line scan.
-  if (FOOTNOTE_SYNTAX.test(markdown)) return undefined;
+  if (hasFootnoteSyntax(markdown)) return undefined;
 
   const lines = markdown.split(/\r\n|\r|\n/u);
   if (lines.length < MIN_HEADING_CHUNK_LINES * 2) return undefined;
@@ -338,7 +366,6 @@ function normalizeLabel(label: string): string {
  * `{numref}`, `{eq}`) of a line. False when a role is not read whole, which keeps the full render.
  */
 function readLabelsAndReferences(line: string, index: number, scan: ReferenceScan): boolean {
-  const colon = line.includes(":");
   const open = line.includes("{") ? countMatches(ROLE_OPEN, line) : 0;
   if (open > 0) {
     let read = 0;
@@ -351,11 +378,17 @@ function readLabelsAndReferences(line: string, index: number, scan: ReferenceSca
     }
     if (read !== open) return false;
   }
-  const label = (line.includes(")=") ? MYST_TARGET_LABEL.exec(line)?.[1] : undefined)
-    ?? (colon ? DIRECTIVE_NAME_OR_LABEL.exec(line)?.[1] : undefined)
-    ?? (line.includes("$$") ? DOLLAR_LABEL.exec(line)?.[1] : undefined);
-  if (label !== undefined) scan.labels.push({ index, key: normalizeLabel(label) });
+  const key = lineLabelKey(line);
+  if (key !== undefined) scan.labels.push({ index, key });
   return true;
+}
+
+/** The identifier of the label a line defines: `(label)=`, `:name:`, `:label:` or a labelled equation. */
+export function lineLabelKey(line: string): string | undefined {
+  const label = (line.includes(")=") ? MYST_TARGET_LABEL.exec(line)?.[1] : undefined)
+    ?? (line.includes(":") ? DIRECTIVE_NAME_OR_LABEL.exec(line)?.[1] : undefined)
+    ?? (line.includes("$$") ? DOLLAR_LABEL.exec(line)?.[1] : undefined);
+  return label === undefined ? undefined : normalizeLabel(label);
 }
 
 /**
@@ -405,10 +438,8 @@ function chunkContexts(
     const used: string[] = [];
     if (definitions.size > 0) {
       const seen = new Set<string>();
-      BRACKET_TEXT.lastIndex = 0;
-      let bracket: RegExpExecArray | null;
-      while ((bracket = BRACKET_TEXT.exec(text)) !== null) {
-        const key = normalizeLabel(bracket[1]!);
+      for (const bracket of bracketTexts(text)) {
+        const key = normalizeLabel(bracket);
         const definition = definitions.get(key);
         if (definition !== undefined && definition.chunk !== chunk && !seen.has(key)) {
           seen.add(key);
