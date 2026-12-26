@@ -11,3 +11,7 @@ export function loadKatex(): typeof katex {
 export function loadHighlighter(): typeof highlighter {
   return highlighter;
 }
+
+export function loadedHighlighter(): typeof highlighter {
+  return highlighter;
+}

@@ -193,12 +193,21 @@ const FONT_STYLE_CLASSES: ReadonlyArray<readonly [number, string]> = [
 ];
 
 // Highlighting depends only on the language and the text, so a block that did not change between
-// two renders is served from here. Bounded: 400 blocks and about 4 M characters.
+// two renders is served from here. It keeps every block the last render highlighted or read, and at
+// most 400 other blocks and about 4 M characters of them (see boundedCache.ts).
 const highlightCache = new BoundedCache<string[]>(
   400,
   4_000_000,
   (key, lines) => key.length + lines.reduce((sum, line) => sum + line.length, 0),
 );
+
+/**
+ * Starts a render of the highlight cache; the caller calls the returned function when it ends. A
+ * function of this module, because the extension loads it as a bundle of its own, with its cache.
+ */
+export function startHighlightRender(): () => void {
+  return highlightCache.startRender();
+}
 
 /** Empties the highlight cache (the tests count grammar runs). */
 export function clearHighlightCache(): void {

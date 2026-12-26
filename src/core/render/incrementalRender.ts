@@ -5,8 +5,9 @@
  * display math, raw HTML blocks, HTML comments, and in-file review thread spans) when no
  * document-wide cross-section construct (link definitions, footnotes, labels/cross-references, TOC
  * markers, or unclosed fences) prevents independent chunk rendering. Unchanged chunks are served
- * from a bounded LRU cache with line-number attributes shifted when lines above were added or
- * removed. Any global construct transparently falls back to a full document render.
+ * from a cache with line-number attributes shifted when lines above were added or removed: it keeps
+ * every chunk of the document rendered last, and a bounded number of others (see `boundedCache.ts`).
+ * Any global construct transparently falls back to a full document render.
  */
 
 import { shiftAttributes } from "./attributeShift";
@@ -480,14 +481,27 @@ export interface IncrementalRenderResult extends MystRenderResult {
   readonly htmlChunks: readonly RenderedHtmlChunk[];
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-WORK-015
 /**
- * Renders a chunked document using the bounded per-chunk cache. Each chunk is rendered as
+ * Renders a chunked document using the per-chunk cache. Each chunk is rendered as
  * `frontmatterPrefix + chunk.text` (starting at `baseStartLine = frontmatterLines + 1`) so every
  * renderer pass sees consistent frontmatter and line arrays, and cached results are shifted vertically
  * by `chunk.startLine - baseStartLine`. Returns `undefined` when global budgets require falling back
- * to a full single-pass render.
+ * to a full single-pass render. The whole call is one render of the cache: it evicts nothing before
+ * the last chunk is read.
  */
 export async function renderChunkedDocument(
+  ...args: Parameters<typeof renderEachChunk>
+): Promise<IncrementalRenderResult | undefined> {
+  const endRender = chunkCache.startRender();
+  try {
+    return await renderEachChunk(...args);
+  } finally {
+    endRender();
+  }
+}
+
+async function renderEachChunk(
   chunks: readonly SourceChunk[],
   frontmatterPrefix: string,
   baseStartLine: number,

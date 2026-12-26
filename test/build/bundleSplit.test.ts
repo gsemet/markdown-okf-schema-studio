@@ -118,9 +118,10 @@ test("the page runtime holds nothing of the draw.io viewer: the viewer is a scri
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-007#S4
+// @tests_req SwRS-MDOKFSTUDIO-GFM-007#S1
 // @tests_req SwRS-MDOKFSTUDIO-MYST-008#S2
 // @tests_req SwRS-MDOKFSTUDIO-MYST-008#S3
-test("the split bundle still highlights code, typesets maths and reads YAML directive options", async () => {
+test("the split bundle still highlights code, typesets maths and reads YAML directive options", async (t) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "studio-split-"));
   try {
     const options = bundles.extensionBundleOptions({ minify: false });
@@ -150,6 +151,9 @@ test("the split bundle still highlights code, typesets maths and reads YAML dire
       renderMyst(source: string): Promise<{ html: string }>;
       renderMathHtml(html: string, stylesheetUri: string, nonce: string): string;
     };
+    const highlightFile = path.join(fs.realpathSync(directory), "lazy", "highlight.js");
+    await loaded.renderMyst("# No code block\n\nText.\n");
+    assert.equal(require.cache[highlightFile], undefined, "a document without a code block does not load Shiki");
     const rendered = await loaded.renderMyst(
       "```{code-block} python\n---\nemphasize-lines: 1\n---\nx = 1\n```\n\nEuler $e^{i\\pi}+1=0$\n",
     );
@@ -157,6 +161,17 @@ test("the split bundle still highlights code, typesets maths and reads YAML dire
     assert.match(rendered.html, /data-myst-emphasize-lines="1"/u, "the YAML option is read by yaml");
     const withMath = loaded.renderMathHtml(`<html><head></head><body>${rendered.html}</body></html>`, "katex.css", "n");
     assert.match(withMath, /class="katex"/u, "the equation is typeset by the lazy KaTeX");
+
+    // The lazy file has its own copy of the cache: the render must reach that one.
+    assert.ok(require.cache[highlightFile], "the highlighter is the lazy file");
+    const lazy = require(highlightFile) as { getHighlighter(): { codeToTokensWithThemes: () => unknown } };
+    const blocks = Array.from({ length: 420 }, (_, index) => `\`\`\`python\nlazy_${index} = 1\n\`\`\`\n`);
+    const many = [...blocks, "A note.[^one]", "", "[^one]: The note."].join("\n");
+    const grammar = t.mock.method(lazy.getHighlighter(), "codeToTokensWithThemes");
+    await loaded.renderMyst(many);
+    assert.equal(grammar.mock.callCount(), 420);
+    await loaded.renderMyst(many);
+    assert.equal(grammar.mock.callCount(), 420, "the second render of more than 400 blocks runs no grammar");
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }

@@ -2,6 +2,14 @@
 
 ## 2026-12-26
 
+### A document larger than the render caches is not rendered again whole: SwRS-MDOKFSTUDIO-WORK-015 S19 added
+
+Reason: CR-687. Each of the chunk, sanitize and highlight caches held a fixed number of entries, so a document with more of them lost every entry before it was read again, and each edit computed the whole document.
+
+- SwRS-MDOKFSTUDIO-WORK-015 (proposed): S19, a one-word edit in a document of more than 256 chunks; the memory rule of the three caches is in the verification notes. `renderChunkedDocument`, `rewriteSphinxHtmlChunks` and the eviction at the end of a render get their markers.
+- SwRS-MDOKFSTUDIO-GFM-007 (proposed): the internal note on the highlight cache states the new rule; statement and scenarios unchanged.
+- Verification: test/core/render/cacheBound.test.ts, test/core/render/cacheBoundMemory.test.ts and test/build/bundleSplit.test.ts.
+
 ### A click on a block and a key in edit mode read the page a bounded number of times: SwRS-MDOKFSTUDIO-EDIT-005 S12, EDIT-038 S6 and EDIT-024 S9
 
 Reason: CR-685. After a click on another block with changed text, on each structural key and after a move inside an admonition, the page read all its mapped blocks once per block, so the time grew with the square of the number of blocks.
