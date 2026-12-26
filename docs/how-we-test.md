@@ -118,9 +118,14 @@ command runs the files `test/core/render/*.contract.ts`; no such file exists tod
 
 ### Security tests
 
-The tests of `test/security`, the online npm audit of the production dependencies, and the security
-scan of the committed files. The folder `test/release` holds a lockfile audit script,
-`audit-lockfile.mjs`, that no `just` target, `package.json` script or workflow calls.
+The tests of `test/security`, the online npm audit of the production dependencies and of what ships,
+and the security scan of the committed files. The folder `test/release` holds a lockfile audit
+script, `audit-lockfile.mjs`, that no `just` target, `package.json` script or workflow calls.
+
+`just audit` audits the production dependencies, then every npm package whose code is in the VSIX,
+the embed package or the Copilot canvas plugin, development dependencies included: it builds the
+three and judges their lists against `npm audit` of the whole project (CONTRIBUTING.md, "The audit of
+what ships").
 
 - Command: `just security`, after `just compile`; `just audit`; `just ci-security`.
 - CI job: `static` and `static-windows`, through `just ci-static checks` and

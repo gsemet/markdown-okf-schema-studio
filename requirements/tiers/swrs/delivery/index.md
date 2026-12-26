@@ -54,5 +54,6 @@
 - [SwRS-MDOKFSTUDIO-DELIV-049 — A release is built by a job that cannot publish](SwRS-MDOKFSTUDIO-DELIV-049.md) — When a version is released, Markdown OKF Studio SHALL build the release files in a job that cannot publish them, and publish them only after they match the checksums of that build.
 - [SwRS-MDOKFSTUDIO-DELIV-050 — Git ignores a local environment file in every folder](SwRS-MDOKFSTUDIO-DELIV-050.md) — While a local environment file sits in any folder of the repository, Markdown OKF Studio SHALL have git ignore it, so that it is not committed by accident.
 - [SwRS-MDOKFSTUDIO-DELIV-051 — Git shows a change to a vendored pin as a text diff](SwRS-MDOKFSTUDIO-DELIV-051.md) — When git compares two versions of a vendored file, Markdown OKF Studio SHALL have git show the old and new lines of every file but the large minified ones.
+- [SwRS-MDOKFSTUDIO-DELIV-052 — The audit covers every shipped npm package](SwRS-MDOKFSTUDIO-DELIV-052.md) — When the dependency audit runs, Markdown OKF Studio SHALL fail on each high or critical advisory of an npm package version whose code is in the VSIX, the embed package or the Copilot canvas plugin, development dependencies included, and on each record of the audit that is no longer right.
 
 <!-- okfreq:index:end -->

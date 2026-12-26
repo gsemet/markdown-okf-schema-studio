@@ -5,14 +5,15 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { buildDrawioBundle, readDrawioVendor } from "./scripts/drawio-bundle.mjs";
-import { buildEmbedPageAssets } from "./scripts/embed-page-assets.mjs";
+import { buildEmbedPageAssets, bundledPackages } from "./scripts/embed-page-assets.mjs";
 import { mystPatchPlugin } from "./scripts/myst-patches.mjs";
 import { excalidrawBundleOptions, extensionBundleOptions, lazyModuleOptions, mermaidBundleOptions, pageBundleOptions } from "./scripts/page-bundle.mjs";
+import { javaScriptOutputs, writeShippedList } from "./scripts/shipped-list.mjs";
 
 // The MyST engine is ESM-only and pulls in the whole unified ecosystem; bundling keeps the
 // VSIX to a handful of files and avoids paying module resolution on activation.
 const extensionOptions = extensionBundleOptions();
-await build({ ...extensionOptions, plugins: [mystPatchPlugin, ...extensionOptions.plugins] });
+const extension = await build({ ...extensionOptions, plugins: [mystPatchPlugin, ...extensionOptions.plugins], metafile: true });
 
 // The integration tests run in the VS Code extension host, which loads no Node hook: they get the
 // renderer from this bundle (patched like the extension) and never import the MyST engine.
@@ -32,18 +33,19 @@ await build({
 // The render worker (src/node-services/renderWorker.ts) is its own entry: the extension starts it
 // as a worker thread from out/bundle/renderWorker.js, next to extension.js.
 // It shares the extension's lazy Shiki/KaTeX files and the YAML shim, so it carries no second copy.
-await build({
+const renderWorker = await build({
   ...extensionOptions,
   entryPoints: ["src/node-services/renderWorker.ts"],
   outfile: "out/bundle/renderWorker.js",
   plugins: [mystPatchPlugin, ...extensionOptions.plugins],
+  metafile: true,
 });
 
 // Shiki (with its grammars) and KaTeX are loaded by the extension host on first use only.
-await build(lazyModuleOptions({ katexEntry: createRequire(import.meta.url).resolve("katex") }));
+const lazy = await build({ ...lazyModuleOptions({ katexEntry: createRequire(import.meta.url).resolve("katex") }), metafile: true });
 
 // Mermaid is an ES module with code splitting: diagram types load when a document uses them.
-await build(mermaidBundleOptions());
+const mermaid = await build({ ...mermaidBundleOptions(), metafile: true });
 
 // The chart runtime (Vega-Lite, Vega and the CSP-safe vega-interpreter) is its own bundle: the host
 // adds it only to a page that has a chart figure, like Mermaid and PlantUML. No eval, no network.
@@ -151,4 +153,12 @@ await buildEmbedPageAssets({
     readFileSync(path.join(katexDirectory, "katex.min.css"), "utf8"),
     (font) => `data:font/woff2;base64,${readFileSync(path.join(katexDirectory, font)).toString("base64")}`,
   ),
+});
+
+// What ships in the VSIX, for the audit (scripts/audit-shipped.mjs): the builds of out/bundle/.
+// drawioPreview.js is joined from parts, whose metafiles count.
+const shipped = [extension, renderWorker, lazy, mermaid, vega, plantuml, excalidraw, preview].map((result) => result.metafile);
+writeShippedList("vsix", {
+  files: [...javaScriptOutputs(shipped), "out/bundle/drawioPreview.js"],
+  packages: bundledPackages([...shipped, ...drawioMetafiles]),
 });
