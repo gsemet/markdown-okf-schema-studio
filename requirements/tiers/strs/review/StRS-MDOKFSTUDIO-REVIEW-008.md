@@ -28,6 +28,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-054
 - SwRS-MDOKFSTUDIO-REVIEW-080
 - SwRS-MDOKFSTUDIO-REVIEW-081
+- SwRS-MDOKFSTUDIO-REVIEW-086
 ---
 
 ## A writer reviews a Markdown document with an agent via its comments
@@ -81,6 +82,7 @@ sequenceDiagram
 3. The agent holds the change
    - SwRS-MDOKFSTUDIO-REVIEW-080: the comment CLI lists the threads with their code or picture target
    - SwRS-MDOKFSTUDIO-REVIEW-053: the comment CLI writes the reply in the thread and leaves it open
+   - SwRS-MDOKFSTUDIO-REVIEW-086: the skill limits what the watched file can make the agent do
    - Option SwRS-MDOKFSTUDIO-REVIEW-053 (refusal): a reply it cannot write leaves the file unchanged
 4. The thread holds the agent's reply, and the agent waits again
 
@@ -95,4 +97,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-054](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-054.md): The review skill declares its two forms and stays self-contained
   - [SwRS-MDOKFSTUDIO-REVIEW-080](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-080.md): The comment CLI lists threads with their code or picture target
   - [SwRS-MDOKFSTUDIO-REVIEW-081](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-081.md): The review skill tells the agent which wait to use and when to stop it
+  - [SwRS-MDOKFSTUDIO-REVIEW-086](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-086.md): The review skill limits what a watched file can make the agent do
 <!-- okf:links:end -->
