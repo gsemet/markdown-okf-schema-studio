@@ -401,14 +401,21 @@ this project: okfreq counts markers by their verb and knows no bench.
   takes `@accepts_req` on the Chromium tests of `test/host-web` and of `test/embed` (the packed package in the sample application): its product is the browser host, and
   a web application is not a VS Code window. Every other StRS, StRS-MDOKFSTUDIO-DELIV-001 (the writing
   skill) and StRS-MDOKFSTUDIO-TRUST-005 included, is accepted in real VS Code.
-- StRS-MDOKFSTUDIO-DELIV-005, StRS-MDOKFSTUDIO-DELIV-006 and StRS-MDOKFSTUDIO-DELIV-007 (the Copilot canvas) take `@accepts_req` on `test/embed/copilotCanvas.test.ts`:
-  the real Studio page and its workspace file host run in Chromium and WebKit. A live Copilot App discovery,
-  open and action walkthrough additionally checks the SDK integration; browser tests alone do not prove it.
+- StRS-MDOKFSTUDIO-DELIV-005, StRS-MDOKFSTUDIO-DELIV-006 and StRS-MDOKFSTUDIO-DELIV-007 (the Copilot canvas)
+  take `@accepts_req` on the walks of `test/embed/copilotCanvasWalks.test.ts`: the built plugin, copied to a
+  folder of its own, runs its real host and its page in Chromium. A live Copilot App discovery, open and
+  action walkthrough additionally checks the SDK integration; the walks do not prove it.
+- StRS-MDOKFSTUDIO-DELIV-002 to StRS-MDOKFSTUDIO-DELIV-007 carry both markers on one test, because it runs
+  on the product itself.
+- Substitutes stand for what a test cannot run, on the paths named here only: the test supplies the results of the
+  GitHub jobs, and a bare repository on disk the remote, for DELIV-002 only; copying the plugin's files
+  stands for the install, and a stand-in replaces Copilot's SDK, for DELIV-001 and DELIV-005 to 007 only.
 - The walk bench (`test/walks/bench.ts`) is where a StRS path is **tested** on the simulated VS Code
   host: a Chromium page driven by the real preview session, render, sanitizer, page builder, content
   security policy and built page, over memory ports with the capabilities of VS Code. The walks of a
   scope are in `test/walks/<scope>.test.ts`; their documents are in
-  `test/integration/fixtures/acceptance/<group>/`, where the walks in real VS Code open them too.
+  `test/integration/fixtures/acceptance/<group>/`, where the walks in real VS Code open them too. The
+  delivery walk opens the examples of the writing skill instead, as its walk in real VS Code does.
   `npm run test:walks` runs them, in the visual job `visual-3`.
   - A walk acts only as the user does: it opens a document, clicks, presses a key or types in the text
     editor beside the preview. It posts no page message, calls no controller and fakes no answer of the
@@ -416,7 +423,7 @@ this project: okfreq counts markers by their verb and knows no bench.
   - The bench stands for VS Code's webview and workbench only. The save key is a VS Code key binding
     that the page never posts: the bench reads the binding of `package.json`, hears the key and runs the
     save command. The walk in a Restricted Mode window proves the binding itself.
-- One test may carry both markers when the product is the built VSIX: path S1 of TRUST-006 is walked
+- One test may also carry both markers when the product is the built VSIX: path S1 of TRUST-006 is walked
   once, in `test/security`, with `@tests_req` and `@accepts_req`.
 - The one exception to the rule of the walks is path S2 of StRS-MDOKFSTUDIO-TRUST-005: the test that
   marks it `@tests_req` sits in `test/security` and reads the built VSIX as the Extensions view does;
@@ -429,7 +436,7 @@ this project: okfreq counts markers by their verb and knows no bench.
 - The acceptance walks in real VS Code sit in
   `test/integration/acceptance/<group>[.<kind>].acceptance.ts`, `<group>` being an e2e group. The CI
   job `acceptance` runs one shard (`just ci-acceptance <group>`) for each group that has such a
-  file; at present that is `trust-security` only. The StRS coverage mode of
+  file; at present those are `rendering-core` and `trust-security`. The StRS coverage mode of
   `requirements/config.yml` is still `linked-swrs-and-validation-test`.
 - For the full picture of the test levels and what each one proves, see
   [How we test](../../docs/how-we-test.md).

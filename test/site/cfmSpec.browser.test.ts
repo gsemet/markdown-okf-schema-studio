@@ -20,7 +20,7 @@ import { hostBuilt, hostFolder } from "../host-web/hostServer";
 import { pageDocument, renderedMarkdownFiles, renderMarkdownBody } from "./buildSite";
 import { checkDisplayed, openExample, startCaptureServer } from "./cfmCapture";
 import { CFM_ROOT, cfmVersions, latestCfmVersion,parseCfmSource, readCfmSource, readDisplayExpectations } from "./cfmSource";
-import { writeCfmPages } from "./cfmSpec";
+import { CFM_CARD_IMAGE, CFM_TITLE, writeCfmPages } from "./cfmSpec";
 
 const TYPES: Readonly<Record<string, string>> = {
   ".html": "text/html; charset=utf-8", ".md": "text/markdown; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".css": "text/css", ".js": "text/javascript",
@@ -72,6 +72,7 @@ async function launchOrSkip(t: TestContext): Promise<Browser | undefined> {
 }
 
 test("a tool author reads an example beside its rendering and takes the page's Markdown", { timeout: BUILD_TIMEOUT_MS }, async (t) => {
+  // @tests_req StRS-MDOKFSTUDIO-DELIV-004#S1
   // @accepts_req StRS-MDOKFSTUDIO-DELIV-004#S1
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-039#S1
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-040#S1
@@ -160,6 +161,13 @@ test("a tool author reads an example beside its rendering and takes the page's M
     const download = page.waitForEvent("download");
     await page.getByRole("link", { name: "Download .md" }).click();
     assert.equal((await download).suggestedFilename(), `cfm-${version}.md`);
+
+    // The opened page names its social card, with its title and its picture, for a link pasted elsewhere.
+    const tag = (name: string): Promise<string | null> => page.locator(`meta[property="${name}"], meta[name="${name}"]`).getAttribute("content");
+    assert.equal(await tag("twitter:card"), "summary_large_image");
+    assert.equal(await tag("og:title"), CFM_TITLE);
+    assert.equal(await tag("twitter:title"), CFM_TITLE);
+    assert.ok((await tag("og:image"))?.endsWith(`/${CFM_CARD_IMAGE}`), "the card names its picture");
     assert.deepEqual(errors, []);
     await context.close();
   } finally {

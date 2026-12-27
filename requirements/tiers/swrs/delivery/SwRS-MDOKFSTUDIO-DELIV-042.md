@@ -79,6 +79,7 @@ an append-only branch outside the default branch, and pin the release catalog to
 
 - Method: test
 - Criteria: plugin manifest and packaging tests verify the canvas and VSIX exclusion; local Git fixture tests cover candidates, immutable tags, refresh, promotion, audit and refusals; workflow tests check explicit modes and independence from store publication.
+- The walks of test/embed/copilotCanvasWalks.test.ts run the built plugin copied to a folder of its own; the walk of path S1 of StRS-MDOKFSTUDIO-DELIV-005 also checks the installed canvas files and that the VSIX holds none of them.
 
 <!-- okf:links:start -->
 ### Links

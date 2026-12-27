@@ -345,6 +345,7 @@ def test_version_preserves_unrelated_work(
     assert (repository / "untracked.txt").read_text() == "Unstaged work"
 
 
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-004#S2
 @pytest.mark.parametrize("arguments", [[], ["2.3.4"]])
 @pytest.mark.parametrize("staged", [False, True])
 def test_version_rejects_existing_manifest_edits(
@@ -371,6 +372,7 @@ def test_version_rejects_existing_manifest_edits(
     )
 
 
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-004#S2
 @pytest.mark.parametrize("name", [*PLUGIN_MANIFESTS, *PLUGIN_CATALOGS])
 def test_version_rejects_existing_plugin_manifest_edits(
     repository: Path, name: str

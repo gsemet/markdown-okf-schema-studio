@@ -39,6 +39,7 @@ implemented_in_files:
 - src/node-services/copilotCanvas/server.ts
 tested_in_files:
 - test/embed/copilotCanvas.test.ts
+- test/embed/copilotCanvasWalks.test.ts
 - test/node-services/copilotCanvas.test.ts
 ---
 
@@ -76,6 +77,7 @@ When an agent opens a workspace Markdown path in the Copilot canvas, Markdown OK
 
 - Method: test
 - Criteria: backend unit tests and Chromium browser tests (and WebKit where installed) verify loopback frame loading, theme synchronization, immediate bounded editing, binary image resolution, path confinement, and startup failure diagnostics
+- The walk "the agent asks for a path it must not open, then for a canvas whose runtime does not load: each is refused or reported" in test/embed/copilotCanvasWalks.test.ts runs the built plugin and marks S4.
 
 <!-- okf:links:start -->
 ### Links

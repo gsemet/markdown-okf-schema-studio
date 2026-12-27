@@ -133,27 +133,29 @@ not an okfreq report manifest.
   and test excerpts in coloured code, numbered as in their files and with the marker line highlighted" in
   test/site/requirementsSite/chunks.test.ts; "the excerpts of the real example on the requirements home: the
   marker line stands out, the code is coloured and every colour is readable" in
-  test/site/siteLayout.browser.test.ts; "the home takes the title of the project in place of the name of
-  the folder the chunks were written in" in test/site/requirementsSite/frame.test.ts; "the footer names the
-  commit and when the chunks were written, or only the commit" in test/site/requirementsSite/frame.test.ts; "a
-  manifest of the format this site reads is accepted" in test/site/requirementsSite/manifest.test.ts. S3: "a
-  manifest of another format version is refused with the message of the okfreq embedding guide" in
-  test/site/requirementsSite/manifest.test.ts; "a file that is not a manifest, or whose links are not folder
-  links, is refused" in test/site/requirementsSite/manifest.test.ts; "missing chunks stop the build and say
-  how to write them; the lenient reader returns nothing" in test/site/requirementsSite/manifest.test.ts; "a
-  manifest the site cannot read, or chunks that are missing, stop the writing before any page and any search
-  index" in test/site/requirementsSite/write.test.ts. S4: "with no SwRS that needs markers, the coverage
-  figures of the home read n/a instead of a percentage" in test/site/requirementsSite/okfreqChunks.test.ts.
-  S5: "the requirements home shows ten cards in two rows of five" in test/site/siteLayout.browser.test.ts;
-  "markers that name 2 of 3 paths, 1 accepted, 1 of 2 covered and 4 of 5 scenarios give the cards 2/3, 1/3,
-  1/2 and 4/5, ten of them, and two area columns" in test/site/requirementsSite/okfreqChunks.test.ts. S6:
-  "with no marker that names a path or a scenario, the declared counts stay, the tested and accepted counts
-  read 0, and no page says that a report was not generated" in test/site/requirementsSite/okfreqChunks.test.ts. S7: "the
-  diagram of How it works draws the StRS, the SwRS, the cross-cutting rules, the code and the three test and
-  acceptance markers, in rows of boxes with the same top and arrows that cross nothing" in
-  test/site/siteLayout.browser.test.ts. Where they run: the job `viewer-graph` (`just ci-viewer-graph`) runs
-  chunks.test.ts on the real chunks, okfreqChunks.test.ts on scratch bundles and siteLayout.browser.test.ts,
-  none of them skipped; `just check` skips chunks.test.ts, where no chunks are written.
+  test/site/siteLayout.browser.test.ts; "the home takes the title of the project in place of the name of the
+  folder the chunks were written in" in test/site/requirementsSite/frame.test.ts; "the footer names the commit
+  and when the chunks were written, or only the commit" in test/site/requirementsSite/frame.test.ts; "a
+  manifest of the format this site reads is accepted" in test/site/requirementsSite/manifest.test.ts. S2:
+  "requirements.html redirects to requirements/ with a link, the canonical address and the tags of the home"
+  in test/site/requirementsSite/write.test.ts. S3: "a manifest of another format version is refused with the
+  message of the okfreq embedding guide" in test/site/requirementsSite/manifest.test.ts; "a file that is not a
+  manifest, or whose links are not folder links, is refused" in test/site/requirementsSite/manifest.test.ts;
+  "missing chunks stop the build and say how to write them; the lenient reader returns nothing" in
+  test/site/requirementsSite/manifest.test.ts; "a manifest the site cannot read, or chunks that are missing,
+  stop the writing before any page and any search index" in test/site/requirementsSite/write.test.ts. S4:
+  "with no SwRS that needs markers, the coverage figures of the home read n/a instead of a percentage" in
+  test/site/requirementsSite/okfreqChunks.test.ts. S5: "the requirements home shows ten cards in two rows of
+  five" in test/site/siteLayout.browser.test.ts; "markers that name 2 of 3 paths, 1 accepted, 1 of 2 covered
+  and 4 of 5 scenarios give the cards 2/3, 1/3, 1/2 and 4/5, ten of them, and two area columns" in
+  test/site/requirementsSite/okfreqChunks.test.ts. S6: "with no marker that names a path or a scenario, the
+  declared counts stay, the tested and accepted counts read 0, and no page says that a report was not
+  generated" in test/site/requirementsSite/okfreqChunks.test.ts. S7: "the diagram of How it works draws the
+  StRS, the SwRS, the cross-cutting rules, the code and the three test and acceptance markers, in rows of
+  boxes with the same top and arrows that cross nothing" in test/site/siteLayout.browser.test.ts. Where they
+  run: the job `viewer-graph` (`just ci-viewer-graph`) runs chunks.test.ts on the real chunks,
+  okfreqChunks.test.ts on scratch bundles and siteLayout.browser.test.ts, none of them skipped; `just check`
+  skips chunks.test.ts, where no chunks are written.
 - Criteria: The home names the project and shows one real requirement, the one `report_example` of
   requirements/config.yml names (SwRS-MDOKFSTUDIO-MDEXT-005, the radio choice list; when okfreq cannot show
   it, it warns and shows another), with the excerpt of its code marker and of its test marker, each

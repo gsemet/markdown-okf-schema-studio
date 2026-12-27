@@ -76,8 +76,8 @@ exact version.
 
 ### Verification notes
 
-- Method: Unit test test/security/package-contract.test.ts (pins Node 24 and keeps the lockfile on the official npm registry; the built-in PlantUML engine ships pinned and the JAR is an explicit opt-in setting) covers the Node.js pin, the registry and credentials check and the exact engine version.
-- Criteria: The trimmed content of .nvmrc is 24. The lock file lists at least one resolved address and all of them pass. The engine value matches the pattern of three dot-separated numbers; the pin exists because versions before 1.2026.6 carry a copyleft licence and the engine internals still change between releases; the test checks the pattern only, not the comparison with 1.2026.6 (it holds today).
+- Method: Unit test test/security/package-contract.test.ts (pins Node 24 and keeps the lockfile on the official npm registry; the built-in PlantUML engine ships pinned and the JAR is an explicit opt-in setting; the pin contract fails for an .nvmrc that holds 22, a caret on the engine and an engine older than 1.2026.6) covers the Node.js pin, the registry and credentials check and the exact engine version.
+- Criteria: The trimmed content of .nvmrc is 24. The lock file lists at least one resolved address and all of them pass. The engine value is one exact version of three dot-separated numbers, 1.2026.6 or later; the pin exists because versions before 1.2026.6 carry a copyleft licence and the engine internals still change between releases.
 - Statement before the rewrite, kept for its details: The repository SHALL pin Node.js 24 in its .nvmrc file, resolve every package of its lock file over https from registry.npmjs.org with no user name, password or token, and depend on @plantuml/core at one exact version, 1.2026.6 or later, and not at a range.
 
 ### Known issues

@@ -28,6 +28,7 @@ import type { BrowserContext, Page } from "playwright-core";
 import { BuildQueue } from "../../src/core/render/buildQueue";
 import { globMatcher } from "../../src/core/render/documentGlob";
 import type { AssetResolver } from "../../src/host-api/assetResolver";
+import type { DiagnosticEntry } from "../../src/host-api/diagnostics";
 import type { DocumentStore, HostDocument } from "../../src/host-api/documentStore";
 import { EventSource } from "../../src/host-api/events";
 import type { HostServices } from "../../src/host-api/index";
@@ -67,7 +68,7 @@ afterEach(async () => {
 /** What a walk starts from. */
 export interface WalkSetup {
   /** The files, by path relative to the workspace folder (`/` separators); `../` names a file outside it. */
-  files: Readonly<Record<string, string>>;
+  files: Readonly<Record<string, string | Uint8Array>>;
   /** The document opened: one of `files`. */
   open: string;
   /** Workspace trust; trusted by default. */
@@ -86,6 +87,8 @@ export interface HostRecord {
   readonly openedLinks: string[];
   /** Every error the host logged: the walk fails on one still here as it closes. */
   readonly errors: string[];
+  /** The problems the host lists now, by document. */
+  readonly problems: Map<string, readonly DiagnosticEntry[]>;
 }
 
 /** An opened document with its page shown and ready. */
@@ -186,13 +189,19 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
   const browser = await fileBrowser(t);
   if (!browser) return undefined;
 
-  const record: HostRecord = { writes: [], clipboard: [], notices: [], openedLinks: [], errors: [] };
+  const record: HostRecord = { writes: [], clipboard: [], notices: [], openedLinks: [], errors: [], problems: new Map() };
   const trusted = setup.trusted ?? true;
   const pathOf = (file: string): string => path.resolve(WORKSPACE, file);
   const relativeOf = (file: string): string => path.relative(WORKSPACE, file).split(path.sep).join("/");
   const files = Object.assign(createPlatformMemoryFileSystem(), { caseInsensitivePaths: process.platform === "win32" });
   files.addDirectory(WORKSPACE);
-  for (const [name, text] of Object.entries(setup.files)) files.addFile(pathOf(name), text);
+  for (const [name, content] of Object.entries(setup.files)) {
+    if (typeof content === "string") files.addFile(pathOf(name), content);
+    else {
+      files.addDirectory(path.dirname(pathOf(name)));
+      await files.writeFile(pathOf(name), content);
+    }
+  }
   const inMemory = (file: string): boolean =>
     files.memory.fileExists(file.replace(/^[A-Za-z]:/u, "").split(path.sep).join("/"));
 
@@ -331,7 +340,15 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
       watchHead: () => undefined,
     },
     diagnostics: {
-      create: () => ({ set: () => undefined, has: () => false, delete: () => undefined, dispose: () => undefined }),
+      create: () => ({
+        set: (documentId, entries) => {
+          if (entries.length > 0) record.problems.set(documentId, entries);
+          else record.problems.delete(documentId);
+        },
+        has: (documentId) => record.problems.has(documentId),
+        delete: (documentId) => void record.problems.delete(documentId),
+        dispose: () => undefined,
+      }),
     },
     logger: {
       error: (message, error) => void record.errors.push(`${message} ${error instanceof Error ? error.message : ""}`.trim()),

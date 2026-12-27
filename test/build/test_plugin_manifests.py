@@ -141,6 +141,7 @@ def unexcluded_manifests(vscodeignore: str) -> list[str]:
     return [pattern for pattern in VSIX_EXCLUDED if pattern not in ignored]
 
 
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-004#S2
 @pytest.mark.parametrize(("path", "keys"), VERSIONED, ids=lambda v: str(v))
 def test_manifest_version_matches_package(path: Path, keys: tuple[str, ...]) -> None:
     """Fail when a plugin manifest version drifts from package.json."""
@@ -150,6 +151,7 @@ def test_manifest_version_matches_package(path: Path, keys: tuple[str, ...]) -> 
     assert node["version"] == package_version(), f"{path} drifted from package.json"
 
 
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-004#S2
 def test_marketplace_entries_do_not_pin_another_version() -> None:
     """A marketplace plugin entry carries no version, or the package version."""
     for path in (Path(".claude-plugin/marketplace.json"), COPILOT_CATALOG):
