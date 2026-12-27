@@ -67,7 +67,8 @@ this repository.
   worktree does not fail with "Filename too long".
 - In a new worktree or a clean checkout, run `just dev` first, before any build, check, test or
   gate; see [local-worktree.guidelines.md](.agents/guidelines/local-worktree.guidelines.md).
-- `just update` upgrades dependencies; `just dev-ci` (`just dev-ci visual`) sets up a CI machine
+- `just update` upgrades dependencies; `just dev-ci` (`just dev-ci visual`, or `just dev-ci plantuml`
+  for PlantUML without Chromium) sets up a CI machine
   from the lock files; `just dev-ci security` sets up only what the security scan uses: the locked
   dependencies it builds the VSIX with, its environments and the pinned gitleaks.
 

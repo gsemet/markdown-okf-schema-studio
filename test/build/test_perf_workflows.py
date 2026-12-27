@@ -18,6 +18,7 @@ from test_workflows import (
     _needs,
     _recipe,
     _run_if,
+    _set_up_without_plantuml,
     _steps_before_the_window,
 )
 
@@ -72,7 +73,8 @@ def test_the_perf_step_runs_ci_perf_under_xvfb_and_the_reports_are_uploaded_what
     assert after[1]["with"]["name"] == "e2e-perf" + ATTEMPT_SUFFIX
     assert after[1]["with"]["path"] == "out/reports/"
     assert job["outputs"]["artifact"] == "e2e-perf" + ATTEMPT_SUFFIX
-    assert _steps_before_the_window(job) == _steps_before_the_window(_ci_jobs()["acceptance"])
+    # Apart from PlantUML, which only the diagrams shard of "acceptance" installs.
+    assert _steps_before_the_window(job) == _set_up_without_plantuml(_ci_jobs()["acceptance"])
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S7
