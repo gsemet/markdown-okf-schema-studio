@@ -187,6 +187,7 @@ test("T38: a paired preview keeps the anchor button enabled, and a foreign previ
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-028#S2
 // @tests_req SwRS-MDOKFSTUDIO-WORK-028#S7
+// @tests_req SwRS-MDOKFSTUDIO-WORK-028#S1
 test("T38: edit mode starts off unless the webview holds the saved state of this document", () => {
   const remembered = createRuntimeHarness({ savedState: { editMode: true } });
   assert.equal(remembered.documentElement.getAttribute("data-sphinx-preview-edit-mode"), "on");

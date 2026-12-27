@@ -3,6 +3,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "node:test";
 
+import { STUDIO_SETTINGS } from "./packageChecks";
+
 const extensionRoot = path.resolve(__dirname, "../../..");
 
 /** One category of the Settings UI (`contributes.configuration` in its array form). */
@@ -105,6 +107,7 @@ test("contributes only opt-in Markdown OKF-Schema Studio commands", () => {
   // @tests_req SwRS-MDOKFSTUDIO-WORK-001#S1
   // @tests_req SwRS-MDOKFSTUDIO-WORK-001#S2
   assert.doesNotMatch(serialized, /markdown\./u);
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-005#S1
   // @tests_req SwRS-MDOKFSTUDIO-WORK-005#S5
   assert.deepEqual(packageJson.contributes.customEditors, [{
     viewType: "markdown-okf-schema-studio.editor",
@@ -112,6 +115,7 @@ test("contributes only opt-in Markdown OKF-Schema Studio commands", () => {
     selector: [{ filenamePattern: "*.md" }],
     priority: "option",
   }]);
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-003#S1
   assert.deepEqual((packageJson.contributes.menus.commandPalette as unknown[]).slice(0, 2), [
     {
       command: "markdown-okf-schema-studio.openPreview",
@@ -174,32 +178,7 @@ test("contributes only opt-in Markdown OKF-Schema Studio commands", () => {
     }
   }
   const properties = contributedSettings(categories);
-  assert.deepEqual(
-    Object.keys(properties).sort(),
-    [
-      "markdownOkfSchemaStudio.comments.authorName",
-      "markdownOkfSchemaStudio.editing.defaultPaletteMode",
-      "markdownOkfSchemaStudio.frontmatter.allowOutsideWorkspaceLinks",
-      "markdownOkfSchemaStudio.frontmatter.bundleRoot",
-      "markdownOkfSchemaStudio.frontmatter.projectRoot",
-      "markdownOkfSchemaStudio.frontmatter.propertiesTable",
-      "markdownOkfSchemaStudio.frontmatter.strictAdditionalProperties",
-      "markdownOkfSchemaStudio.plantuml.jarPath",
-      "markdownOkfSchemaStudio.plantuml.useJar",
-      "markdownOkfSchemaStudio.preview.codeBlocks.darkBackground",
-      "markdownOkfSchemaStudio.preview.codeBlocks.lineNumbers",
-      "markdownOkfSchemaStudio.preview.incrementalUpdates",
-      "markdownOkfSchemaStudio.preview.listItemsInToc",
-      "markdownOkfSchemaStudio.preview.markEditorSelection",
-      "markdownOkfSchemaStudio.preview.maxContentWidth",
-      "markdownOkfSchemaStudio.preview.rawCopy.balanceEdges",
-      "markdownOkfSchemaStudio.preview.scrollEditorWithPreview",
-      "markdownOkfSchemaStudio.preview.scrollPreviewWithEditor",
-      "markdownOkfSchemaStudio.preview.showComments",
-      "markdownOkfSchemaStudio.preview.showIncomingChanges",
-      "markdownOkfSchemaStudio.preview.stickyHeadingDepth",
-    ],
-  );
+  assert.deepEqual(Object.keys(properties).sort(), [...STUDIO_SETTINGS]);
   const showComments = properties[
     "markdownOkfSchemaStudio.preview.showComments"
   ] as { type: string; default: boolean; order: number; markdownDescription: string };
@@ -261,6 +240,7 @@ test("contributes only opt-in Markdown OKF-Schema Studio commands", () => {
     properties["markdown.preview.scrollPreviewWithEditor"],
     undefined,
   );
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-001#S3
   assert.equal(packageJson.contributes.languages, undefined);
   assert.equal(packageJson.contributes.grammars, undefined);
   assert.equal(packageJson.contributes.editors, undefined);
@@ -290,6 +270,17 @@ test("the pin contract fails for an .nvmrc that holds 22, a caret on the engine 
   for (const version of ["^1.2026.10", "1.2026.5"]) assert.throws(() => assertEnginePin(version), assert.AssertionError, version);
 });
 
+/** The description limit: a setting explains itself in at most 700 characters. */
+function assertDescriptionLimit(key: string, text: string): void {
+  assert.ok(text.length <= 700, `${key} markdownDescription exceeds 700 characters`);
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-026#S3
+test("the description limit accepts 700 characters and fails for 701", () => {
+  assert.doesNotThrow(() => assertDescriptionLimit("a.setting", "x".repeat(700)));
+  assert.throws(() => assertDescriptionLimit("a.setting", "x".repeat(701)), assert.AssertionError);
+});
+
 test("every contributed setting is explained with a markdownDescription and a unique order", () => {
   const packageJson = JSON.parse(fs.readFileSync(path.join(extensionRoot, "package.json"), "utf8")) as {
     contributes: { configuration: ConfigurationCategory[] };
@@ -300,7 +291,7 @@ test("every contributed setting is explained with a markdownDescription and a un
     const text = property.markdownDescription;
     assert.equal(typeof text, "string", `${key} needs a markdownDescription`);
     assert.ok((text as string).trim().length > 0, `${key} markdownDescription is empty`);
-    assert.ok((text as string).length <= 700, `${key} markdownDescription exceeds 700 characters`);
+    assertDescriptionLimit(key, text as string);
     assert.ok(Number.isInteger(property.order), `${key} needs an integer order`);
     assert.equal(property.description, undefined, `${key} must not keep a plain description`);
     orders.push(property.order as number);

@@ -40,6 +40,7 @@ test("several selections, a selection Studio asked for and a non-Markdown target
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-038#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-038#S2
 test("a diff side is a jump when the diff has an eligible real file, whichever side holds the selection", () => {
   const side = (onRealSide: boolean, realFileEligible = true): SelectionFacts =>
     ({ ...base, target: { kind: "diff-side", realFileEligible, onRealSide } });

@@ -46,6 +46,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/preview/updatedRanges.holes.test.ts
 - test/core/preview/updatedRanges.test.ts
+- test/host/lifeReq.scenarios.requirements.test.ts
 - test/integration/updateGlow.test.ts
 - test/page/modules/motion.test.ts
 - test/visual/capture_layout_checks.py

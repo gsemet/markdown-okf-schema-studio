@@ -192,6 +192,11 @@ render, sanitizer, page builder, policy and built page, over files in memory, wi
 VS Code. A walk acts only as the user does: it opens a document, clicks, presses a key or types. The
 documents of the walks are in `test/integration/fixtures/acceptance/`, shared with the walks in real
 VS Code. The walk of the delivery scope shows every complete example of the writing skill instead.
+The walks of the workspace scope need editor groups, tabs, text editors and a window reload: they run
+on a window in memory, `test/walks/vscodeWindow.ts`, around the real activation of the extension, with
+the built page in Chromium. Its rules are in the "Benches" section of the requirements guidelines. Path
+`S1` of StRS-MDOKFSTUDIO-WORK-007, the settings, has no such walk: a test of `test/security` reads the
+manifest of the built VSIX.
 `npm run test:walks` runs them after the bundle build, in `just ci-visual 3`, where Chromium
 is required; a report goes to `out/reports/walks/`.
 
@@ -267,10 +272,12 @@ extensions folder, then starts VS Code with an empty development extension
 one. `trust-security` accepts the paths of StRS-MDOKFSTUDIO-TRUST-001 to 004 in its trusted and
 Restricted Mode windows, and those of TRUST-005 and TRUST-007 in the installed VSIX window: the texts
 and the entry of the Extensions view under the product name and icon, and no connection of the Studio
-while a document is shown. `rendering-core` accepts path `S1` of StRS-MDOKFSTUDIO-DELIV-001 in a trusted
+while a document is shown. `lifecycle-sync` accepts, in a trusted window, the paths of the workspace
+use cases that no integration suite walks, the settings editor of WORK-007 included.
+`rendering-core` accepts path `S1` of StRS-MDOKFSTUDIO-DELIV-001 in a trusted
 window: every complete example of the installed writing skill is shown with no failure and no problem.
 
-Groups with acceptance files: `rendering-core`, `trust-security`.
+Groups with acceptance files: `rendering-core`, `lifecycle-sync`, `trust-security`.
 The other groups have no acceptance file yet.
 
 - Command: `just ci-acceptance [GROUP]`; with no group, it runs every group that has a file.

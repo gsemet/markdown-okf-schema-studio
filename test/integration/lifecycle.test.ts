@@ -198,6 +198,7 @@ export async function run(): Promise<void> {
 
     const before = getActivePreviewForTests();
     assert.ok(before);
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-007#S2
     const nonMarkdownDocument = await vscode.workspace.openTextDocument(
       vscode.Uri.file(path.join(extensionRoot, "package.json")),
     );

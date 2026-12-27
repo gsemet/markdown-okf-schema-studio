@@ -32,6 +32,7 @@ implemented_in_files:
 - src/session/previewManager.ts
 tested_in_files:
 - test/host/lifeReq.requirements.test.ts
+- test/host/lifeReq.scenarios.requirements.test.ts
 - test/integration/lifecycle.test.ts
 - test/integration/serializer.test.ts
 default_owner_email: gaetan@xeberon.net

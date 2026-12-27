@@ -27,6 +27,7 @@ test("the extension activates only on its commands, its Open With editor, panel 
   assert.ok(manifest.activationEvents.every((event) => !event.startsWith("workspaceContains")));
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-001#S3
 test("the extension declares VS Code 1.95 as its minimum version", () => {
   assert.equal(manifest.engines.vscode, "^1.95.0");
 });

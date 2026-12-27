@@ -148,6 +148,11 @@ export class Range {
   public get isEmpty(): boolean {
     return this.start.isEqual(this.end);
   }
+
+  /** True when `position` lies in the range, its ends included. */
+  public contains(position: Position): boolean {
+    return !position.isBefore(this.start) && !this.end.isBefore(position);
+  }
 }
 
 export class Selection extends Range {
@@ -258,6 +263,8 @@ export class FakeWebviewPanel {
   public readonly fromPage = new Emitter<unknown>();
   public readonly onDispose = new Emitter<void>();
   public readonly onViewState = new Emitter<unknown>();
+  /** Every document assigned to the webview, as it is assigned (the walk window loads it). */
+  public readonly onHtml = new Emitter<string>();
   public readonly options: Record<string, unknown> = {};
   public disposed = false;
   public visible = true;
@@ -305,6 +312,7 @@ export class FakeWebviewPanel {
         }
         panel.html = value;
         panel.htmlAssignments.push(value);
+        panel.onHtml.fire(value);
       },
     }, "Webview");
   }

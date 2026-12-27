@@ -134,7 +134,8 @@ words. Add new terms here, alphabetical, one line each; keep code names in backt
 - **The host / the page**: statement subjects of a SwRS whose actor is the host (the extension side: documents, settings, files) or the page (the webview that shows the preview).
 - **Theme mode**: preview colour scheme, one of `current`, `dark`, `white`, `cream` (`PreviewThemeMode` in `src/core/state/previewTheme.ts`).
 - **TOC column**: runtime-created right column listing h1-h4 headings (`[data-sphinx-preview-toc]`), built by `src/page/modules/tocColumn.ts`.
-- **Walk bench**: the test page of `test/walks/bench.ts`, a Chromium page driven by the real preview session, render, sanitizer, page builder, policy and built page over files in memory, on which a use case path is walked as the user walks it (`test/walks/<scope>.test.ts`).
+- **Walk bench**: the test page of `test/walks/bench.ts`, a Chromium page driven by the real preview session, render, sanitizer, page builder, policy and built page over files in memory, on which a use case path is walked as the user walks it (`test/walks/<scope>.test.ts`). The walks of the workspace scope use the **Window in memory** instead.
+- **Window in memory**: `test/walks/vscodeWindow.ts`, VS Code's editor groups, tabs, text editors, webviews, settings, files and reload in memory around the real activation of the extension, with the built page in Chromium.
 - **Toolbar**: the controls bar at the top of the preview (`[data-sphinx-preview-toolbar]`).
 - **Toolbar row**: `data-sphinx-preview-toolbar-row` `main` (Refresh, Edit, Export, collapse), `navigation` (Anchor, Theme, Back, Next), `view` (Width, Fold, Zoom out, Zoom in) or `review` (TOC, Side-by-side, Diff, Comments).
 - **Top-level block**: mapped block that is a direct child of the content container (`topLevelMappedBlocks` in `src/page/features/mappedBlocks.ts`).

@@ -173,17 +173,20 @@ async function runReverseMigrationScenario(deadlineMs?: number): Promise<void> {
   const executable = await codeExecutablePath();
   const heartbeatFile = heartbeatFileFor(instanceId, suiteName);
   resetHeartbeat(heartbeatFile);
+  const debugPort = await freePort(); // the suite reads the window: the migration shows no message
   await withCleanup(async () => {
-    await watchLaunch({ name: suiteName, heartbeatFile, userDataDirectory, deadlineMs }, runTests({
+    await watchLaunch({ name: suiteName, heartbeatFile, userDataDirectory, deadlineMs, cdpPort: debugPort }, runTests({
       vscodeExecutablePath: executable,
       extensionDevelopmentPath: extensionRoot,
       extensionTestsPath: path.join(__dirname, suiteName),
       extensionTestsEnv: {
+        STUDIO_CDP_PORT: String(debugPort),
         STUDIO_E2E_INSTANCE: instanceId,
         STUDIO_HEARTBEAT_FILE: heartbeatFile,
         STUDIO_USER_DATA_DIR: userDataDirectory,
       },
-      launchArgs: ["--user-data-dir", userDataDirectory, "--extensions-dir", extensionsDirectory, workspaceFile, ...testProfileLaunchArgs()],
+      launchArgs: ["--user-data-dir", userDataDirectory, "--extensions-dir", extensionsDirectory, workspaceFile,
+        `--remote-debugging-port=${debugPort}`, "--remote-debugging-address=127.0.0.1", ...testProfileLaunchArgs()],
     }));
   }, async () => {
     resetHeartbeat(heartbeatFile);

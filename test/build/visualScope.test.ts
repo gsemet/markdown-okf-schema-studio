@@ -76,9 +76,8 @@ const COVERED_BUILDS: Build[] = [
  * The two builds the visual stage runs (`npm run bundle`) but no visual scenario loads, so the list
  * does not have to cover their imports:
  * - `out/bundle/extension.js` (entry `src/extension.ts`, which imports `src/host-vscode/`): the
- *   extension host bundle. `static` runs `compile` on every pull request, and the push to `main`
- *   runs the visual stage and the real VS Code jobs, so a change under `src/host-vscode/` or to
- *   `src/extension.ts` that breaks it is still caught; that is why the list leaves both out.
+ *   extension host bundle. The list still covers `src/extension.ts` and `src/host-vscode/`, because
+ *   the workspace use case walks import them.
  * - `out/test/bundle/mystRenderer.js` (entry `src/core/render/mystRenderer.ts`): the renderer of the
  *   integration tests in the extension host. It is under `src/core/`, so it is in scope anyway.
  */
@@ -259,7 +258,7 @@ test("the files the list leaves out are the ones the visual stage does not read"
   for (const file of [
     ".github/workflows/ci.yml", "docs/how-we-test.md", "requirements/config.yml", "skills/writing-for-markdown-okf-schema-studio/SKILL.md",
     ".agents/constitution.md", "sphinx/conf.py", "test/build/visualScope.test.ts", "test/build/test_visual_scope.py",
-    "test/integration/run-tests.ts", "src/extension.ts", "src/host-vscode/extension.ts", "scripts/visual-scope.sh",
+    "test/integration/run-tests.ts", "scripts/visual-scope.sh",
   ]) {
     if (fs.existsSync(path.join(root, file))) assert.equal(coveredBy(file), undefined, `${file} is read by no part of the visual stage`);
   }

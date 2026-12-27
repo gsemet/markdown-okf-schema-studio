@@ -116,6 +116,7 @@ async function ensureCampaignWindowFocused(page: Page, pid: number | undefined):
  */
 // @tests_req SwRS-MDOKFSTUDIO-WORK-028#S3
 // @tests_req SwRS-MDOKFSTUDIO-WORK-028#S4
+// @accepts_req StRS-MDOKFSTUDIO-WORK-006#S2
 export async function runReloadCampaign(executable: string, extensionRoot: string, workspaceRoot: string,
   onSpawn?: (child: ChildProcess, userDataDirectory: string, port: number) => void,
   onStep?: (step: string) => void): Promise<void> {
@@ -136,7 +137,11 @@ export async function runReloadCampaign(executable: string, extensionRoot: strin
   fs.writeFileSync(path.join(temporary, "index.md"), "# Reload fixture bundle\n");
   const workspaceFile = path.join(temporary, "reload.code-workspace");
   fs.writeFileSync(workspaceFile, JSON.stringify({ folders: [{ path: workspaceRoot }, { path: temporary }], settings: { "workbench.startupEditor": "none", "workbench.editorAssociations": PAIR_RELOAD_ASSOCIATIONS } }));
-  for (const name of PAIR_RELOAD_FILES) fs.writeFileSync(path.join(temporary, name), `# ${name}\n\nThe pair document ${name}.\n`);
+  // pair-b.md is long enough to scroll: the pair is read with the Anchor button off and on again.
+  for (const name of PAIR_RELOAD_FILES) {
+    const more = name === "pair-b.md" ? Array.from({ length: 120 }, (_, at) => `Line ${at + 1} of the pair.`).join("\n\n") : "";
+    fs.writeFileSync(path.join(temporary, name), `# ${name}\n\nThe pair document ${name}.\n\n${more}\n`);
+  }
   writeTestProfileSettings(path.join(temporary, "profile")); // focus thieves off (testProfile.ts)
   const port = await freePort();
   step("spawning VS Code");

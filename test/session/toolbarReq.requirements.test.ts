@@ -904,6 +904,7 @@ test("a requested line is posted at once when the page is already ready", () => 
 const revealsOf = (f: Fixture): Array<Record<string, any>> => f.posted.filter((message) => message.type === "previewRevealLine");
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-038#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-038#S2
 test("a jump into the shown document is posted to the following side preview, and a Studio tab is left alone", () => {
   const f = fixture({ followsActiveEditor: true });
   try {
@@ -925,6 +926,7 @@ test("a jump into the shown document is posted to the following side preview, an
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-038#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-038#S2
 test("a jump that arrives before the switch of document waits for the page of that document", () => {
   const f = fixture({ followsActiveEditor: true });
   try {
@@ -943,6 +945,8 @@ test("a jump that arrives before the switch of document waits for the page of th
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-038#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-038#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-040#S2
 test("the switch of document drops a line requested for another document and the old marker", () => {
   const f = fixture({ followsActiveEditor: true });
   try {
@@ -961,6 +965,7 @@ test("the switch of document drops a line requested for another document and the
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-038#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-038#S2
 test("a line past the window is dropped and a hidden page waits for its ready", () => {
   const f = fixture({ followsActiveEditor: true });
   const realNow = Date.now;
@@ -1042,6 +1047,7 @@ test("a link with a fragment, followed in the following side preview, asks for t
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-042#S1
 // @tests_req SwRS-MDOKFSTUDIO-WORK-042#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-040#S2
 test("a link followed from a Studio tab asks for no marker", async () => {
   const f = fixture({ followsActiveEditor: false });
   try {
@@ -1084,6 +1090,7 @@ test("a text-editor edit of the marked document clears the marker once", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-040#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-040#S2
 test("an edit the page applied only forgets the marker, and a scroll keeps it", () => {
   const f = markedFixture();
   try {
@@ -1101,6 +1108,7 @@ test("an edit the page applied only forgets the marker, and a scroll keeps it", 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-040#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-040#S2
 test("an edit of another document keeps the marker", () => {
   const f = markedFixture();
   try {
@@ -1183,6 +1191,7 @@ test("a path link to the same file with a fragment marks the target line; a plai
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-038#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-038#S2
 test("a jump before the switch is posted at the page ready of the switched render, not before", async () => {
   const f = fixture({ followsActiveEditor: true });
   try {

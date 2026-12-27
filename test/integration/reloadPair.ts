@@ -130,6 +130,22 @@ export async function runPairReloadSteps(page: Page, step: (name: string) => voi
   }
 }
 
+/** The first line number the text editor of the pair shows: where its text is scrolled to. */
+async function firstLineShown(page: Page): Promise<number> {
+  return page.evaluate(() => Math.min(...Array.from(document.querySelectorAll(".editor-group-container .monaco-editor .line-numbers"))
+    .filter((element) => element.getClientRects().length > 0)
+    .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+    .slice(0, 3).map((element) => Number(element.textContent))));
+}
+
+async function wheelOver(page: Page, box: { x: number; y: number; width: number; height: number } | null, down: number): Promise<void> {
+  assert.ok(box, "the pane has no box");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, down);
+}
+
+// @accepts_req StRS-MDOKFSTUDIO-WORK-010#S1
+// @accepts_req StRS-MDOKFSTUDIO-WORK-010#S2
 async function runPairSteps(page: Page, step: (name: string) => void): Promise<void> {
   const directory = path.join(E2E_REPORT_ROOT, "source-studio-pair-reload");
   fs.rmSync(directory, { recursive: true, force: true });
@@ -174,6 +190,11 @@ async function runPairSteps(page: Page, step: (name: string) => void): Promise<v
   await waitForLayout(page, "the restored pair follows pair-b.md", ["text:pair-b.md", "studio:pair-b.md"]);
   await shoot("03-following-after-reload");
 
+  step("source/Studio pair: reload after the pair followed a second file");
+  await reload(page, "the pair after it followed");
+  await waitForLayout(page, "the pair is back on pair-b.md", ["text:pair-b.md", "studio:pair-b.md"]);
+  await pause(3000);
+
   step("source/Studio pair: anchor off, reload");
   let frame = await studioFrame(page);
   const anchor = (): ReturnType<Frame["locator"]> => frame.locator("[data-sphinx-preview-anchor]");
@@ -188,6 +209,22 @@ async function runPairSteps(page: Page, step: (name: string) => void): Promise<v
   assert.equal(await anchor().getAttribute("aria-pressed"), "false", "the anchor stays off over the reload");
   assert.equal(await anchor().isDisabled(), false, "the button of the Studio pane stays enabled");
   const studioTabs = (await groupsOf(page))[1]!.tabs;
+  const sourceEditor = (): ReturnType<Page["locator"]> => page.locator(".editor-group-container:visible .monaco-editor:visible").first();
+  const studioBox = async (): Promise<{ x: number; y: number; width: number; height: number } | null> =>
+    (await frame.frameElement()).boundingBox();
+  const studioPlace = (): Promise<number> => frame.evaluate(() => window.scrollY);
+
+  step("source/Studio pair: anchor off, each pane scrolls alone");
+  const lineBefore = await firstLineShown(page);
+  await wheelOver(page, await studioBox(), 800);
+  await wait("the Studio pane scrolled", async () => await studioPlace() > 400);
+  await pause(1500);
+  assert.equal(await firstLineShown(page), lineBefore, "with the button off, the text does not follow the Studio pane");
+  const placeBefore = await studioPlace();
+  await wheelOver(page, await sourceEditor().boundingBox(), 800);
+  await wait("the text scrolled", async () => await firstLineShown(page) > lineBefore);
+  await pause(1500);
+  assert.equal(await studioPlace(), placeBefore, "with the button off, the Studio pane does not follow the text");
   await focusSourcePane();
   await openFile(page, "pair-c.md");
   await pause(3000);
@@ -195,10 +232,25 @@ async function runPairSteps(page: Page, step: (name: string) => void): Promise<v
   assert.deepEqual(unlinked[1]!.tabs, studioTabs, "an unlinked pair after a reload does not follow: the Studio pane keeps its tabs");
   assert.equal(unlinked[1]!.active, "pair-b.md");
 
+  step("source/Studio pair: anchor on again by a click");
+  frame = await studioFrame(page);
+  await anchor().click();
+  await wait("the anchor on", async () => await anchor().getAttribute("aria-pressed") === "true");
+  await waitForLayout(page, "the text shows the document of the Studio pane again", ["text:pair-b.md", "studio:pair-b.md"]);
+  await pause(1500);
+  const lineLinked = await firstLineShown(page);
+  await wheelOver(page, await studioBox(), 900);
+  await wait("the text follows the Studio pane", async () => await firstLineShown(page) !== lineLinked);
+
   step("source/Studio pair: the Studio group closed, reload");
   await page.locator(".editor-group-container:visible").nth(1).locator(".tab").first().click();
   await palette(page, "View: Close All Editors in Group");
   await wait("only the source group left", async () => (await groupsOf(page)).length === 1);
+  await openFile(page, "pair-c.md");
+  await pause(3000);
+  const alone = await groupsOf(page);
+  assert.equal(alone.length, 1, "after a pane is closed, a file opened changes the other pane only");
+  assert.equal(alone[0]!.active, "pair-c.md");
   await pause(1500);
   await reload(page, "the closed Studio group");
   await wait("the workbench restored its editors", async () => (await groupsOf(page)).length >= 1);

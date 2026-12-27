@@ -71,3 +71,79 @@ export function filesUnder(root: string, folder: string): string[] {
     .map((name) => `${folder}/${name.replace(/\\/gu, "/")}`)
     .sort();
 }
+
+/** Every setting the extension contributes, sorted. */
+export const STUDIO_SETTINGS: readonly string[] = [
+  "comments.authorName",
+  "editing.defaultPaletteMode",
+  "frontmatter.allowOutsideWorkspaceLinks",
+  "frontmatter.bundleRoot",
+  "frontmatter.projectRoot",
+  "frontmatter.propertiesTable",
+  "frontmatter.strictAdditionalProperties",
+  "plantuml.jarPath",
+  "plantuml.useJar",
+  "preview.codeBlocks.darkBackground",
+  "preview.codeBlocks.lineNumbers",
+  "preview.incrementalUpdates",
+  "preview.listItemsInToc",
+  "preview.markEditorSelection",
+  "preview.maxContentWidth",
+  "preview.rawCopy.balanceEdges",
+  "preview.scrollEditorWithPreview",
+  "preview.scrollPreviewWithEditor",
+  "preview.showComments",
+  "preview.showIncomingChanges",
+  "preview.stickyHeadingDepth",
+].map((name) => `markdownOkfSchemaStudio.${name}`);
+
+/** The groups of the settings editor, in the order it shows them. */
+const SETTING_GROUPS = ["Preview", "Editing", "Frontmatter", "Comments", "PlantUML"];
+
+interface ContributedSetting {
+  readonly type?: string | string[];
+  readonly default?: unknown;
+  readonly order?: number;
+  readonly description?: string;
+  readonly markdownDescription?: string;
+}
+
+export interface SettingGroup {
+  readonly title: string;
+  readonly order: number;
+  readonly properties: Record<string, ContributedSetting>;
+}
+
+function isOfType(value: unknown, type: string): boolean {
+  if (type === "array") return Array.isArray(value);
+  if (type === "null") return value === null;
+  if (type === "integer") return Number.isInteger(value);
+  if (type === "object") return typeof value === "object" && value !== null && !Array.isArray(value);
+  return typeof value === type;
+}
+
+/**
+ * The groups of a manifest as the settings editor lists them, groups by their order then settings by
+ * theirs; fails when a group or a setting is missing or out of place, or lacks a default of its type
+ * or a description.
+ */
+export function readSettingGroups(manifest: { contributes: { configuration: SettingGroup[] } }): Array<{ title: string; settings: string[] }> {
+  const groups = [...manifest.contributes.configuration].sort((left, right) => left.order - right.order);
+  assert.deepEqual(groups.map((group) => group.title), SETTING_GROUPS, "the groups are not in their order");
+  const listed = groups.map((group) => {
+    const settings = Object.entries(group.properties).sort(([, left], [, right]) => left.order! - right.order!);
+    const prefix = `markdownOkfSchemaStudio.${group.title.toLowerCase()}.`;
+    for (const [key, setting] of settings) {
+      assert.ok(key.startsWith(prefix), `${key} is not in the group its key names`);
+      assert.ok(Number.isInteger(setting.order), `${key} has no place in its group`);
+      assert.ok(setting.default !== undefined, `${key} has no default`);
+      const types = [setting.type ?? []].flat();
+      assert.ok(types.some((type) => isOfType(setting.default, type)), `${key} has a default that is not of its type`);
+      assert.ok((setting.markdownDescription ?? setting.description ?? "").trim() !== "", `${key} has no description`);
+    }
+    assert.equal(new Set(settings.map(([, setting]) => setting.order)).size, settings.length, `two settings of ${group.title} have the same place`);
+    return { title: group.title, settings: settings.map(([key]) => key) };
+  });
+  assert.deepEqual(listed.flatMap((group) => group.settings).sort(), [...STUDIO_SETTINGS], "the settings listed are not those of the Studio");
+  return listed;
+}

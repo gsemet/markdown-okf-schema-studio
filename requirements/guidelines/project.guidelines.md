@@ -423,11 +423,26 @@ this project: okfreq counts markers by their verb and knows no bench.
   - The bench stands for VS Code's webview and workbench only. The save key is a VS Code key binding
     that the page never posts: the bench reads the binding of `package.json`, hears the key and runs the
     save command. The walk in a Restricted Mode window proves the binding itself.
+- The walks of the workspace scope run on the window in memory (`test/walks/vscodeWindow.ts`): VS Code's
+  editor groups, tabs, layout, group locks, text editors, webviews, settings, files, folders and window
+  reload, around the real activation of the extension. Only the `vscode` module is in memory; the host
+  adapter, the session, the render, the built page (in Chromium) and the files are the real ones.
+  - What a walk does on that window is **simulated input**: open or close a file or a tab, split, move
+    the cursor, type, scroll a text editor, run a command of the palette, open a search result, change a
+    setting, write or delete a file, remove a workspace folder, reload. The page takes real clicks, keys
+    and the mouse wheel. A walk calls no activation, preview manager or session, posts no page message
+    and sets no test hook.
+  - A behaviour the window has for VS Code's workbench carries a comment that names the real-window test
+    showing VS Code doing the same. A behaviour that no real-window test shows does not belong there.
 - One test may also carry both markers when the product is the built VSIX: path S1 of TRUST-006 is walked
   once, in `test/security`, with `@tests_req` and `@accepts_req`.
 - The one exception to the rule of the walks is path S2 of StRS-MDOKFSTUDIO-TRUST-005: the test that
   marks it `@tests_req` sits in `test/security` and reads the built VSIX as the Extensions view does;
   its acceptance walks the real view. The exception holds for that path only.
+- Path S1 of StRS-MDOKFSTUDIO-WORK-007 (the settings of the extension) has no walk on a bench: VS Code
+  draws the settings editor. The test that marks it `@tests_req` sits in `test/security` and reads the
+  manifest of the built VSIX; its acceptance walks the real settings editor. The exception holds for
+  that path only.
 - `@accepts_req` never targets a SwRS, and no `@tests_req StRS-...` sits under `test/integration/`:
   a walk in real VS Code is an acceptance.
 - `just check-markers` holds these placement rules. Its list of exceptions is
@@ -436,7 +451,7 @@ this project: okfreq counts markers by their verb and knows no bench.
 - The acceptance walks in real VS Code sit in
   `test/integration/acceptance/<group>[.<kind>].acceptance.ts`, `<group>` being an e2e group. The CI
   job `acceptance` runs one shard (`just ci-acceptance <group>`) for each group that has such a
-  file; at present those are `rendering-core` and `trust-security`. The StRS coverage mode of
+  file; at present those are `rendering-core`, `lifecycle-sync` and `trust-security`. The StRS coverage mode of
   `requirements/config.yml` is still `linked-swrs-and-validation-test`.
 - For the full picture of the test levels and what each one proves, see
   [How we test](../../docs/how-we-test.md).

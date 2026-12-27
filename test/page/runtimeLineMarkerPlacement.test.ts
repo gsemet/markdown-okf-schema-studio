@@ -64,6 +64,7 @@ function keyOn(harness: RuntimeHarness, target: RuntimeElement, name: string): v
 // @tests_req SwRS-MDOKFSTUDIO-MYST-023#S8
 // @tests_req SwRS-MDOKFSTUDIO-WORK-044#S1
 test("a paragraph line in a hidden tab selects the tab, marks the exact wrapped line and posts nothing", () => {
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-044#S2
   const harness = createRuntimeHarness();
   const { tabs, panels, set } = simpleTabs(harness);
   assert.equal(panels[1]!.hidden, true);
@@ -92,6 +93,7 @@ test("the first line of a wrapped paragraph in a hidden tab marks the paragraph 
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-033#S1
 test("a code line in a hidden tab marks its span", () => {
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-044#S2
   const harness = createRuntimeHarness();
   const { panels, code } = simpleTabs(harness);
   reveal(harness, 215);
@@ -119,6 +121,7 @@ test("a paragraph line after a code block in a tab panel is not put on a code sp
 // @tests_req SwRS-MDOKFSTUDIO-MYST-023#S8
 // @tests_req SwRS-MDOKFSTUDIO-WORK-044#S1
 test("a line in a nested hidden tab selects the outer tab first, then the inner one", () => {
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-044#S2
   const harness = createRuntimeHarness();
   const outer = buildTabSet(harness, {
     prefix: "o", top: 2000, setLines: [300, 340], itemLines: [[301, 305], [306, 339]], selected: 0,
@@ -142,6 +145,7 @@ test("a line in a nested hidden tab selects the outer tab first, then the inner 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-033#S2
 // @tests_req SwRS-MDOKFSTUDIO-WORK-044#S1
 test("a tab set in a closed dropdown is opened, then its tab is selected", () => {
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-044#S2
   const harness = createRuntimeHarness();
   const details = new RuntimeElement({}, harness.windowState, 2400, 300, "details");
   const dropdown = details as RuntimeElement & { open: boolean };
@@ -204,6 +208,7 @@ test("a line in the body of a closed dropdown directive opens it and is marked, 
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-034#S1
 test("a re-render keeps the revealed tab and places the marker again", () => {
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-044#S2
   const harness = createRuntimeHarness();
   const { panels, tabs } = simpleTabs(harness);
   reveal(harness, 210);
@@ -222,6 +227,7 @@ test("a re-render keeps the revealed tab and places the marker again", () => {
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-034#S1
 test("a tab shown by the keyboard hides the marker, and showing its tab again draws it again", () => {
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-044#S2
   const harness = createRuntimeHarness();
   const { panels, tabs } = simpleTabs(harness);
   reveal(harness, 210);
@@ -240,6 +246,7 @@ test("a tab shown by the keyboard hides the marker, and showing its tab again dr
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-033#S2
 test("a later placement never selects a tab", () => {
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-044#S2
   const harness = createRuntimeHarness();
   const { panels, tabs, wrapped } = simpleTabs(harness);
   reveal(harness, 210);
@@ -257,6 +264,7 @@ test("a later placement never selects a tab", () => {
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-033#S1
 test("the line of the tab-set itself marks its top and selects no tab", () => {
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-044#S2
   const harness = createRuntimeHarness();
   const { panels, tabs, set } = simpleTabs(harness);
   reveal(harness, 200);
@@ -281,6 +289,7 @@ test("the line of a tab item belongs to its panel and selects its tab", () => {
 // @tests_req SwRS-MDOKFSTUDIO-MYST-023#S2
 // @tests_req SwRS-MDOKFSTUDIO-MYST-023#S8
 test("a tab revealed by the marker takes the click's path: the sets of its sync group follow", () => {
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-044#S2
   const harness = createRuntimeHarness();
   const first = buildTabSet(harness, {
     prefix: "f", top: 3000, setLines: [500, 520], itemLines: [[501, 505], [506, 519]], selected: 0,

@@ -32,8 +32,12 @@ test("parses bounded preview panel state and preserves supported fields", () => 
   assert.equal(isPreviewPanelState(state), true);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-022#S6
 test("rejects invalid identity and drops malformed optional state", () => {
   assert.equal(parsePreviewPanelState(undefined), undefined);
+  assert.equal(parsePreviewPanelState("file:///active.md"), undefined, "not an object");
+  assert.equal(parsePreviewPanelState({ documentId: 7, sourceFile: "/workspace/active.md" }), undefined);
+  assert.equal(parsePreviewPanelState({ documentId: "file:///active.md", sourceFile: 7 }), undefined);
   assert.equal(parsePreviewPanelState({ documentId: "", sourceFile: "/workspace/active.md" }), undefined);
   assert.equal(parsePreviewPanelState({ documentId: "file:///active.md", sourceFile: "" }), undefined);
 

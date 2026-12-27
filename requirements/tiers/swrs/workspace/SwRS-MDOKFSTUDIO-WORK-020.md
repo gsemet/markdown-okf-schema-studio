@@ -56,6 +56,7 @@ tested_in_files:
 - test/core/scroll/anchorPolicy.test.ts
 - test/host-web/findReplaceInChromium.test.ts
 - test/host-web/longPageInChromium.test.ts
+- test/host/lifeReq.scenarios.requirements.test.ts
 - test/integration/findInPreview.test.ts
 - test/integration/sourceMapping.test.ts
 - test/page/lifeReq.requirements.test.ts

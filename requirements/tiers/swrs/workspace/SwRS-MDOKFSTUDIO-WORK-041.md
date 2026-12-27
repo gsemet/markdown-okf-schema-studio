@@ -26,6 +26,7 @@ implemented_in_files:
 - src/core/navigation/jumpSignal.ts
 tested_in_files:
 - test/core/navigation/jumpSignal.test.ts
+- test/host/editorJumps.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

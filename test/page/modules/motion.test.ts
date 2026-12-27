@@ -115,6 +115,7 @@ test("CR 046: a changed code block glows on its <pre> box", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-017#S5
+// @tests_req SwRS-MDOKFSTUDIO-WORK-017#S6
 test("CR 046: included blocks, open editors and the block being edited never glow", () => {
   const { main, glow, block, glowing } = setup();
   block(main, "P", 2, undefined, { "data-sphinx-preview-included": "" });
@@ -125,6 +126,7 @@ test("CR 046: included blocks, open editors and the block being edited never glo
   assert.deepEqual(glowing(), []);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-017#S6
 test("CR 046: no ranges, invalid ranges or a change too large to point at blocks glow nothing", () => {
   const { main, glow, block, glowing } = setup();
   for (let line = 1; line <= 45; line += 1) block(main, "P", line);
@@ -132,6 +134,8 @@ test("CR 046: no ranges, invalid ranges or a change too large to point at blocks
   assert.deepEqual(glow([]), []);
   assert.deepEqual(glow([{ start: 0, end: 2 }, { start: 5, end: 4 }, { start: "1", end: 2 }]), []);
   assert.deepEqual(glow([{ start: 1, end: 45 }]), [], "45 blocks is above the limit of 40");
+  assert.deepEqual(glow([{ start: 1, end: 41 }]), [], "41 blocks too");
+  assert.deepEqual(glow(Array.from({ length: 51 }, () => ({ start: 1, end: 1 }))), [], "a list of more than 50 ranges");
   assert.deepEqual(glowing(), []);
   assert.equal(glow([{ start: 1, end: 40 }]).length, 40);
 });
