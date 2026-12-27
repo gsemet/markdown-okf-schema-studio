@@ -38,6 +38,8 @@ const HTML_BLOCK_7 = new RegExp(
 );
 /** Whether `content`, a line without its container markers, opens an HTML block (kinds 1 to 7). */
 export const opensHtmlBlock = (content: string): boolean => HTML_BLOCK_START.test(content) || HTML_BLOCK_7.test(content);
+/** Whether `content` is one tag alone on its line, which opens an HTML block only where no paragraph is open. */
+export const isLoneTagLine = (content: string): boolean => HTML_BLOCK_7.test(content) && !HTML_BLOCK_START.test(content);
 const ATX_HEADING = /^ {0,3}#{1,6}(?:[ \t]|$)/u;
 const CODE_FENCE = /^ {0,3}(?:`{3,}|~{3,})/u;
 const COLON_FENCE = /^ {0,3}:{3,}/u;
@@ -54,7 +56,7 @@ const LIST_ITEM_WITH_TEXT = /^ {0,3}(?:[-*+]|\d{1,9}[.)])[ \t]+\S/u;
 const EMPTY_LIST_ITEM = /^ {0,3}(?:[-*+]|\d{1,9}[.)])[ \t]*$/u;
 /** A MyST block break (`+++`, optionally with metadata): GitHub reads it as text. */
 const MYST_BLOCK_BREAK = /^ {0,3}\+{3}/u;
-const INDENTED = /^(?: {4}|\t| {1,3}\t)/u;
+export const INDENTED = /^(?: {4}|\t| {1,3}\t)/u;
 
 /** True when `line` starts a block that interrupts a paragraph, so it is not a lazy line. */
 function interruptsParagraph(line: string): boolean {

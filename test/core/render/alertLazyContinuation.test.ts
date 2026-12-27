@@ -99,6 +99,11 @@ const GITHUB_CASES: { source: string; alerts: string[]; ranges: [number, number]
   { source: "> [!NOTE]\n> <pre>x</pre>\n> text\nlazy\n", alerts: ["text lazy"], ranges: [[1, 4]], outside: "" },
   { source: "> [!NOTE]\n> a\n> <!-- c -->\nlazy\n", alerts: ["a commentc"], ranges: [[1, 3]], outside: "lazy" },
   { source: "> [!NOTE]\n> a\n> <custom-x>\nlazy\n", alerts: ["a lazy"], ranges: [[1, 4]], outside: "" },
+  // A closing tag that no line above opens is a lazy line like another.
+  { source: "> [!NOTE]\n> a\n</custom-x>\n", alerts: ["a"], ranges: [[1, 3]], outside: "" },
+  // Nor does a tag named in a code fence or a code span, or closed again, stand open above the alert.
+  { source: "```\n<custom-x>\n```\n\n> [!NOTE]\n> a\n</custom-x>\nb\n", alerts: ["a b"], ranges: [[5, 8]], outside: "<custom-x>" },
+  { source: "`<custom-x>` named.\n\n> [!NOTE]\n> a\n</custom-x>\nb\n", alerts: ["a b"], ranges: [[3, 6]], outside: "<custom-x> named." },
   { source: "> [!NOTE]\n> a\n>\n> <custom-x>\nlazy\n", alerts: ["a"], ranges: [[1, 4]], outside: "lazy" },
   // A lazy MyST block break stays paragraph text, as on GitHub.
   { source: "> [!NOTE]\n> a\n+++\nb\n", alerts: ["a +++ b"], ranges: [[1, 4]], outside: "" },

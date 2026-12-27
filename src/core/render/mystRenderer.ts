@@ -41,7 +41,10 @@ import {
   wrapBareBlockImages,
 } from "./mystBlockTransforms";
 import { htmlTagLines, type Lines, mapBoxSourceLines } from "./mystBoxLines";
-import { normalizeContextTagContainers, repairGroupedContextTagHtml } from "./mystContextTags";
+import {
+  normalizeContextTagContainers,
+  splitContextTagHtml,
+} from "./mystContextTags";
 import { addFootnoteLines, footnoteLabelLines } from "./mystFootnotes";
 import { showFrontmatterValues } from "./frontmatterValues";
 import { expandRawHtmlElements, positionHtmlParagraphs } from "./mystRawHtml";
@@ -207,6 +210,8 @@ async function expandIncludes(
           prepareDollarAmounts(expandGithubAlerts(stripFrontmatter(included.source))),
           MYST_PARSE_OPTIONS,
         );
+        textifyNestedBlockBreaks(parsedAst);
+        if (included.source.includes("<")) splitContextTagHtml(parsedAst, mystParse);
         restoreDollarPlaceholders(parsedAst);
         budget.parsed.set(included.path, parsedAst);
       }
@@ -326,7 +331,10 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
     },
   },
   { name: "nested block breaks", run: (state) => textifyNestedBlockBreaks(state.ast) },
-  { name: "context tags", run: (state) => { if (state.parsedText.includes("<")) repairGroupedContextTagHtml(state.ast, state.mystParse); } },
+  {
+    name: "context tags",
+    run: (state) => { if (state.parsedText.includes("<")) splitContextTagHtml(state.ast, state.mystParse); },
+  },
   // The passes above read the parsed text line for line; from here on, every line is the document's.
   { name: "alert source lines", run: (state) => { if (state.alerts.sourceLines !== undefined) mapAlertSourceLines(state.ast, state.alerts, state.lineOffset + 1); } },
   {

@@ -432,8 +432,8 @@ function buildCard(node: GridNode, source: GridSource, parse: GridParse, depth: 
   for (const kind of ["header", "footer"] as const) {
     if (extra[kind].length > 0) addPart(kind, extra[kind]);
   }
-  // A standalone card leads with its header, like MyST; the title leads a grid card.
-  const order = standalone ? ["header", "title", "body", "footer"] : ["title", "header", "body", "footer"];
+  // A card leads with its header, then its title, like MyST: on its own as in a grid.
+  const order = ["header", "title", "body", "footer"];
   const rank = (part: GridNode): number => order.findIndex((kind) =>
     (part.data?.hProperties as { class?: string } | undefined)?.class === `myst-grid-card-${kind}`);
   parts.sort((a, b) => rank(a) - rank(b));

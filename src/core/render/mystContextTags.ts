@@ -8,7 +8,10 @@ import { html as parse5Html } from "parse5";
 import { offsetNodeLines } from "./mystBlockTransforms";
 import { MYST_PARSE_OPTIONS, type MystEngine } from "./mystEngine";
 import { expandGithubAlertsWithLines, mapAlertSourceLines } from "./mystGithubAlerts";
+import { textifyNestedBlockBreaks } from "./mystNestedBlockBreaks";
 import type { MystNode } from "./mystNode";
+import { holdsElements } from "./mystRawHtml";
+import { advanceFence } from "../syntax/markdownSyntax";
 
 interface ContextTagBoundary {
   kind: "open" | "close" | "unsupported";
@@ -161,6 +164,20 @@ function groupContextTagChildren(children: MystNode[]): MystNode[] {
  */
 const MAX_CONTEXT_TAG_SPLIT_DEPTH = 256;
 
+/**
+ * Parses lines taken out of an HTML block. They are the middle of a document, not a document: a
+ * leading `---` is no front matter (which would hide the lines after it), and a `+++` line, which
+ * the HTML writer refuses inside a panel, is text.
+ */
+function parseInnerLines(text: string, mystParse: MystEngine["mystParse"]): MystNode {
+  // Front matter opens on the first line only.
+  const above = text.startsWith("---") ? 1 : 0;
+  const body = mystParse("\n".repeat(above) + text, MYST_PARSE_OPTIONS);
+  if (above > 0) offsetNodeLines(body, -above);
+  textifyNestedBlockBreaks({ type: "root", children: [body] });
+  return body;
+}
+
 /** True when `first` opens the context tag that `last` closes. */
 function isContextTagPair(first: string, last: string): boolean {
   const opening = contextTagBoundary({ type: "html", value: first });
@@ -217,9 +234,10 @@ function splitGroupedContextTagHtml(
     ?? (sourceLine === undefined ? undefined : sourceLine + lines.length - 1);
   const levels = contextTagLevels(lines, depth);
   const expanded = expandGithubAlertsWithLines(lines.slice(levels, -levels).join("\n"));
-  const body = mystParse(expanded.text, MYST_PARSE_OPTIONS);
+  const body = parseInnerLines(expanded.text, mystParse);
   // The body's lines count from the line after the opening tag, as in the raw block.
   mapAlertSourceLines(body, expanded);
+  unwrapListItemContextTags(body);
   repairGroupedContextTagHtml(body, mystParse, depth + levels);
   // Each level starts one line below the level around it and ends one line above it. The levels
   // under the outer one count from line 0 in a block with no position.
@@ -238,6 +256,39 @@ function splitGroupedContextTagHtml(
     return { type: "html", value, position: line === undefined ? undefined : { end: { line } } };
   });
   return openings.concat(body.children ?? [], closings);
+}
+
+/** The context tag of a line, indented up to three spaces and followed by spaces or not. */
+function looseContextTag(line: string): string | undefined {
+  const value = line.trim();
+  return /^ {0,3}</u.test(line) && contextTagBoundary({ type: "html", value }) ? value : undefined;
+}
+
+/** True for a raw node that is a context tag line, or a raw block a context tag line starts. */
+function holdsContextTags(node: MystNode): boolean {
+  if (node.type !== "html" || node.value === undefined) {
+    return false;
+  }
+  return looseContextTag(node.value.split(/\r?\n/u)[0]) !== undefined;
+}
+
+function unwrapContextTagParagraph(child: MystNode): MystNode[] {
+  const held = child.type === "paragraph" ? child.children ?? [] : [];
+  return held.every((node) => node.type === "html") && held.some(holdsContextTags) ? held : [child];
+}
+
+/**
+ * A list item holds its tag lines inside a paragraph of raw nodes only: they take the paragraph's
+ * place, where the split and the grouping of context tags find them. Run before both.
+ */
+// @implements_req SwRS-MDOKFSTUDIO-MYST-005
+function unwrapListItemContextTags(node: MystNode): void {
+  if (node.type === "listItem" && node.children) {
+    node.children = node.children.flatMap(unwrapContextTagParagraph);
+  }
+  for (const child of node.children ?? []) {
+    unwrapListItemContextTags(child);
+  }
 }
 
 /**
@@ -259,6 +310,96 @@ export function repairGroupedContextTagHtml(node: MystNode, mystParse: MystEngin
     }
   }
   node.children = children;
+}
+
+/** The start of a link or footnote definition: parsed apart from the document, it would show nothing. */
+const DEFINITION = /^( {0,3})\[(?=[^\]]+\]:)/u;
+
+/** Turns the raw blocks of other tags (`<Example>`) that the page would drop, with their text, into text. */
+function showDroppedHtml(node: MystNode): void {
+  for (const child of node.children ?? []) {
+    const dropped = child.type === "html" && /^\s*<\/?[A-Za-z][^]*\n/u.test(child.value ?? "")
+      && !holdsElements(child.value) && !/<table[\s>]/iu.test(child.value ?? "");
+    if (dropped) {
+      child.type = "paragraph";
+      child.children = [{ type: "text", value: child.value }];
+      delete child.value;
+    } else {
+      showDroppedHtml(child);
+    }
+  }
+}
+
+/**
+ * A raw HTML block that a context tag line starts and that no tag pair holds whole (spaces around a
+ * tag, text after the closing tag, a missing closing tag): the page would drop all of it. Each tag
+ * line becomes a node of its own and the lines between two of them are parsed, so none is hidden.
+ * A block of more tag lines than the split bound allows is left as it is.
+ *
+ * The page shows the text of a block that holds an HTML element (`<br>`): the parts of such a block
+ * all stay visible.
+ */
+function splitLooseContextTagHtml(node: MystNode, mystParse: MystEngine["mystParse"]): MystNode[] | undefined {
+  if (node.type !== "html" || node.value === undefined) return undefined;
+  const lines = node.value.split(/\r?\n/u);
+  // An exact pair is the other split's: one it left whole lies below its depth bound.
+  if (isContextTagPair(lines[0], lines[lines.length - 1]) || looseContextTag(lines[0]) === undefined) return undefined;
+  if (lines.length === 1 && lines[0] === lines[0].trim()) return undefined;
+  const sourceLine = node.position?.start?.line;
+  const split: MystNode[] = [];
+  let fence: string | undefined;
+  let parsedTo = 0;
+  let tags = 0;
+  const shown = holdsElements(node.value);
+  const parseUpTo = (end: number): void => {
+    if (end <= parsedTo) return;
+    const body = parseInnerLines(lines.slice(parsedTo, end).join("\n"), mystParse);
+    unwrapListItemContextTags(body);
+    repairGroupedContextTagHtml(body, mystParse);
+    repairLooseContextTagHtml(body, mystParse);
+    if (shown) showDroppedHtml(body);
+    if (sourceLine !== undefined) offsetNodeLines(body, sourceLine + parsedTo - 1);
+    split.push(...body.children ?? []);
+  };
+  for (const [index, line] of lines.entries()) {
+    const inFence = fence !== undefined;
+    fence = advanceFence(line, fence);
+    if (inFence || fence !== undefined) continue;
+    const value = looseContextTag(line);
+    if (value === undefined) {
+      lines[index] = line.replace(DEFINITION, "$1\\[");
+      continue;
+    }
+    tags += 1;
+    if (tags > 2 * MAX_CONTEXT_TAG_SPLIT_DEPTH) return undefined;
+    parseUpTo(index);
+    const at = sourceLine === undefined ? undefined : { line: sourceLine + index };
+    split.push({ type: "html", value, position: at ? { start: { ...at }, end: { ...at } } : undefined });
+    parsedTo = index + 1;
+  }
+  parseUpTo(lines.length);
+  return split;
+}
+
+/** Splits the context tag blocks `repairGroupedContextTagHtml` leaves whole; run after it. */
+// @implements_req SwRS-MDOKFSTUDIO-MYST-005
+function repairLooseContextTagHtml(node: MystNode, mystParse: MystEngine["mystParse"]): void {
+  if (!node.children) return;
+  node.children = node.children.flatMap((child) => {
+    const split = splitLooseContextTagHtml(child, mystParse);
+    if (!split) repairLooseContextTagHtml(child, mystParse);
+    return split ?? [child];
+  });
+}
+
+/**
+ * Splits the raw HTML blocks that hold context tag lines, in a parsed tree: each tag line becomes a
+ * node of its own and the Markdown between them is parsed. `normalizeContextTagContainers` pairs them.
+ */
+export function splitContextTagHtml(root: MystNode, mystParse: MystEngine["mystParse"]): void {
+  unwrapListItemContextTags(root);
+  repairGroupedContextTagHtml(root, mystParse);
+  repairLooseContextTagHtml(root, mystParse);
 }
 
 const CONTEXT_TAG_BLOCK_PARENTS = new Set([

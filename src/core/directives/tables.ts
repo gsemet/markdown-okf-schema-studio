@@ -53,6 +53,9 @@ function renderTable(node: MystNode): void {
       widths: listTableWidths(node.options?.widths),
       headerRows: leadingHeaderRows(table),
     };
+  } else if (node.name === "csv-table" && table) {
+    // Its header rows are those of `:header:` and `:header-rows:`, none without them.
+    table.data = { ...(table.data ?? {}), headerRows: leadingHeaderRows(table) };
   }
   if (alignment && table) {
     table.align = alignment;

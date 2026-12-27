@@ -168,12 +168,9 @@ function tableAlignmentSpec(node: MystNode, nested = false, captioned = false): 
       ? {}
       : { sourceEndLine: node.position.end.line }),
     ...(node.data?.listTable === true
-      ? {
-        listTable: true,
-        widths: node.data.widths as number[] | undefined,
-        headerRows: node.data.headerRows as number | undefined,
-      }
+      ? { listTable: true, widths: node.data.widths as number[] | undefined }
       : {}),
+    ...(typeof node.data?.headerRows === "number" ? { headerRows: node.data.headerRows } : {}),
     ...markerSpec(node, nested, captioned),
   };
 }
@@ -300,7 +297,8 @@ function findRawRow(node: RawHtmlNode): RawHtmlNode | undefined {
  */
 export function needsHtmlTablePass(alignments: ReadonlyArray<TableAlignmentSpec | undefined>): boolean {
   return alignments.some((alignment) =>
-    alignment?.listTable === true || alignment?.raw === true || alignment?.columns.some(Boolean) === true);
+    alignment?.listTable === true || alignment?.headerRows !== undefined || alignment?.raw === true
+    || alignment?.columns.some(Boolean) === true);
 }
 
 /**
@@ -356,7 +354,7 @@ export function applyTableAlignments(
 ): string {
   if (!alignments.some((alignment) =>
     alignment && (alignment.table || alignment.columns.some(Boolean) || alignment.sourceLine !== undefined
-      || alignment.listTable === true || alignment.rowLines !== undefined || alignment.markerLine !== undefined))) {
+      || alignment.listTable === true || alignment.headerRows !== undefined || alignment.rowLines !== undefined || alignment.markerLine !== undefined))) {
     return html;
   }
 
@@ -384,9 +382,9 @@ export function applyTableAlignments(
       }
       if (alignment?.listTable === true) {
         stripSourceLines(node);
-        if (alignment.headerRows !== undefined) setHeaderRows(node, alignment.headerRows);
-        addColumnWidths(node, alignment.widths);
       }
+      if (alignment?.headerRows !== undefined) setHeaderRows(node, alignment.headerRows);
+      if (alignment?.listTable === true) addColumnWidths(node, alignment.widths);
 
       const rows: RawHtmlNode[] = [];
       const collectRows = (parent: RawHtmlNode): void => {

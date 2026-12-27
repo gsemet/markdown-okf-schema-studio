@@ -103,6 +103,26 @@ test("a grid-item-card renders header, body, footer and a stretched link", async
   assert.ok(hasClass(link, "myst-grid-card-link"));
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MYST-024#S2
+test("a grid card shows its header above its title, as a card on its own does", async () => {
+  const card = ["Header text", "^^^", "Body text", "+++", "Footer text"];
+  for (const source of [
+    ["::::{grid} 1", ":::{grid-item-card} Card title", ...card, ":::", "::::"],
+    [":::{card} Card title", ...card, ":::"],
+  ]) {
+    const { dom } = await render(source.join("\n"));
+    const element = findElement(dom, (node) => hasClass(node, "myst-grid-card"));
+    assert.ok(element, "no card");
+    const parts = findElements(element, (node) =>
+      /(^| )myst-grid-card-(header|title|body|footer)( |$)/u.test(attribute(node, "class") ?? ""));
+    assert.deepEqual(
+      parts.map((part) => textContent(part).trim()),
+      ["Header text", "Card title", "Body text", "Footer text"],
+      `parts in order for ${source[0]}`,
+    );
+  }
+});
+
 test("a card title is the argument and a card without link or parts has only a body", async () => {
   const { dom } = await render(":::{grid} 1\n\n::::{grid-item-card} Just **title**\nOnly body.\n::::\n\n:::\n");
   const card = findElement(dom, (element) => hasClass(element, "myst-grid-card"));
@@ -179,8 +199,24 @@ test("a toctree lists links labelled by the target H1, the file name or an expli
   assert.doesNotMatch(html, /not available outside a full build/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MYST-014#S2
+test("a toctree links a web address outside and finds a target by its extension or its exact name", async () => {
+  const files = {
+    [`${root}/one.myst`]: "# From myst\n",
+    [`${root}/two.markdown`]: "# From markdown\n",
+    [`${root}/notes.txt`]: "# From the exact name\n",
+  };
+  const { dom } = await render("```{toctree}\n\nhttps://example.com/page\none\ntwo\nnotes.txt\n```\n", files);
+  const links = findElements(dom, (element) => element.tagName === "a");
+  assert.deepEqual(links.map((link) => [attribute(link, "href"), textContent(link), hasClass(link, "myst-toctree-external")]), [
+    ["https://example.com/page", "https://example.com/page", true],
+    ["one.myst", "From myst", false],
+    ["two.markdown", "From markdown", false],
+    ["notes.txt", "From the exact name", false],
+  ]);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-MYST-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-MYST-014#S4
 test("a hidden toctree shows no list", async () => {
   const { dom } = await render("```{toctree}\n:hidden:\n:caption: Secret\n\nintro\n```\n", DOCS);
   const nav = findElement(dom, (element) => hasClass(element, "myst-toctree"));
