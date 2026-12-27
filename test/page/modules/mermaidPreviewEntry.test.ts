@@ -5,7 +5,7 @@ import { before, test } from "node:test";
 import { pathToFileURL } from "node:url";
 
 import { MERMAID_DISPLAY_SCALE, MERMAID_FONT_SIZE } from "../../../src/core/render/mermaidFont";
-import { bundleEntry, EntryDocument, type EntryElement, runEntry, type EntryRun } from "./entryHarness";
+import { bundleEntry, EntryDocument, type EntryElement, runEntry, type EntryRun, THEME_SWITCHING } from "./entryHarness";
 
 /**
  * A stand-in for the `mermaid` package: every `render` call is recorded and stays pending until
@@ -98,7 +98,16 @@ test("Mermaid measures in the page's styled measure element, which goes away onc
   assert.equal(measure?.parentNode, null, "removed once the diagram is drawn");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S2
+test("the page draws nothing in an empty Mermaid diagram and shows no message", async () => {
+  const { page, diagrams } = openPage([""]);
+  await page.run.settle();
+  assert.equal(page.calls.length, 0, "Mermaid is not asked to draw an empty text");
+  assert.equal(diagrams[0]!.querySelector("img"), null);
+  assert.equal(diagrams[0]!.querySelector(".myst-mermaid-error"), null);
+  assert.equal(diagrams[0]!.textContent, "");
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S3
 test("Mermaid element ids never repeat, also for the diagrams of replaced content", async () => {
   const { page, diagrams } = openPage(["graph TD; A-->B", "graph TD; C-->D"]);
@@ -147,6 +156,7 @@ test("Mermaid draw passes run one at a time, in the order they were requested", 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S5
 test("a Mermaid theme change during a drawing is drawn after that drawing ends", async () => {
   const { page, diagrams } = openPage(["graph TD; A-->B"]);
   await page.run.settle();
@@ -256,6 +266,7 @@ test("a change of the link colour alone draws the diagram again; the same tokens
   assert.equal(page.calls.length, 2, "the same tokens again draw nothing");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S5
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S2
 test("a drawing of another type than Sankey and treemap is shown as Mermaid returned it, with its <br> fixed", async () => {
   const { page, diagrams } = openPage(["graph TD; A-->B"]);
@@ -403,6 +414,25 @@ test("a new page background draws the diagram again with its edge label colour",
   assert.equal(page.initializations.length, 2);
   assert.equal(page.initializations[1]!.themeVariables.edgeLabelBackground, "#202020");
   assert.match(page.initializations[1]!.themeCSS, /fill:\s*#202020/u);
+});
+
+// The toolbar's button fades the colours: the computed background is still the old one when the
+// theme attribute changes, and the end of the fade only takes the switching mark back.
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S2
+test("after the toolbar's theme switch Mermaid draws again with the new page colours", async () => {
+  const { page } = openPage(["graph TD; A-->B"]);
+  page.theme.tokens["background-color"] = "rgb(255, 255, 255)";
+  await page.run.settle();
+  page.calls[0]!.resolve({ svg: "<svg>light</svg>" });
+  await page.run.settle();
+  page.run.changeAttribute(page.document, THEME_SWITCHING, "true");
+  page.run.changeAttribute(page.document, "data-sphinx-preview-theme-mode", "dark");
+  await page.run.settle();
+  page.theme.tokens["background-color"] = "rgb(32, 32, 32)";
+  page.run.changeAttribute(page.document, THEME_SWITCHING, null);
+  await page.run.settle();
+  assert.equal(page.initializations.at(-1)!.themeVariables.edgeLabelBackground, "#202020");
+  assert.equal(page.calls.length, 2);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S2

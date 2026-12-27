@@ -3,6 +3,7 @@ import { chartCategories, chartThemeFrom, labelColourOn } from "./chartTheme";
 import { authorFontSize } from "./mermaidAuthorSize";
 import { createDiagramScheduler } from "./diagramQueue";
 import { replacedElements } from "./replacedRoots";
+import { watchPreviewTheme } from "./motion";
 import { displaySize } from "./mermaidDisplaySize";
 import { createMermaidCache, diagramKey } from "./mermaidCache";
 import { showMermaidError } from "./mermaidError";
@@ -242,14 +243,6 @@ document.addEventListener("studio:content-replaced", (event) => {
   );
 });
 
-const themeObserver = new MutationObserver(() => {
+watchPreviewTheme(MutationObserver, document, () => {
   scheduler.enqueue(() => Array.from(document.querySelectorAll<HTMLElement>(diagramSelector)));
-});
-themeObserver.observe(document.documentElement, {
-  attributes: true,
-  attributeFilter: ["data-sphinx-preview-theme-mode", "data-sphinx-preview-theme", "class", "style"],
-});
-themeObserver.observe(document.body, {
-  attributes: true,
-  attributeFilter: ["class", "style"],
 });

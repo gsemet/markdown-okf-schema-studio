@@ -14,6 +14,7 @@ import { chartTooltip, hideChartTooltip } from "./chartTooltip";
 import { createChartViewCache, type ChartViewEntry } from "./chartViewCache";
 import { createDiagramScheduler } from "./diagramQueue";
 import { replacedElements } from "./replacedRoots";
+import { watchPreviewTheme } from "./motion";
 import { sizeDrawnDiagram } from "./figureSizes";
 import { diagramKey } from "./mermaidCache";
 import { mountChart } from "./vegaView";
@@ -145,18 +146,10 @@ document.addEventListener("studio:content-replaced", (event) => {
   );
 });
 
-const themeObserver = new MutationObserver(() => {
+watchPreviewTheme(MutationObserver, document, () => {
   const next = readChartTheme();
   if (lastObservedChartThemeJson !== undefined && next.themeJson === lastObservedChartThemeJson) return;
   currentChartTheme = next;
   lastObservedChartThemeJson = next.themeJson;
   scheduler.enqueue(() => Array.from(document.querySelectorAll<HTMLElement>(chartSelector)));
-});
-themeObserver.observe(document.documentElement, {
-  attributes: true,
-  attributeFilter: ["data-sphinx-preview-theme-mode", "data-sphinx-preview-theme", "class", "style"],
-});
-themeObserver.observe(document.body, {
-  attributes: true,
-  attributeFilter: ["class", "style"],
 });

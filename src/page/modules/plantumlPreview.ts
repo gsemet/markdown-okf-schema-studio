@@ -19,6 +19,7 @@ import "@plantuml/core/openiconic.js";
 
 import { createDiagramScheduler } from "./diagramQueue";
 import { replacedElements } from "./replacedRoots";
+import { watchPreviewTheme } from "./motion";
 import {
   createPlantUmlDiagramRenderer,
   installPlantUmlLoaders,
@@ -92,19 +93,11 @@ document.addEventListener(PLANTUML_INCLUDES_CHANGED_EVENT, () => {
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-006
 // A theme switch between light and dark draws every diagram again in the other variant.
-const themeObserver = new MutationObserver(() => {
+watchPreviewTheme(MutationObserver, document, () => {
   const dark = previewIsDark();
   if (dark === renderedDark) {
     return;
   }
   renderedDark = dark;
   renderDiagrams(Array.from(document.querySelectorAll<HTMLElement>(diagramSelector)));
-});
-themeObserver.observe(document.documentElement, {
-  attributes: true,
-  attributeFilter: ["data-sphinx-preview-theme-mode", "data-sphinx-preview-theme", "class", "style"],
-});
-themeObserver.observe(document.body, {
-  attributes: true,
-  attributeFilter: ["class", "style"],
 });

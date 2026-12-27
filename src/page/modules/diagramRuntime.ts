@@ -8,6 +8,7 @@ import { type DiagramKindDescriptor, diagramKinds } from "../../core/render/diag
 import { createDiagramScheduler, type DiagramScheduler } from "./diagramQueue";
 import { sizeDrawnDiagram } from "./figureSizes";
 import { createMermaidCache } from "./mermaidCache";
+import { watchPreviewTheme } from "./motion";
 import { replacedElements } from "./replacedRoots";
 import { isDarkBackground } from "./plantumlDiagram";
 
@@ -141,7 +142,12 @@ export function installDiagramRuntime(
       scheduler = createDiagramScheduler<Element>({
         document,
         window,
-        beforeTurn: () => { lastThemeDark = readDark(); },
+        // The first turn records the theme; after that only a theme change does, so a drawing pass
+        // that runs while the colours fade cannot hide the change from the diagrams drawn before.
+        beforeTurn: () => {
+          const dark = readDark();
+          lastThemeDark ??= dark;
+        },
         draw: (diagram) => draw(kind, diagram),
       });
       schedulers.set(kind.id, scheduler);
@@ -204,16 +210,11 @@ export function installDiagramRuntime(
 
   document.addEventListener("studio:content-replaced", queueAll);
   if (typeof window.MutationObserver !== "undefined") {
-    const themeObserver = new window.MutationObserver(() => {
+    watchPreviewTheme(window.MutationObserver, document, () => {
       const dark = readDark();
       if (lastThemeDark !== undefined && dark === lastThemeDark) return;
       lastThemeDark = dark;
       queueAll();
     });
-    themeObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-sphinx-preview-theme-mode", "data-sphinx-preview-theme", "class", "style"],
-    });
-    themeObserver.observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
   }
 }

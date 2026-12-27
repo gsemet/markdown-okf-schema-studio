@@ -9,6 +9,7 @@ import { test } from "node:test";
 import { MERMAID_LIKE_KIND, OWN_KIND, SKETCH_KIND } from "../../core/render/diagramKindFakes";
 import { diagramKinds } from "../../../src/core/render/diagramKinds";
 import { installDiagramRuntime, sizeDrawnDiagram, type DiagramDrawer, type DiagramDrawOptions } from "../../../src/page/modules/diagramRuntime";
+import { fakeMutationObservers, THEME_SWITCHING } from "./entryHarness";
 import { FakeDocument, FakeElement, type Listener } from "./fakeDom";
 
 /** An element that answers the compound selectors (`figure.myst-diagram-figure`) and `classList` the runtime uses. */
@@ -30,6 +31,7 @@ class RuntimeElement extends FakeElement {
 }
 
 class RuntimeDocument extends FakeDocument {
+  readonly documentElement = this;
   readyState = "loading";
   override createElement(tag: string): RuntimeElement {
     const element = new RuntimeElement(tag);
@@ -51,24 +53,23 @@ interface FakeWindow {
   studioDiagramDrawers?: DiagramDrawer[];
   readonly listeners: Map<string, Listener[]>;
   readonly observers: Array<() => void>;
+  readonly changeAttribute: (element: FakeElement, name: string, value: string | null) => void;
   getComputedStyle(): { backgroundColor: string };
   addEventListener(type: string, listener: Listener): void;
-  MutationObserver: new (callback: () => void) => { observe(): void };
+  MutationObserver: ReturnType<typeof fakeMutationObservers>["FakeMutationObserver"];
 }
 
 function createWindow(): FakeWindow {
-  const observers: Array<() => void> = [];
+  const { observers, changeAttribute, FakeMutationObserver } = fakeMutationObservers();
   const listeners = new Map<string, Listener[]>();
   const window: FakeWindow = {
     background: "rgb(255, 255, 255)",
     listeners,
     observers,
+    changeAttribute,
     getComputedStyle: () => ({ backgroundColor: window.background }),
     addEventListener: (type, listener) => { listeners.set(type, [...(listeners.get(type) ?? []), listener]); },
-    MutationObserver: class {
-      constructor(callback: () => void) { observers.push(callback); }
-      observe(): void {}
-    },
+    MutationObserver: FakeMutationObserver,
   };
   return window;
 }
@@ -161,6 +162,45 @@ test("a theme change draws a drawing again with the new theme, and nothing else 
   await settle();
   assert.deepEqual(draws.map((draw) => draw.options.dark), [false, true]);
   assert.equal(state(diagram), "rendered");
+});
+
+// The toolbar's button fades the colours: the computed background is still the old one when the
+// theme attribute changes, and the end of the fade only takes the switching mark back.
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-031#S2
+test("after the toolbar's theme switch a drawing is drawn again once the colours have faded", async () => {
+  const { document, window, run, figure } = setup();
+  figure("sketch", "SRC");
+  run();
+  const draws: Array<{ source: string; options: DiagramDrawOptions }> = [];
+  window.studioDiagramDrawers!.push(drawer(draws));
+  await settle();
+  window.changeAttribute(document, THEME_SWITCHING, "true");
+  window.changeAttribute(document, "data-sphinx-preview-theme-mode", "dark");
+  await settle();
+  assert.equal(draws.length, 1, "nothing is drawn while the colours fade");
+  window.background = "rgb(0, 0, 0)";
+  window.changeAttribute(document, THEME_SWITCHING, null);
+  await settle();
+  assert.deepEqual(draws.map((draw) => draw.options.dark), [false, true]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-031#S2
+test("a drawing pass while the colours fade does not hide the theme change from the drawings made before", async () => {
+  const { document, window, run, figure } = setup();
+  figure("sketch", "ONE");
+  run();
+  const draws: Array<{ source: string; options: DiagramDrawOptions }> = [];
+  window.studioDiagramDrawers!.push(drawer(draws));
+  await settle();
+  window.changeAttribute(document, THEME_SWITCHING, "true");
+  window.background = "rgb(0, 0, 0)";
+  // A content patch in the middle of the fade: only its new block is drawn by that pass.
+  const added = figure("sketch", "TWO").parentNode;
+  document.fire("studio:content-replaced", { detail: { roots: [added] } });
+  await settle();
+  window.changeAttribute(document, THEME_SWITCHING, null);
+  await settle();
+  assert.deepEqual(draws.map((draw) => [draw.source, draw.options.dark]), [["ONE", false], ["TWO", true], ["ONE", true]]);
 });
 
 test("a new element with the source of an earlier drawing reuses it, a changed source draws again", async () => {
