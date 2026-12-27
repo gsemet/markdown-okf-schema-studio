@@ -203,6 +203,26 @@ test("a drawing pass while the colours fade does not hide the theme change from 
   assert.deepEqual(draws.map((draw) => [draw.source, draw.options.dark]), [["ONE", false], ["TWO", true], ["ONE", true]]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-031#S2
+test("a second theme click within the fade leaves no drawing made during the fade in the other variant", async () => {
+  const { document, window, run, figure } = setup();
+  figure("sketch", "ONE");
+  run();
+  const draws: Array<{ source: string; options: DiagramDrawOptions }> = [];
+  window.studioDiagramDrawers!.push(drawer(draws));
+  await settle();
+  window.changeAttribute(document, THEME_SWITCHING, "true");
+  window.background = "rgb(0, 0, 0)";
+  const added = figure("sketch", "TWO").parentNode;
+  document.fire("studio:content-replaced", { detail: { roots: [added] } });
+  await settle();
+  // The second click, before the fade ended: the page ends on the theme it started from.
+  window.background = "rgb(255, 255, 255)";
+  window.changeAttribute(document, THEME_SWITCHING, null);
+  await settle();
+  assert.deepEqual(draws.map((draw) => [draw.source, draw.options.dark]), [["ONE", false], ["TWO", true], ["TWO", false]]);
+});
+
 test("a new element with the source of an earlier drawing reuses it, a changed source draws again", async () => {
   const { document, window, run, figure } = setup();
   const first = figure("sketch", "ONE");

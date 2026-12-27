@@ -16,6 +16,7 @@ const SWITCHING = "data-sphinx-preview-theme-switching";
  */
 export function watchPreviewTheme(Observer: typeof MutationObserver, document: Document, changed: () => void): void {
   const root = document.documentElement;
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-002
   const observer = new Observer(() => {
     if (!root.hasAttribute(SWITCHING)) changed();
   });

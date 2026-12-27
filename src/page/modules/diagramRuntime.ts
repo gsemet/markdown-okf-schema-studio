@@ -93,7 +93,9 @@ export function installDiagramRuntime(
   const drawings = createMermaidCache();
   // Cached per drain turn so drawing 96 diagrams does not call getComputedStyle 96 times.
   let turnDark = false;
-  let lastThemeDark: boolean | undefined;
+  // The lightness every drawing was last queued for, and whether a drawing turn has read the other since.
+  let queuedDark: boolean | undefined;
+  let drewOtherLightness = false;
 
   const readDark = (): boolean => {
     turnDark = isDarkBackground(window.getComputedStyle(document.body).backgroundColor);
@@ -143,10 +145,12 @@ export function installDiagramRuntime(
         document,
         window,
         // The first turn records the theme; after that only a theme change does, so a drawing pass
-        // that runs while the colours fade cannot hide the change from the diagrams drawn before.
+        // that runs while the colours fade cannot hide the change from the diagrams drawn before,
+        // nor keep its own drawing when the fade goes back to the theme it left.
         beforeTurn: () => {
           const dark = readDark();
-          lastThemeDark ??= dark;
+          queuedDark ??= dark;
+          drewOtherLightness ||= dark !== queuedDark;
         },
         draw: (diagram) => draw(kind, diagram),
       });
@@ -212,8 +216,9 @@ export function installDiagramRuntime(
   if (typeof window.MutationObserver !== "undefined") {
     watchPreviewTheme(window.MutationObserver, document, () => {
       const dark = readDark();
-      if (lastThemeDark !== undefined && dark === lastThemeDark) return;
-      lastThemeDark = dark;
+      if (!drewOtherLightness && dark === queuedDark) return;
+      queuedDark = dark;
+      drewOtherLightness = false;
       queueAll();
     });
   }
