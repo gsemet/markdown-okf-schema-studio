@@ -38,6 +38,7 @@ implemented_in_files:
 - src/page/modules/chartTheme.ts
 - src/page/modules/mermaidPreview.ts
 - src/page/modules/mermaidTheme.ts
+- src/page/modules/motion.ts
 tested_in_files:
 - test/core/preview/themeTokens.test.ts
 - test/page/chartCsp.test.ts

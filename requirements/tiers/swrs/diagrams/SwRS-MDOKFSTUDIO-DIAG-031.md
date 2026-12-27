@@ -55,7 +55,7 @@ When the preview theme or the source of an Excalidraw drawing changes, Markdown 
 ### Verification notes
 
 - Method: test/page/excalidrawPage.test.ts (light and dark drawings differ by the filter, the cache key follows the theme, a return to the first theme shows the first picture)
-- Method: test/page/modules/diagramRuntime.test.ts `after the toolbar's theme switch a drawing is drawn again once the colours have faded` and `a drawing pass while the colours fade does not hide the theme change from the drawings made before` (the toolbar button with animations on)
+- Method: test/page/modules/diagramRuntime.test.ts `after the toolbar's theme switch a drawing is drawn again once the colours have faded`, `a drawing pass while the colours fade does not hide the theme change from the drawings made before` and `a second theme click within the fade leaves no drawing made during the fade in the other variant` (the toolbar button with animations on)
 - Method: test/visual (the diagrams scenarios v23 cream and v24 dark)
 - Criteria: the dark drawing holds the filter, the light one does not; neither paints a background.
 

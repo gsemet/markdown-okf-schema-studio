@@ -77,3 +77,28 @@ test("after the toolbar's theme switch a chart is drawn in the new theme once th
   await run.settle();
   assert.deepEqual(calls.map((call) => call.dark), [false, true]);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S2
+test("a chart drawn while the colours fade does not hide the theme change from the charts drawn before", async () => {
+  const document = new EntryDocument();
+  document.diagram("myst-vega-diagram", "{\"mark\":\"bar\"}");
+  const tokens: Record<string, string> = { "background-color": "rgb(255, 255, 255)", "--studio-editor-foreground": "#1f1f1f" };
+  const calls: Array<{ dark: boolean; end(text: string): void }> = [];
+  const run = runEntry(bundle, document, (name) => tokens[name] ?? "", { chartCalls: calls });
+  await run.settle();
+  calls[0]!.end("light");
+  await run.settle();
+
+  run.changeAttribute(document, THEME_SWITCHING, "true");
+  tokens["--studio-editor-foreground"] = "#e6e6e6";
+  tokens["background-color"] = "rgb(16, 16, 16)";
+  // A content patch near the end of the fade: the pass of its new chart already reads the new theme.
+  const added = document.diagram("myst-vega-diagram", "{\"mark\":\"line\"}");
+  document.fire("studio:content-replaced", { detail: { roots: [added] } });
+  await run.settle();
+  calls[1]!.end("new");
+  await run.settle();
+  run.changeAttribute(document, THEME_SWITCHING, null);
+  await run.settle();
+  assert.deepEqual(calls.map((call) => call.dark), [false, true, true], "the chart drawn before is drawn in the new theme");
+});

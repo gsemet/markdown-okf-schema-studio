@@ -28,9 +28,10 @@ Reason: CR-711. The five paths of the gfm use cases had no walk, scenarios had n
 
 Reason: CR-704. With animations on, the page colours fade after the toolbar's theme button, the diagram observers read the colours of the theme before, and nothing looked again at the end of the fade: PlantUML, Excalidraw and draw.io pictures, Mermaid edge labels and chart series colours kept the previous theme. The requirements already asked for the redraw; no rule, scenario or approved requirement changes.
 
-- SwRS-MDOKFSTUDIO-DIAG-006, DIAG-022 and DIAG-031 (proposed): motion.ts is added to the implementation, with the one observer the diagram kinds now share; it acts when the fade has ended.
+- SwRS-MDOKFSTUDIO-DIAG-002, DIAG-006, DIAG-022 and DIAG-031 (proposed): motion.ts is added to the implementation, with the one observer the diagram kinds now share; it acts when the fade has ended.
 - SwRS-MDOKFSTUDIO-DIAG-006 (proposed): the known issue and the criteria sentence saying the PlantUML theme observer has no unit test are removed.
 - SwRS-MDOKFSTUDIO-DIAG-002, DIAG-006, DIAG-022 and DIAG-031 (proposed): the verification notes name the new tests.
+- A drawing made while the colours fade is not left in the other theme: a chart drawn then no longer hides the change from the charts drawn before, and a second click within the fade redraws the drawing made during it.
 - Verification: test/page/modules/plantumlPreview.test.ts, test/page/modules/mermaidPreviewEntry.test.ts, test/page/modules/vegaPreview.test.ts and test/page/modules/diagramRuntime.test.ts.
 
 ### Use case walks of the diagrams area, tested and accepted: SwRS-MDOKFSTUDIO-DIAG scenarios all marked, markers corrected

@@ -91,7 +91,9 @@ const readChartTheme = () => {
 };
 
 let currentChartTheme = readChartTheme();
-let lastObservedChartThemeJson: string | undefined;
+// The theme every chart was last queued for, and whether a drawing turn has read another one since.
+let queuedChartThemeJson: string | undefined;
+let drewAnotherTheme = false;
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-022
 async function drawChart(chart: HTMLElement): Promise<void> {
@@ -130,9 +132,12 @@ const scheduler = createDiagramScheduler<HTMLElement>({
   document,
   window: pageWindow,
   parallelWithoutRaf: true,
+  // Only the first turn records the theme: a turn that runs while the colours change reads a theme the
+  // charts drawn before do not have, and must not hide the change from them.
   beforeTurn: () => {
     currentChartTheme = readChartTheme();
-    lastObservedChartThemeJson = currentChartTheme.themeJson;
+    queuedChartThemeJson ??= currentChartTheme.themeJson;
+    drewAnotherTheme ||= currentChartTheme.themeJson !== queuedChartThemeJson;
   },
   draw: drawChart,
 });
@@ -148,8 +153,9 @@ document.addEventListener("studio:content-replaced", (event) => {
 
 watchPreviewTheme(MutationObserver, document, () => {
   const next = readChartTheme();
-  if (lastObservedChartThemeJson !== undefined && next.themeJson === lastObservedChartThemeJson) return;
+  if (!drewAnotherTheme && next.themeJson === queuedChartThemeJson) return;
   currentChartTheme = next;
-  lastObservedChartThemeJson = next.themeJson;
+  queuedChartThemeJson = next.themeJson;
+  drewAnotherTheme = false;
   scheduler.enqueue(() => Array.from(document.querySelectorAll<HTMLElement>(chartSelector)));
 });
