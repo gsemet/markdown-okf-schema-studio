@@ -194,13 +194,19 @@ The MyST packages still declare release lines that no longer get fixes:
   5.6.0 (2024). It parses the CSV of the `csv-table` directive.
 
 Nothing writes into `node_modules`: there is no `postinstall` script. `myst-parser` and
-`myst-to-html` are pinned to exact versions, and four source patches (the import-path correction
+`myst-to-html` are pinned to exact versions, and five source patches (the import-path correction
 for `myst-to-html` and `markdown-it-dollarmath` with Markdown-It 14, the single line split of
-`markdown-it-myst`, and the strikethrough rule of `markdown-it`, which strikes one or two matching
-tildes as GFM does, except a single tilde glued between two letters or digits, which stays text) are applied in memory by `scripts/myst-patches.mjs`. The esbuild bundle uses it
-as a plugin; Node-run code (unit, contract and security tests, `visual:render`, `site`) loads it
+`markdown-it-myst`, the citations rule of `markdown-it-myst`, and the strikethrough rule of
+`markdown-it`, which strikes one or two matching tildes as GFM does, except a single tilde glued
+between two letters or digits, which stays text) are applied in memory by
+`scripts/myst-patches.mjs`. The esbuild bundle uses it as a plugin; Node-run code (unit, contract and security tests, `visual:render`, `site`) loads it
 with `node --import ./scripts/register-myst-patches.mjs`. A package version or file content that
 differs from the reviewed one fails the build or the run with a message asking for a review.
+
+The patch of the citations rule exists because `markdown-it-myst` 1.1.0 takes a time that grows with
+the square of a long line: it reads the text before each `@` or `[` again, and the rest of a citation
+key again when a line break follows it. It changes no citation. Remove it when a reviewed
+`markdown-it-myst` release reads each word once and no longer reads the rest of a citation again.
 
 Revisit the overrides when you update a MyST package, during `just update`, or when an advisory
 names one of these parsers. Run `npm ls markdown-it csv-parse`: remove an override once every

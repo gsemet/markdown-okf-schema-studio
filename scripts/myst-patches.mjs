@@ -116,11 +116,124 @@ const TIGHTNESS_PATCHED_HEAD = [
 const TIGHTNESS_CALL = "tight: computeBlockTightness(state.src, token.map),";
 const TIGHTNESS_PATCHED_CALL = "tight: computeBlockTightness(state, token.map),";
 
+// markdown-it-myst 1.1.0 holds a long line for seconds in its citations rule, which takes a time that
+// grows with the square of the line: its address check copies the text read so far and searches its
+// last word again at each position where the rule is tried, and its citation expression, on a long key
+// followed by a line break, reads the rest again for each shorter length of the key. The patch looks at
+// the character first, reads each word once per inline state, and refuses a part with a line break
+// before running the expression, which such a part could never match. Same tokens for every text.
+// Remove it when a reviewed markdown-it-myst release reads each word once and no longer reads the rest
+// of a citation again.
+const CITATIONS_MARKER = "const addressWordsByState = new WeakMap();";
+const CITATIONS_HEAD = [
+  "        // Skip parsing inside links or URL-like contexts.",
+  "        if (isLinkContext(state) || isUrlContext(state))",
+  "            return false;",
+  "        // const max = state.posMax;",
+  "        const char = state.src.charCodeAt(state.pos);",
+  "",
+].join("\n");
+const CITATIONS_PATCHED_HEAD = [
+  "        // const max = state.posMax;",
+  "        const char = state.src.charCodeAt(state.pos);",
+  "        if (char != 0x40 /* @ */ && char != 0x5b /* [ */)",
+  "            return false;",
+  "        // Skip parsing inside links or URL-like contexts.",
+  "        if (isLinkContext(state) || isUrlContext(state))",
+  "            return false;",
+  "",
+].join("\n");
+const CITATIONS_PARTS = "const parts = str.split(';').map((x) => x.match(regexes.citation));";
+// The expression takes a line break in the first character of a part only.
+const CITATIONS_PATCHED_PARTS =
+  "const parts = str.split(';').map((x) => /[\\n\\r\\u2028\\u2029]/.test(x.slice(1)) ? null : x.match(regexes.citation));";
+const CITATIONS_ADDRESS = [
+  "function isUrlContext(state) {",
+  "    const left = state.src.slice(0, state.pos);",
+  "    if (left.length === 0)",
+  "        return false;",
+  "    // If the character immediately before @ is whitespace, not in URL context.",
+  "    const charBefore = left[left.length - 1];",
+  "    if (/\\s/.test(charBefore))",
+  "        return false;",
+  "    // Find the word directly before @ (from the last whitespace to the cursor).",
+  "    const match = left.match(/(\\S+)$/);",
+  "    if (!match)",
+  "        return false;",
+  "    const word = match[1];",
+  "    // Autolink already closed: <...> so the @ after it is not part of the URL.",
+  "    if (word.startsWith('<') && word.includes('>'))",
+  "        return false;",
+  "    // If the word looks like a URL, treat @ as part of the URL.",
+  "    if (word.includes('://') || word.startsWith('www.'))",
+  "        return true;",
+  "    // Also treat domain-like patterns as URL-like (e.g. hackmd.com/@user, foo.co.uk/@path).",
+  "    // Matches: one or more domain segments followed by a TLD (2+ letters) and optional path.",
+  "    return /^([a-z0-9-]+\\.)+[a-z]{2,}(\\/|$)/i.test(word);",
+  "}",
+].join("\n");
+const CITATIONS_PATCHED_ADDRESS = [
+  "// Patched by scripts/myst-patches.mjs: the same answer as before at each `@` and `[`, with each word",
+  "// read once. The word read at a position goes from the last whitespace to that position.",
+  CITATIONS_MARKER,
+  "// For each position of `src`, where the word read up to it starts.",
+  "function wordStarts(src) {",
+  "    const starts = new Int32Array(src.length + 1);",
+  "    let start = 0;",
+  "    for (let index = 0; index < src.length; index++) {",
+  "        starts[index] = start;",
+  "        if (/\\s/.test(src[index]))",
+  "            start = index + 1;",
+  "    }",
+  "    starts[src.length] = start;",
+  "    return starts;",
+  "}",
+  "// From what length read the word at `start` is closed or is an address.",
+  "function addressWord(src, start) {",
+  "    let end = start;",
+  "    while (end < src.length && !/\\s/.test(src[end]))",
+  "        end++;",
+  "    const word = src.slice(start, end);",
+  "    const closing = word.startsWith('<') ? word.indexOf('>') : -1;",
+  "    const scheme = word.indexOf('://');",
+  "    // The position read up to is before an `@` or a `[`, so it cannot be inside this domain.",
+  "    const domain = /^([a-z0-9-]+\\.)+[a-z]{2,}/i.exec(word);",
+  "    return {",
+  "        closedFrom: closing < 0 ? Infinity : closing + 1,",
+  "        addressFrom: Math.min(scheme < 0 ? Infinity : scheme + 3, word.startsWith('www.') ? 4 : Infinity),",
+  "        domainLength: domain ? domain[0].length : Infinity,",
+  "        path: domain !== null && word[domain[0].length] === '/',",
+  "    };",
+  "}",
+  "function isUrlContext(state) {",
+  "    let cached = addressWordsByState.get(state);",
+  "    if (!cached || cached.src !== state.src) {",
+  "        cached = { src: state.src, starts: wordStarts(state.src), words: new Map() };",
+  "        addressWordsByState.set(state, cached);",
+  "    }",
+  "    const start = cached.starts[state.pos];",
+  "    const length = state.pos - start;",
+  "    if (length === 0)",
+  "        return false;",
+  "    let word = cached.words.get(start);",
+  "    if (!word) {",
+  "        word = addressWord(state.src, start);",
+  "        cached.words.set(start, word);",
+  "    }",
+  "    // Autolink already closed: <...> so the @ after it is not part of the URL.",
+  "    if (length >= word.closedFrom)",
+  "        return false;",
+  "    // The word holds `://` or starts with `www.`, or is a domain (hackmd.com, foo.co.uk) or a path of one.",
+  "    return length >= word.addressFrom || length === word.domainLength || (word.path && length > word.domainLength);",
+  "}",
+].join("\n");
+
 /** @type {readonly { name: string; version: string; file: string; apply: (source: string) => string | undefined }[]} */
 export const MYST_PATCHES = [
   { name: "markdown-it-dollarmath", version: "0.5.0", file: "dist/index.js", apply: patchImport },
   { name: "myst-to-html", version: "1.8.1", file: "dist/utils.js", apply: patchImport },
   { name: "markdown-it-myst", version: "1.1.0", file: "dist/directives.js", apply: patchTightness },
+  { name: "markdown-it-myst", version: "1.1.0", file: "dist/citations.js", apply: patchCitations },
   { name: "markdown-it", version: "14.3.3", file: "lib/rules_inline/strikethrough.mjs", apply: patchStrikethrough },
 ];
 
@@ -136,6 +249,20 @@ function patchTightness(source) {
     return source.replace(TIGHTNESS_HEAD, TIGHTNESS_PATCHED_HEAD).replace(TIGHTNESS_CALL, TIGHTNESS_PATCHED_CALL);
   }
   return source.includes(TIGHTNESS_MARKER) ? source : undefined;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-011
+function patchCitations(source) {
+  const replacements = [
+    [CITATIONS_HEAD, CITATIONS_PATCHED_HEAD],
+    [CITATIONS_PARTS, CITATIONS_PATCHED_PARTS],
+    [CITATIONS_ADDRESS, CITATIONS_PATCHED_ADDRESS],
+  ];
+  if (replacements.every(([original]) => source.includes(original))) {
+    // A function as the replacement: a `$` of the patched code stays as written.
+    return replacements.reduce((patched, [original, replacement]) => patched.replace(original, () => replacement), source);
+  }
+  return source.includes(CITATIONS_MARKER) ? source : undefined;
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-GFM-014

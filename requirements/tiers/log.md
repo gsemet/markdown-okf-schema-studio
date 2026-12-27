@@ -2,6 +2,14 @@
 
 ## 2026-12-27
 
+### Wiki links and citations of a long line are read in linear time: SwRS-MDOKFSTUDIO-PREVIEW-004 S4 and PREVIEW-011 S4 new
+
+Reason: CR-701. A very long line of brackets, or a long citation key followed by a line break, held the preview for seconds. Both requirements stay proposed; no rendering changes.
+
+- SwRS-MDOKFSTUDIO-PREVIEW-004 (proposed): S4 new, the search for wikilinks in a long line that closes none.
+- SwRS-MDOKFSTUDIO-PREVIEW-011 (proposed): retitled "Parsing many directives and long lines stays fast with the same result", its statement widened from directives to citations, S4 new, known issue extended to the new in-memory patch of markdown-it-myst.
+- Verification: test/core/render/wikiCitationCost.test.ts, test/core/render/scanEquivalence.test.ts and test/build/mystSourcePatches.test.ts.
+
 ### Use case walks of the delivery area, tested and accepted: SwRS-MDOKFSTUDIO-DELIV verification notes and markers corrected
 
 Reason: CR-700. The use cases of the delivery area had no walk of their paths, or a walk on part of the product. No rule, scenario or approved requirement changes; the walks found one defect of the Copilot canvas, fixed here.

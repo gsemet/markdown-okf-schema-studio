@@ -23,6 +23,8 @@ scenarios:
   title: A label is the link text
 - id: S3
   title: Leave wikilink syntax untouched where it is not text
+- id: S4
+  title: A long line that closes no wikilink
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -31,6 +33,8 @@ implemented_in_files:
 tested_in_files:
 - test/core/render/mystFeatures.test.ts
 - test/core/render/renderReq.coreRows.requirements.test.ts
+- test/core/render/scanEquivalence.test.ts
+- test/core/render/wikiCitationCost.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -64,10 +68,18 @@ code, an existing link, an image, math, raw HTML or an embed.
 | `[[Note]]` as the text between two inline HTML tags, as in `<span>[[Note]]</span>` | it is converted like any text ("raw HTML" is the block or the tag, not the text it wraps) |
 | an `![[Note]]` embed | it is not converted to a link |
 
+### Scenario S4 (boundary): A long line that closes no wikilink
+
+- GIVEN a very long line of `[` that closes no wikilink
+- WHEN it is rendered
+- THEN the work to find the wikilinks grows in proportion to the line
+- AND the text stays as written
+
 ### Verification notes
 
 - Method: Unit test "wikilinks render as lazy note targets without changing code or existing links" in test/core/render/mystFeatures.test.ts (nominal, boundary label, refusal inline code and embed)
 - Method: Unit test "wikilink syntax inside a link, an image, math, raw HTML or an embed is not converted" in test/core/render/renderReq.coreRows.requirements.test.ts (refusal: existing link, image, math, an HTML block and an embed; the text between two inline HTML tags is converted)
+- Method: Unit test in test/core/render/wikiCitationCost.test.ts counts, without a clock, the characters that the search for wikilinks reads for each character of a line of `[`, at two sizes, and that count stays the same when the line doubles; a comparison test in test/core/render/scanEquivalence.test.ts gives the wikilinks of the former search on generated texts (S4).
 - Criteria: Each wikilink form yields the expected link target and text. Wikilinks are converted only in plain text.
 - Forms: [[Note]], [[Folder/Note#Heading|Label]] and [[#Section]]; a note target is a wiki: URL and a heading-only target is an in-page slug anchor; an embed is written ![[...]].
 
