@@ -1,0 +1,1 @@
+{"title": "Bars by letter", "data": {"values": [{"letter": "A", "count": 3}, {"letter": "B", "count": 9}]}, "mark": "bar", "encoding": {"x": {"field": "letter", "type": "nominal"}, "y": {"field": "count", "type": "quantitative"}}}

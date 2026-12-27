@@ -39,7 +39,7 @@ implemented_in_files:
 - src/core/render/plantUmlRenderer.ts
 tested_in_files:
 - test/core/render/diagReq.jar.requirements.test.ts
-- test/core/render/plantUmlCache.test.ts
+- test/core/render/diagramFileLimits.test.ts
 - test/core/render/plantUmlRenderer.test.ts
 - test/node-services/processRunner.test.ts
 default_owner_email: gaetan@xeberon.net

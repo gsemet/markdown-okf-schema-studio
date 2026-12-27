@@ -868,6 +868,13 @@ test("T26: mermaid inserts a flowchart fence set apart, first label selected", (
   assert.equal(out.value.slice(...out.selection), "Start");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S2
+test("T26: mermaid in an empty document starts at its first line, first label selected", () => {
+  const out = applyTo("mermaid", "", [0, 0])!;
+  assert.ok(out.value.startsWith("```mermaid\n"), JSON.stringify(out.value));
+  assert.equal(out.value.slice(...out.selection), "Start");
+});
+
 const ALIGN_TABLE = "| Name | Qty |\n| --- | --- |\n| a | 1 |";
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-016#S3

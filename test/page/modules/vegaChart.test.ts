@@ -41,13 +41,13 @@ test("a Vega-Lite spec draws an SVG whose text, bars and axes use the colours of
   assert.doesNotMatch(light, /<script|onload=|javascript:/iu);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S3
 test("a YAML spec draws like its JSON twin", async () => {
   const yaml = "data:\n  values:\n    - {category: A, amount: 28}\n    - {category: B, amount: 55}\nmark: bar\nencoding:\n  x: {field: category, type: nominal}\n  y: {field: amount, type: quantitative}\n";
   assert.equal(await drawChart("vega-lite", yaml, LIGHT), await drawChart("vega-lite", JSON.stringify(BARS), LIGHT));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S1
 test("a Vega spec draws an SVG too", async () => {
   const spec = {
     width: 120, height: 80,

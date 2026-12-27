@@ -25,6 +25,7 @@ function addPicture(harness: RuntimeHarness): { figure: RuntimeElement; picture:
 
 const click = (target: RuntimeElement) => ({ target, preventDefault: () => undefined, stopPropagation: () => undefined });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-026#S1
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-026#S2
 test("in edit mode a click on an svg picture asks the host for the source of the block that holds it", () => {
   const harness = createRuntimeHarness();

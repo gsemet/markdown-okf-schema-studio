@@ -29,7 +29,6 @@ implemented_in_files:
 - src/core/render/diagramFiles.ts
 - src/core/render/diagramRefusal.ts
 tested_in_files:
-- test/core/preview/diagramSourcePanelStyles.test.ts
 - test/core/render/diagramFigures.test.ts
 - test/core/render/diagramFileLimits.test.ts
 - test/core/render/diagramFiles.test.ts

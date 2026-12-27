@@ -93,15 +93,20 @@ export async function waitForShownPreview(document: vscode.TextDocument): Promis
  * Copies fixtures of `test/integration/fixtures/acceptance/<group>/` into a disposable folder inside
  * the repository, opens the first one with its side preview and runs `run` once the page shows it.
  * The editors are closed and the folder removed afterwards, so no fixture of the repository changes.
+ * `written` holds the files the path makes itself, for those too large to keep in the repository.
  */
 export async function withFixturePreview(
   group: string,
   files: readonly [string, ...string[]],
   run: (document: vscode.TextDocument) => Promise<void>,
+  written: Readonly<Record<string, string>> = {},
 ): Promise<void> {
   const sources = path.join(REPOSITORY_ROOT, "test", "integration", "fixtures", "acceptance", group);
-  const fixture = createFixture(`acceptance-${group}`, Object.fromEntries(files.map((name) =>
-    [name, fs.readFileSync(path.join(sources, name), "utf8").replace(/\r\n/gu, "\n")])));
+  const fixture = createFixture(`acceptance-${group}`, {
+    ...Object.fromEntries(files.map((name) =>
+      [name, fs.readFileSync(path.join(sources, name), "utf8").replace(/\r\n/gu, "\n")])),
+    ...written,
+  });
   let passed = false;
   try {
     const document = await vscode.workspace.openTextDocument(vscode.Uri.file(fixture.path(files[0])));

@@ -24,6 +24,26 @@ Reason: CR-711. The five paths of the gfm use cases had no walk, scenarios had n
 
 ## 2026-12-27
 
+### The toolbar's theme button redraws the diagrams again with animations on: SwRS-MDOKFSTUDIO-DIAG-006, DIAG-022 and DIAG-031
+
+Reason: CR-704. With animations on, the page colours fade after the toolbar's theme button, the diagram observers read the colours of the theme before, and nothing looked again at the end of the fade: PlantUML, Excalidraw and draw.io pictures, Mermaid edge labels and chart series colours kept the previous theme. The requirements already asked for the redraw; no rule, scenario or approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-DIAG-006, DIAG-022 and DIAG-031 (proposed): motion.ts is added to the implementation, with the one observer the diagram kinds now share; it acts when the fade has ended.
+- SwRS-MDOKFSTUDIO-DIAG-006 (proposed): the known issue and the criteria sentence saying the PlantUML theme observer has no unit test are removed.
+- SwRS-MDOKFSTUDIO-DIAG-002, DIAG-006, DIAG-022 and DIAG-031 (proposed): the verification notes name the new tests.
+- Verification: test/page/modules/plantumlPreview.test.ts, test/page/modules/mermaidPreviewEntry.test.ts, test/page/modules/vegaPreview.test.ts and test/page/modules/diagramRuntime.test.ts.
+
+### Use case walks of the diagrams area, tested and accepted: SwRS-MDOKFSTUDIO-DIAG scenarios all marked, markers corrected
+
+Reason: CR-704. The use cases of the diagrams area had no walk of their paths, and 31 scenarios of the area had no test marker. No approved requirement changes; one row of a proposed requirement is reworded.
+
+- StRS-MDOKFSTUDIO-DIAG-001 to DIAG-008: walks test and accept their paths.
+- SwRS-MDOKFSTUDIO-DIAG-003 S5 (proposed): the row on a chart replaced while it is drawn described a state that cannot happen, since drawings run one at a time; it now says the newer drawing starts after the running one ends.
+- SwRS-MDOKFSTUDIO-DIAG-001 S6, DIAG-002 S5, DIAG-003 S5, DIAG-004 S4, DIAG-005 S2, DIAG-006 S2 and S5, DIAG-007 S1 and S2, DIAG-008 S5 and S6, DIAG-009 S1, DIAG-010 S2 and S5, DIAG-012 S2 and S5, DIAG-013 S1, S3, S4 and S6, DIAG-015 S4 and S5, DIAG-016 S4 to S6, DIAG-017 S1 and S6, DIAG-018 S7, DIAG-019 S5, DIAG-028 S3, DIAG-047 S1: the scenarios that no test marked now have one.
+- SwRS-MDOKFSTUDIO-DIAG-001, 003, 007, 008, 009, 010, 012, 014, 016, 017, 018, 019, 022, 026, 028, 032, 035, 046 and 047: markers that named another scenario are moved or removed.
+- SwRS-MDOKFSTUDIO-DIAG-012 and DIAG-036 (proposed): the verification notes name the session test of a message held while an editor is open, whose known issue is removed, and the click walked in a real window.
+- Verification: test/walks/diagrams.test.ts, test/integration/acceptance/diagrams.acceptance.ts, test/integration/acceptance/diagrams.vsix.acceptance.ts and test/integration/realInput/liveChart.ts.
+
 ### Wiki links and citations of a long line are read in linear time: SwRS-MDOKFSTUDIO-PREVIEW-004 S4 and PREVIEW-011 S4 new
 
 Reason: CR-701. A very long line of brackets, or a long citation key followed by a line break, held the preview for seconds. Both requirements stay proposed; no rendering changes.

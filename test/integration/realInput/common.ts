@@ -127,8 +127,9 @@ export async function withDocument(
   content: string,
   scenario: (document: vscode.TextDocument) => Promise<void>,
   schemaYaml?: string,
+  beside: Readonly<Record<string, string>> = {},
 ): Promise<void> {
-  const fixture = createFixture(prefix, { "smoke.md": content });
+  const fixture = createFixture(prefix, { "smoke.md": content, ...beside });
   try {
     if (schemaYaml !== undefined) writeSchema(fixture.directory, "req", schemaYaml);
     const document = await vscode.workspace.openTextDocument(vscode.Uri.file(fixture.path("smoke.md")));

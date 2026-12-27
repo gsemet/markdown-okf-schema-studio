@@ -50,6 +50,8 @@ tested_in_files:
 - test/page/modules/diagramQueue.test.ts
 - test/page/modules/mermaidCache.test.ts
 - test/page/modules/mermaidPreviewEntry.test.ts
+- test/page/modules/plantumlDiagram.test.ts
+- test/page/modules/vegaPreview.test.ts
 - test/page/rendererBridge.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
@@ -98,7 +100,7 @@ The page draws the diagrams that have no render state and leaves the diagrams th
 | A Mermaid diagram is being drawn for the dark theme and the theme changes to cream | The cream drawing starts only after the dark drawing ends (drawings run one at a time, so no Mermaid result arrives for a replaced key); the dark drawing is stored in the cache and shown, then the cream drawing replaces it |
 | A Mermaid drawing finishes while its key is still the node's key | It is shown |
 | A PlantUML diagram is drawn, a theme switch starts a second render of the element, and the first finishes after the second | Only the second render's picture is shown; the first result is dropped and the element is unchanged |
-| A chart is drawn, a newer theme replaces it while it runs | The result is cached and not shown |
+| A chart is being drawn and the theme changes | The newer drawing starts only after it ends (drawings run one at a time, so no chart result arrives for a replaced key); the earlier drawing is stored in the cache and shown, then the newer one replaces it |
 
 ### Scenario S6 (refusal): A late error for a replaced key is not shown
 
@@ -132,7 +134,8 @@ The page draws the diagrams that have no render state and leaves the diagrams th
 - Method: real VS Code scenario RI-T34 in test/integration/realInput/renderPatching.ts (a Mermaid diagram is drawn again in the same frame)
 - Method: test/page/modules/plantumlDiagram.test.ts (a PlantUML patch draws only new diagrams, a superseded render does not overwrite a newer one)
 - Method: test/page/modules/mermaidPreviewEntry.test.ts `Mermaid draw passes run one at a time, in the order they were requested` (draw passes one at a time)
-- Method: test/page/modules/mermaidPreviewEntry.test.ts `a Mermaid theme change during a drawing is drawn after that drawing ends` (a later theme is drawn only after the running pass ends; the replaced-key rule is tested on PlantUML and charts)
+- Method: test/page/modules/mermaidPreviewEntry.test.ts `a Mermaid theme change during a drawing is drawn after that drawing ends` (a later theme is drawn only after the running pass ends)
+- Method: test/page/modules/vegaPreview.test.ts `a theme change during a chart drawing is drawn after it, and the earlier drawing is kept` (a chart and a theme change while it is drawn)
 - Method: test/page/modules/mermaidPreviewEntry.test.ts `a failed Mermaid drawing shows one error for the current key and sets the error state` (a late error, the row of the current key)
 - Method: test/page/modules/diagReq.pageDiagrams.requirements.test.ts `a PlantUML drawing that fails after a newer render took the element shows no error` (a late error, the PlantUML row of the replaced key: no error message and no error state, then the newer picture is shown)
 - Method: test/page/modules/diagReq.pageDiagrams.requirements.test.ts `a theme attribute change that leaves the Mermaid colours as they were draws nothing` (changed source or theme: an attribute change with the same colours draws nothing)

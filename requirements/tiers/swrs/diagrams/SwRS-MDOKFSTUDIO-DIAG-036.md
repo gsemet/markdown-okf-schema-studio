@@ -55,7 +55,7 @@ The click is the same for every kind of diagram read from a file (Mermaid, Plant
 
 ### Verification notes
 
-- Method: test/page/diagramFileClick.test.ts (the link carries the navigation attribute through the sanitizer; reading and edit clicks, for a test kind and for the Mermaid, PlantUML and chart diagrams), test/page/excalidrawClick.test.ts and test/page/drawioClick.test.ts (the real runtime and the shipped drawer in Chromium: reading click, Ctrl+click and plain click in edit mode, for a drawing of a file and one written in the document); a click in a real VS Code window is not run by a test of its own
+- Method: test/page/diagramFileClick.test.ts (the link carries the navigation attribute through the sanitizer; reading and edit clicks, for a test kind and for the Mermaid, PlantUML and chart diagrams), test/page/excalidrawClick.test.ts and test/page/drawioClick.test.ts (the real runtime and the shipped drawer in Chromium: reading click, Ctrl+click and plain click in edit mode, for a drawing of a file and one written in the document); a click in a real VS Code window (reading mode, then edit mode, on a Mermaid diagram read from a file) is walked by the acceptance of path S3 of StRS-MDOKFSTUDIO-DIAG-007 (test/integration/acceptance/diagrams.acceptance.ts)
 - Criteria: the file opens on a reading click and on Ctrl or Cmd click.
 
 ### Related requirements

@@ -123,7 +123,6 @@ test("an include request is answered once with the request's edit id: the file, 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S6
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S8
 test("the include watch is emptied when the preview follows another document", () => {
   const includeWatch = new PlantUmlIncludeWatch();
@@ -430,6 +429,7 @@ function applyFixture(current: boolean): {
   preview: PreviewSession;
   result: unknown;
   set: Array<{ html: string; diagnostics: Array<Record<string, unknown>> }>;
+  rendering: object;
 } {
   const set: Array<{ html: string; diagnostics: Array<Record<string, unknown>> }> = [];
   const stage = { activeDocumentIdentity: DOCUMENT, activeDocumentPath: "/notes/doc.md", requestId: 9 };
@@ -455,14 +455,13 @@ function applyFixture(current: boolean): {
       setPanelHtml: (_preview: unknown, html: string, diagnostics: Array<Record<string, unknown>>) => set.push({ html, diagnostics }),
     },
   };
-  return { controller: new PlantUmlController(manager as never), preview, result, set };
+  return { controller: new PlantUmlController(manager as never), preview, result, set, rendering: manager.rendering };
 }
 
 const applyOf = (controller: PlantUmlController): (
   preview: PreviewSession, result: unknown, generation: number, plantUml: unknown,
 ) => void => (controller as unknown as { apply: never }).apply;
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S2
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S7
 test("each failing JAR diagram is also a plantuml-render warning with the document path", () => {
   const { controller, preview, result, set } = applyFixture(true);
@@ -509,6 +508,41 @@ test("JAR results of a render that is no longer the current one are dropped", ()
   applyOf(current.controller).call(current.controller, current.preview, current.result, 1, plantUml);
   assert.equal(current.set.length, 1);
   assert.match(current.set[0]!.html, /myst-plantuml-image/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-019#S5
+test("JAR results reach a ready page as a content patch, and otherwise as the whole page", () => {
+  // A page with the content container a patch replaces, as the preview builds it.
+  const ready = '<!doctype html><html><head></head><body><main id="sphinx-myst-preview-content">'
+    + '<div class="myst-diagram myst-plantuml-diagram" data-diagram-kind="plantuml">A</div></main></body></html>';
+  const picture = { diagrams: [{ status: "rendered", svg: "<svg></svg>" }], diagnostics: [] as unknown[] };
+  const apply = (options: { incremental?: boolean; ready?: number; html?: string; answer?: typeof picture } = {}) => {
+    const fixture = applyFixture(true);
+    const patches: Array<{ contentHtml: string }> = [];
+    Object.assign(fixture.rendering, {
+      clearPendingOverlay: () => undefined,
+      postContentPatch: (_preview: unknown, _from: unknown, _to: unknown, patch: { contentHtml: string }) => patches.push(patch),
+    });
+    Object.assign(fixture.preview.configuration, { incrementalUpdates: options.incremental ?? true });
+    fixture.preview.page.readyRequestId = options.ready ?? 9;
+    fixture.preview.webview.html = options.html ?? ready;
+    applyOf(fixture.controller).call(fixture.controller, fixture.preview, fixture.result, 1, options.answer ?? picture);
+    return { patches: patches.length, pages: fixture.set.length, patched: patches[0]?.contentHtml ?? "" };
+  };
+  const outcome = (options: Parameters<typeof apply>[0]) => {
+    const { patches, pages } = apply(options);
+    return { patches, pages };
+  };
+
+  assert.deepEqual(outcome({}), { patches: 1, pages: 0 }, "a ready page takes the diagrams in place");
+  assert.match(apply().patched, /myst-plantuml-image/u);
+  const tooMany = Array.from({ length: 501 }, (_, line) => ({ message: "boom", severity: "warning", line }));
+  assert.deepEqual(outcome({ answer: { ...picture, diagnostics: tooMany } }), { patches: 0, pages: 1 }, "status lines that do not fit a patch");
+  assert.deepEqual(outcome({ incremental: false }), { patches: 0, pages: 1 });
+  assert.deepEqual(outcome({ ready: 8 }), { patches: 0, pages: 1 }, "a page not ready for the stage");
+  const bare = '<html><body><div class="myst-diagram myst-plantuml-diagram">A</div></body></html>';
+  assert.deepEqual(outcome({ html: bare }), { patches: 0, pages: 1 }, "no content patch can be planned");
+  assert.deepEqual(outcome({ html: "<html><body><p>x</p></body></html>" }), { patches: 0, pages: 0 }, "nothing changes and nothing to say");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S3
@@ -558,7 +592,7 @@ test("an include request is refused for the Java engine and for a file id the ho
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S2
 test("the host remembers the canonical path of a served include and of a missing one, and nothing for a refused one", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "diag-req-watch-"));
   try {

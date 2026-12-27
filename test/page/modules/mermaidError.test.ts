@@ -11,6 +11,7 @@ function diagramWithSource(doc: FakeDocument): FakeElement {
   return diagram;
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-004#S4
 test("K3: an invalid diagram rendered several times shows exactly one error with one details", () => {
   const doc = new FakeDocument();
   const diagram = diagramWithSource(doc);

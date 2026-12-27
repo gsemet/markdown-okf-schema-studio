@@ -373,6 +373,7 @@ test("a diagram file named in a version admonition says it could not be read, fo
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-028#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-028#S3
 test("each engine script is asked for by a figure of its kind, whatever its form; the two chart kinds share one script", async () => {
   const forms: Array<[string, (kind: ShippedKind) => string]> = [
     ["a fence", (kind) => fence(kind, kind.text)],
@@ -399,4 +400,24 @@ test("PlantUML's script is asked for only with the built-in renderer", async () 
   const { source } = await render(fence(KINDS[1]!, KINDS[1]!.text));
   assert.deepEqual(diagramScripts(source, { plantUmlRenderer: "builtin" }).map((script) => script.bundle), ["plantumlPreview.js"]);
   assert.deepEqual(diagramScripts(source, { plantUmlRenderer: "jar" }), []);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S2
+test("an empty Mermaid fence still produces a figure with an empty diagram element", async () => {
+  const { result, html } = await render("```mermaid\n```");
+  const figure = findElement(html, (element) => hasClass(element, "myst-mermaid-figure"));
+  assert.ok(figure, "the figure is produced");
+  const diagram = findElement(figure, (element) => hasClass(element, "myst-mermaid-diagram"));
+  assert.ok(diagram);
+  assert.equal(textContent(diagram), "");
+  assert.equal(result.diagnostics.length, 0);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-006#S2
+test("a PlantUML body without a @startuml line is the diagram text as written", async () => {
+  const body = "Alice -> Bob: hello\nBob --> Alice";
+  const { html } = await render(`\`\`\`{plantuml}\n${body}\n\`\`\``);
+  const diagram = findElement(html, (element) => hasClass(element, "myst-plantuml-diagram"));
+  assert.ok(diagram);
+  assert.equal(textContent(diagram), body);
 });

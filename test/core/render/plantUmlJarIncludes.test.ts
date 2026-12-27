@@ -101,7 +101,6 @@ test("a symlink inside the workspace that points out of it is refused", needsSym
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S2
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S1
 test("a nested include and a computed include path are checked too", async () => {
   const { parent, root } = createFixture();

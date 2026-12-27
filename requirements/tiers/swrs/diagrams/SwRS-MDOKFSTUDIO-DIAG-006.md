@@ -40,15 +40,18 @@ implemented_in_files:
 - src/core/export/exportStyles.ts
 - src/core/preview/styles/contentBlockStyles.markers.ts
 - src/page/modules/findIndex.ts
+- src/page/modules/motion.ts
 - src/page/modules/plantumlDiagram.ts
 - src/page/modules/plantumlPreview.ts
 - src/session/webview.ts
 tested_in_files:
 - test/core/preview/diagReq.styles.requirements.test.ts
+- test/core/render/diagramKindsShipped.test.ts
 - test/core/render/mystFeatures.test.ts
 - test/page/modules/chartError.test.ts
 - test/page/modules/findIndex.test.ts
 - test/page/modules/plantumlDiagram.test.ts
+- test/page/modules/plantumlPreview.test.ts
 - test/session/diagReq.webview.requirements.test.ts
 - test/visual/scenarioAssertions.ts
 - test/visual/scenarioDefinitions2.ts
@@ -116,22 +119,23 @@ When a document contains a plantuml fence, or a plantuml or uml directive with a
 
 ### Verification notes
 
-- Method: test/core/render/mystFeatures.test.ts (three forms, text kept as written: rendered HTML structure)
+- Method: test/core/render/mystFeatures.test.ts (three forms: rendered HTML structure)
+- Method: test/core/render/diagramKindsShipped.test.ts (a body without @startuml is kept as written)
 - Method: test/session/diagReq.webview.requirements.test.ts (the built-in PlantUML script is absent with the JAR pipeline)
 - Method: test/page/modules/plantumlDiagram.test.ts (valid diagram drawn as a picture with a fake engine, light or dark rendering: luminance below 0.18 selects dark, transparent selects light)
+- Method: test/page/modules/plantumlPreview.test.ts `after the toolbar's theme switch PlantUML draws the other variant once the colours have faded` (the toolbar button with animations on: nothing is drawn while the page colours fade, then the other variant is drawn)
 - Method: test/visual/scenarioDefinitions2.ts (visual scenarios diagrams v10 and v11: picture drawn, SVG with a script, the variant change redraws all diagrams)
 - Method: test/core/preview/diagReq.styles.requirements.test.ts (a PlantUML picture is scaled down to the column and never set to a fixed width; a PlantUML picture is a block centred with automatic inline margins; the PlantUML source disclosure has the rules of the Mermaid one)
 - Method: test/page/modules/chartError.test.ts `the preview sheet hides the three source panels and shows them for a failed figure; the export sheet adds no rule` (the style rules that hide the "Diagram source" disclosure and show it in the error or unavailable state)
 - Method: test/page/modules/findIndex.test.ts `the source panel of a drawn or drawing figure is hidden and not searched` and `the source panel of a failed figure is searched, and only that one` (the find bar follows the same states)
 - Method: test/visual/scenarioAssertions.ts `PLANTUML_UNSUPPORTED_ASSERTIONS` (visual scenario diagrams v12: the disclosure of a refused diagram is shown, closed)
-- Criteria: Every form gives the same figure structure, the text is unchanged and the disclosure shows only under a figure in the error or unavailable state; a data-URI image with the rendered state replaces the text; luminance below 0.18 selects dark; max-width 100 percent, height auto, centred, and the rules of a shown disclosure equal the Mermaid ones. The dark-to-light theme observer has no unit test.
+- Criteria: Every form gives the same figure structure, the text is unchanged and the disclosure shows only under a figure in the error or unavailable state; a data-URI image with the rendered state replaces the text; luminance below 0.18 selects dark; max-width 100 percent, height auto, centred, and the rules of a shown disclosure equal the Mermaid ones.
 - Detail: the diagram element is labelled "PlantUML diagram" and holds the text for the engine; the source disclosure summary reads "Diagram source" and is shown only in the render states error and unavailable.
 
 ### Known issues
 
 - Known issue: A PlantUML diagram with empty text is skipped by the engine and left blank, with no message (no test covers it).
 - Known issue: The engine runs under the unchanged Content Security Policy (no eval, no worker, no WebAssembly, no network); docs/preview-lifecycle.md notes harmless style-src-attr violations in the console.
-- Known issue: The theme observer in plantumlPreview.ts has no unit test.
 
 <!-- okf:links:start -->
 ### Links

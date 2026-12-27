@@ -11,7 +11,6 @@ import {
   resolvePlantUmlEngine,
 } from "../../../src/core/configuration/plantUmlConfiguration";
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S1
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S3
 test("reads and trims the configured PlantUML JAR path", () => {
   const configuration = readPlantUmlConfiguration({
@@ -26,6 +25,7 @@ test("reads and trims the configured PlantUML JAR path", () => {
   assert.deepEqual(DEFAULT_PLANTUML_CONFIGURATION, { jarPath: "" });
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S3
 test("uses an empty path for non-string configuration values", () => {
   const configuration = readPlantUmlConfiguration({
     get<T>(_section: string, defaultValue: T): T {
@@ -34,10 +34,12 @@ test("uses an empty path for non-string configuration values", () => {
   });
 
   assert.deepEqual(configuration, DEFAULT_PLANTUML_CONFIGURATION);
+  assert.deepEqual(readPlantUmlConfiguration({ get<T>(): T { return "   " as T; } }), DEFAULT_PLANTUML_CONFIGURATION,
+    "spaces only read as empty: the plantuml command is used");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-007#S4
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-007#S6
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-007#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-007#S2
 test("the built-in PlantUML engine is the default and useJar is read as a strict boolean", () => {
   const read = (value: unknown) => readPlantUmlEngineSettings({
     get<T>(section: string, _defaultValue: T): T {

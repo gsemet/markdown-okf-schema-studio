@@ -50,6 +50,7 @@ tested_in_files:
 - test/security/package-contract.test.ts
 - test/session/diagReq.settings.requirements.test.ts
 - test/session/diagReq.webview.requirements.test.ts
+- test/session/restrictedSettingsSession.test.ts
 - test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []

@@ -95,7 +95,6 @@ test("a theme attribute change that leaves the Mermaid colours as they were draw
   assert.equal(page.diagram.dataset.renderState, "rendered");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S1
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S6
 test("a PlantUML drawing that fails after a newer render took the element shows no error", async () => {
   const doc = new FakeDocument();

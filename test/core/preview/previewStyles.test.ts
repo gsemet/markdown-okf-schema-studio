@@ -417,8 +417,7 @@ test("diff lines use full-width theme-aware add and delete treatments", () => {
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S5
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S6
 test("Mermaid diagrams keep SVG images contained and source inspectable", () => {
   assert.match(
     PREVIEW_THEME_CSS,

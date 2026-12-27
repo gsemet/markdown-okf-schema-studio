@@ -29,6 +29,7 @@ function workspace(): { root: string; workspaceRoot: string; documentPath: strin
   return { root, workspaceRoot, documentPath, scope: { documentPath, workspaceRoot, trusted: true } };
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-013#S1
 test("a top-level include resolves next to the document, a nested one next to the including file", async () => {
   const { documentPath, scope } = workspace();
   const docs = path.dirname(documentPath);
@@ -78,6 +79,37 @@ test("a trusted workspace serves the workspace; outside it, absolute paths, URLs
     "a relative from is not an id the host gave");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-013#S3
+test("a library name, a URL and an empty name are refused without reading the disk", async () => {
+  const { scope } = workspace();
+  const unread = new Proxy({}, {
+    get: (_target, name) => () => assert.fail(`the disk was read: ${String(name)}`),
+  }) as never;
+  for (const request of ["<C4/C4_Context>", "https://example.com/common.puml", "   "]) {
+    assert.equal((await resolvePlantUmlInclude(unread, { path: request, from: null }, scope)).ok, false, request);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-013#S4
+test("each kind of name that is not read has its own reason", async () => {
+  const { scope } = workspace();
+  const reasonOf = async (request: string): Promise<string> => {
+    const answer = await resolvePlantUmlInclude(createNodeFileSystem(), { path: request, from: null }, scope);
+    assert.equal(answer.ok, false, request);
+    return answer.ok ? "" : answer.reason;
+  };
+  const unread = "is not a local file: the built-in PlantUML engine reads no URL and no standard library.";
+  assert.equal(await reasonOf("<C4/C4_Context>"), `<C4/C4_Context> ${unread}`);
+  assert.equal(await reasonOf("https://example.com/common.puml"), `https://example.com/common.puml ${unread}`);
+  assert.equal(await reasonOf("   "), "The include names no file.");
+  const absolute = ["/diagrams/a.puml", ...(process.platform === "win32" ? ["C:\\diagrams\\a.puml", "\\\\server\\share\\a.puml"] : [])];
+  for (const request of absolute) {
+    const reason = await reasonOf(request);
+    assert.ok(reason.startsWith(`PlantUML file ${request} `), reason);
+    assert.match(reason, /must be a relative path to a local file/u);
+  }
+});
+
 test("Restricted Mode serves only the document's folder and below", async () => {
   const { documentPath, workspaceRoot } = workspace();
   const restricted: PlantUmlIncludeScope = { documentPath, workspaceRoot, trusted: false };
@@ -89,7 +121,7 @@ test("Restricted Mode serves only the document's folder and below", async () => 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-013#S6
 test("a missing file is refused and watched, a too large file and a symlink escape are refused", needsSymlinks, async () => {
   const { root, documentPath, scope } = workspace();
   const docs = path.dirname(documentPath);
@@ -111,8 +143,10 @@ test("a missing file is refused and watched, a too large file and a symlink esca
   assert.equal(link.ok, false);
   assert.ok(!link.ok);
   assert.match(link.reason, /outside the folders the preview reads/u);
+  assert.equal(link.watch, undefined, "a link that leaves the folders is not watched");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S8
 test("the include watch remembers a bounded set of files", () => {
   const watch = new PlantUmlIncludeWatch(2);
   watch.remember("/a");

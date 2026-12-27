@@ -119,7 +119,7 @@ When the host has served an include file, or refused one missing inside the allo
 - Method: test/core/render/plantUmlIncludes.test.ts (the include watch remembers a bounded set of files: bound scenario; a missing file is refused and watched: remembered and outside-the-folders scenarios).
 - Method: test/page/modules/plantumlDiagram.test.ts (after an included file changed, the diagrams that read files are drawn again from the host: redraw scenario, including the diagram without includes).
 - Method: test/page/pageMessages.test.ts (host message acceptance, shape of previewPlantUmlIncludesChanged and addressing by document).
-- Method: test/session/dependencyWatch.test.ts (a changed PlantUML include tells the page: the folder of a remembered include is watched, its change posts previewPlantUmlIncludesChanged once and renders nothing); the deferral while editing has no session test.
+- Method: test/session/dependencyWatch.test.ts (a changed PlantUML include tells the page: the folder of a remembered include is watched, its change posts previewPlantUmlIncludesChanged once and renders nothing; an include that changes while a block editor is open is told once the editor closes: editor-open scenario).
 - Method: test/session/diagReq.plantuml.requirements.test.ts (`the include watch is emptied when the preview follows another document`: document switch row, the issued file ids and a render base included).
 - Method: test/session/diagReq.plantuml.requirements.test.ts (`the includes of a {uml} file and of an included document's fence are served from the bases of the render`: a render's include base is served, an invented `from` is refused; the dropped base row and the applied-again row).
 - Method: test/session/diagReq.plantuml.requirements.test.ts (`a show accepts the include bases of its render before it gives the page the content`: a render the preview applies adds its bases before the page can ask).
@@ -133,7 +133,6 @@ When the host has served an include file, or refused one missing inside the allo
 
 ### Known issues
 
-- Known issue: the deferral of the message while an editor is open has no session test.
 - Known issue: A render that writes more than 1024 distinct include bases keeps only its last 1024: the first ones are dropped again on every render, and their top-level includes are refused as unissued ids.
 
 ### Related requirements

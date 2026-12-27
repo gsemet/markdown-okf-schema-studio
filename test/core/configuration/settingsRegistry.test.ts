@@ -33,7 +33,6 @@ test("the generated settings schema is the package.json one, byte for byte", () 
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-007#S7
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-007#S8
 // @tests_req SwRS-MDOKFSTUDIO-WORK-026#S2
 // @tests_req SwRS-MDOKFSTUDIO-WORK-061#S1

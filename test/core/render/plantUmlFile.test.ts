@@ -33,8 +33,11 @@ function previewDocument(filePath: string, text: string): PreviewDocument {
   return { uri: { scheme: "file", fsPath: filePath }, languageId: "markdown", version: 1, getText: () => text };
 }
 
-async function render(text: string, options: { trusted?: boolean; resourceRoot?: string } = {}) {
-  const { workspaceRoot, docs, root } = workspace();
+async function render(
+  text: string,
+  options: { trusted?: boolean; resourceRoot?: string; space?: ReturnType<typeof workspace> } = {},
+) {
+  const { workspaceRoot, docs, root } = options.space ?? workspace();
   const documentPath = path.join(docs, "page.md");
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -88,8 +91,11 @@ test("{uml} path.puml and a body-less {plantuml} path.puml render the file, name
   assert.equal(result.diagnostics.filter((diagnostic) => /PlantUML|uml/u.test(diagnostic.message)).length, 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S5
 test("a missing diagram file shows a clear message, is reported and is watched for its creation", async () => {
-  const { result, html, docs } = await render("```{uml} diagrams/later.puml\n```\n\nAfter.\n");
+  const space = workspace();
+  const text = "```{uml} diagrams/later.puml\n```\n\nAfter.\n";
+  const { result, html, docs } = await render(text, { space });
   assert.equal(diagrams(html).length, 0, "no diagram for the engines to draw");
   assert.deepEqual(fileErrors(html), ["PlantUML file not found: diagrams/later.puml."]);
   const message = findElement(html, (element) => hasClass(element, "myst-plantuml-error"));
@@ -97,24 +103,47 @@ test("a missing diagram file shows a clear message, is reported and is watched f
   assert.ok(result.diagnostics.some((diagnostic) => diagnostic.message === "PlantUML file not found: diagrams/later.puml."
     && diagnostic.line === 1 && diagnostic.severity === "warning"));
   assert.ok(result.stage.dependencies.includes(path.join(docs, "diagrams", "later.puml")));
+
+  fs.writeFileSync(path.join(docs, "diagrams", "later.puml"), SEQUENCE);
+  const created = await render(text, { space });
+  assert.equal(diagrams(created.html).length, 1, "the next render draws the created file");
+  assert.deepEqual(fileErrors(created.html), []);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-015#S4
 test("a diagram file outside the bounds is refused like an {include}; Restricted Mode keeps to the document's folder", async () => {
+  // A refused file: its message in place of the diagram, and one warning for the directive's line.
+  const refused = (rendered: Awaited<ReturnType<typeof render>>): void => {
+    assert.equal(diagrams(rendered.html).length, 0);
+    const message = fileErrors(rendered.html)[0] ?? "";
+    assert.deepEqual(
+      rendered.result.diagnostics.filter((diagnostic) => diagnostic.message === message).map((diagnostic) => [diagnostic.severity, diagnostic.line]),
+      [["warning", 1]],
+      message,
+    );
+  };
   const outside = await render("```{uml} ../../outside/x.puml\n```\n");
   assert.deepEqual(fileErrors(outside.html), [
     "PlantUML file ../../outside/x.puml is outside the folders the preview reads "
       + "(the workspace, or only the document's folder in Restricted Mode).",
   ]);
   assert.equal(outside.result.stage.dependencies.length, 0, "a refused path outside the roots is not watched");
+  refused(outside);
+
+  const url = await render("```{uml} https://example.com/x.puml\n```\n");
+  assert.match(fileErrors(url.html)[0] ?? "", /must be a relative path to a local file/u);
+  refused(url);
 
   const absolute = await render(`\`\`\`{uml} ${path.join(outside.root, "outside", "x.puml")}\n\`\`\`\n`);
   assert.match(fileErrors(absolute.html)[0] ?? "", /must be a relative path to a local file/u);
+  refused(absolute);
 
   const trusted = await render("```{uml} ../shared/common.puml\n```\n");
   assert.equal(diagrams(trusted.html).length, 1, "a trusted preview reads the workspace");
   const restricted = await render("```{uml} ../shared/common.puml\n```\n", { trusted: false, resourceRoot: "document" });
   assert.equal(diagrams(restricted.html).length, 0);
   assert.match(fileErrors(restricted.html)[0] ?? "", /outside the folders the preview reads/u);
+  refused(restricted);
 });
 
 test("a {uml} directive with neither a file nor a body says so", async () => {

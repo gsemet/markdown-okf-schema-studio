@@ -37,7 +37,6 @@ implemented_in_files:
 - src/page/modules/plantumlPreview.ts
 tested_in_files:
 - test/page/modules/plantumlDiagram.test.ts
-- test/page/rendererBridge.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---

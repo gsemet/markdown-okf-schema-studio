@@ -590,8 +590,6 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     description: "README capture, cream theme: the blocks changed since the last commit (intro paragraph, one card, the admonition and the figure) carry the green bar at the left margin.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S2
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-046#S1
     id: "diagrams/v17-readme-showcase-diagrams-cream-1000",
     fixture: "54-readme-showcase",
     theme: "light",
@@ -868,8 +866,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "(no Java, no plantuml command, no network): two pictures in the theme colours and no source shown below them.",
   })),
   {
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S3
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S4
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S1
     id: "diagrams/v12-plantuml-builtin-unsupported-light-900",
     fixture: "49-plantuml-unsupported",
     theme: "light",
@@ -910,7 +907,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "the host for both files (the nested one next to the including file) and the built-in engine draws the result.",
   })),
   {
-    // @tests_req SwRS-MDOKFSTUDIO-DIAG-007#S7
+    // @tests_req SwRS-MDOKFSTUDIO-DIAG-007#S5
     id: "diagrams/v18-plantuml-theme-sprite-light-900",
     fixture: "63-plantuml-theme-sprite",
     theme: "light",

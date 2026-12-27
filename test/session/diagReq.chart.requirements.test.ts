@@ -28,7 +28,6 @@ const build = async (content: string) =>
   pageText(await buildPreviewWebviewHtml(createNodeFileSystem(), page(content), os.tmpdir(), assets, undefined, undefined, undefined, undefined, [], "builtin"));
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-028#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-028#S2
 test("the chart runtime script is added once with the page nonce, only when the content holds a chart", async () => {
   const html = await build(CHART + CHART);
   const tags = html.match(/<script[^>]*data-sphinx-preview-vega[^>]*><\/script>/gu) ?? [];
