@@ -35,6 +35,15 @@ export const describeRun = (run: ProgramOutcome): string =>
   + `  stderr: ${(run.stderr ?? "").slice(0, 2_000)}\n`
   + `  stdout: ${(run.stdout ?? "").slice(0, 500)}`;
 
+/** Java opens no display: it starts where it cannot reach the one `DISPLAY` names. */
+const HEADLESS = "-Djava.awt.headless=true";
+
+/** Whether `args` start `jar` with a headless Java: the option before `-jar`, the JAR after it. */
+export function startsJarHeadless(args: readonly string[], jar: string): boolean {
+  const at = args.indexOf("-jar");
+  return at >= 0 && args[at + 1] === jar && args.slice(0, at).includes(HEADLESS);
+}
+
 const UBUNTU_JAR = "/usr/share/plantuml/plantuml.jar";
 const PROBE = "@startuml\nAlice -> Bob\n@enduml\n";
 
@@ -50,7 +59,7 @@ export function findPlantUmlJar(environment: NodeJS.ProcessEnv = process.env): P
   const start = (args: string[], input?: string) =>
     spawnSync(java, args, { encoding: "utf8", input, timeout: 60_000 });
   // The probe is the product's run of the JAR: one diagram on the input, its SVG on the output.
-  const args = ["-jar", jar, "-pipe", "-tsvg"];
+  const args = [HEADLESS, "-jar", jar, "-pipe", "-tsvg"];
   const probe = start(args, PROBE);
   if (probe.status !== 0 || !probe.stdout.includes("<svg")) {
     return {
@@ -62,7 +71,7 @@ export function findPlantUmlJar(environment: NodeJS.ProcessEnv = process.env): P
   }
   // PlantUML 1.2020.2 can end `-version` with an error on a Graphviz it does not know, so its status
   // is not read.
-  const answer = start(["-Djava.awt.headless=true", "-jar", jar, "-version"]);
+  const answer = start([HEADLESS, "-jar", jar, "-version"]);
   const version = (answer.stdout ?? "").split(/\r?\n/u)[0]!.trim() || `unknown, -version ended with status ${answer.status}`;
   return { jar, java, version };
 }

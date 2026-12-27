@@ -65,7 +65,7 @@ When the JAR setting is true in a trusted workspace, Markdown OKF Studio SHALL r
 ### Scenario S1 (nominal): JAR configured
 - GIVEN useJar true, a trusted workspace and an existing JAR path
 - WHEN a preview with a PlantUML diagram is rendered
-- THEN the process started is java, taken from JAVA_HOME/bin when JAVA_HOME is an absolute path and holds a java binary and from the PATH otherwise, with the arguments -jar, the JAR path, -pipe, -tsvg preceded by the size-limit and allowlist-path properties
+- THEN the process started is java, taken from JAVA_HOME/bin when JAVA_HOME is an absolute path and holds a java binary and from the PATH otherwise, with the arguments -jar, the JAR path, -pipe, -tsvg preceded by the size-limit, allowlist-path and headless-mode properties
 - AND its environment sets PLANTUML_SECURITY_PROFILE to ALLOWLIST, PLANTUML_LIMIT_SIZE to 4096 and PLANTUML_ALLOWLIST_PATH to the workspace folder
 
 ### Scenario S2 (nominal): PATH command
@@ -123,7 +123,7 @@ When the JAR setting is true in a trusted workspace, Markdown OKF Studio SHALL r
 - Method: test/core/render/diagReq.jar.requirements.test.ts `the JAR pipeline runs one process per diagram, at most 2 at once, results in document order` (three diagrams and a scripted spawner: 2 processes start, the third starts only when one finishes, 3 processes in all, the pictures come back in document order although they finish in another order; runs in a few milliseconds; the same test checks that a document without PlantUML starts no process).
 - Method: test/core/render/plantUmlRenderer.test.ts (the PATH lookup with an injected environment and platform, the relative-path refusals) and test/core/render/plantUmlEngine.test.ts. Observed with Node 24 on Windows: a spawn without a shell does not search the working folder for a bare name, so the PATH lookup is a hardening, not a reproduced bypass; a .cmd or .bat on the PATH is never started.
 - Criteria: The spawned command and arguments match; the picture equals the SVG span; trim and empty fallback hold; the resolved path equals the workspace folder joined with the setting; input on stdin and cwd is the workspace folder; process count equals diagram count and never exceeds 2 at once; results are in document order. The blank-path row is checked only through these tests, with no test of its own.
-- Detail: java runs with -jar, the resolved JAR path, -pipe and -tsvg when jarPath is not empty, and the plantuml command with -pipe and -tsvg otherwise; each process runs under the PlantUML security profile ALLOWLIST with the workspace folder as its allowlist path and an image size limit of 4096, takes the diagram text on its standard input and gives the output from the first svg start tag to the last svg end tag. The environment of the process is SwRS-MDOKFSTUDIO-DIAG-044.
+- Detail: java runs headless (-Djava.awt.headless=true, so it opens no display) with -jar, the resolved JAR path, -pipe and -tsvg when jarPath is not empty, and the plantuml command with -pipe and -tsvg otherwise; each process runs under the PlantUML security profile ALLOWLIST with the workspace folder as its allowlist path and an image size limit of 4096, takes the diagram text on its standard input and gives the output from the first svg start tag to the last svg end tag. The environment of the process is SwRS-MDOKFSTUDIO-DIAG-044.
 
 ### Known issues
 

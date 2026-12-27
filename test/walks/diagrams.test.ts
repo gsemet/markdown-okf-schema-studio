@@ -13,7 +13,7 @@ import {
   allDrawn, centred, excalidrawLook, luminanceOf, markupOf, readFailures, readFigureShape, readPageColour, readPictures, readSides,
   type Failure, type Picture,
 } from "../shared/diagramPictures";
-import { describeRun, findPlantUmlJar } from "../shared/plantUmlJar";
+import { describeRun, findPlantUmlJar, startsJarHeadless } from "../shared/plantUmlJar";
 import { fixtures, openWalk, TIMEOUT_MS, until, type Walk } from "./bench";
 
 const GROUP = "diagrams";
@@ -225,13 +225,15 @@ test("with the JAR settings on, a real Java draws each PlantUML diagram with the
       await walk.page.locator(`${CONTENT} ${PLANTUML}:not([data-plantuml-engine]) img`).count() === 3);
     const fromJar = await drawn(walk, PLANTUML, 3);
     for (const [index, word] of ["One", "Two", "Three"].entries()) {
-      assert.match(fromJar[index]!.text, new RegExp(`Jar${word}Caller`, "u"), `picture ${index + 1} is not its diagram's`);
+      assert.match(fromJar[index]!.text, new RegExp(`Jar${word}Caller`, "u"),
+        `picture ${index + 1} is not its diagram's, it reads: ${fromJar[index]!.text.slice(0, 200)}`);
       assert.notEqual(fromJar[index]!.source, builtIn[index]!.source, `picture ${index + 1} is still the built-in engine's`);
     }
     assert.equal(walk.host.programs.length, 3, "one start of Java per diagram");
     for (const program of walk.host.programs) {
       assert.match(program.command, /java(?:\.exe)?$/iu);
-      assert.ok(program.args.includes("-jar") && program.args.includes(found.jar), program.args.join(" "));
+      assert.ok(startsJarHeadless(program.args, found.jar),
+        `not a headless start of ${found.jar}: ${program.command} ${program.args.join(" ")}`);
       assert.ok(program.atOnce <= 2, `${program.atOnce} programs at once`);
     }
   } catch (error) {

@@ -24,6 +24,14 @@ Reason: CR-711. The five paths of the gfm use cases had no walk, scenarios had n
 
 ## 2026-12-27
 
+### The JAR pipeline starts Java headless: SwRS-MDOKFSTUDIO-DIAG-016 S1 and DIAG-044 S5 corrected
+
+Reason: CR-704. With DISPLAY set and the display's authority file not passed to the process, Java ended with an AWTError ("Can't connect to X11 window server") before it drew, although the JAR only writes SVG; the first run of the JAR path in a real VS Code window on CI showed it. The product now gives java `-Djava.awt.headless=true`. Both requirements stay proposed; no approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-DIAG-016 (proposed): S1 and the detail note add the headless-mode property to the arguments of java.
+- SwRS-MDOKFSTUDIO-DIAG-044 (proposed): the row of S5 said the JAR arguments hold only two Java properties, for the allowlist path and the size limit; they now hold a third, headless mode.
+- Verification: test/core/render/plantUmlRenderer.test.ts (exact arguments), test/walks/diagrams.test.ts and test/integration/acceptance/diagrams.acceptance.ts (the arguments of the recorded starts of a real Java).
+
 ### The toolbar's theme button redraws the diagrams again with animations on: SwRS-MDOKFSTUDIO-DIAG-006, DIAG-022 and DIAG-031
 
 Reason: CR-704. With animations on, the page colours fade after the toolbar's theme button, the diagram observers read the colours of the theme before, and nothing looked again at the end of the fade: PlantUML, Excalidraw and draw.io pictures, Mermaid edge labels and chart series colours kept the previous theme. The requirements already asked for the redraw; no rule, scenario or approved requirement changes.

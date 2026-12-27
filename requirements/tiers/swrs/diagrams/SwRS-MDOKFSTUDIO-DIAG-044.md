@@ -70,7 +70,7 @@ When a PlantUML process starts, Markdown OKF Studio SHALL give it only the varia
 ### Scenario S5 (refusal): An inherited PLANTUML_ALLOWLIST_URL or PLANTUML_SECURITY_PROFILE does not reach PlantUML
 | Input | Outcome |
 | --- | --- |
-| a host environment holding PLANTUML_ALLOWLIST_URL and PLANTUML_SECURITY_PROFILE set to UNSECURE, for the configured JAR and for the plantuml command | the runner is given inheritEnvironment false, PLANTUML_SECURITY_PROFILE set to ALLOWLIST, the allowlist path and the size limit, and no PLANTUML_ALLOWLIST_URL; the JAR arguments hold only the two Java properties for the allowlist path and the size limit, the command arguments are -pipe -tsvg |
+| a host environment holding PLANTUML_ALLOWLIST_URL and PLANTUML_SECURITY_PROFILE set to UNSECURE, for the configured JAR and for the plantuml command | the runner is given inheritEnvironment false, PLANTUML_SECURITY_PROFILE set to ALLOWLIST, the allowlist path and the size limit, and no PLANTUML_ALLOWLIST_URL; the JAR arguments hold only the Java properties for the allowlist path, the size limit and headless mode, the command arguments are -pipe -tsvg |
 | a real child process started with the options the renderer hands over, while the host process holds both variables | the child sees no PLANTUML_ALLOWLIST_URL and PLANTUML_SECURITY_PROFILE set to ALLOWLIST |
 
 ### Verification notes

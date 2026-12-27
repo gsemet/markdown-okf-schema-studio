@@ -18,7 +18,7 @@ import {
   type Failure, type Picture,
 } from "../../shared/diagramPictures";
 import { comparablePath } from "../../shared/pathIdentity";
-import { describeRun, findPlantUmlJar, type ProgramOutcome } from "../../shared/plantUmlJar";
+import { describeRun, findPlantUmlJar, startsJarHeadless, type ProgramOutcome } from "../../shared/plantUmlJar";
 import { getActivePreviewForTests } from "../extensionApi";
 import { setEditMode, withCurrentFrame } from "../realInput/harness";
 import { step } from "../stepWatchdog";
@@ -341,12 +341,14 @@ async function drawsPlantUmlWithTheJar(page: Page): Promise<void> {
         () => count(page, `${PLANTUML}:not([data-plantuml-engine]) img`), (images) => images === 3, 60_000);
       const fromJar = await drawn(page, PLANTUML, 3);
       for (const [index, word] of ["One", "Two", "Three"].entries()) {
-        assert.match(fromJar[index]!.text, new RegExp(`Jar${word}Caller`, "u"), `picture ${index + 1} is not its diagram's`);
+        assert.match(fromJar[index]!.text, new RegExp(`Jar${word}Caller`, "u"),
+          `picture ${index + 1} is not its diagram's, it reads: ${fromJar[index]!.text.slice(0, 200)}`);
         assert.notEqual(fromJar[index]!.source, builtIn[index]!.source, `picture ${index + 1} is still the built-in engine's`);
       }
       assert.equal(recorded.starts.length, 3, "one start of Java per diagram");
       for (const start of recorded.starts) {
-        assert.ok(start.args.includes("-jar") && start.args.includes(jar.jar), start.args.join(" "));
+        assert.ok(startsJarHeadless(start.args, jar.jar),
+          `not a headless start of ${jar.jar}: ${start.command} ${start.args.join(" ")}`);
         assert.ok(start.atOnce <= 2, `${start.atOnce} programs at once`);
       }
     } catch (error) {

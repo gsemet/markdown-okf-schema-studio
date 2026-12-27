@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: with your own PlantUML JAR, diagrams are now drawn on a Linux machine whose display Java cannot open (a virtual, forwarded or other user's display): each showed "PlantUML exited with code 1 … Can't connect to X11 window server" instead of its picture; Java is now started without a display (CR-704 use-case-walks-diagrams)
 - fix: with animations on (the default), PlantUML, Excalidraw and draw.io diagrams now follow the theme button of the toolbar, and Mermaid edge labels and the series colours of charts no longer keep those of the theme before (CR-704 use-case-walks-diagrams)
 - fix: after a window reload, the side preview comes back where you were reading, instead of a few lines earlier when the editor's sticky scroll is on (CR-703 walks-workspace)
 - perf: a very long line of `[^` or of `[`, and a very long citation key followed by a line break, no longer hold the preview for seconds in the search for wiki links and citations; pages are unchanged, and a line of 200 KB of `[` still takes about half a second to parse (render of a 260-line document holding the line, 100 KB of `[^`: 5.0 s → 0.2 s, of `[`: 10.8 s → 0.2 s, a key of 100 KB: 24.5 s → 0.1 s; medians in Node, on one machine) (CR-701 wiki-citation-scans)
