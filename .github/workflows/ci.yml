@@ -751,9 +751,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    # The ceiling (30 for the job, 20 for the test step) until a heavy run has measured the
-    # lifecycle-sync shard; then about twice the slowest shard's measured healthy duration.
-    timeout-minutes: 30
+    # About twice the slowest shard's measured healthy duration (run 52125631064, trust-security:
+    # job 134 s, test step 89 s); never above 30 for the job and 20 for the test step.
+    timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
@@ -780,9 +780,9 @@ jobs:
         with:
           just-version: 1.58.0
       - run: just dev-ci
-      # Below the job's limit, with the screen of the integration job (CR 326).
+      # Below the job's 5 minutes, with the screen of the integration job (CR 326).
       - run: xvfb-run --auto-servernum -s "-screen 0 2600x1440x24" just ci-acceptance "${{ matrix.group }}"
-        timeout-minutes: 20
+        timeout-minutes: 3
         env:
           STUDIO_VIEWPORT_GUARD: strict
       - name: Collect hang diagnostics
