@@ -318,6 +318,7 @@ test("an inherited PLANTUML_ALLOWLIST_URL or PLANTUML_SECURITY_PROFILE is not in
     assert.deepEqual(runner.calls[0]?.args, [
       `-Dplantuml.allowlist.path=${workspace.root}`,
       `-DPLANTUML_LIMIT_SIZE=${PLANTUML_LIMIT_SIZE}`,
+      "-Djava.awt.headless=true",
       "-jar", workspace.jarPath, "-pipe", "-tsvg",
     ]);
     assert.deepEqual(runner.calls[1]?.args, ["-pipe", "-tsvg"]);
@@ -341,6 +342,7 @@ test("the JAR and the PATH command run under the allowlist security profile with
     assert.deepEqual(runner.calls[0]?.args, [
       `-Dplantuml.allowlist.path=${workspace.root}`,
       `-DPLANTUML_LIMIT_SIZE=${PLANTUML_LIMIT_SIZE}`,
+      "-Djava.awt.headless=true",
       "-jar", workspace.jarPath, "-pipe", "-tsvg",
     ]);
     assert.equal(runner.calls[0]?.command, FAKE_JAVA);

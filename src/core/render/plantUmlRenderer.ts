@@ -454,6 +454,9 @@ export async function renderPlantUmlDiagrams(
     args = [
       `-Dplantuml.allowlist.path=${options.workspaceRoot}`,
       `-DPLANTUML_LIMIT_SIZE=${PLANTUML_LIMIT_SIZE}`,
+      // The JAR only writes SVG. Without this, Java opens the display DISPLAY names and ends with an
+      // AWTError when it cannot (the display's authority file, XAUTHORITY, is not passed to it).
+      "-Djava.awt.headless=true",
       "-jar", jarPath, "-pipe", "-tsvg",
     ];
   } else {

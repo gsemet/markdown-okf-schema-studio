@@ -115,8 +115,8 @@ What the preview reads and runs is narrowed:
   for a document of a workspace folder, `PLANTUML_ALLOWLIST_PATH` to that folder, and no address is
   allowed. That is the same for the configured JAR and for the `plantuml` command: the profile
   reaches PlantUML through the environment only. The Java properties of the JAR path carry the
-  allowlist path (`plantuml.allowlist.path`) and the size limit (`PLANTUML_LIMIT_SIZE`), not the
-  profile, and the `plantuml` command gets no property. A PlantUML too old to read
+  allowlist path (`plantuml.allowlist.path`), the size limit (`PLANTUML_LIMIT_SIZE`) and headless mode
+  (`java.awt.headless`), not the profile, and the `plantuml` command gets no property. A PlantUML too old to read
   `PLANTUML_SECURITY_PROFILE`, or a `plantuml` launcher that does not pass its environment on, does
   not apply the profile (SwRS-MDOKFSTUDIO-DIAG-016, `test/core/render/plantUmlRenderer.test.ts`).
 - No `PLANTUML_*` variable of the host's environment reaches the program: it starts with an
