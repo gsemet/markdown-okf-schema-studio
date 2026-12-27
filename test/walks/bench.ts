@@ -36,7 +36,7 @@ import type { FileStat } from "../../src/host-api/fileSystem";
 import type { HostServices } from "../../src/host-api/index";
 import type { KeyValueStore } from "../../src/host-api/keyValueStore";
 import type { PreviewPanel } from "../../src/host-api/previewPanel";
-import type { ProcessRunner } from "../../src/host-api/processRunner";
+import type { ProcessResult, ProcessRunner } from "../../src/host-api/processRunner";
 import type { SettingsChange } from "../../src/host-api/settings";
 import { createMemoryDocumentStore } from "../../src/host-memory/memoryDocumentStore";
 import { createMemoryHostPorts } from "../../src/host-memory/memoryHostPorts";
@@ -93,6 +93,10 @@ export interface ProgramRun {
   readonly args: readonly string[];
   /** How many programs of the walk were running as it started, itself included. */
   readonly atOnce: number;
+  /** How it ended and what it wrote, once it did. */
+  result?: ProcessResult;
+  /** Why it could not be started. */
+  failure?: string;
 }
 
 /** What reached the edge of the host during a walk. */
@@ -322,9 +326,14 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
       environment: runner.environment,
       platform: runner.platform,
       run: async (command, args, options) => {
-        record.programs.push({ command, args: [...args], atOnce: ++programsRunning });
+        const program: ProgramRun = { command, args: [...args], atOnce: ++programsRunning };
+        record.programs.push(program);
         try {
-          return await runner.run(command, args, options);
+          program.result = await runner.run(command, args, options);
+          return program.result;
+        } catch (error) {
+          program.failure = String(error);
+          throw error;
         } finally {
           programsRunning -= 1;
         }

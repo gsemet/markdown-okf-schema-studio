@@ -13,7 +13,7 @@ import {
   allDrawn, centred, excalidrawLook, luminanceOf, markupOf, readFailures, readFigureShape, readPageColour, readPictures, readSides,
   type Failure, type Picture,
 } from "../shared/diagramPictures";
-import { findPlantUmlJar } from "../shared/plantUmlJar";
+import { describeRun, findPlantUmlJar } from "../shared/plantUmlJar";
 import { fixtures, openWalk, TIMEOUT_MS, until, type Walk } from "./bench";
 
 const GROUP = "diagrams";
@@ -211,28 +211,39 @@ test("with the JAR settings on, a real Java draws each PlantUML diagram with the
     t.skip(found.missing);
     return;
   }
+  console.log(`diag-003-s1: java ${found.java}, JAR ${found.jar}, version ${found.version}`);
   const walk = await openWalk(t, { files: files("plantuml-jar.md"), open: "plantuml-jar.md", realPrograms: true });
   if (!walk) return;
   const builtIn = await drawn(walk, PLANTUML, 3);
   assert.equal(await walk.page.locator(`${CONTENT} ${PLANTUML}[data-plantuml-engine="builtin"]`).count(), 3);
   assert.equal(walk.host.programs.length, 0, "the built-in engine starts no program");
 
-  walk.changeSettings({ [`${SETTINGS}.jarPath`]: found.jar, [`${SETTINGS}.useJar`]: true });
-  // The host's drawings carry no mark of the built-in engine.
-  await until("the preview to leave the built-in engine", async () =>
-    await walk.page.locator(`${CONTENT} ${PLANTUML}:not([data-plantuml-engine]) img`).count() === 3);
-  const fromJar = await drawn(walk, PLANTUML, 3);
-  for (const [index, word] of ["One", "Two", "Three"].entries()) {
-    assert.match(fromJar[index]!.text, new RegExp(`Jar${word}Caller`, "u"), `picture ${index + 1} is not its diagram's`);
-    assert.notEqual(fromJar[index]!.source, builtIn[index]!.source, `picture ${index + 1} is still the built-in engine's`);
-  }
-  console.log(`${found.java} -jar ${found.jar} (${found.version}): ${walk.host.programs.length} starts, `
-    + `at once: ${walk.host.programs.map((program) => program.atOnce).join(", ")}`);
-  assert.equal(walk.host.programs.length, 3, "one start of Java per diagram");
-  for (const program of walk.host.programs) {
-    assert.match(program.command, /java(?:\.exe)?$/iu);
-    assert.ok(program.args.includes("-jar") && program.args.includes(found.jar), program.args.join(" "));
-    assert.ok(program.atOnce <= 2, `${program.atOnce} programs at once`);
+  try {
+    walk.changeSettings({ [`${SETTINGS}.jarPath`]: found.jar, [`${SETTINGS}.useJar`]: true });
+    // The host's drawings carry no mark of the built-in engine.
+    await until("the preview to leave the built-in engine", async () =>
+      await walk.page.locator(`${CONTENT} ${PLANTUML}:not([data-plantuml-engine]) img`).count() === 3);
+    const fromJar = await drawn(walk, PLANTUML, 3);
+    for (const [index, word] of ["One", "Two", "Three"].entries()) {
+      assert.match(fromJar[index]!.text, new RegExp(`Jar${word}Caller`, "u"), `picture ${index + 1} is not its diagram's`);
+      assert.notEqual(fromJar[index]!.source, builtIn[index]!.source, `picture ${index + 1} is still the built-in engine's`);
+    }
+    assert.equal(walk.host.programs.length, 3, "one start of Java per diagram");
+    for (const program of walk.host.programs) {
+      assert.match(program.command, /java(?:\.exe)?$/iu);
+      assert.ok(program.args.includes("-jar") && program.args.includes(found.jar), program.args.join(" "));
+      assert.ok(program.atOnce <= 2, `${program.atOnce} programs at once`);
+    }
+  } catch (error) {
+    const runs = walk.host.programs.map(({ command, args, result, failure }) => describeRun({
+      command, args, status: result?.exitCode ?? null, signal: result?.signal, error: failure,
+      stdout: result?.stdout, stderr: result?.stderr,
+    }));
+    const said = await walk.page.evaluate(readFailures, PLANTUML);
+    throw new Error(`${(error as Error).message}\nThe diagrams say: ${JSON.stringify(said)}\n${runs.join("\n")}`, { cause: error });
+  } finally {
+    console.log(`diag-003-s1: ${walk.host.programs.length} starts, `
+      + `at once: ${walk.host.programs.map((program) => program.atOnce).join(", ")}`);
   }
 });
 
@@ -300,8 +311,8 @@ test("Vega-Lite and Vega charts are live pictures in the page's colours that sho
   assert.equal(await walk.page.locator(`${CONTENT} ${CHART} img`).count(), 0, "no chart is an image");
   for (const chart of light) assert.ok(luminanceOf(chart.textColour) < 0.3, `light page, text ${chart.textColour}`);
   await chooseDarkTheme(walk);
-  const dark = await drawnAgain(walk, CHART, light);
-  for (const chart of dark) assert.ok(luminanceOf(chart.textColour) > 0.5, `dark page, text ${chart.textColour}`);
+  // The button goes through another light theme, which draws the charts again too: wait for the dark ones.
+  await drawn(walk, CHART, 4, (found) => found.every((chart) => luminanceOf(chart.textColour) > 0.5));
 
   await walk.page.locator(`${CONTENT} ${CHART}`).first().locator("g.mark-rect.role-mark path").first().hover();
   const rows = walk.page.locator(".myst-vega-tooltip:not([hidden]) .myst-vega-tooltip-row");

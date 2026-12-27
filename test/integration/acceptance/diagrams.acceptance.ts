@@ -18,7 +18,7 @@ import {
   type Failure, type Picture,
 } from "../../shared/diagramPictures";
 import { comparablePath } from "../../shared/pathIdentity";
-import { findPlantUmlJar } from "../../shared/plantUmlJar";
+import { describeRun, findPlantUmlJar, type ProgramOutcome } from "../../shared/plantUmlJar";
 import { getActivePreviewForTests } from "../extensionApi";
 import { setEditMode, withCurrentFrame } from "../realInput/harness";
 import { step } from "../stepWatchdog";
@@ -287,9 +287,12 @@ async function showsWhyPlantUmlIsNotDrawn(browser: Browser, page: Page): Promise
   }
 }
 
-/** Every program the window starts from now on whose command is Java, and how many ran at once. */
-function recordJavaStarts(): { starts: Array<{ command: string; args: string[]; atOnce: number }>; stop(): void } {
-  const starts: Array<{ command: string; args: string[]; atOnce: number }> = [];
+/** A start of Java: how many ran at once, and how it ended and what it wrote, once it did. */
+type JavaStart = { -readonly [Key in keyof ProgramOutcome]: ProgramOutcome[Key] } & { atOnce: number };
+
+/** Every program the window starts from now on whose command is Java. */
+function recordJavaStarts(): { starts: JavaStart[]; stop(): void } {
+  const starts: JavaStart[] = [];
   const original = childProcess.spawn;
   let running = 0;
   // The bundle reads `spawn` from the module at each start.
@@ -298,8 +301,17 @@ function recordJavaStarts(): { starts: Array<{ command: string; args: string[]; 
     const command = String(parameters[0]);
     if (/java(?:\.exe)?$/iu.test(command)) {
       running += 1;
-      starts.push({ command, args: (parameters[1] as string[]).map(String), atOnce: running });
-      child.once("close", () => { running -= 1; });
+      const start: JavaStart = {
+        command, args: (parameters[1] as string[]).map(String), atOnce: running, status: null, stdout: "", stderr: "",
+      };
+      starts.push(start);
+      child.stdout?.on("data", (chunk) => { start.stdout = `${start.stdout}${String(chunk)}`.slice(0, 500); });
+      child.stderr?.on("data", (chunk) => { start.stderr = `${start.stderr}${String(chunk)}`.slice(0, 2_000); });
+      child.once("error", (error) => { start.error = error.message; });
+      child.once("close", (status, signal) => {
+        running -= 1;
+        Object.assign(start, { status, signal });
+      });
     }
     return child;
   }) as typeof childProcess.spawn;
@@ -315,6 +327,7 @@ async function drawsPlantUmlWithTheJar(page: Page): Promise<void> {
     console.log(`SKIPPED diag-003-s1: ${jar.missing}`);
     return;
   }
+  console.log(`diag-003-s1: java ${jar.java}, JAR ${jar.jar}, version ${jar.version}`);
   const settings = () => vscode.workspace.getConfiguration(SETTINGS);
   await withFixturePreview(GROUP, ["plantuml-jar.md"], async () => {
     const builtIn = await drawn(page, PLANTUML, 3);
@@ -331,14 +344,18 @@ async function drawsPlantUmlWithTheJar(page: Page): Promise<void> {
         assert.match(fromJar[index]!.text, new RegExp(`Jar${word}Caller`, "u"), `picture ${index + 1} is not its diagram's`);
         assert.notEqual(fromJar[index]!.source, builtIn[index]!.source, `picture ${index + 1} is still the built-in engine's`);
       }
-      console.log(`${jar.java} -jar ${jar.jar} (${jar.version}): ${recorded.starts.length} starts, `
-        + `at once: ${recorded.starts.map((start) => start.atOnce).join(", ")}`);
       assert.equal(recorded.starts.length, 3, "one start of Java per diagram");
       for (const start of recorded.starts) {
         assert.ok(start.args.includes("-jar") && start.args.includes(jar.jar), start.args.join(" "));
         assert.ok(start.atOnce <= 2, `${start.atOnce} programs at once`);
       }
+    } catch (error) {
+      const said = await failures(page, PLANTUML);
+      throw new Error(`${(error as Error).message}\nThe diagrams say: ${JSON.stringify(said)}\n`
+        + recorded.starts.map(describeRun).join("\n"), { cause: error });
     } finally {
+      console.log(`diag-003-s1: ${recorded.starts.length} starts, `
+        + `at once: ${recorded.starts.map((start) => start.atOnce).join(", ")}`);
       recorded.stop();
       await settings().update("useJar", undefined, vscode.ConfigurationTarget.Global);
       await settings().update("jarPath", undefined, vscode.ConfigurationTarget.Global);
@@ -380,13 +397,22 @@ async function showsSvgPicturesInline(browser: Browser, page: Page): Promise<voi
         frame.evaluate(() => String((window as unknown as { hostileRan?: unknown }).hostileRan))), "undefined");
       assert.deepEqual(recorded.outside(), [], "the page asked for something outside its files");
 
-      const colours = (): Promise<string[]> => inFrame(page, (frame) => frame.locator(`${CONTENT} ${picture} text`)
-        .evaluateAll((texts) => texts.map((text) => getComputedStyle(text).fill)));
+      // The fill of each picture's text, and the colour its figure takes from the theme for text. The
+      // window's VS Code theme is the machine's, so no lightness of it is assumed.
+      const colours = (): Promise<Array<{ fill: string; theme: string }>> =>
+        inFrame(page, (frame) => frame.locator(`${CONTENT} ${picture} text`).evaluateAll((texts) => texts.map((text) =>
+          ({ fill: getComputedStyle(text).fill, theme: getComputedStyle(text.closest("figure")!).color }))));
+      const host = vscode.workspace.getConfiguration("workbench").get<string>("colorTheme");
+      let shown = await waitForState(`the pictures in the text colour of the "${host}" theme`, colours,
+        (found) => found.length === 2 && found.every(({ fill, theme }) => fill === theme));
+      // The button selects the palettes of Studio, whose text is light on dark and dark on light.
       for (let themes = 0; themes < 2; themes += 1) {
-        if (themes > 0) await changeTheme(page);
+        await changeTheme(page);
         const dark = await isDark(page);
-        await waitForState(`the pictures in the colours of the ${dark ? "dark" : "light"} theme`, colours, (found) =>
-          found.every((colour) => dark ? luminanceOf(colour) > 0.5 : luminanceOf(colour) < 0.3));
+        const before = shown;
+        shown = await waitForState(`the pictures in the text colour of the ${dark ? "dark" : "light"} palette, under "${host}"`,
+          colours, (found) => found.length === 2 && found.every(({ fill, theme }, index) => fill === theme
+            && fill !== before[index]!.fill && (dark ? luminanceOf(fill) > 0.5 : luminanceOf(fill) < 0.3)));
       }
 
       await setEditMode(page, true);
