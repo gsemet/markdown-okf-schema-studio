@@ -114,6 +114,28 @@ export function htmlAssignmentCount(): number {
   return preview.htmlAssignments;
 }
 
+/**
+ * How many times the active preview's content was built (the page assigned or patched), once it has
+ * not been built again for a moment: two of these tell how often an action rendered.
+ */
+export async function settledRenders(): Promise<number> {
+  const count = (): number => {
+    const preview = getActivePreviewForTests();
+    assert.ok(preview, "an active preview exists");
+    return preview.htmlAssignments + preview.contentPatches;
+  };
+  let last = count();
+  let since = Date.now();
+  await waitFor("the preview to stop rendering", () => {
+    if (count() !== last) {
+      last = count();
+      since = Date.now();
+    }
+    return Date.now() - since > 800;
+  });
+  return last;
+}
+
 export async function waitForRender(
   document: vscode.TextDocument,
   extra?: (html: string) => boolean,

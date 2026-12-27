@@ -1,0 +1,3 @@
+# Palette document
+
+Alpha paragraph.

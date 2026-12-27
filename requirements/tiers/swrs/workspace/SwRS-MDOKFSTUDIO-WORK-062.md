@@ -64,7 +64,7 @@ While the page is in preview mode, Markdown OKF Studio SHALL switch to edit mode
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-002](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-002.md): A writer switches edit mode and finds it as left
+  - [StRS-MDOKFSTUDIO-EDIT-002](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-002.md): A writer switches edit mode and keeps it through a reload
 - Relates to:
   - [SwRS-MDOKFSTUDIO-WORK-029](SwRS-MDOKFSTUDIO-WORK-029.md): A document opens in preview mode unless it was left in edit mode
 <!-- okf:links:end -->

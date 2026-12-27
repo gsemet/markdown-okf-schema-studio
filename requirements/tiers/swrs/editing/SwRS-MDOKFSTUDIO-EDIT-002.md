@@ -111,8 +111,8 @@ block editor and clear the block selection, the hover outline and the label rena
 
 ### Verification notes
 
-- Method: test/page/runtimePageControls.test.ts (`T38: toggling edit mode posts previewEditModeChanged` clicks the button twice and asserts the two messages; scenarios edit mode turned on and off, the first message only). The tooltip and aria-pressed values are not asserted by a test. The order of previewEditModeChanged against the final save follows from the code order in bindButton (post, then applyEditMode) and is not asserted by a test.
-- Method: test/integration/realInput/textEditing.ts (scenarioEscapeCancels keeps the typed text when edit mode is turned off: leaving edit mode with an open block editor; scenarioEditModeNoReflow, screenshot block-editing/r14: both reflow scenarios, plus the hover and click no-reflow step and the step that closes the preview and reopens it to see the preview start in preview mode; these two steps run in the real window only). No unit test covers the editor that is still waiting for its source.
+- Method: test/page/runtimePageControls.test.ts (`T38: toggling edit mode posts previewEditModeChanged` clicks the button twice and asserts the two messages; scenarios edit mode turned on and off, the first message only). The aria-pressed value is read by test/walks/editing.test.ts and test/integration/realInput/editorWidgets.ts; the tooltip is not asserted by a test. The order of previewEditModeChanged against the final save follows from the code order in bindButton (post, then applyEditMode) and is not asserted by a test.
+- Method: test/integration/realInput/textEditing.ts (scenarioEscapeCancels keeps the typed text when edit mode is turned off: leaving edit mode with an open block editor; scenarioEditModeNoReflow, screenshot block-editing/r14: both reflow scenarios, plus the hover and click no-reflow step and the step that closes the preview and reopens it to see the preview start in preview mode; the hover and click step runs in the real window only, and test/walks/editing.test.ts closes and reopens the preview too). No unit test covers the editor that is still waiting for its source.
 - Method: test/page/runtimeBlockSelection.test.ts (`T39: a content patch and leaving edit mode clear the selection`: selection row of the tidy-up table).
 - Method: test/page/runtimeBlockEditor.test.ts (`edit mode hover marks the list item that a click would edit` toggles edit mode with an outlined list item and checks both modes: hover outline row and the reading mode row of the nothing-to-tidy table).
 - Method: test/page/blockReq.requirements.test.ts (`turning edit mode off closes the label rename field and posts no rename`: rename field row).
@@ -133,7 +133,7 @@ block editor and clear the block selection, the hover outline and the label rena
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-002](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-002.md): A writer switches edit mode and finds it as left
+  - [StRS-MDOKFSTUDIO-EDIT-002](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-002.md): A writer switches edit mode and keeps it through a reload
   - [StRS-MDOKFSTUDIO-EDIT-003](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-003.md): A writer edits the raw Markdown of a block in a framed editor
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-001](../trust/SwRS-MDOKFSTUDIO-TRUST-001.md): A document stays editable in any workspace; only its reads narrow

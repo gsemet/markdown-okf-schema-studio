@@ -540,6 +540,7 @@ export async function scenarioInsertBlocksFromPreview(page: Page, evidence: Evid
     await waitForRender(source);
     await setEditMode(page, true);
     await withCurrentFrame(page, (frame) => frame.getByRole("button", { name: "Start writing" }).click());
+    // @accepts_req StRS-MDOKFSTUDIO-EDIT-006#S2
     await waitForEditor(page, "[data-sphinx-preview-block-editor] textarea");
     await captureAfter(evidence, page, "block-editing/r15-start-writing-open",
       "Empty document, edit mode on; Start writing opened an empty editor with its placeholder.");

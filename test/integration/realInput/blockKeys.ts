@@ -18,13 +18,14 @@ import {
   openStudioEditor,
   press,
   setEditMode,
+  settledRenders,
   typeText,
   waitFor,
   waitForEditor,
   waitForRender,
   withCurrentFrame,
 } from "./harness";
-import { captureAfter, leaveEditModeOff, SMOKE, TABLE_DOCUMENT, waitForCaretAtEnd, waitForNoBlockEditor, withDocument, withSmokeDocument } from "./common";
+import { captureAfter, leaveEditModeOff, pressInTextEditor, SMOKE, TABLE_DOCUMENT, waitForCaretAtEnd, waitForNoBlockEditor, withDocument, withSmokeDocument } from "./common";
 
 export async function scenarioParagraphBlurCommit(page: Page, evidence: Evidence): Promise<void> {
   await withSmokeDocument("realinput-s1", async (document) => {
@@ -34,10 +35,26 @@ export async function scenarioParagraphBlurCommit(page: Page, evidence: Evidence
     await withCurrentFrame(page, (frame) => frame.locator("p", { hasText: "Second paragraph." }).click());
     await waitForEditor(page, "[data-sphinx-preview-block-editor] textarea");
     await press(page, "End");
-    await typeText(page, " Added.");
+    const rendersBefore = await settledRenders();
+    const changes: vscode.TextDocumentContentChangeEvent[] = [];
+    const listener = vscode.workspace.onDidChangeTextDocument((event) => {
+      if (event.document === document) changes.push(...event.contentChanges);
+    });
+    const expected = SMOKE.replace("Second paragraph.", "Second paragraph. Added.");
+    try {
+      await typeText(page, " Added.");
+      // The autosave puts the typed text in the document while the editor stays open.
+      await waitFor("the autosave to reach the source buffer", () => bufferText(document) === expected);
+    } finally {
+      listener.dispose();
+    }
+    assert.deepEqual([changes.map((change) => change.rangeLength).filter((length) => length !== 0),
+      changes.map((change) => change.text).join("")], [[], " Added."], "the autosave replaces the typed text only");
+    assert.equal(await settledRenders(), rendersBefore, "the autosave renders nothing");
+    assert.equal(await withCurrentFrame(page, (frame) => frame.locator("[data-sphinx-preview-block-editor]").count()), 1,
+      "the editor is still open");
     await withCurrentFrame(page, (frame) => frame.locator("h1", { hasText: "Smoke document" }).click());
 
-    const expected = SMOKE.replace("Second paragraph.", "Second paragraph. Added.");
     await waitFor("the paragraph edit to reach the source buffer on blur", () =>
       bufferText(document) === expected);
     assert.deepEqual(lines(bufferText(document)), lines(expected));
@@ -51,6 +68,8 @@ export async function scenarioParagraphBlurCommit(page: Page, evidence: Evidence
         .evaluateAll((areas) => areas.map((area) => (area as HTMLTextAreaElement).value));
       return paragraphs === 1 && !openValues.some((value) => value.includes("Second paragraph"));
     });
+    // @accepts_req StRS-MDOKFSTUDIO-EDIT-004#S1
+    assert.equal(await settledRenders(), rendersBefore + 1, "the saved block is rendered once");
     await captureAfter(evidence, page, "block-editing/r01-paragraph-blur-commit",
       "Edit mode on; the paragraph gained ` Added.` and the heading click moved focus out. "
       + "The buffer line reads `Second paragraph. Added.`; nothing else changed.");
@@ -297,13 +316,20 @@ export async function scenarioBlockMoveKeys(page: Page, evidence: Evidence): Pro
     // Focus the down arrow of Alpha's bar, then Alt+Down twice: each move waits for the render.
     await withCurrentFrame(page, (frame) =>
       frame.locator("[data-sphinx-insert-after-line] button[data-sphinx-move='down']").nth(1).focus());
+    const rendersBefore = await settledRenders();
     await press(page, "Alt+ArrowDown");
     await expectOrder(["Beta", "Alpha", "Gamma"], "the first Alt+Down to move Alpha below Beta");
+    assert.equal(await settledRenders(), rendersBefore + 1, "a move renders once");
     await waitFor("the focus to follow Alpha", async () => (await activeText()).includes("Alpha"));
     await press(page, "Alt+ArrowDown");
     await expectOrder(["Beta", "Gamma", "Alpha"], "the second Alt+Down to move Alpha below Gamma");
     await waitFor("the focus to stay on Alpha", async () => (await activeText()).includes("Alpha"));
     // One undo step per move.
+    await pressInTextEditor(page, document, "undo");
+    // @accepts_req StRS-MDOKFSTUDIO-EDIT-007#S2
+    await expectOrder(["Beta", "Alpha", "Gamma"], "one undo to revert the second move only");
+    await pressInTextEditor(page, document, "redo");
+    await expectOrder(["Beta", "Gamma", "Alpha"], "one redo to restore the second move");
     await captureAfter(evidence, page, "block-editing/r21-alt-down-moves-block",
       "Edit mode on; Alt+Down was pressed twice on Alpha's block: the order is Beta, Gamma, Alpha.");
 
@@ -401,8 +427,41 @@ export async function scenarioBlockSelection(page: Page, evidence: Evidence): Pr
     await waitForNoBlockEditor(page, "the structural keys open no block editor");
     assert.equal(bufferText(document), text, "selecting changes nothing in the document");
   });
+  await scenarioSelectCopyPaste(page);
   await scenarioCutCopyListBeforeBlankLines(page, evidence);
   await scenarioPasteAfterListBeforeBlankLines(page, evidence);
+}
+
+/** Selected blocks copied and pasted: the copies are new blocks after the selection. */
+async function scenarioSelectCopyPaste(page: Page): Promise<void> {
+  const text = ["# Paste", "", "Alpha paragraph.", "", "Beta paragraph.", "", "Gamma paragraph.", ""].join("\n");
+  await withDocument("realinput-block-paste", text, async (document) => {
+    await openSidePreview(document);
+    await waitForRender(document);
+    await setEditMode(page, true);
+    await withCurrentFrame(page, async (frame) => {
+      await frame.locator("p", { hasText: "Alpha paragraph." }).click({ modifiers: ["Shift"] });
+      await frame.locator("p", { hasText: "Gamma paragraph." }).click({ modifiers: ["Shift"] });
+    });
+    await waitFor("three blocks to be selected", async () => (await selectedBlocks(page)).length === 3);
+    assert.equal(await withCurrentFrame(page, (frame) => frame.locator("[data-sphinx-preview-block-editor]").count()), 0,
+      "Shift+click opens no editor");
+    const savedClipboard = await vscode.env.clipboard.readText();
+    try {
+      await vscode.env.clipboard.writeText("sentinel");
+      await press(page, `${MOD}+C`);
+      const copied = "Alpha paragraph.\n\nBeta paragraph.\n\nGamma paragraph.";
+      await waitFor("the three blocks to be copied", async () =>
+        (await pageStatusText(page)) === "Copied as Markdown" && (await vscode.env.clipboard.readText()) === copied);
+      await press(page, `${MOD}+V`);
+      // @accepts_req StRS-MDOKFSTUDIO-EDIT-008#S1
+      await waitFor("the copied blocks to be pasted after the selection", () => bufferText(document) === text.replace(
+        "Gamma paragraph.", `Gamma paragraph.\n\n${copied}`));
+    } finally {
+      await vscode.env.clipboard.writeText(savedClipboard);
+    }
+    await waitForRender(document);
+  });
 }
 
 const LIST_BEFORE_BLANK_LINES = ["# Clip", "", "Alpha paragraph.", "", "- item a", "- item b", "", "", "Omega paragraph.", ""]
@@ -474,13 +533,21 @@ async function scenarioCutCopyListBeforeBlankLines(page: Page, evidence: Evidenc
       } catch (error) {
         throw new Error(`${String(error)} Page status: "${await pageStatusText(page).catch(() => "unreadable")}".`);
       }
+      await waitForRender(document);
+      await captureAfter(evidence, page, "block-editing/r25-cut-list-trailing-blank",
+        "A list followed by two blank lines was copied and cut: the clipboard held the list alone, and the "
+        + "document keeps one blank line between Alpha and Omega.");
+      // The cut list, still on the clipboard, is pasted at another place: after Omega.
+      await withCurrentFrame(page, (frame) =>
+        frame.locator("p", { hasText: "Omega paragraph." }).click({ modifiers: ["Shift"] }));
+      await waitFor("Omega to be selected", async () => (await selectedBlocks(page)).length === 1);
+      await press(page, `${MOD}+V`);
+      // @accepts_req StRS-MDOKFSTUDIO-EDIT-009#S2
+      await waitFor("the cut list to be pasted after Omega", () => bufferText(document)
+        === ["# Clip", "", "Alpha paragraph.", "", "Omega paragraph.", "", "- item a", "- item b", ""].join("\n"));
     } finally {
       await vscode.env.clipboard.writeText(savedClipboard);
     }
-    await waitForRender(document);
-    await captureAfter(evidence, page, "block-editing/r25-cut-list-trailing-blank",
-      "A list followed by two blank lines was copied and cut: the clipboard held the list alone, and the "
-      + "document keeps one blank line between Alpha and Omega.");
   });
 }
 
@@ -558,14 +625,24 @@ export async function scenarioArrowNavigation(page: Page, evidence: Evidence): P
     await waitForEditor(page, "[data-sphinx-preview-block-editor] textarea");
     await caretToEnd(page);
     await waitForCaretAtEnd(page);
+    await typeText(page, " Moved on.");
     await press(page, "ArrowDown");
 
+    await waitFor("ArrowDown to save the changed paragraph", () =>
+      bufferText(document) === SMOKE.replace("Second paragraph.", "Second paragraph. Moved on."));
     await waitFor("the table block editor after ArrowDown", async () => {
       const current = await findCurrentFrame(page);
       if (current === undefined) return false;
       const textarea = current.locator("[data-sphinx-preview-block-editor] textarea");
       if (await textarea.count() !== 1) return false;
       return (await textarea.inputValue()).startsWith("| Name | Value |");
+    });
+    // @accepts_req StRS-MDOKFSTUDIO-EDIT-005#S2
+    await waitFor("the caret at the start of the table editor", async () => {
+      const current = await findCurrentFrame(page);
+      if (current === undefined) return false;
+      const caret = await focusedCaret(current);
+      return caret?.start === 0 && caret.end === 0;
     });
     await captureAfter(evidence, page, "block-editing/r03-arrow-down-into-table",
       "Edit mode on; ArrowDown at the end of the paragraph moved the raw Markdown editor to the table, "

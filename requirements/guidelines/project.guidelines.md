@@ -428,22 +428,27 @@ this project: okfreq counts markers by their verb and knows no bench.
 - The walk bench (`test/walks/bench.ts`) is where a StRS path is **tested** on the simulated VS Code
   host: a Chromium page driven by the real preview session, render, sanitizer, page builder, content
   security policy and built page, over memory ports with the capabilities of VS Code. The walks of a
-  scope are in `test/walks/<scope>.test.ts`; their documents are in
-  `test/integration/fixtures/acceptance/<group>/`, where the walks in real VS Code open them too. The
-  delivery walk opens the examples of the writing skill instead, as its walk in real VS Code does.
+  scope are in `test/walks/<scope>.test.ts`, or `test/walks/<scope>-<part>.test.ts` when one file
+  would be too long. A document a walk shares with a walk in real VS Code is in
+  `test/integration/fixtures/acceptance/<group>/`, where both open it. The delivery walk opens the
+  examples of the writing skill instead, as its walk in real VS Code does.
   `npm run test:walks` runs them, in the visual job `visual-3`.
   - A walk acts only as the user does: it opens a document, clicks, presses a key or types in the text
     editor beside the preview. It posts no page message, calls no controller and fakes no answer of the
     host.
-  - The bench stands for VS Code's webview and workbench only. The save key is a VS Code key binding
-    that the page never posts: the bench reads the binding of `package.json`, hears the key and runs the
-    save command. The walk in a Restricted Mode window proves the binding itself.
+  - The bench stands for VS Code's webview and workbench only: the save key, the keys VS Code binds
+    while a text box is edited (undo and redo among them), the undo history of the document, the user
+    settings, the file dialog, a preview opened again and a shown document that becomes the active
+    editor. It reads the key bindings of `package.json`, hears the key and runs the command; the save
+    key is a binding that the page never posts. The walks in real VS Code prove the bindings
+    themselves, the save key's in a Restricted Mode window.
 - An act the writer makes outside the page, and a state set before the walk, are simulated inputs:
   the rule of the walks allows them. On the walk bench they are a changed file, a changed user
-  setting and an engine that is not there (the bench does not serve one named file of `out/bundle/`,
-  which stays on the disk). In real VS Code they are made for real: the file changes on the disk,
-  the setting in the user settings, and the engine's file is deleted from the installed copy of the
-  built VSIX, a throwaway one. Every step after them goes through the product.
+  setting, an engine that is not there (the bench does not serve one named file of `out/bundle/`,
+  which stays on the disk), the file picked in the file dialog, an undo asked for in the text editor
+  and what another program copied to the clipboard. In real VS Code each is made for real: the file
+  changes on the disk, the setting in the user settings, and the engine's file is deleted from the
+  installed copy of the built VSIX, a throwaway one. Every step after them goes through the product.
 - The walks of the workspace scope run on the window in memory (`test/walks/vscodeWindow.ts`): VS Code's
   editor groups, tabs, layout, group locks, text editors, webviews, settings, files, folders and window
   reload, around the real activation of the extension. Only the `vscode` module is in memory; the host
@@ -472,9 +477,9 @@ this project: okfreq counts markers by their verb and knows no bench.
 - The acceptance walks in real VS Code sit in
   `test/integration/acceptance/<group>[.<kind>].acceptance.ts`, `<group>` being an e2e group. The CI
   job `acceptance` runs one shard (`just ci-acceptance <group>`) for each group that has such a
-  file; at present those are `rendering-core`, `code-blocks`, `gfm`, `diagrams`, `lifecycle-sync` and
-  `trust-security`. The StRS coverage mode of `requirements/config.yml` is still
-  `linked-swrs-and-validation-test`.
+  file; at present those are `rendering-core`, `code-blocks`, `gfm`, `diagrams`, `block-editing`,
+  `palette-slash`, `lifecycle-sync` and `trust-security`. The StRS coverage mode of
+  `requirements/config.yml` is still `linked-swrs-and-validation-test`.
 - For the full picture of the test levels and what each one proves, see
   [How we test](../../docs/how-we-test.md).
 

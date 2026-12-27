@@ -2,7 +2,6 @@ import * as assert from "node:assert/strict";
 import * as vscode from "vscode";
 import type { Page } from "playwright-core";
 
-import { waitForActiveSourceEditor } from "./windowFocus";
 import {
   bufferText,
   closeAllEditors,
@@ -16,7 +15,9 @@ import {
   waitForEditor,
   waitForRender,
   withCurrentFrame,
+  settledRenders,
 } from "./realInput/harness";
+import { pressInTextEditor } from "./realInput/common";
 
 /**
  * Real-window scenarios of the list item handles of CR 432: a real mouse drag of an item, of an item
@@ -125,12 +126,13 @@ const ORDERED = lines("# Lists", "", "1. one", "2. two", "3. three", "", "After 
 /** The second item of an ordered list dragged after the third: moved, renumbered, one undo restores it. */
 async function scenarioOrderedDragAndUndo(page: Page): Promise<void> {
   await withList(page, "listmoves-ordered", ORDERED, async (document) => {
+    const rendersBefore = await settledRenders();
     await dragTo(page, await handleOf(page, "two"), await itemOf(page, "three"));
     await expectBuffer(document, lines("# Lists", "", "1. one", "2. three", "3. two", "", "After the list.", ""),
       "the second item moved after the third and the list renumbered");
-    await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
-    await waitForActiveSourceEditor(document);
-    await vscode.commands.executeCommand("undo");
+    assert.equal(await settledRenders(), rendersBefore + 1, "the move renders once");
+    await pressInTextEditor(page, document, "undo");
+    // @accepts_req StRS-MDOKFSTUDIO-EDIT-007#S3
     await waitFor("one undo to restore the list", () => bufferText(document) === ORDERED);
   });
 }

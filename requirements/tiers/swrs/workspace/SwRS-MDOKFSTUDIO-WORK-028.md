@@ -197,7 +197,7 @@ The Cream start is the same on a light and on a dark host theme:
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-WORK-006](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-006.md): A reader finds previews and view choices again after a reload
-  - [StRS-MDOKFSTUDIO-EDIT-002](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-002.md): A writer switches edit mode and finds it as left
+  - [StRS-MDOKFSTUDIO-EDIT-002](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-002.md): A writer switches edit mode and keeps it through a reload
 - Depends on:
   - [SwRS-MDOKFSTUDIO-WORK-027](SwRS-MDOKFSTUDIO-WORK-027.md): A view choice made on the page is stored for the workspace
 <!-- okf:links:end -->

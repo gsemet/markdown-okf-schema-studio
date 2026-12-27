@@ -827,7 +827,7 @@ def _expression(text: str) -> str:
     """A GitHub expression (`${{ }}` optional) as Python over a ``ctx`` lookup."""
     body = re.sub(r"^\$\{\{\s*|\s*\}\}$", "", str(text).strip())
     body = body.replace("cancelled()", "False")
-    body = re.sub(r"\b((?:needs|github|inputs|steps)\.[\w.-]*\w)", r'ctx.get("\1", "")', body)
+    body = re.sub(r"\b((?:needs|github|inputs|matrix|steps)\.[\w.-]*\w)", r'ctx.get("\1", "")', body)
     body = body.replace("&&", " and ").replace("||", " or ")
     return re.sub(r"!(?!=)", " not ", body)
 
@@ -944,15 +944,6 @@ def _set_up_without_plantuml(job: dict) -> list[dict]:
     return [{key: value for key, value in step.items() if (key, value) != ("if", OTHER_GROUPS)} for step in steps]
 
 
-def _shard_minutes(limit: int | str, group: str) -> int:
-    """A `timeout-minutes` of the acceptance job for one shard: one number, or the diagrams shard's own."""
-    if isinstance(limit, int):
-        return limit
-    own = re.fullmatch(r"\$\{\{ matrix\.group == 'diagrams' && (\d+) \|\| (\d+) \}\}", limit)
-    assert own, limit
-    return int(own[1] if group == "diagrams" else own[2])
-
-
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S1
 def test_only_the_diagrams_shard_installs_plantuml_from_the_archives_visual_keeps() -> None:
     jobs = _ci_jobs()
@@ -982,9 +973,10 @@ def test_the_acceptance_job_runs_one_window_job_per_group_within_its_own_budget(
     test = next(s for s in job["steps"] if "ci-acceptance" in str(s.get("run", "")))
     assert test["run"] == f'xvfb-run --auto-servernum -s "-screen 0 {XVFB_SCREEN}" just ci-acceptance "${{{{ matrix.group }}}}"'
     assert test["env"] == {"STUDIO_VIEWPORT_GUARD": "strict"}
+    # Each limit is a number, or an expression that gives one per shard (diagrams, or not measured yet).
     for group in job["strategy"]["matrix"]["group"]:
-        budget, step_budget = (_shard_minutes(each["timeout-minutes"], group) for each in (job, test))
-        assert 0 < step_budget < budget <= 30 and step_budget <= 20, group
+        step_minutes, job_minutes = (_run_if(limit["timeout-minutes"], {"matrix.group": group}) for limit in (test, job))
+        assert 0 < step_minutes < job_minutes <= 30 and step_minutes <= 20, group
     after = job["steps"][job["steps"].index(test) + 1:]
     assert after[0]["run"] == "just ci-hang-dump" and after[0]["if"] == "always()"
     upload = after[1]

@@ -2,11 +2,11 @@
 type: StRS
 id: StRS-MDOKFSTUDIO-EDIT-002
 uuid: 7224caa2-5c79-4b5c-ac7d-077856f7b9d9
-title: "A writer switches edit mode and finds it as left"
-description: "When a writer clicks the Edit button of a preview, or opens a preview
-  in a workspace where edit mode was last on, Markdown OKF Studio SHALL switch edit
-  mode on or off, saving or closing what is open, and start that preview in edit mode
-  when it was last in edit mode."
+title: "A writer switches edit mode and keeps it through a reload"
+description: "When a writer clicks the Edit button of a preview, opens a document
+  in a new preview, or reloads the page of a document, Markdown OKF Studio SHALL
+  switch edit mode on or off, saving or closing what is open, open the new preview
+  in reading mode, and keep the edit mode of the document that reloads."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -18,11 +18,11 @@ scenarios:
 - id: S1
   title: Turn edit mode on and off
 - id: S2
-  title: Reopen a document
+  title: Reload a document, then open it again
 user_need: "A writer needs to turn edit mode on to change a document in the preview,
-  turn it off to read again, and find a reopened document in the edit mode last chosen,
-  told when VS Code holds the file read-only, so that nothing typed is lost and editing
-  is one click away."
+  turn it off to read again, find every new preview ready to read, and stay in edit
+  mode when the page of the same document reloads, told when VS Code holds the file
+  read-only, so that nothing typed is lost and editing is one click away."
 derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-002
 - SwRS-MDOKFSTUDIO-TRUST-001
@@ -33,36 +33,37 @@ derived_by:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A writer switches edit mode and finds it as left
+## A writer switches edit mode and keeps it through a reload
 
 ### Normative behavior
 
-When a writer clicks the Edit button of a preview, or opens a preview in a workspace where edit mode
-was last on, Markdown OKF Studio SHALL switch edit mode on or off, saving or closing what is open,
-and start that preview in edit mode when it was last in edit mode.
+When a writer clicks the Edit button of a preview, opens a document in a new preview, or reloads the
+page of a document, Markdown OKF Studio SHALL switch edit mode on or off, saving or closing what is
+open, open the new preview in reading mode, and keep the edit mode of the document that reloads.
 
 ### Preserved stakeholder intent
 
 Writers expect to change a document where they read it and to go back to plain reading with one
 click.
 
-Writers expect the preview to remember whether they were editing, and not to lose a write silently
+Writers expect a preview that reloads to remember whether they were editing, and not to lose a write silently
 on a file that VS Code holds read-only.
 
 A writer needs to turn edit mode on to change a document in the preview, turn it off to read again,
-and find a reopened document in the edit mode last chosen, told when VS Code holds the file
-read-only, so that nothing typed is lost and editing is one click away.
+find every new preview ready to read, and stay in edit mode when the page of the same document
+reloads, told when VS Code holds the file read-only, so that nothing typed is lost and editing is one
+click away.
 
 ### Rationale and constraints
 
 - Turning edit mode off saves the text of an open block editor and clears the block selection, the hover outline and the insert points.
 - Turning edit mode on does not reflow the reading layout: paragraphs keep their wrapping and the text does not move.
-- The choice is remembered per workspace; a preview that was already open and reloaded keeps its own state first.
+- A new preview opens in reading mode, whatever mode was last chosen. Only a reload of the same document keeps edit mode.
 - Every preview has the Edit button, in Restricted Mode and for a file outside every workspace folder too; trust never takes it away. A file that VS Code holds read-only keeps its button, and a write to it is refused with the reason "This file is read-only in VS Code.".
 
 ### Use case diagram
 
-The preview is in reading mode or in edit mode, and the writer or the saved choice moves it between them.
+The preview is in reading mode or in edit mode. The writer moves it between them, and a reload of the same document keeps it.
 
 ```mermaid
 stateDiagram-v2
@@ -84,12 +85,14 @@ stateDiagram-v2
    - Option SwRS-MDOKFSTUDIO-WORK-027 (nominal): the host remembers the edit mode for the workspace
 3. The preview is back in reading mode with the edit state removed
 
-#### Path S2: Reopen a document
+#### Path S2: Reload a document, then open it again
 
-1. A document is opened in a new preview
-   - SwRS-MDOKFSTUDIO-WORK-028: the edit mode starts from the saved panel state, else the stored workspace value, else its default
-   - Option SwRS-MDOKFSTUDIO-WORK-028 (refusal): an invalid value is ignored and the next source is used
-2. The preview opens in the edit mode last chosen
+1. The preview shows the document in edit mode
+   - SwRS-MDOKFSTUDIO-WORK-029: the page of the same document reloads and starts in edit mode
+   - Option SwRS-MDOKFSTUDIO-WORK-028 (refusal): a saved value that is not true, or one saved by another document, gives reading mode
+2. The page has reloaded, still in edit mode
+   - SwRS-MDOKFSTUDIO-WORK-029: the document is opened in a new preview, which starts in reading mode
+3. The new preview is in reading mode
 
 <!-- okf:links:start -->
 ### Links
