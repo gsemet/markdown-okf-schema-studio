@@ -511,6 +511,9 @@ def check_tooltip_contrast(page: Page, scenario: dict, failures: list[Failure]) 
     # CR 463: the pointer stays on a change bar, so its tooltip is in the capture.
     if any("data-sphinx-preview-change-layer" in str(action.get("hover")) for action in scenario.get("pageActions") or []):
         return
+    # CR 698: the outline of the element under the pointer goes once the pointer leaves, so it stays for the capture.
+    if any("myst-mermaid-diagram img" in str(action.get("hover")) for action in scenario.get("pageActions") or []):
+        return
     if scenario.get("listItemHandleChecks") == "drag":
         return
     button = page.locator('[data-sphinx-preview-refresh]')

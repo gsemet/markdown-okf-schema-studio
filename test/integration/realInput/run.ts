@@ -74,6 +74,7 @@ import { scenarioColumnMoveKeepsBlockIdAtRowEnd, scenarioTailedTableMovesAndOpen
 import { scenarioUndoRestoresCommentMark } from "./tableCommentUndo";
 import { scenarioCommentRetarget, scenarioCommentTextRetarget } from "./codeRetarget";
 import { scenarioCommentFrames, scenarioCommentFramesChange } from "./imageFrames";
+import { scenarioCommentDiagramPick } from "./diagramPick";
 import { scenarioWideTableTab } from "./wideTableTab";
 import { scenarioRevertAfterExternalWriteRendersCell, scenarioUndoUnderCellEditorRendersTable } from "./tableStaleRender";
 import { scenarioFlushBeforeBack, scenarioFlushBeforeLink, scenarioFlushBeforeTabSwitch, scenarioFlushCellAndFrontmatter, scenarioFlushFrontmatterKeptAsTyped } from "./flushBeforeNavigate";
@@ -270,6 +271,7 @@ export async function run(): Promise<void> {
       "comment-text-retarget": () => scenarioCommentTextRetarget(page),
       "comment-frames": () => scenarioCommentFrames(page),
       "comment-frames-change": () => scenarioCommentFramesChange(page),
+      "comment-diagram-pick": () => scenarioCommentDiagramPick(page),
       "find-after-click": () => scenarioFindRightAfterClick(page),
       "find-wide-table": () => scenarioFindWideTable(page),
       "live-chart": () => scenarioLiveChart(page, evidence),
@@ -359,6 +361,8 @@ export async function run(): Promise<void> {
       // CR-590: frames drawn on an image, by real mouse.
       ["comment-frames", () => scenarioCommentFrames(page)],
       ["comment-frames-change", () => scenarioCommentFramesChange(page)],
+      // CR-698: a box of a flowchart picked and commented, then given another box, by real mouse.
+      ["comment-diagram-pick", () => scenarioCommentDiagramPick(page)],
       ["table-structure", () => scenarioTableStructure(page)],
       ["table-moves", () => scenarioTableMoves(page)],
       ["list-item-moves", () => scenarioListItemMoves(page)],

@@ -1,5 +1,6 @@
 import type { CommentSelection } from "../../core/comments/inFileFormat";
 import type { CodeTarget } from "../../core/comments/codeTarget";
+import type { DiagramTarget } from "../../core/comments/diagramTarget";
 import type { ImageFrame, ImageTargetRequest } from "../../core/comments/imageTarget";
 import type { RawCopyPoint } from "../../core/mapping/rawCopyTree";
 import { codePassage } from "./codeSelection";
@@ -50,14 +51,14 @@ import { undoKeyInField } from "./fieldUndoKey";
  * means the passage is gone or in doubt: "Select again" folds the box, and the next one opened on
  * the document takes its text.
  */
-/** The comment the frames drawn on a picture are written in. */
-export interface PictureDraft {
+/** The comment the frames drawn on a picture, or an element of a diagram, are written in. */
+export interface PictureDraft<Target = ImageTargetRequest> {
   selection: CommentSelection;
   quote(): string;
   /** Where the picture is now: the box follows it. */
   live(): { left: number; top: number; right: number; bottom: number };
   /** The target of the message; `undefined` while no frame is drawn. */
-  target(): ImageTargetRequest | undefined;
+  target(): Target | undefined;
   /** The box closed: the frames go with it. */
   closed(): void;
 }
@@ -78,6 +79,8 @@ export function installCommentCompose(
     picture?(
       opened: ImageTargetRequest, now: { image: number; line: number; endLine: number }, frames: ImageFrame[],
     ): PictureDraft | undefined;
+    /** The box of a kept text on an element of a diagram, outlined where the host says it is now. */
+    element?(kept: DiagramTarget, located: DiagramTarget, now: { line: number; endLine: number }, quote: string): PictureDraft<DiagramTarget>;
     /** The selection the Comment button is shown for, and where the button is; none when it goes. */
     selection?(at?: { range: Range; left: number; top: number }): void;
   },
@@ -95,11 +98,13 @@ export function installCommentCompose(
   close(): void;
   isOpen(): boolean;
   /** Opens the box on the frames of a picture. */
-  openPicture(draft: PictureDraft): boolean;
+  openPicture(draft: PictureDraft<ImageTargetRequest | DiagramTarget>): boolean;
   /** The frames of the open box changed. */
   pictureChanged(): void;
   /** A press outside the box: a blank one closes, a written one asks first. */
   dismiss(): void;
+  /** Places the open box again: what it is about was drawn or moved. */
+  reposition(): void;
 } {
   const BUTTON = "data-okf-comment-create";
   // "Set target" (codeRetarget.ts): pressed like the Comment button, it keeps the selection.
@@ -524,7 +529,7 @@ export function installCommentCompose(
     return true;
   };
   // The frames the open box comments, in place of a selection.
-  let picture: PictureDraft | undefined;
+  let picture: PictureDraft<ImageTargetRequest | DiagramTarget> | undefined;
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-013
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-012
@@ -552,11 +557,12 @@ export function installCommentCompose(
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-069
-  const openPicture = (drawn: PictureDraft): boolean => {
+  const openPicture = (drawn: PictureDraft<ImageTargetRequest | DiagramTarget>): boolean => {
     if (box || hooks.busy() || turnedOff()) return false;
     const target = drawn.target();
     const opened = openNew({
-      quote: drawn.quote(), selection: drawn.selection, revision: hooks.revision?.(), target, frames: target?.frames,
+      quote: drawn.quote(), selection: drawn.selection, revision: hooks.revision?.(), target,
+      frames: target && "frames" in target ? target.frames : undefined,
     }, drawn.live);
     if (opened) picture = drawn;
     return opened;
@@ -568,7 +574,7 @@ export function installCommentCompose(
     quote.textContent = picture.quote();
     const target = picture.target();
     draft.quote = picture.quote();
-    draft.frames = target?.frames ?? [];
+    draft.frames = target && "frames" in target ? target.frames : [];
     if (target) draft.target = target;
     drafts.save(draft);
     setSending(sending !== undefined);
@@ -623,9 +629,12 @@ export function installCommentCompose(
     const endLine = found?.endLine
       ?? (selection?.kind === "range" ? selection.end.endLine : selection?.endLine) ?? line;
     const opened = kept.target;
-    const drawn = kept.conflict === undefined && opened?.kind === "image"
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
+    const element = kept.conflict === undefined && opened?.kind === "diagram" ? hooks.element?.(opened,
+      found?.target?.kind === "diagram" ? found.target : opened, { line, endLine }, kept.quote ?? "") : undefined;
+    const drawn = element ?? (kept.conflict === undefined && opened?.kind === "image"
       ? hooks.picture?.(opened, found?.target?.kind === "image" ? found.target : { image: opened.image, line, endLine },
-        kept.frames ?? opened.frames) : undefined;
+        kept.frames ?? opened.frames) : undefined);
     showBox(kept, drawn?.live ?? before?.live ?? linesRect(document, line, endLine));
     picture = drawn;
     if (drawn) setSending(false);
@@ -778,6 +787,6 @@ export function installCommentCompose(
 
   return {
     refresh, result, visibilityChanged, open, openBlock, close, isOpen: () => box !== undefined,
-    openPicture, pictureChanged, dismiss,
+    openPicture, pictureChanged, dismiss, reposition: placeBox,
   };
 }

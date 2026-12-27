@@ -33,6 +33,7 @@ implemented_in_files:
 - src/page/modules/diagramOverlay.ts
 tested_in_files:
 - test/page/diagramElementsInChromium.test.ts
+- test/page/diagramPickInChromium.test.ts
 - test/page/modules/commentDiagramTargets.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -53,7 +54,7 @@ When the page shows a thread whose element is drawn, Markdown OKF Studio SHALL h
 
 | Input | Outcome |
 | --- | --- |
-| a click on a highlight, in reading mode or in edit mode | the popover of its thread opens; in edit mode no block editor opens |
+| a click on a highlight, in reading mode or in edit mode | the popover of its thread opens; in edit mode no block editor opens. In reading mode, a click on an element without a thread that lies over the highlight picks that element instead (SwRS-MDOKFSTUDIO-REVIEW-010) |
 | Enter or Space on a focused highlight | the popover of its thread opens |
 | a press on the diagram beside the highlights, in edit mode | the block editor opens, as without a thread |
 

@@ -73,6 +73,51 @@ const DIAGRAM_ELEMENT_CSS = `/* The highlights of the elements of a flowchart, i
 
 `;
 
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-091
+/** The outline of the element under the pointer or picked, a part of the stylesheet below. */
+const DIAGRAM_PICK_CSS = `/* The outline of an element of a flowchart under the pointer, or picked: it takes no press, so the
+   click goes to the drawing or to the highlight under it. */
+[data-okf-comment-pick] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+[data-okf-comment-pick-outline] {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+[data-okf-comment-pick-outline="box"],
+[data-okf-comment-pick-outline="subgraph"] {
+  border: 2px dotted var(--studio-focusBorder, #007fd4);
+}
+
+[data-okf-comment-pick-outline="arrow"] {
+  overflow: hidden;
+}
+
+[data-okf-comment-pick-outline="arrow"] svg {
+  position: absolute;
+  max-width: none;
+  overflow: visible;
+}
+
+[data-okf-comment-pick-outline="arrow"] path,
+[data-okf-comment-pick-outline="arrow"] rect {
+  fill: none;
+  stroke: var(--studio-focusBorder, #007fd4);
+  stroke-width: 2px;
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+
+`;
+
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-002
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-082
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
@@ -176,8 +221,10 @@ export const COMMENT_REVIEW_POPOVER_CSS = `/* Review comments: a highlighted quo
   cursor: pointer;
 }
 
-${DIAGRAM_ELEMENT_CSS}html[data-sphinx-preview-comments="off"] [data-okf-comment-elements],
+${DIAGRAM_ELEMENT_CSS}${DIAGRAM_PICK_CSS}html[data-sphinx-preview-comments="off"] [data-okf-comment-elements],
 html[data-okf-show-comments="false"] [data-okf-comment-elements],
+html[data-sphinx-preview-comments="off"] [data-okf-comment-pick],
+html[data-okf-show-comments="false"] [data-okf-comment-pick],
 html[data-sphinx-preview-comments="off"] [data-okf-comment-frames],
 html[data-okf-show-comments="false"] [data-okf-comment-frames],
 html[data-sphinx-preview-comments="off"] [data-okf-comment-drafts],

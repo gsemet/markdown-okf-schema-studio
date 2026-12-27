@@ -5,6 +5,7 @@
  */
 
 import type { CodeTarget } from "../comments/codeTarget";
+import type { DiagramTarget } from "../comments/diagramTarget";
 import type { ImageRetarget, ImageTargetRequest } from "../comments/imageTarget";
 import type { TextRetarget } from "../comments/textRetarget";
 import type { ExportSnapshot } from "../export/exportSnapshot";
@@ -408,9 +409,10 @@ export interface PreviewCommentCreateMessage extends PageMessageBase<"previewCom
   body: string;
   /**
    * The passage of a code block the thread is about (`selection` is then the whole blocks around it),
-   * or frames drawn on a picture (`selection` is then the picture).
+   * frames drawn on a picture (`selection` is then the picture), or an element of a diagram
+   * (`selection` is then the diagram, and the rank counts the diagrams of its block of the content).
    */
-  target?: CodeTarget | ImageTargetRequest;
+  target?: CodeTarget | ImageTargetRequest | DiagramTarget;
   /** The comment box that saves: the host follows its passage from the text it was opened on. */
   boxId?: string;
 }
@@ -447,7 +449,7 @@ export interface PreviewCommentBoxCloseMessage extends PageMessageBase<"previewC
 export interface PreviewCommentBoxLocateMessage extends PageMessageBase<"previewCommentBoxLocate"> {
   boxId: string;
   selection?: CommentSelection;
-  target?: CodeTarget | ImageTargetRequest;
+  target?: CodeTarget | ImageTargetRequest | DiagramTarget;
 }
 
 /** Resolve or reopen a review comment thread. */
@@ -461,10 +463,10 @@ export interface PreviewCommentDeleteMessage extends PageMessageBase<"previewCom
   threadId: string;
 }
 
-/** A new code or picture target for a review comment thread, or the new passage of a thread on text. */
+/** A new code, picture or diagram target for a review comment thread, or the new passage of a thread on text. */
 export interface PreviewCommentRetargetMessage extends PageMessageBase<"previewCommentRetarget"> {
   threadId: string;
-  target: CodeTarget | ImageRetarget | TextRetarget;
+  target: CodeTarget | ImageRetarget | TextRetarget | DiagramTarget;
 }
 
 /** The page's answer to a host flush request: its final saves were posted before it. */

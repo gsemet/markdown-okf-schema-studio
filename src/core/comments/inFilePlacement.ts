@@ -23,6 +23,7 @@ import { enclosingNodes, lineOf, RAW_DIRECTIVES, scanSource, type RawNode, type 
 import { diagramKindOfDirective } from "../render/diagramKinds";
 import { renderMyst, type MystRenderContext } from "../render/mystRenderer";
 import type { CodeTarget } from "./codeTarget";
+import type { DiagramTarget } from "./diagramTarget";
 import type { ImageTarget } from "./imageTarget";
 import type { CommentSelection, SelectionEdge, ThreadComment } from "./inFileFormat";
 import { readThreadSource, shownUrls, topLevelBlocks, type TopBlock } from "./inFileSource";
@@ -45,7 +46,7 @@ export interface NewThread {
   id: string;
   resolved: boolean;
   comments: readonly ThreadComment[];
-  target?: CodeTarget | ImageTarget;
+  target?: CodeTarget | ImageTarget | DiagramTarget;
   /**
    * The thread block is already in the source (a thread whose markers move): only its two markers
    * are written, and both marker elements must be on the page.
@@ -619,9 +620,10 @@ export async function planNewThread(
     const rendered = heldAfter === undefined ? await renderPage(after, context) : { html: heldAfter, holdable: true };
     const { html } = rendered;
     const missing = (side: "start" | "end"): boolean => !html.includes(`data-okf-comment-${side}="${thread.id}"`);
-    // A picture target is drawn between the two marker elements of the page: both must be there,
-    // also those on lines of their own.
-    const dropped = thread.target?.kind === "image" || thread.markersOnly ? missing("start") || missing("end")
+    // A picture target is drawn between the two marker elements of the page, and the diagram of a
+    // diagram target is counted between them: both must be there, also those on lines of their own.
+    const dropped = thread.target?.kind === "image" || thread.target?.kind === "diagram" || thread.markersOnly
+      ? missing("start") || missing("end")
       : shown.some((side) => attempt[side].kind === "inline" && missing(side));
     // A start right after an image that is a paragraph of its own keeps the page only as a block of
     // its own (the renderer's image rules). In a backtick-fenced directive it takes none either.

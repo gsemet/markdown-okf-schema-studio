@@ -84,6 +84,8 @@ export function createCommentPlacements(
   holders(): Element[];
   /** Whether the drawing of a diagram gives no element for the thread that names one. */
   lost(id: string): boolean;
+  /** The thread highlighted on that element of a diagram, when one is. */
+  threadOn: ReturnType<typeof createDiagramOverlay>["threadOn"];
 } {
   // What the updates added, so removing it never searches the page (and works after a patch).
   let marks: Element[] = [];
@@ -442,5 +444,6 @@ export function createCommentPlacements(
     holders: () => [...marks, ...images, ...frames.boxes(), ...elements.boxes(), ...badges, ...elements.badges(),
       ...(orphans?.entries.map((entry) => entry.element) ?? [])],
     lost: elements.lost,
+    threadOn: elements.threadOn,
   };
 }

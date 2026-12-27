@@ -33,6 +33,7 @@ import { SLASH_ADMONITION_SCENARIOS } from "./slashAdmonitionScenarios";
 import { GFM_CLOSED_GAPS_SCENARIOS } from "./gfmClosedGapsScenarios";
 import { RADIO_PLAN_SCENARIOS } from "./radioPlanScenarios";
 import { REVIEW_MARKS_HIDDEN_SCENARIOS } from "./reviewMarksHiddenScenarios";
+import { DIAGRAM_PICK_SCENARIOS } from "./diagramPickScenarios";
 import { IMAGE_FRAME_SCENARIOS } from "./imageFrameScenarios";
 import { TEXT_GRIP_SCENARIOS } from "./textGripScenarios";
 import { GRID_CARD_EDITING_SCENARIOS } from "./gridCardEditingScenarios";
@@ -489,6 +490,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
   ...REVIEW_MARKS_HIDDEN_SCENARIOS,
   ...IMAGE_FRAME_SCENARIOS,
   ...TEXT_GRIP_SCENARIOS,
+  ...DIAGRAM_PICK_SCENARIOS,
   ...LINE_MARKER_SCENARIOS,
   ...FRONTMATTER_CHANGE_BAR_SCENARIOS,
   ...CHANGE_BAR_TOOLTIP_SCENARIOS,

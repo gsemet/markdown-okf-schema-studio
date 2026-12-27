@@ -24,6 +24,8 @@ import { expandAsShown, shownCode } from "./shownCode";
 import { canonicalAddress, lonePicture, nodePictures, type ShownPicture, type Written } from "./shownPictures";
 
 /** One top-level block of a source, as 0-based lines of the whole file (`endLine` included). */
+export type { WrittenDiagram };
+
 export interface TopBlock {
   line: number;
   endLine: number;
@@ -61,6 +63,9 @@ function marked(source: string, candidates: readonly SourceComment[]): string {
 interface WrittenDiagram {
   kind: string;
   source: string;
+  /** The 0-based lines, in the file, of the top-level block that holds it and of where its node starts. */
+  block: number;
+  line: number;
 }
 
 /** What one walk of a parsed tree collects. */
@@ -86,10 +91,10 @@ interface Walk {
   /** Only the pictures are counted: the comments of the tree are not looked for. */
   picturesOnly?: boolean;
   /**
-   * For each code block or lone picture that stands among comments: the numbers of those right
+   * For each code block, lone picture or diagram that stands among comments: the numbers of those right
    * before and after it, and whether no other block holds it.
    */
-  around: Array<{ before: ReadonlySet<number>; after: ReadonlySet<number>; top: boolean; picture?: Written }>;
+  around: Array<{ before: ReadonlySet<number>; after: ReadonlySet<number>; top: boolean; picture?: Written; diagram?: true }>;
 }
 
 /** The directives that show their content as a code block. */
@@ -127,7 +132,7 @@ function commentsApart(node: MystNode): MystNode[] {
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-087
 /** The diagram `node` draws from text of the document: a fence, or a directive with a source; a file is none. */
-function writtenDiagram(node: MystNode): WrittenDiagram | undefined {
+function writtenDiagram(node: MystNode): Pick<WrittenDiagram, "kind" | "source"> | undefined {
   if (node.type === "code") {
     const kind = diagramKindOfFence(node.lang);
     return kind && { kind: kind.id, source: lfText(node.value ?? "") };
@@ -138,7 +143,7 @@ function writtenDiagram(node: MystNode): WrittenDiagram | undefined {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-064
-/** Notes, for each code block and lone picture of `siblings`, the comments that surround it and nothing else. */
+/** Notes, for each code block, lone picture and diagram of `siblings`, the comments that surround it and nothing else. */
 function noteWrapped(siblings: readonly MystNode[], around: Walk["around"], top: boolean): void {
   const nodes = siblings.flatMap(commentsApart);
   const comments = nodes.map(commentsOnly);
@@ -162,6 +167,7 @@ function noteWrapped(siblings: readonly MystNode[], around: Walk["around"], top:
     }
     const picture = lonePicture(node);
     if (picture) around.push({ before, after, top: false, picture });
+    else if (writtenDiagram(node)) around.push({ before, after, top: false, diagram: true });
   });
 }
 
@@ -204,7 +210,11 @@ function walk(node: MystNode, outer: Walk, depth: number, top: boolean): void {
   // A comment written inside a code block was probed too: the content is the file's own.
   if (code !== undefined) codes!.push(code.replace(PROBED, "<!--"));
   const diagram = diagrams ? writtenDiagram(node) : undefined;
-  if (diagram) diagrams!.push({ kind: diagram.kind, source: diagram.source.replace(PROBED, "<!--") });
+  if (diagram) {
+    // Re-parsed text gives its own line numbers: the block's line stands for them.
+    const at = !context.fixed && start !== undefined ? start - 1 + context.lineOffset : line;
+    diagrams!.push({ kind: diagram.kind, source: diagram.source.replace(PROBED, "<!--"), block: line, line: Math.max(line, at) });
+  }
   const raw = node.type === "mystDirective" && !node.children?.length
     && !RAW_DIRECTIVES.has(node.name ?? "") && node.value?.includes(PROBE);
   // A directive the parser keeps as text may hold Markdown; one the renderer does not expand shows no code block.
@@ -345,6 +355,16 @@ function findLonePictures(threads: DocumentThread[], candidates: readonly Source
   }
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-092
+/** Says of each anchored thread without a target whether its markers wrap one diagram, and nothing else. */
+function findLoneDiagrams(threads: DocumentThread[], candidates: readonly SourceComment[], around: Walk["around"]): void {
+  const numbers = numbered(candidates);
+  const diagrams = around.filter((block) => block.diagram);
+  for (const thread of threads) {
+    if (!thread.reason && !thread.target && wrappedBy(thread, numbers, diagrams)) thread.loneDiagram = true;
+  }
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-064
 /** Says of each anchored thread whether its code target can be set, and on what its markers stand. */
 function findRetargetable(
@@ -354,7 +374,7 @@ function findRetargetable(
   around: Walk["around"],
 ): void {
   const numbers = numbered(candidates);
-  const codes = around.filter((block) => !block.picture);
+  const codes = around.filter((block) => !block.picture && !block.diagram);
   // Made when the first thread needs it, then used for all: a scan reads the whole document.
   let scanned: ScannedSource | undefined;
   for (const thread of threads) {
@@ -428,6 +448,7 @@ async function parseThreadSource(source: string): Promise<ThreadSource> {
   if (pictures) findPictures(threads, pictures, picturesBefore);
   findRetargetable(source, threads, candidates, around);
   findLonePictures(threads, candidates, around);
+  findLoneDiagrams(threads, candidates, around);
   return { seen, threads };
 }
 
@@ -443,6 +464,18 @@ export async function readShownPictures(source: string): Promise<ShownPicture[]>
   const context: Walk = { engine, found: () => undefined, around: [], pictures, line: 0, lineOffset };
   for (const child of root.children ?? []) walk(child, context, 0, true);
   return pictures;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-084
+/** The diagrams written in the text of `source`, in page order, with the lines of their block and node. */
+export async function readWrittenDiagrams(source: string): Promise<WrittenDiagram[]> {
+  const engine = await loadEngine();
+  const { text, lineOffset } = parserText(source);
+  const root = engine.mystParse(text, MYST_PARSE_OPTIONS);
+  const diagrams: WrittenDiagram[] = [];
+  const context: Walk = { engine, found: () => undefined, around: [], diagrams, line: 0, lineOffset };
+  for (const child of root.children ?? []) walk(child, context, 0, true);
+  return diagrams;
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-046

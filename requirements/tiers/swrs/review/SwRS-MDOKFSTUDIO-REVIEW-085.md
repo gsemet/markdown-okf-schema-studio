@@ -23,6 +23,8 @@ scenarios:
   title: A typed reply whose thread is gone stays in the popover
 - id: S4
   title: Hidden comments keep the typed text
+- id: S5
+  title: A comment on an element of a diagram keeps its text
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -38,6 +40,7 @@ implemented_in_files:
 - src/page/modules/commentEditorParts.ts
 - src/page/modules/commentReply.ts
 - src/page/modules/commentThreads.ts
+- src/page/modules/diagramPick.ts
 - src/page/modules/imageDrawing.ts
 - src/page/runtime.ts
 - src/session/features/commentAnswers.ts
@@ -47,6 +50,7 @@ tested_in_files:
 - test/core/protocol/pageToHost.test.ts
 - test/host-web/webPanel.test.ts
 - test/integration/commentDraftWindow.ts
+- test/page/diagramPickInChromium.test.ts
 - test/page/modules/commentKeptText.test.ts
 - test/page/runtimeCommentKeptText.test.ts
 - test/session/commentBoxes.test.ts
@@ -108,11 +112,19 @@ A reload is a render that replaces the page while the preview stays open, such a
 | Save or Reply waiting | The answer arrives while hidden | A saved text does not come back, a refused one comes back with its reason |
 | An editor with no typed text | Comments are hidden and shown again | It does not come back |
 
+### Scenario S5 (boundary): A comment on an element of a diagram keeps its text
+
+| Given a comment box on a picked element with typed text | Outcome |
+| --- | --- |
+| the host answers its Save with a conflict | the box stays with its quote and the text, and shows the alert, as in S1 |
+| a reload of the preview | the box comes back with the text, on that element where it is found |
+
 ### Verification notes
 
 - Method: test/page/modules/commentKeptText.test.ts (every row, on a replaced page built from the saved state) and test/page/runtimeCommentKeptText.test.ts (the whole page runtime).
 - Method: test/session/commentBoxes.test.ts (the answer to a reloaded page), test/core/protocol/pageToHost.test.ts, test/core/protocol/hostToPage.test.ts, test/session/modeGate.test.ts and test/host-web/webPanel.test.ts (the box messages).
 - Method: test/integration/commentDraftWindow.ts (a real window: conflict and Select again, a forced reload, a removed thread).
+- Method: test/page/diagramPickInChromium.test.ts (a conflict keeps the text) and test/page/runtimeCommentKeptText.test.ts (the reload).
 - Criteria: the typed text leaves the page only on a saved comment or reply, on Discard, or on closing an editor with no text.
 - Detail: the texts are in the saved state of the page under commentDrafts; a reloaded page sends previewCommentBoxLocate for each, waits 15 seconds for the answer, and waits 1 second for the thread list before it shows a thread as removed.
 
@@ -121,6 +133,7 @@ A reload is a render that replaces the page while the preview stays open, such a
 - SwRS-MDOKFSTUDIO-REVIEW-013: Save, Reply and the answer of the host.
 - SwRS-MDOKFSTUDIO-REVIEW-038: Escape, a press outside and the Discard question.
 - SwRS-MDOKFSTUDIO-REVIEW-084: how the host tells a conflict.
+- SwRS-MDOKFSTUDIO-REVIEW-091: the comment on an element of a flowchart.
 
 <!-- okf:links:start -->
 ### Links

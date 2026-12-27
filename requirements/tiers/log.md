@@ -13,6 +13,16 @@ Reason: CR-700. The use cases of the delivery area had no walk of their paths, o
 - SwRS-MDOKFSTUDIO-DELIV-042 to DELIV-045 (proposed): the verification notes name the plugin walks.
 - Verification: test/walks/delivery.test.ts, test/integration/acceptance/rendering-core.acceptance.ts, test/build/test_release_walk.py, test/site/siteLayout.browser.test.ts, test/site/cfmSpec.browser.test.ts and test/embed/copilotCanvasWalks.test.ts.
 
+### A reader picks an element of a Mermaid flowchart to comment it: SwRS-MDOKFSTUDIO-REVIEW-091 and REVIEW-092 new, StRS-MDOKFSTUDIO-REVIEW-002 approved again
+
+Reason: CR-698. The preview showed a thread on a box, an arrow or a subgraph (CR-696) but could not create one.
+
+- StRS-MDOKFSTUDIO-REVIEW-002 (approved, approved again by its owner): the normative statement and the description name a diagram element, the line of the rationale says that picking an element comments on it, and path S1 step 1 gains the option of REVIEW-091.
+- SwRS-MDOKFSTUDIO-REVIEW-091 (new, proposed, derives from StRS-MDOKFSTUDIO-REVIEW-002): the outline of the element under the pointer, the pick, the comment written on it and where nothing is offered.
+- SwRS-MDOKFSTUDIO-REVIEW-092 (new, proposed, derives from StRS-MDOKFSTUDIO-REVIEW-002): Set target on a picked element.
+- SwRS-MDOKFSTUDIO-REVIEW-010, REVIEW-012, REVIEW-014, REVIEW-015, REVIEW-062, REVIEW-063, REVIEW-064, REVIEW-076, REVIEW-084, REVIEW-085 and REVIEW-089 (proposed): clicks on a flowchart, the button of a picked element, the diagram target in the messages and in the host, and how a comment on an element follows its passage and keeps its text.
+- Verification: test/session/diagramCreate.test.ts, test/session/threadChangeSession.test.ts, test/core/protocol/pageToHost.test.ts, test/page/diagramPickInChromium.test.ts, test/page/runtimeCommentKeptText.test.ts, test/visual/diagramPickScenarios.ts and test/integration/realInput/diagramPick.ts.
+
 ## 2026-12-26
 
 ### The audit covers every shipped npm package: SwRS-MDOKFSTUDIO-DELIV-052 new

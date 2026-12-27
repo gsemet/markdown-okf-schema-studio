@@ -43,14 +43,18 @@ scenarios:
     then
 - id: S11
   title: A passage inside one code block
+- id: S12
+  title: A picked element of a flowchart shows the button without a selection
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/page/modules/codeSelection.ts
 - src/page/modules/commentCompose.ts
+- src/page/modules/diagramPick.ts
 - src/page/modules/shownContent.ts
 tested_in_files:
+- test/page/diagramPickInChromium.test.ts
 - test/page/frameReadsInChromium.test.ts
 - test/page/modules/commentCompose.test.ts
 - test/page/modules/diagReq.diagrams.requirements.test.ts
@@ -117,7 +121,7 @@ that selection on the comment shortcut.
 | Input | Outcome |
 | --- | --- |
 | Cmd+Alt+M or Ctrl+Alt+M with a selection in a paragraph (by key or by the physical M key) | the box opens and the key is consumed |
-| the chord with no selection | no box opens and the key is left alone |
+| the chord with no selection and no picked element | no box opens and the key is left alone |
 | the chord with Shift held | no box opens and the key is left alone |
 | the chord with a selection while preview.showComments is off | no box opens and the key is left alone |
 
@@ -163,6 +167,14 @@ A change of the page is a change of the content, or a switch of the page that sh
 | more than 10 000 characters of the passage | no button is shown |
 | in a diagram figure, math, included content, a footnote, an open editor or a code block written as raw HTML | no passage is offered: as before this requirement |
 
+### Scenario S12 (boundary): A picked element of a flowchart shows the button without a selection
+
+| Given | When | Then |
+| --- | --- | --- |
+| no selection, and a picked element (SwRS-MDOKFSTUDIO-REVIEW-091) | the button shows | it is labelled "Add a comment on this element" and reads "Comment" |
+| the button of a selection, then an element picked, or the reverse | the button changes | its name is the one of what it comments |
+| a picked element | Cmd+Alt+M or Ctrl+Alt+M | the comment box opens for that element |
+
 ### Verification notes
 
 - Method: test/page/modules/commentCompose.test.ts (`T43: a selection inside one block shows the Comment button near the range and posts its two ends` and `T43: a selection across blocks names the block and the offset of each end` check the first scenario; `T43: no button for a collapsed selection, half in code, properties, editors, chips, included content or unmapped text` checks the refusal table; `T43: the button is hidden while busy (block editor, block selection) and while the mouse drags` checks the busy scenario; `T43: the button never cancels the selection: mousedown is prevented, other mouse events are left alone` checks the press scenario; `T43: Cmd/Ctrl+C and Shift+click are not intercepted` checks the copy scenario; `T43: the keyboard shortcut opens the box for the current selection` checks the shortcut row with a selection); real window review-annotations/r04-thread-created (button and creation).
@@ -173,6 +185,7 @@ A change of the page is a change of the content, or a switch of the page that sh
 - Method: test/page/modules/commentCompose.test.ts (`with review comments turned off there is no Comment button and the shortcut does nothing`).
 - Method: test/page/modules/commentCompose.test.ts (`no code passage in a diagram, included content, footnotes, an editor or raw HTML code` and `a code passage longer than 10 000 offers nothing; a shorter one of a longer block does`: the passage inside one code block).
 - Untested: the shortcut with no selection and with Shift held; a scroll with no button.
+- Method: test/page/diagramPickInChromium.test.ts (the passage of a picked element).
 - Criteria: A button with attribute data-okf-comment-create and the aria-label exists after a valid selection and no such element exists in each refusal case. The button disappears while the busy predicate is true or the pointer is down. Only the mousedown on the button is default-prevented. Neither Cmd/Ctrl+C nor Shift+click is default-prevented nor stopped. open() returns true only with a selection; only then the event is prevented. The compose skip list contains both figure classes. A scroll calls no getRangeAt of the selection; the changes of one task cause one call. open() before the frame of a selection change reads the selection first, and that frame then reads nothing.
 - Detail: Comments are on while the setting preview.showComments is on.
 - Detail: The shortcut is Cmd+Alt+M on macOS and Ctrl+Alt+M elsewhere.
@@ -181,6 +194,7 @@ A change of the page is a change of the content, or a switch of the page that sh
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-050: the setting off turns review threads off.
+- SwRS-MDOKFSTUDIO-REVIEW-091: picking an element of a flowchart.
 
 <!-- okf:links:start -->
 ### Links

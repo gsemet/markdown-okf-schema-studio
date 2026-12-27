@@ -50,6 +50,7 @@ import {
   editDocument,
   postedDocumentThreads,
   planCodeRetarget,
+  planDiagramRetarget,
   UNSAVED_DOCUMENT,
   type CommentOutcome,
   type PlannedComment,
@@ -746,6 +747,7 @@ export class CommentsController {
       if (target.kind === "text") {
         return planTextRetarget(source, threadId, target, message.revision !== revision, await this.placementContext(preview));
       }
+      if (target.kind === "diagram") return planDiagramRetarget(source, threadId, target);
       return planCodeRetarget(source, threadId, target);
     }, 1));
   }

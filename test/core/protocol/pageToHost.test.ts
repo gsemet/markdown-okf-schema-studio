@@ -431,6 +431,40 @@ test("CR 591: previewCommentRetarget validates a picture target", () => {
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S14
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-063#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-063#S2
+test("CR 698: a create, a retarget and a locate take a diagram target, and a malformed one drops the message", () => {
+  const at = { start: { line: 2, column: 19 }, end: { line: 2, column: 26 } };
+  const box = { kind: "diagram", diagram: 1, element: "box", id: "B", text: "[Review]", ...at };
+  const arrow = { kind: "diagram", diagram: 2, element: "arrow", from: "B", to: "C", text: "-->|yes|", ...at };
+  const subgraph = { kind: "diagram", diagram: 1, element: "subgraph", id: "sg1", text: "Group one", ...at };
+  const untitled = { kind: "diagram", diagram: 1, element: "subgraph", text: "Two words", ...at };
+  const base = { documentId: "doc", revision: 1, requestId: 1 };
+  const selection = { kind: "block", line: 3, endLine: 8 };
+  const messages = [
+    { type: "previewCommentCreate", ...base, selection, body: "Why?" },
+    { type: "previewCommentRetarget", ...base, threadId: "t_0a0b0c0d" },
+    { type: "previewCommentBoxLocate", ...base, boxId: "box-1", selection },
+  ];
+  for (const message of messages) {
+    for (const target of [box, arrow, subgraph, untitled]) {
+      assert.equal(isRegisteredPreviewMessage({ ...message, target }), true, `${message.type} ${target.element}`);
+    }
+    for (const patch of [
+      { diagram: 0 }, { diagram: 1.5 }, { element: "edge" }, { id: undefined }, { id: "" }, { id: 3 },
+      { from: "A" }, { start: undefined }, { start: { line: 0, column: 1 } }, { end: { line: 1, column: 1 } },
+      { text: "" }, { text: 5 }, { text: "x".repeat(10_001) },
+    ]) {
+      assert.equal(isRegisteredPreviewMessage({ ...message, target: { ...box, ...patch } }), false,
+        `${message.type} ${JSON.stringify(patch).slice(0, 60)}`);
+    }
+    for (const target of [{ ...arrow, from: undefined }, { ...arrow, to: undefined }]) {
+      assert.equal(isRegisteredPreviewMessage({ ...message, target }), false, `${message.type} arrow`);
+    }
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S4
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S5
 // @tests_req SwRS-MDOKFSTUDIO-FM-036#S2

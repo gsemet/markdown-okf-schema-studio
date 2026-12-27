@@ -33,6 +33,8 @@ scenarios:
   title: Frames on a picture
 - id: S8
   title: A page that holds a MyST comment line
+- id: S9
+  title: An element of a flowchart
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -44,6 +46,7 @@ tested_in_files:
 - test/core/mapping/rawCopyTreeCost.test.ts
 - test/core/mapping/rawCopyTreeEquality.test.ts
 - test/page/commentInContainerInChromium.test.ts
+- test/page/diagramPickInChromium.test.ts
 - test/page/imageFramesInChromium.test.ts
 - test/page/modules/commentCompose.test.ts
 - test/page/percentCommentLineInChromium.test.ts
@@ -111,6 +114,12 @@ of the end in it, and the lines of the blocks where it cannot read an end this w
 - WHEN a comment is saved on a selection
 - THEN the two ends are sent as on the same page without that line, but for the source line numbers
 
+### Scenario S9 (nominal): An element of a flowchart
+
+- GIVEN a picked element of a flowchart
+- WHEN its comment is saved
+- THEN the page sends the lines of the block that holds the diagram and a target of kind diagram: the rank of the diagram among those of that block of the page, the element (box, arrow or subgraph), its id or its two ends, its positions and its source text
+
 ### Verification notes
 
 - Method: test/page/modules/commentCompose.test.ts, unit tests `T43: a selection across blocks names the block and the offset of each end` (Selection across blocks), `T43: a selection inside one block shows the Comment button near the range and posts its two ends` (Selection inside one block), `T43: a triple-click selection that ends at offset 0 of the next block stays in its own block` and `a selection that ends at offset 0 of a block finds the block before it among nested blocks, without a search of the document` (Triple click), `T43: the box shows the quote whitespace-collapsed and capped at 500` (the long quote row) and `a selection inside one table posts its two ends like any block, and a block without source lines its line range` (table and unreadable rows), and `the create names the render the box opened on, whatever the page shows at Save` (The document changes while the box is open).
@@ -118,6 +127,7 @@ of the end in it, and the lines of the blocks where it cannot read an end this w
 - Method: test/page/imageFramesInChromium.test.ts (Frames on a picture).
 - Method: test/page/percentCommentLineInChromium.test.ts (A page that holds a MyST comment line: the box opens on real selections with the line between two paragraphs, as the last line of the page, in a tight list item and in a definition, and Save posts the selected passage) and test/page/modules/commentCompose.test.ts (`a selection in a paragraph is read although a % comment line stands between two other blocks` and `a selection in a paragraph opens the box on a page that ends in a % comment line`).
 - Untested: the 200 000 characters row.
+- Method: test/page/diagramPickInChromium.test.ts (An element of a flowchart).
 - Criteria: The posted selection holds the data-line and data-end-line of each end's element, its rendered text and the offset in that text; the box quote is at most 500 characters.
 - Detail: A selection inside one table is read this way too.
 - Detail: A selection inside one code block sends the lines of that block and the exact passage.
@@ -129,6 +139,7 @@ of the end in it, and the lines of the blocks where it cannot read an end this w
 - SwRS-MDOKFSTUDIO-REVIEW-015: the accepted shape of the create message.
 - SwRS-MDOKFSTUDIO-REVIEW-046: where the host writes the markers for this selection.
 - SwRS-MDOKFSTUDIO-REVIEW-067: the native pixels of the frames.
+- SwRS-MDOKFSTUDIO-REVIEW-091: picking an element of a flowchart.
 
 <!-- okf:links:start -->
 ### Links

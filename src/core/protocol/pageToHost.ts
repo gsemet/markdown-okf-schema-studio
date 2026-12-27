@@ -21,6 +21,7 @@
  */
 
 import { isCodeTarget } from "../comments/codeTarget";
+import { isDiagramTarget } from "../comments/diagramTarget";
 import { isImageRetarget, isImageTargetRequest } from "../comments/imageTarget";
 import { MAX_BODY_LENGTH } from "../comments/commentModel";
 import { isCommentBoxId, isCommentSelection } from "./commentMessages";
@@ -383,7 +384,9 @@ export const PAGE_TO_HOST_VALIDATORS: { readonly [T in PageToHostType]: MessageV
   previewCommentCreate: (message) => isCommentSelection(message.selection) && isCommentBody(message.body)
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-057
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-069
-    && (message.target === undefined || isCodeTarget(message.target) || isImageTargetRequest(message.target))
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
+    && (message.target === undefined || isCodeTarget(message.target) || isImageTargetRequest(message.target)
+      || isDiagramTarget(message.target))
     && (message.boxId === undefined || isCommentBoxId(message.boxId)),
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-017
   previewCommentReply: (message) => isBoundedString(message.threadId, MAX_BODY_LENGTH)
@@ -396,7 +399,8 @@ export const PAGE_TO_HOST_VALIDATORS: { readonly [T in PageToHostType]: MessageV
   // A new comment box names its passage (and what it frames); a reply editor names neither.
   previewCommentBoxLocate: (message) => isCommentBoxId(message.boxId)
     && (message.selection === undefined ? message.target === undefined : isCommentSelection(message.selection))
-    && (message.target === undefined || isCodeTarget(message.target) || isImageTargetRequest(message.target)),
+    && (message.target === undefined || isCodeTarget(message.target) || isImageTargetRequest(message.target)
+      || isDiagramTarget(message.target)),
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-017
   // Resolve, reopen and delete a thread (T44). The host answers.
   previewCommentResolve: (message) => isBoundedString(message.threadId, MAX_BODY_LENGTH)
@@ -406,7 +410,8 @@ export const PAGE_TO_HOST_VALIDATORS: { readonly [T in PageToHostType]: MessageV
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-063
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
   previewCommentRetarget: (message) => isBoundedString(message.threadId, MAX_BODY_LENGTH)
-    && message.threadId !== "" && (isCodeTarget(message.target) || isImageRetarget(message.target) || isTextRetarget(message.target)),
+    && message.threadId !== "" && (isCodeTarget(message.target) || isImageRetarget(message.target) || isTextRetarget(message.target)
+      || isDiagramTarget(message.target)),
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-042
   // The page's answer to a host flush request (CR 025): it posted the final save of every open
   // editor before this message, so the host can wait for those saves. It edits nothing.

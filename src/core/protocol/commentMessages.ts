@@ -11,7 +11,7 @@
 
 import { isCodeTarget, type CodeTarget } from "../comments/codeTarget";
 import type { CommentThread } from "../comments/commentModel";
-import type { PostedDiagramTarget } from "../comments/diagramTarget";
+import { type DiagramTarget, isDiagramTarget, type PostedDiagramTarget } from "../comments/diagramTarget";
 import { MAX_SELECTION_TEXT, type CommentSelection } from "../comments/inFileFormat";
 import { isImageTargetRequest, type ImageTarget, type ImageTargetRequest } from "../comments/imageTarget";
 import type { MovedStatusDiagnostic, ThreadChangeUpdate } from "../comments/threadChangeUpdate";
@@ -80,6 +80,8 @@ export type PostedCommentThread = CommentThread & {
   retarget?: "codeBlock" | "innerCodeBlock" | "content" | "text";
   /** The thread has no target and its markers wrap one picture and nothing else. */
   wrapsOnePicture?: true;
+  /** Set on a thread without a target whose markers wrap one diagram and nothing else: it can take an element of it. */
+  wrapsOneDiagram?: true;
 };
 
 /** The review comment threads of the document (T42), orphaned ones flagged. */
@@ -136,9 +138,10 @@ export interface CommentBoxPlace {
   selection?: CommentSelection;
   /**
    * For a passage of a code block, its positions as they are now; for frames on a picture, its
-   * lines and rank as they are now, with the frames and the address as the page sent them.
+   * lines and rank as they are now, with the frames and the address as the page sent them; for an
+   * element of a diagram, its rank and positions as they are now.
    */
-  target?: CodeTarget | ImageTargetRequest;
+  target?: CodeTarget | ImageTargetRequest | DiagramTarget;
 }
 
 /**
@@ -163,7 +166,8 @@ const isPlace = (place: unknown): boolean => {
   if (typeof place !== "object" || place === null) return false;
   const value = place as Record<string, unknown>;
   return isLineRange(value) && (value.selection === undefined || isCommentSelection(value.selection))
-    && (value.target === undefined || isCodeTarget(value.target) || isImageTargetRequest(value.target));
+    && (value.target === undefined || isCodeTarget(value.target) || isImageTargetRequest(value.target)
+      || isDiagramTarget(value.target));
 };
 
 const isOutcome = (outcome: unknown): boolean => {

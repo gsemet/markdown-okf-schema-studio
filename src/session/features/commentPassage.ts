@@ -6,24 +6,29 @@
  */
 
 import { type CodeTarget, findCodeTarget } from "../../core/comments/codeTarget";
+import { followDiagramPassage } from "../../core/comments/diagramPassage";
+import type { DiagramTarget } from "../../core/comments/diagramTarget";
 import { followCodeTarget, type FollowFailure, followLines, followRange, followSelection } from "../../core/comments/followPassage";
 import type { CommentSelection, ThreadComment } from "../../core/comments/inFileFormat";
 import { CANNOT_PLACE_COMMENT, onlyPassage, planNewThread, type SourceRange } from "../../core/comments/inFilePlacement";
 import type { ImageTargetRequest } from "../../core/comments/imageTarget";
 import { lineOf, type RawNode, type RawScan, scanSource } from "../../core/mapping/rawCopyScan";
+import { applyTextEdits } from "../../core/edits/textEdit";
 import {
   COMMENT_PASSAGE_CHANGED_ALERT,
   COMMENT_PASSAGE_UNSURE_ALERT,
   type CommentBoxPlace,
 } from "../../core/protocol/commentMessages";
 import type { MystRenderContext } from "../../core/render/mystRenderer";
-import { DOCUMENT_CHANGED, placedTargetBlock, type PlannedComment } from "./documentComments";
+import {
+  DOCUMENT_CHANGED, placedDiagramRank, placedTargetBlock, type PlannedComment, standsOnElement,
+} from "./documentComments";
 import { planImageThread, type ShownAddresses, type WrittenPicture, writtenPictures } from "./imageComments";
 
-/** The passage a comment is about: what the page selected, and the code or the frames inside it. */
+/** The passage a comment is about: what the page selected, and the code, the frames or the element inside it. */
 export interface Passage {
   selection: CommentSelection | SourceRange;
-  target?: CodeTarget | ImageTargetRequest;
+  target?: CodeTarget | ImageTargetRequest | DiagramTarget;
 }
 
 /** A passage as the page sends it. */
@@ -150,12 +155,39 @@ async function followPicture(oldText: string, newText: string, request: ImageTar
 async function follow(oldText: string, newText: string, passage: PagePassage): Promise<Passage | FollowFailure> {
   const { selection, target } = passage;
   if (target?.kind === "image") return followPicture(oldText, newText, target);
+  if (target?.kind === "diagram") {
+    return selection.kind === "block" ? followDiagramPassage(oldText, newText, selection, target) : "doubtful";
+  }
   if (target && selection.kind === "block") return followCodePassage(oldText, newText, selection, target);
   const moved = followSelection(oldText, newText, selection);
   if (typeof moved === "string") return moved;
   if (!target) return { selection: moved.selection };
   const code = moved.passage && followCodeTarget(oldText, newText, moved.passage.old, moved.passage.new, target);
   return code ? { selection: moved.selection, target: code } : "doubtful";
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
+/**
+ * A new thread on an element of a diagram: the markers go around the blocks of the selection, and
+ * the element must stand at its positions in the diagram of that rank between them.
+ */
+async function planElementThread(
+  source: string,
+  selection: CommentSelection | SourceRange,
+  comment: NewComment,
+  target: DiagramTarget,
+  context: MystRenderContext | undefined,
+): Promise<PlannedComment> {
+  let placed = await planNewThread(source, selection, { ...comment, target }, context);
+  if (!("edits" in placed)) return placed;
+  const diagram = await placedDiagramRank(source, placed.edits, comment.id, target, context);
+  if (diagram < 1) return { refused: DOCUMENT_CHANGED };
+  if (diagram !== target.diagram) {
+    placed = await planNewThread(source, selection, { ...comment, target: { ...target, diagram } }, context);
+    if (!("edits" in placed)) return placed;
+  }
+  const written = applyTextEdits(source, placed.edits);
+  return await standsOnElement(written, comment.id, { ...target, diagram }) ? placed : { refused: DOCUMENT_CHANGED };
 }
 
 /**
@@ -172,6 +204,10 @@ async function planAt(
 ): Promise<PlannedComment> {
   const context = await env.context();
   if (target?.kind === "image") return planImageThread(env.addresses(), source, target, comment, stale, context);
+  // A selection of whole blocks read on another text is not trusted, as for a passage of code.
+  if (target?.kind === "diagram") {
+    return stale ? { refused: DOCUMENT_CHANGED } : planElementThread(source, selection, comment, target, context);
+  }
   const thread = { ...comment, target };
   let placed = await planNewThread(source, selection, thread, context);
   if (stale && selection.kind !== "offsets" && !(placed.exact && onlyPassage(source, selection))) {

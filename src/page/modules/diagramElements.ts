@@ -17,12 +17,28 @@ const NOT_DOCUMENT = [
 ].join(", ");
 /** How many drawings keep what was read of them. */
 const KEPT_DRAWINGS = 16;
+/** How far apart the points read along an arrow are, in the units of the drawing, and how many at most. */
+const POINT_STEP = 4;
+const MOST_POINTS = 500;
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-089
 /** The diagrams of the document inside `root`, itself included, in page order: a `diagram` rank counts these. */
 export const diagramsIn = (root: Element): Element[] => [
   ...(root.matches(DIAGRAM) ? [root] : []), ...Array.from(root.querySelectorAll(DIAGRAM)),
 ].filter((diagram) => !diagram.closest(NOT_DOCUMENT));
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-092
+/** The diagrams of the document between the two markers of thread `id`, in page order. */
+export function diagramsBetween(content: Element, id: string): Element[] {
+  const nodes = Array.from(content.querySelectorAll(".myst-diagram, [data-okf-comment-start], [data-okf-comment-end]"));
+  const marker = (end: string): number => nodes.findIndex((node) =>
+    node.getAttribute(`data-okf-comment-${end}`) === id && !node.closest("[data-okf-sbs-card]"));
+  const start = marker("start");
+  const end = marker("end");
+  if (start < 0 || end < 0) return [];
+  const diagrams = new Set(diagramsIn(content));
+  return nodes.slice(start + 1, end).filter((node) => diagrams.has(node));
+}
 
 export interface DrawingArea {
   x: number;
@@ -34,8 +50,16 @@ export interface DrawingArea {
 export interface DrawnElement {
   /** The area of the element; of an arrow, its line and its label. */
   area: DrawingArea;
-  /** Of an arrow: its line, how it is moved into the drawing, how long it is and the area of its label. */
-  line?: { path: string; transform: string; length: number; label?: DrawingArea };
+  /**
+   * Of an arrow: its line, how it is moved into the drawing, how long it is, the area of its label and
+   * points along it, in the units of the drawing.
+   */
+  line?: { path: string; transform: string; length: number; label?: DrawingArea; points: ReadonlyArray<DrawingPoint> };
+}
+
+export interface DrawingPoint {
+  x: number;
+  y: number;
 }
 
 export interface Drawing {
@@ -110,12 +134,19 @@ function readElements(svg: SVGSVGElement): Map<string, DrawnElement> {
     const written = labels.get(name);
     const measured = written ? areaOf(written) : undefined;
     const label = measured && measured.width > 0 && measured.height > 0 ? measured : undefined;
+    const length = path.getTotalLength();
+    const steps = Math.max(1, Math.min(MOST_POINTS, Math.ceil(length / POINT_STEP)));
+    const points = Array.from({ length: steps + 1 }, (_unused, step) => {
+      const { x, y } = path.getPointAtLength((length * step) / steps);
+      return { x: matrix.a * x + matrix.c * y + matrix.e, y: matrix.b * x + matrix.d * y + matrix.f };
+    });
     found.set(`arrow\n${name}`, {
       area: label ? union(area, label) : area,
       line: {
         path: path.getAttribute("d") ?? "",
         transform: `matrix(${matrix.a},${matrix.b},${matrix.c},${matrix.d},${matrix.e},${matrix.f})`,
-        length: path.getTotalLength(),
+        length,
+        points,
         ...(label ? { label } : {}),
       },
     });

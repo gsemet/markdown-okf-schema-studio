@@ -75,3 +75,22 @@ test("the setting false takes the box of a kept text away without a question and
   assert.equal(boxes(harness).length, 1);
   assert.equal(typed(harness).at(-1), "Half typed");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-085#S5
+test("a replaced page brings a text typed on an element of a diagram back on its element", () => {
+  const target = {
+    kind: "diagram", diagram: 1, element: "box", id: "B",
+    start: { line: 2, column: 20 }, end: { line: 2, column: 28 }, text: "B[Review]",
+  };
+  const draft = { ...DRAFT, quote: "B[Review]", target, selection: { kind: "block", line: 50, endLine: 60 } };
+  const harness = load({ commentDrafts: [draft] });
+  assert.deepEqual(locates(harness).map((message) => message.target), [target], "the host is asked about the element");
+  harness.dispatchMessage({
+    type: "previewCommentBoxLocateResult", documentId: HARNESS_PAGE.documentId, revision: HARNESS_PAGE.revision,
+    boxId: DRAFT.boxId, place: { line: 52, endLine: 62, target },
+  });
+  assert.equal(boxes(harness).length, 1);
+  assert.deepEqual(typed(harness), ["Half typed"]);
+  assert.deepEqual((harness.getWebviewState() as { commentDrafts: { target?: unknown }[] }).commentDrafts
+    .map((kept) => kept.target), [target], "the text stays on that element");
+});

@@ -78,6 +78,8 @@ export interface DocumentThread {
   pictures?: readonly Written[];
   /** The one picture the markers wrap, and nothing else, for an anchored thread without a target. */
   lonePicture?: Written;
+  /** A thread without a target whose markers wrap one diagram and nothing else. */
+  loneDiagram?: true;
   /**
    * How the markers of a thread whose code target can be set stand, on lines of their own: around a
    * code block that no other block holds, around a code block inside such a block (a note, a list, a
@@ -372,7 +374,7 @@ export function planCreate(
   source: string,
   seen: readonly SeenComment[],
   places: { start: MarkerPlace; end: MarkerPlace; after: number },
-  thread: { id: string; resolved: boolean; comments: readonly ThreadComment[]; target?: CodeTarget | ImageTarget },
+  thread: { id: string; resolved: boolean; comments: readonly ThreadComment[]; target?: CodeTarget | ImageTarget | DiagramTarget },
 ): TextEdit[] {
   const eol = lineEnding(source);
   const edits: TextEdit[] = [];

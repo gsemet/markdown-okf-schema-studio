@@ -51,7 +51,7 @@ const isName = (value: unknown): boolean => typeof value === "string" && value.l
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-087
 /** Whether `value` is a target a thread block can hold. */
-function isDiagramTarget(value: unknown): value is DiagramTarget {
+export function isDiagramTarget(value: unknown): value is DiagramTarget {
   if (typeof value !== "object" || value === null) return false;
   const { kind, diagram, element, id, from, to, start, end, text } = value as DiagramTarget;
   if (kind !== "diagram" || !isCount(diagram) || !ELEMENTS.includes(element)) return false;
@@ -60,6 +60,31 @@ function isDiagramTarget(value: unknown): value is DiagramTarget {
   return isPosition(start) && isPosition(end)
     && (end.line > start.line || (end.line === start.line && end.column >= start.column))
     && typeof text === "string" && text.length >= 1 && text.length <= MAX_BODY_LENGTH;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-091
+/** The target that names `element`, in the diagram of rank `diagram`. */
+export function diagramTargetOf({ element, id, from, to, start, end, text }: FlowElement, diagram: number): DiagramTarget {
+  return {
+    kind: "diagram",
+    diagram,
+    element,
+    ...(id === undefined ? {} : { id }),
+    ...(from === undefined ? {} : { from }),
+    ...(to === undefined ? {} : { to }),
+    start,
+    end,
+    text,
+  };
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
+/** Whether `element` is the one `target` names, as it was picked: its id or its ends, its text and its positions. */
+export function isTargetElement(element: FlowElement | undefined, target: DiagramTarget): boolean {
+  return element !== undefined && element.element === target.element && element.id === target.id
+    && element.from === target.from && element.to === target.to && element.text === target.text
+    && element.start.line === target.start.line && element.start.column === target.start.column
+    && element.end.line === target.end.line && element.end.column === target.end.column;
 }
 
 const NAMES = ["id", "from", "to"] as const;
