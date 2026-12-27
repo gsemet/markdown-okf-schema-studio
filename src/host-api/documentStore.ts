@@ -63,7 +63,8 @@ export interface ApplyEditOptions {
    * For the several writes of one block editor session, which one undo step must revert: `start`
    * opens an undo step later writes can join, `join` adds the write to that step. It holds in the
    * editor that shows the document, when the host has one (VS Code: `TextEditor.edit` with an undo
-   * stop before a `start` only and none after); without one the edit is a plain edit.
+   * stop before a `start` only and none after); without one, or when that editor does not apply the
+   * write to the unchanged document (hidden meanwhile), the edit is a plain edit.
    */
   undoGroup?: "start" | "join";
 }
