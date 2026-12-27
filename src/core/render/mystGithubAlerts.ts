@@ -4,7 +4,7 @@
  * of the rewritten text back to the lines of the document.
  */
 
-import { blockQuoteEnd, dedent, lazyLineAsText } from "../syntax/blockQuoteRange";
+import { blockQuoteEnd, dedent, INDENTED, isLoneTagLine, lazyLineAsText, opensHtmlBlock } from "../syntax/blockQuoteRange";
 import { advanceFence } from "../syntax/markdownSyntax";
 import type { MystNode } from "./mystNode";
 
@@ -21,6 +21,75 @@ const GITHUB_BOLD_ALERT_MARKER = /^(\s*)>\s*\*\*(Note|Important|Warning)\*\*[ \t
 
 const COLON_OPEN = /^\s*(:{3,})(?!:)\s*\S/u;
 const COLON_CLOSE = /^\s*(:{3,})[ \t]*$/u;
+/** A tag alone on its line, opening (after list or definition markers too) or closing. */
+const OPENING_TAG_LINE = /^(\s*(?:(?:[-*+:]|\d{1,9}[.)])\s+)*)<([a-z][a-z0-9_-]*)>\s*$/u;
+const CLOSING_TAG_LINE = /^\s*<\/([a-z][a-z0-9_-]*)>\s*$/u;
+
+/** The tags opened, each alone on its line, above the current line and not closed yet. */
+class OpenTags {
+  /** For each name, the columns where its open tags start. */
+  private readonly columns = new Map<string, number[]>();
+
+  /** Takes in the next line of the text, one outside fenced code. */
+  read(line: string): void {
+    const opening = OPENING_TAG_LINE.exec(line);
+    if (opening) {
+      const columns = this.columns.get(opening[2]);
+      if (columns) columns.push(opening[1].length);
+      else this.columns.set(opening[2], [opening[1].length]);
+      return;
+    }
+    this.columns.get(CLOSING_TAG_LINE.exec(line)?.[1] ?? "")?.pop();
+  }
+
+  /**
+   * True when `line` closes one of these tags for a block indented by `indent`: a tag four columns
+   * further in is indented code there.
+   */
+  closedBy(line: string, indent: number): boolean {
+    const column = this.columns.get(CLOSING_TAG_LINE.exec(line)?.[1] ?? "")?.at(-1);
+    return column !== undefined && column < indent + 4;
+  }
+}
+
+/** The lines after an alert that a closing tag ended, up to the next blank line. */
+interface FreedLines {
+  /** The last line GitHub reads in the alert. */
+  readonly to: number;
+  /** The indentation of the alert, which its lazy lines are read after. */
+  readonly indent: number;
+  /** A paragraph of these lines is open. */
+  paragraph: boolean;
+}
+
+/** List, quote and definition markers, before the text of a line. */
+const LINE_MARKERS = /^\s*(?:(?:(?:[*+:-]|\d{1,9}[.)])(?=\s|$)|>)\s*)*/u;
+/** The text of a line that leaves no paragraph open: none, a heading, a rule, a fence, a MyST comment, target or definition. */
+const NO_PARAGRAPH = /^(?:$|[#%]|:{3}|`{3}|~{3}|\+{3}|\*{3}|_{3}|[=-]+\s*$|\$\$|\([^)]*\)=|\[[^\]]+\]:)/u;
+
+/** True when a paragraph is open after `content`, given whether one was open before it. */
+function leavesParagraph(content: string, open: boolean): boolean {
+  if (INDENTED.test(content)) return open;
+  const text = content.replace(LINE_MARKERS, "");
+  return !NO_PARAGRAPH.test(text) && !opensHtmlBlock(text);
+}
+
+/**
+ * A line of `freed`, as the lines to parse in its place. A lazy line is paragraph text for GitHub, so
+ * it is written to stay visible text. A tag alone on its line starts an HTML block here, which would
+ * hide the lines after it: a blank line ends that block at once (a link keeps its text).
+ */
+function freedLine(freed: FreedLines, line: string, lazy: boolean, closesTag: boolean): string[] {
+  const content = dedent(line, freed.indent);
+  const tag = closesTag || (!freed.paragraph && isLoneTagLine(content) && !/^\s*<a\s/iu.test(content));
+  const before = tag && freed.paragraph ? [""] : [];
+  freed.paragraph = !tag && leavesParagraph(content, freed.paragraph);
+  return [
+    ...before,
+    lazy ? line.slice(0, line.length - content.length) + lazyLineAsText(content) : line,
+    ...(tag ? [""] : []),
+  ];
+}
 
 function stripQuote(line: string): string {
   return line.replace(/^\s*>\s?/u, "");
@@ -80,6 +149,10 @@ export function expandGithubAlertsWithLines(text: string): ExpandedGithubAlerts 
   let fence: string | undefined;
   /** The lengths of the colon fences (`:::{card}`) still open at the current line. */
   const colonFences: number[] = [];
+  /** A tag stands above the current line with no blank line between: an HTML block may be open. */
+  let tagAbove = false;
+  const openTags = new OpenTags();
+  let freed: FreedLines | undefined;
   /** Appends output lines that come from the zero-based input line `from`. */
   const push = (from: number, ...added: string[]): void => {
     for (const line of added) {
@@ -90,12 +163,18 @@ export function expandGithubAlertsWithLines(text: string): ExpandedGithubAlerts 
 
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
+    tagAbove = line.trim() !== "" && (tagAbove || /<\/?[A-Za-z]/u.test(line));
     const wasInFence = fence !== undefined;
     fence = advanceFence(line, fence);
     if (wasInFence || fence !== undefined) {
       push(index, line);
       continue;
     }
+
+    if (line.trim() === "") freed = undefined;
+    const lazy = freed !== undefined && index <= freed.to && !/^\s*>/u.test(line);
+    const closesTag = lazy && openTags.closedBy(line, freed?.indent ?? 0);
+    openTags.read(line);
 
     const marker = readAlertMarker(line);
     const colonOpen = marker ? undefined : line.match(COLON_OPEN);
@@ -106,14 +185,19 @@ export function expandGithubAlertsWithLines(text: string): ExpandedGithubAlerts 
       colonFences.push(colonOpen[1].length);
     }
     if (!marker) {
-      push(index, line);
+      push(index, ...(freed ? freedLine(freed, line, lazy, closesTag) : [line]));
       continue;
     }
 
     rewritten = true;
     const { indent, kind, title } = marker;
-    // The alert runs over its quoted lines and its lazy continuation lines (CommonMark).
-    const end = blockQuoteEnd(lines, index, indent.length);
+    // The alert runs over its quoted lines and its lazy continuation lines (CommonMark), up to a
+    // line closing a tag opened above it: that line closes the context tag around the alert.
+    // @implements_req SwRS-MDOKFSTUDIO-MYST-005
+    let end = index;
+    const quoteEnd = blockQuoteEnd(lines, index, indent.length);
+    while (end < quoteEnd && !openTags.closedBy(lines[end + 1], indent.length)) end += 1;
+    if (freed || end < quoteEnd) freed = { to: quoteEnd, indent: indent.length, paragraph: false };
     // A colon fence closes at the first colon line at least as long as the container's own, and
     // an inner container must be shorter than the enclosing one, so inside a colon container
     // (the shortest has three colons) the alert is a backtick directive instead: its closing
@@ -148,15 +232,13 @@ export function expandGithubAlertsWithLines(text: string): ExpandedGithubAlerts 
     }
     // The admonition ends on the alert's last line, quoted or lazy: its closing fence (and the
     // blank line added before an unquoted line) map there.
-    const last = end;
-    let cursor = end + 1;
-    if (cursor < lines.length && lines[cursor].trim() === "") {
-      push(last, `${indent}${colons}`);
-    } else {
-      push(last, `${indent}${colons}`, "");
-      cursor -= 1;
-    }
-    index = cursor;
+    const blankNext = end + 1 < lines.length && lines[end + 1].trim() === "";
+    push(end, `${indent}${colons}`);
+    if (!blankNext) push(end, "");
+    // The closing line takes the place of the blank line after the alert. Below a tag that blank
+    // line is kept: a raw HTML block ends only there, and would hide the text after it.
+    index = blankNext && !tagAbove ? end + 1 : end;
+    if (blankNext) freed = undefined;
   }
 
   return { text: output.join("\n"), sourceLines: rewritten ? sourceLines : undefined, alertLines };

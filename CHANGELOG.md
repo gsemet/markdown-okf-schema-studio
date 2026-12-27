@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- fix: a GitHub alert between context tags no longer hides itself or the text after it: it renders in its panel, under a heading, in a list item or a definition, with spaces or indentation around a tag line, or with text right after the closing tag (CR-710 walks-myst)
+- fix: a `{csv-table}` with no `:header:` and no `:header-rows:` has no header row (CR-710 walks-myst)
+- fix: a card of a grid shows its header above its title, as a card on its own does and as MyST does (CR-710 walks-myst)
+- fix: context tags in a list item with no blank line around their content are drawn as a panel, instead of being lost (CR-710 walks-myst)
+- fix: context tags with no blank line around their content are drawn as a panel in an included document too, and a `+++` line inside a panel of an included document no longer stops the preview (CR-710 walks-myst)
 - fix: a review comment of a comments file now stays on its text when you type or paste lines at the start of its line, or remove the line just above it (CR-707 walks-review)
 - fix: in edit mode, a review comment around a whole block no longer highlights the buttons of the insert bar too (CR-707 walks-review)
 - Test-only: no behaviour change; three review requirements now say what the preview does (a resolved orphaned comment says ", resolved"; a comment over 10 000 characters is dropped with no message, a blank one is answered; in edit mode the change marks, removed-lines marker included, stay visible but cannot be clicked) (CR-707 walks-review)

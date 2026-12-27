@@ -71,8 +71,11 @@ function isAllowedTag(name: string): boolean {
   return BLOCK_TAGS.has(name) || PHRASING_TAGS.has(name);
 }
 
-/** True when the raw value holds a tag this pass rebuilds or shows as text (and no table, which has its own path). */
-function holdsElements(value: string | undefined): boolean {
+/**
+ * True when the raw value holds a tag this pass rebuilds or shows as text (and no table, which has its own
+ * path): the page then shows all the text of the value, and drops the value otherwise.
+ */
+export function holdsElements(value: string | undefined): boolean {
   if (!value || /<table[\s>]/iu.test(value)) return false;
   const scanner = new TagScanner(value);
   for (let tag = scanner.next(0); tag; tag = scanner.next(tag.index + tag.text.length)) {
