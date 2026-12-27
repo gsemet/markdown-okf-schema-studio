@@ -47,6 +47,8 @@ export interface ScrollState {
   markedLine?: { line: number; documentId: string };
   lastSourceScrollLine?: number;
   lastRevealedSourceLine?: number;
+  /** The reading line a panel restored after a window reload saved; its first render takes it. */
+  restoredLine?: number;
   /**
    * Until when the text editor's scroll is the echo of an edit the preview itself applied (CR 134):
    * VS Code reveals the end of a large paste in the editor, and the page must not follow that move
@@ -244,6 +246,8 @@ export class ScrollSyncController {
   // @implements_req SwRS-MDOKFSTUDIO-WORK-020
   /** Source line the next render shows at the preview reading line (anchoring rule R6). */
   public initialAnchorLine(preview: PreviewSession): number | undefined {
+    const { restoredLine } = preview.scroll;
+    preview.scroll.restoredLine = undefined;
     if (preview.scroll.anchor?.documentId === preview.documentUri) {
       return preview.scroll.anchor.line;
     }
@@ -251,7 +255,29 @@ export class ScrollSyncController {
       return undefined;
     }
     const firstVisibleLine = this.visibleEditorFor(preview)?.firstVisibleLine;
-    return firstVisibleLine !== undefined ? firstVisibleLine + 1 : undefined;
+    if (firstVisibleLine === undefined) {
+      return undefined;
+    }
+    const editorLine = firstVisibleLine + 1;
+    if (restoredLine === undefined || !this.editorStillShows(preview, editorLine, restoredLine)) {
+      return editorLine;
+    }
+    // The editor's report of that same place is not a scroll of the reader.
+    preview.scroll.echoGuard.expect(preview.documentUri, editorLine, restoredLine);
+    preview.scroll.anchor = { line: restoredLine, owner: "preview", documentId: preview.documentUri };
+    return restoredLine;
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-020
+  /**
+   * True when the editor, whose first visible line is `editorLine`, is where revealing `line` at its
+   * top leaves it: with sticky scroll on, VS Code keeps up to `maxLineCount` lines above a revealed
+   * line, under the sticky lines.
+   */
+  private editorStillShows(preview: PreviewSession, editorLine: number, line: number): boolean {
+    const editor = this.manager.host.settings.section("editor", preview.documentUri);
+    const covered = editor.get("stickyScroll.enabled", true) ? editor.get("stickyScroll.maxLineCount", 5) : 0;
+    return line >= editorLine && line - editorLine <= covered;
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-WORK-036
@@ -352,6 +378,7 @@ export class ScrollSyncController {
   /** The side preview switched to `documentId`: its marker and the pending lines of other documents go. */
   public forgetLinesOutside(preview: PreviewSession, documentId: string): void {
     preview.scroll.markedLine = undefined;
+    preview.scroll.restoredLine = undefined;
     if (preview.scroll.pendingRevealLine?.documentId !== documentId) {
       preview.scroll.pendingRevealLine = undefined;
     }

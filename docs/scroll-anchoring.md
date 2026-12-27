@@ -61,6 +61,9 @@ does not move the page keeps nothing. The contents column, links and the line ma
 anchor, and measure the page again first when blocks moved.
 A panel that only changes focus (active <-> inactive) keeps its anchor; only a hidden panel that
 becomes visible catches up with the editor.
+The first render of a side preview restored after a window reload takes the reading line the page
+saved, while the editor still shows that place: its first visible line is that line, or a few lines
+above it, as many as its sticky scroll keeps above a revealed line.
 
 **R7. Inline edits keep the edited element fixed.** While a block or frontmatter editor is open,
 the anchor is the edited element's viewport top. Re-renders after Save keep that element at the

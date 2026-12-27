@@ -23,7 +23,7 @@ interface GroupView {
   readonly kind: "text" | "studio" | "empty" | "other";
 }
 
-async function wait(label: string, predicate: () => boolean | Promise<boolean>, timeoutMs = 45_000): Promise<void> {
+export async function wait(label: string, predicate: () => boolean | Promise<boolean>, timeoutMs = 45_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try { if (await predicate()) return; } catch { /* the window is reloading */ }
@@ -72,7 +72,7 @@ async function waitForLayout(page: Page, label: string, expected: readonly strin
   }
 }
 
-async function palette(page: Page, label: string): Promise<void> {
+export async function palette(page: Page, label: string): Promise<void> {
   await page.keyboard.press("Escape");
   await page.keyboard.press("F1");
   const input = page.locator(".quick-input-widget:visible input");
@@ -84,7 +84,7 @@ async function palette(page: Page, label: string): Promise<void> {
 }
 
 /** A real click on the Explorer row of a file of the workspace: it opens in the active group. */
-async function openFile(page: Page, name: string): Promise<void> {
+export async function openFile(page: Page, name: string): Promise<void> {
   const row = page.locator(".explorer-folders-view .monaco-list-row")
     .filter({ has: page.locator(".label-name", { hasText: new RegExp(`^${name.replace(".", "\\.")}$`, "u") }) });
   await wait(`the Explorer row ${name}`, async () => await row.count() === 1);
@@ -106,7 +106,7 @@ async function studioFrame(page: Page): Promise<Frame> {
   return found!;
 }
 
-async function reload(page: Page, label: string): Promise<void> {
+export async function reload(page: Page, label: string): Promise<void> {
   await page.evaluate(() => { (window as unknown as { __pairReload?: boolean }).__pairReload = true; });
   await palette(page, "Developer: Reload Window");
   await wait(`${label}: the window reloaded`, async () => !(await page.evaluate(() => (window as unknown as { __pairReload?: boolean }).__pairReload === true)));

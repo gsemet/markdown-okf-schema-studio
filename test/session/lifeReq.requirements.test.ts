@@ -23,7 +23,7 @@ interface StubEditor {
   revealLine(line: number, position: string): void;
 }
 
-function setup(options: { pairing?: boolean; lineCount?: number } = {}) {
+function setup(options: { pairing?: boolean; lineCount?: number; editorSettings?: Record<string, unknown> } = {}) {
   const revealed: Array<{ line: number; position: string }> = [];
   const editor: StubEditor = {
     fsPath: SOURCE,
@@ -36,6 +36,7 @@ function setup(options: { pairing?: boolean; lineCount?: number } = {}) {
     files: {},
     capabilities: { editorPairing: options.pairing ?? true },
     editors: { visible: () => [editor] },
+    settings: { section: () => ({ get: (key: string, fallback: unknown) => options.editorSettings?.[key] ?? fallback }) },
   } as unknown as HostServices;
   const groups: PanelGroups = { lockNewPanelGroup: () => Promise.resolve(false), release: () => undefined };
   const manager = new PreviewManager(host, groups);
@@ -104,6 +105,28 @@ test("a new render starts at the stored anchor, else at the editor's first visib
   assert.equal(
     (unpaired.scroll as unknown as { initialAnchorLine(session: unknown): number | undefined }).initialAnchorLine(unpaired.preview),
     undefined, "without a visible editor of the document there is no anchor");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S3
+test("a panel restored after a reload keeps its saved line under the editor's sticky scroll, else follows the editor", () => {
+  // The first initial anchor of a restored panel, `first` being the editor's one-based first visible line.
+  const restored = (first: number, editorSettings?: Record<string, unknown>): Array<number | undefined> => {
+    const { scroll, preview, editor } = setup({ ...(editorSettings ? { editorSettings } : {}) });
+    editor.firstVisibleLine = first - 1;
+    const panel = { ...preview, scroll: { ...preview.scroll, restoredLine: 95 } };
+    const anchorOf = (): number | undefined =>
+      (scroll as unknown as { initialAnchorLine(session: unknown): number | undefined }).initialAnchorLine(panel);
+    return [anchorOf(), anchorOf()];
+  };
+  const off = { "stickyScroll.enabled": false };
+
+  assert.deepEqual(restored(90), [95, 95], "the five lines VS Code keeps above a revealed line: the saved place, then kept");
+  assert.deepEqual(restored(95), [95, 95]);
+  assert.deepEqual(restored(89), [89, 89], "the editor is above the saved place: it leads");
+  assert.deepEqual(restored(96), [96, 96], "the editor is below the saved place: it leads");
+  assert.deepEqual(restored(90, off), [90, 90], "without sticky scroll a revealed line is the first visible one");
+  assert.deepEqual(restored(95, off), [95, 95]);
+  assert.deepEqual(restored(85, { "stickyScroll.maxLineCount": 10 }), [95, 95]);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-052#S1

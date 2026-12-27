@@ -543,6 +543,7 @@ export class StudioActivation {
       documentId: uri.toString(),
       sourceFile: uri.fsPath,
     });
+    preview.scroll.restoredLine = restoredState.sourceLine;
     if (preview.followsActiveEditor && panel.column !== undefined) {
       // The workbench restores the group's lock state; own it so closing the preview releases it.
       preview.lockedColumn = panel.column;

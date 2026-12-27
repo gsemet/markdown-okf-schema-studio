@@ -10,6 +10,7 @@ import { freePort, shortTemporaryRoot } from "../shared/runIsolation";
 import { writeTestProfileSettings } from "../shared/testProfile";
 import { RealWindowEvidence } from "./evidence";
 import { PAIR_RELOAD_ASSOCIATIONS, PAIR_RELOAD_FILES, runPairReloadSteps } from "./reloadPair";
+import { checkReadingStateOverReload, READING_RELOAD_CONTENT, READING_RELOAD_FILE } from "./reloadReading";
 import { setViewport } from "./realWindowViewport";
 import { activateMacProcess, frontmostPid, macFocusDiagnostics } from "./macWindow";
 
@@ -142,6 +143,8 @@ export async function runReloadCampaign(executable: string, extensionRoot: strin
     const more = name === "pair-b.md" ? Array.from({ length: 120 }, (_, at) => `Line ${at + 1} of the pair.`).join("\n\n") : "";
     fs.writeFileSync(path.join(temporary, name), `# ${name}\n\nThe pair document ${name}.\n\n${more}\n`);
   }
+  // Long enough to scroll, with a folded section: the reading state is read over a reload (WORK-006 S1).
+  fs.writeFileSync(path.join(temporary, READING_RELOAD_FILE), READING_RELOAD_CONTENT);
   writeTestProfileSettings(path.join(temporary, "profile")); // focus thieves off (testProfile.ts)
   const port = await freePort();
   step("spawning VS Code");
@@ -288,6 +291,7 @@ export async function runReloadCampaign(executable: string, extensionRoot: strin
     await openParagraphEditor(frame);
     assert.equal(await paletteMode(frame), "strict", "a new panel starts in the stored palette mode");
     await frame.locator("main .sphinx-preview-block-editor textarea").press("Escape");
+    await checkReadingStateOverReload(page, step); // the side preview's place and open section over a reload
     await runPairReloadSteps(page, step, path.join(temporary, "profile")); // the source/Studio pair over a reload (CR-575)
     step("writing the reload evidence");
     evidence.assertComplete();
