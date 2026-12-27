@@ -171,6 +171,26 @@ test("a changed PlantUML include tells the page to draw its built-in diagrams ag
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-012#S5
+test("an include that changes while a block editor is open is told to the page once the editor closes", async () => {
+  const run = includes();
+  try {
+    const told = () => run.posted.filter((message) => message.type === "previewPlantUmlIncludesChanged").length;
+    const include = run.part("diagrams/part.puml");
+    run.session.plantUml.includeWatch.remember(run.manager.canonicalPath(include));
+    run.sync();
+    run.session.edits.lock.openPageEditor("e1");
+    run.emit("changed", include);
+    await quiet();
+    assert.equal(told(), 0, "the open editor keeps the message back");
+    run.manager.edits.closePageEditor(run.session, "e1");
+    await quiet();
+    assert.equal(told(), 1);
+  } finally {
+    run.cleanup();
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-WORK-055#S5
 // @tests_req SwRS-MDOKFSTUDIO-WORK-023#S3
 test("two previews of one folder share one host watcher of it", () => {

@@ -25,7 +25,6 @@ implemented_in_files:
 - src/page/modules/diagramRuntime.ts
 - src/page/modules/excalidrawScene.ts
 tested_in_files:
-- test/page/drawioPage.test.ts
 - test/page/excalidrawExport.test.ts
 - test/page/excalidrawPage.test.ts
 - test/page/modules/excalidrawScene.test.ts

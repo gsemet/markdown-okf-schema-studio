@@ -27,8 +27,7 @@ afterEach(() => {
   clearPlantUmlCacheForTests();
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S4
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S6
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-047#S1
 test("a second render of the same source starts no process", async () => {
   const ws = workspace();
   const runner = fakeRunner();
@@ -53,6 +52,13 @@ test("a second render of the same source starts no process", async () => {
     await renderPlantUmlDiagrams(html(include), options);
     await renderPlantUmlDiagrams(html(include), options);
     assert.equal(runner.calls.length, 5);
+    for (const directive of ["!import library", "!theme plain", "!pragma layout smetana", '%getenv("HOME")']) {
+      const reading = `@startuml\n${directive}\nA -> B\n@enduml`;
+      const before: number = runner.calls.length;
+      await renderPlantUmlDiagrams(html(reading), options);
+      await renderPlantUmlDiagrams(html(reading), options);
+      assert.equal(runner.calls.length, before + 2, `${directive} is never reused`);
+    }
 
     // A failed render is not cached.
     const failing = fakeRunner(() => exited("", 1));
@@ -66,8 +72,7 @@ test("a second render of the same source starts no process", async () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S6
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S8
 test("at most two PlantUML processes run at once", async () => {
   const ws = workspace();
   const finishers: Array<() => void> = [];

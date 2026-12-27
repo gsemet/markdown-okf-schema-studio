@@ -62,10 +62,12 @@ const render = (
   });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-019#S6
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S5
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S6
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S1
 test("renders PlantUML through the configured external JAR and injects an image", async () => {
   await withWorkspace(async (workspace) => {
-    const runner = fakeRunner(() => exited(`PlantUML log\n<svg xmlns="http://www.w3.org/2000/svg"><rect /></svg>\n`));
+    const runner = fakeRunner(() => exited(`PlantUML log\n<svg xmlns="http://www.w3.org/2000/svg"><rect /></svg>\nPlantUML done\n`));
     const source = "@startuml\nAlice -> Bob: hello\n@enduml";
 
     const result = await renderPlantUmlDiagrams(diagramHtml(source), {
@@ -102,8 +104,8 @@ test("renders PlantUML through the configured external JAR and injects an image"
   });
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S4
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S3
 test("uses the PATH executable when no JAR is configured and reports missing commands", async () => {
   await withWorkspace(async (workspace) => {
     const runner = fakeRunner(({ command }) => {
@@ -129,31 +131,37 @@ test("uses the PATH executable when no JAR is configured and reports missing com
     assert.deepEqual(runner.calls[0]?.args, ["-pipe", "-tsvg"]);
     assert.match(unconfigured.diagrams[0]?.message ?? "", /not found on PATH/u);
 
-    const invalid = await renderPlantUmlDiagrams(diagramHtml(), {
+    const missingJar = path.join(workspace.root, "missing.jar");
+    const invalid = await renderPlantUmlDiagrams(diagramHtml() + diagramHtml("@startuml\nBob -> Alice\n@enduml"), {
       workspaceRoot: workspace.root,
       trusted: true,
-      jarPath: path.join(workspace.root, "missing.jar"),
+      jarPath: missingJar,
       ...hostOf(runner),
     });
-    assert.equal(invalid.diagrams[0]?.status, "error");
-    assert.match(invalid.diagrams[0]?.message ?? "", /could not be found/u);
+    const notFound = `The PlantUML JAR could not be found: ${missingJar}`;
+    assert.deepEqual(invalid.diagrams.map((diagram) => diagram.status), ["error", "error"]);
+    for (const diagram of invalid.diagrams) {
+      assert.ok(diagram.message?.includes("could not be found") && diagram.message.includes(missingJar), diagram.message ?? notFound);
+    }
     assert.equal(runner.calls.length, 1, "a missing JAR is refused before any process starts");
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S2
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S3
 test("a JAR path that is a folder is refused before any process starts", async () => {
   await withWorkspace(async (workspace) => {
     const runner = fakeRunner();
-    const result = await renderPlantUmlDiagrams(diagramHtml(), {
+    const result = await renderPlantUmlDiagrams(diagramHtml() + diagramHtml("@startuml\nBob -> Alice\n@enduml"), {
       workspaceRoot: workspace.root,
       trusted: true,
       jarPath: workspace.root,
       ...hostOf(runner),
     });
-    assert.equal(result.diagrams[0]?.status, "error");
-    assert.match(result.diagrams[0]?.message ?? "", /is not a file/u);
+    assert.deepEqual(result.diagrams.map((diagram) => diagram.status), ["error", "error"]);
+    for (const diagram of result.diagrams) {
+      assert.match(diagram.message ?? "", /is not a file/u);
+      assert.ok(diagram.message?.includes(workspace.root), diagram.message);
+    }
     assert.equal(runner.calls.length, 0);
   });
 });
@@ -181,6 +189,7 @@ test("a host without a process runner reports the diagrams unavailable and start
   });
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S6
 test("returns diagnostics for PlantUML process failures and malformed output", async () => {
   await withWorkspace(async (workspace) => {
     const answers = [exited("", 1, "syntax error"), exited("not SVG"), { exitCode: null, stopped: false, stdout: "", stderr: "killed", signal: "SIGKILL" }];
@@ -197,9 +206,17 @@ test("returns diagnostics for PlantUML process failures and malformed output", a
 
     const signalled = await render(workspace, runner);
     assert.match(signalled.diagrams[0]?.message ?? "", /exited with signal SIGKILL: killed/u);
+
+    answers.push(exited("", 2, ""), exited('<svg xmlns="http://www.w3.org/2000/svg"><rect />'));
+    const silent = await render(workspace, runner, { source: "silent" });
+    assert.equal(silent.diagrams[0]?.message, "PlantUML exited with code 2: PlantUML returned no diagnostic.");
+    const unclosed = await render(workspace, runner, { source: "unclosed" });
+    assert.equal(unclosed.diagrams[0]?.status, "error");
+    assert.match(unclosed.diagrams[0]?.message ?? "", /did not return SVG output\./u);
   });
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S5
 test("cancels an active PlantUML process", async () => {
   await withWorkspace(async (workspace) => {
     const controller = new AbortController();
@@ -214,6 +231,7 @@ test("cancels an active PlantUML process", async () => {
   });
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S6
 test("a render canceled before it starts runs no process", async () => {
   await withWorkspace(async (workspace) => {
     const controller = new AbortController();
@@ -250,7 +268,6 @@ test("a stderr within the cap carries no truncation note", async () => {
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S2
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S3
 test("asks the runner to stop a program past 8 MiB of SVG and reports the limit", async () => {
   await withWorkspace(async (workspace) => {
@@ -265,6 +282,7 @@ test("asks the runner to stop a program past 8 MiB of SVG and reports the limit"
   });
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S4
 test("a program stopped at the timeout gives a clear diagnostic", async () => {
   assert.equal(PLANTUML_TIMEOUT_MS, 30_000);
   setPlantUmlTimeoutForTests(30);
@@ -306,8 +324,8 @@ test("an inherited PLANTUML_ALLOWLIST_URL or PLANTUML_SECURITY_PROFILE is not in
   });
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S1
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S3
 test("the JAR and the PATH command run under the allowlist security profile with a size limit", async () => {
   await withWorkspace(async (workspace) => {
     const runner = fakeRunner();
@@ -330,8 +348,7 @@ test("the JAR and the PATH command run under the allowlist security profile with
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S1
 test("java is taken from JAVA_HOME when it holds a binary, else from the PATH", async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "markdown-okf-java-home-"));
   // Below the working directory: a temporary folder on another Windows drive has no relative path.
@@ -351,7 +368,7 @@ test("java is taken from JAVA_HOME when it holds a binary, else from the PATH", 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-019#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-019#S2
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-034#S4
 test("an injected picture takes its element's alternative and width, and a message has the shared error class", () => {
   const asked = '<div class="myst-diagram myst-plantuml-diagram" data-diagram-alt="Alice greets Bob" data-okf-width="55%">@startuml</div>';
@@ -369,6 +386,9 @@ test("an injected picture takes its element's alternative and width, and a messa
   assert.match(images[1]!, /alt="PlantUML diagram"/u);
   assert.doesNotMatch(images[1]!, /data-okf-width/u);
   assert.match(injected, /<p class="myst-plantuml-error myst-diagram-error">Syntax Error<\/p>/u);
+  assert.deepEqual([...injected.matchAll(/data-render-state="([a-z]+)"/gu)].map((match) => match[1]), ["rendered", "rendered", "error"]);
+  const unavailable = injectPlantUmlDiagrams(plain, [{ status: "unavailable", message: "No host." }]);
+  assert.match(unavailable, /data-render-state="unavailable"[^>]*><p class="myst-plantuml-error myst-diagram-error">No host\.<\/p>/u);
 });
 
 let uniqueCount = 0;

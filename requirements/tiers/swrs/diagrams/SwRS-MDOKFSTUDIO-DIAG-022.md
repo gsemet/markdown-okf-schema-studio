@@ -38,6 +38,7 @@ implemented_in_files:
 - src/page/modules/chartError.ts
 - src/page/modules/chartTheme.ts
 - src/page/modules/chartTooltip.ts
+- src/page/modules/motion.ts
 - src/page/modules/vegaChart.ts
 - src/page/modules/vegaPreview.ts
 - src/page/modules/vegaView.ts
@@ -49,6 +50,7 @@ tested_in_files:
 - test/page/modules/chartTooltip.test.ts
 - test/page/modules/chartViewCache.test.ts
 - test/page/modules/vegaChart.test.ts
+- test/page/modules/vegaPreview.test.ts
 - test/visual/capture_chart_theme.py
 - test/visual/chartThemeScenarios.ts
 - test/visual/diagramFileScenarios.ts
@@ -110,6 +112,7 @@ When the page draws a Vega-Lite or Vega chart, Markdown OKF Studio SHALL replace
 - Method: test/page/modules/chartTooltip.test.ts (the rows as text, the null value, the placement and the edge flip, the single shared element, the hide on scroll and on replaced content)
 - Method: test/page/modules/vegaChart.test.ts (the Vega-Lite tooltip default and its null override, a full Vega chart with tooltips only where encoded, the chart runtime, no event binding)
 - Method: test/page/modules/vegaChart.test.ts (the heatmap and ramp range from the near-background colour to the accent, the fallback constants, the muted path, shape and rule marks) and test/page/chartCsp.test.ts (the heatmap legend gradient of a real page, from the low end to the accent)
+- Method: test/page/modules/vegaPreview.test.ts `after the toolbar's theme switch a chart is drawn in the new theme once the colours have faded` (the toolbar button with animations on)
 - Method: test/page/modules/chartError.test.ts (one error with one details, the exact message, plain text, the styles of the view and of the hover box)
 - Method: real VS Code scenario live-chart in test/integration/realInput/liveChart.ts (a Vega-Lite chart in the Studio editor is a live `.myst-vega-view > svg`, a theme change draws it again under a `securitypolicyviolation` listener, the pointer on a bar shows the hover rows, no violation is recorded; runs in the integration job)
 - Criteria: Each chart is one live SVG view in the colours of the page and with text sizes relative to the body text, drawn again on a theme or text size change only, a hover shows the fields of the mark without a policy violation, and an invalid chart shows its reason in place.

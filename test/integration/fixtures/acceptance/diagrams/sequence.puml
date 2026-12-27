@@ -1,0 +1,3 @@
+@startuml
+Writer -> Reader: from the sequence file
+@enduml

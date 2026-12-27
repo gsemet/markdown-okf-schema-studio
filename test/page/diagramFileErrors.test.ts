@@ -72,7 +72,7 @@ test("a broken .mmd file is an error figure with the shared error box, its reaso
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S8
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S1
 test("a broken .puml file shows the engine's error picture as its image, with no error box, and its source panel shown, closed", async (t) => {
   const source = "@startuml\nAlice -> Bob: hello\nthis is not plantuml ((( ###\n@enduml\n";

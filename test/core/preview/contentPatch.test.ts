@@ -131,6 +131,7 @@ test("T34: the shell key ignores the status region and the runtime script, and n
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-016#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-028#S2
 test("T34: shell keys differ when Mermaid appears or disappears, and when math appears", async () => {
   const plain = await page("Text only.\n");
   const diagram = await page("Text only.\n\n" + MERMAID);
@@ -145,6 +146,7 @@ test("T34: shell keys differ when Mermaid appears or disappears, and when math a
   assert.notEqual(shellKey(plain), shellKey(math), "the math stylesheet is part of the shell");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-028#S2
 test("CR 149: shell keys differ when a chart appears or disappears, and charts of two pages share a shell", async () => {
   const chart = '```vega-lite\n{"mark":"bar","data":{"values":[{"a":1}]}}\n```\n';
   const plain = await page("Text only.\n");
@@ -179,8 +181,7 @@ test("T34: canPatch refuses pages without a content container", async () => {
   assert.equal(canPatch(rendered, statusPage), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-019#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-019#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-019#S5
 test("T34: injecting PlantUML diagrams into a page keeps its shell key, so the diagrams can be patched in", async () => {
   const html = await page("```plantuml\n@startuml\nAlice -> Bob: hello\n@enduml\n```\n");
   assert.match(html, /myst-plantuml-diagram/u);

@@ -47,8 +47,8 @@ implemented_in_files:
 - src/page/modules/mermaidPreview.ts
 - src/session/webview.ts
 tested_in_files:
-- test/build/bundleSplit.test.ts
 - test/core/preview/previewStyles.test.ts
+- test/core/render/diagramKindsShipped.test.ts
 - test/core/render/mystFeatures.test.ts
 - test/page/diagramFileExport.test.ts
 - test/page/mermaidCompact.test.ts
@@ -59,7 +59,6 @@ tested_in_files:
 - test/visual/capture_export_html.py
 - test/visual/scenarioAssertions.ts
 - test/visual/scenarioDefinitions1.ts
-- test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -112,7 +111,8 @@ When a document contains a mermaid fence or a mermaid directive, Markdown OKF St
 
 ### Verification notes
 
-- Method: test/core/render/mystFeatures.test.ts (fence and directive, empty diagram: rendered HTML structure)
+- Method: test/core/render/mystFeatures.test.ts (fence and directive: rendered HTML structure)
+- Method: test/core/render/diagramKindsShipped.test.ts (empty diagram: rendered HTML structure)
 - Method: test/visual/scenarioDefinitions1.ts (visual scenarios diagrams v01 to v03: fence and directive, loaded picture, picture not enlarged)
 - Method: test/core/preview/previewStyles.test.ts (picture width against the content column)
 - Method: line-break tags and the drawn picture have no unit test of the browser entry point mermaidPreview.ts (untested apart from the visual scenarios)

@@ -5,7 +5,7 @@ import { createMermaidCache, diagramKey } from "../../../src/page/modules/mermai
 
 const theme = { primaryColor: "#111", fontFamily: "sans" };
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S1
 test("PERF-07: a diagram already drawn with the same source and theme is not drawn again", () => {
   const cache = createMermaidCache(4);
   const key = diagramKey(theme, "graph TD; A-->B");
@@ -16,6 +16,7 @@ test("PERF-07: a diagram already drawn with the same source and theme is not dra
     "a replaced node with the same source reuses the drawing");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S2
 test("PERF-07: a theme change or a source change draws again", () => {
   const cache = createMermaidCache(4);
   const key = diagramKey(theme, "graph TD; A-->B");

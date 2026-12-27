@@ -24,9 +24,7 @@ derived_by: []
 implemented_in_files:
 - src/core/preview/styles/editModeStyles.markers.ts
 tested_in_files:
-- test/build/bundleSplit.test.ts
 - test/page/diagReq.diagramEdit.requirements.test.ts
-- test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

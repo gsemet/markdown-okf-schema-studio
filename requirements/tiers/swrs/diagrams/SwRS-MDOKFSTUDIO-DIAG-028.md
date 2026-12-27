@@ -27,6 +27,8 @@ derived_by: []
 implemented_in_files:
 - src/session/webviewScripts.ts
 tested_in_files:
+- test/build/bundleSplit.test.ts
+- test/core/preview/contentPatch.test.ts
 - test/core/render/diagramKindsShipped.test.ts
 - test/page/modules/diagramRuntime.test.ts
 - test/session/diagReq.chart.requirements.test.ts

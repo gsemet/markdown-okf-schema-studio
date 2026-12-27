@@ -438,6 +438,12 @@ this project: okfreq counts markers by their verb and knows no bench.
   - The bench stands for VS Code's webview and workbench only. The save key is a VS Code key binding
     that the page never posts: the bench reads the binding of `package.json`, hears the key and runs the
     save command. The walk in a Restricted Mode window proves the binding itself.
+- An act the writer makes outside the page, and a state set before the walk, are simulated inputs:
+  the rule of the walks allows them. On the walk bench they are a changed file, a changed user
+  setting and an engine that is not there (the bench does not serve one named file of `out/bundle/`,
+  which stays on the disk). In real VS Code they are made for real: the file changes on the disk,
+  the setting in the user settings, and the engine's file is deleted from the installed copy of the
+  built VSIX, a throwaway one. Every step after them goes through the product.
 - The walks of the workspace scope run on the window in memory (`test/walks/vscodeWindow.ts`): VS Code's
   editor groups, tabs, layout, group locks, text editors, webviews, settings, files, folders and window
   reload, around the real activation of the extension. Only the `vscode` module is in memory; the host
@@ -466,7 +472,7 @@ this project: okfreq counts markers by their verb and knows no bench.
 - The acceptance walks in real VS Code sit in
   `test/integration/acceptance/<group>[.<kind>].acceptance.ts`, `<group>` being an e2e group. The CI
   job `acceptance` runs one shard (`just ci-acceptance <group>`) for each group that has such a
-  file; at present those are `rendering-core`, `code-blocks`, `gfm`, `lifecycle-sync` and
+  file; at present those are `rendering-core`, `code-blocks`, `gfm`, `diagrams`, `lifecycle-sync` and
   `trust-security`. The StRS coverage mode of `requirements/config.yml` is still
   `linked-swrs-and-validation-test`.
 - For the full picture of the test levels and what each one proves, see

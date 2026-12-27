@@ -158,6 +158,26 @@ test("with no port, useJar true starts the JAR, an outside link resolves and no 
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-007#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-007#S2
+test("only the boolean true selects the JAR in a trusted workspace: every other value draws in the page and starts nothing", async () => {
+  for (const [name, settings, engine, started] of [
+    ["unset", { [JAR_PATH]: jar }, "builtin", 0],
+    ["true", { [USE_JAR]: true, [JAR_PATH]: jar }, "jar", 1],
+    ["the text true", { [USE_JAR]: "true", [JAR_PATH]: jar }, "builtin", 0],
+    ["the number 1", { [USE_JAR]: 1, [JAR_PATH]: jar }, "builtin", 0],
+  ] as const) {
+    const run = await shownSession({ settings, body: DIAGRAM });
+    try {
+      await settle();
+      assert.equal(run.manager.plantUml.engineFor(run.session), engine, name);
+      assert.equal(run.runner.calls.length, started, `${name}: programs started`);
+    } finally {
+      run.cleanup();
+    }
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-020#S3
 test("with no port and allowOutsideWorkspaceLinks off, the outside link stays blocked", async () => {
   const run = await shownSession({ settings: {} });

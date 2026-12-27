@@ -40,7 +40,6 @@ function fakeEngine(answer: (call: EngineCall) => { svg: string } | { error: str
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S3
 test("finds the PlantUML directives the built-in engine cannot serve, with their line", () => {
   const cases: Array<[string, string]> = [
     ["@startuml\n  !include <C4/C4_Context>\n@enduml", "!include <C4/C4_Context>"],
@@ -69,6 +68,7 @@ test("finds the PlantUML directives the built-in engine cannot serve, with their
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S1
 test("a diagram with a standard-library include shows the useJar hint, keeps its source and never reaches the engine", async () => {
   const doc = new FakeDocument();
   const element = diagram(doc, "@startuml\n!include <C4/C4_Context>\nAlice -> Bob\n@enduml");
@@ -106,6 +106,7 @@ test("a rendered diagram becomes an inert data-URI image, in the theme asked for
   assert.equal(element.querySelectorAll(".myst-plantuml-error").length, 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S1
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S2
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S3
 test("the same source in the same theme renders once; a theme change renders again from the kept source", async () => {
@@ -124,6 +125,10 @@ test("the same source in the same theme renders once; a theme change renders aga
   assert.equal(calls.length, 2);
   assert.deepEqual(calls[1], { lines: ["@startuml", "Alice -> Bob: hello", "@enduml"], dark: true });
   assert.equal(first.getAttribute("data-plantuml-dark"), "true");
+
+  await renderer.render(first as unknown as HTMLElement, false);
+  assert.equal(calls.length, 2, "the switch back to light shows the kept result");
+  assert.match(first.querySelector("img")?.getAttribute("src") ?? "", /data-dark%3D%22false%22/u);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S5
@@ -144,6 +149,98 @@ test("ten patches of one block run the engine at most twice: queued runs are sup
   assert.equal(element.getAttribute("data-render-state"), "rendered", "the latest render is shown");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S5
+test("a PlantUML render that ends after a newer one of the same element leaves the newer picture", async () => {
+  const doc = new FakeDocument();
+  const element = diagram(doc, SEQUENCE);
+  const runs: Array<(svg: string) => void> = [];
+  const engine: PlantUmlRenderToString = (_lines, onSuccess) => { runs.push(onSuccess); };
+  const renderer = createPlantUmlDiagramRenderer(engine);
+  const nextTurn = (): Promise<void> => new Promise<void>((resolve) => setImmediate(resolve));
+  const source = (): string => element.querySelector("img")?.getAttribute("src") ?? "";
+
+  const light = renderer.render(element as unknown as HTMLElement, false);
+  await nextTurn();
+  runs[0]!("<svg>light</svg>");
+  await light;
+  const dark = renderer.render(element as unknown as HTMLElement, true);
+  await nextTurn();
+  assert.equal(runs.length, 2, "the dark render is running");
+  // The theme switches back while the engine still draws: the kept light picture is shown at once.
+  await renderer.render(element as unknown as HTMLElement, false);
+  runs[1]!("<svg>dark</svg>");
+  await dark;
+
+  assert.match(source(), /light/u);
+  assert.doesNotMatch(source(), /dark/u);
+  assert.equal(element.getAttribute("data-plantuml-dark"), "false");
+  assert.equal(element.getAttribute("data-render-state"), "rendered");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-006#S5
+test("engine output with a script and a link is shown as an image, so neither is part of the page", async () => {
+  const doc = new FakeDocument();
+  const element = diagram(doc, SEQUENCE);
+  const svg = "<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script><a href=\"https://example.com\"><text>Alice</text></a></svg>";
+  const { engine } = fakeEngine(() => ({ svg }));
+  await createPlantUmlDiagramRenderer(engine).render(element as unknown as HTMLElement, false);
+
+  assert.equal(element.querySelectorAll("img").length, 1);
+  assert.equal(element.querySelectorAll("script").length, 0);
+  assert.equal(element.querySelectorAll("a").length, 0);
+  const source = element.querySelector("img")?.getAttribute("src") ?? "";
+  assert.ok(source.startsWith("data:image/svg+xml"), source.slice(0, 40));
+  assert.ok(decodeURIComponent(source).includes("<script>"), "the script stays inside the picture, where it cannot run");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S5
+test("an engine failure loses the Java class prefix, names an empty reason unknown and keeps a thrown message", async () => {
+  const messageFor = async (engine: PlantUmlRenderToString): Promise<{ text: string; state: string | null }> => {
+    const doc = new FakeDocument();
+    const element = diagram(doc, SEQUENCE);
+    await createPlantUmlDiagramRenderer(engine).render(element as unknown as HTMLElement, false);
+    assert.equal(element.querySelectorAll("img").length, 0, "no picture");
+    return {
+      text: element.querySelector(".myst-plantuml-error")?.textContent ?? "",
+      state: element.getAttribute("data-render-state"),
+    };
+  };
+  const prefix = "The built-in PlantUML engine could not render this diagram: ";
+
+  const classed = await messageFor(fakeEngine(() => ({ error: "java.lang.IllegalStateException: no layout" })).engine);
+  assert.ok(classed.text.startsWith(`${prefix}no layout. `), classed.text);
+  assert.match(classed.text, /markdownOkfSchemaStudio\.plantuml\.useJar/u);
+  assert.equal(classed.state, "error");
+
+  const empty = await messageFor(fakeEngine(() => ({ error: "" })).engine);
+  assert.ok(empty.text.startsWith(`${prefix}unknown error. `), empty.text);
+
+  const thrown = await messageFor(() => { throw new Error("the engine is broken"); });
+  assert.ok(thrown.text.startsWith(`${prefix}the engine is broken. `), thrown.text);
+  assert.equal(thrown.state, "error");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S6
+test("a source over 1 MiB is not given to the engine; a source of exactly 1 MiB is", async () => {
+  const mebibyte = 1024 * 1024;
+  const sized = (length: number): string => `@startuml\n${"'".repeat(length - "@startuml\n\n@enduml".length)}\n@enduml`;
+  const { engine, calls } = fakeEngine(() => ({ svg: "<svg/>" }));
+  const renderer = createPlantUmlDiagramRenderer(engine);
+
+  const doc = new FakeDocument();
+  const over = diagram(doc, sized(mebibyte + 1));
+  await renderer.render(over as unknown as HTMLElement, false);
+  assert.equal(over.getAttribute("data-render-state"), "unavailable");
+  assert.equal(over.querySelector(".myst-plantuml-error")?.textContent, "The PlantUML source exceeds the 1 MiB preview limit.");
+  assert.equal(calls.length, 0);
+
+  const exact = diagram(doc, sized(mebibyte));
+  assert.equal(exact.textContent.length, mebibyte);
+  await renderer.render(exact as unknown as HTMLElement, false);
+  assert.equal(calls.length, 1);
+  assert.equal(exact.getAttribute("data-render-state"), "rendered");
+});
+
 test("an engine failure shows its reason as plain text with the useJar hint", async () => {
   const doc = new FakeDocument();
   const element = diagram(doc, "@startuml\nAlice -> Bob: <:smile:>\n@enduml");
@@ -161,6 +258,7 @@ test("an engine failure shows its reason as plain text with the useJar hint", as
   assert.match(message.textContent, /markdownOkfSchemaStudio\.plantuml\.useJar/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S3
 test("the loaders installed for the engine refuse every file and library, so nothing is read or fetched", () => {
   const target: Record<string, unknown> = {};
   installPlantUmlLoaders(target);
@@ -253,7 +351,6 @@ function messageOf(element: FakeElement): string {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-010#S1
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-010#S3
 test("a local include is asked of the host and drawn; a nested include resolves next to the including file", async () => {
   const doc = new FakeDocument();
   const element = diagram(doc, "@startuml\n!include styles/common.puml\nAlice -> Carol\n@enduml");
@@ -285,6 +382,7 @@ test("the top-level includes of a {uml} diagram file resolve next to that file",
   assert.match(svgOf(element), /participant Shared/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-014#S3
 test("an include cycle is stopped with a message, also back to the diagram's own file", async () => {
   const doc = new FakeDocument();
   const looping = diagram(doc, "@startuml\n!include_many a.puml\n@enduml");
@@ -305,7 +403,7 @@ test("an include cycle is stopped with a message, also back to the diagram's own
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-014#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-014#S2
 test("includes nested deeper than 8 files are refused", async () => {
   const files: Record<string, string> = {};
   for (let level = 1; level <= 10; level += 1) {
@@ -321,6 +419,7 @@ test("includes nested deeper than 8 files are refused", async () => {
   assert.match(messageOf(element), /level9\.puml is nested deeper than 8 includes/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-014#S2
 test("a diagram includes at most 64 files and at most 1 MiB of text with its includes", async () => {
   const files: Record<string, string> = {};
   const lines = ["@startuml"];
@@ -352,6 +451,7 @@ test("a diagram source over 1 MiB is refused without running the engine, like th
   assert.equal(messageOf(element), "The PlantUML source exceeds the 1 MiB preview limit.");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-010#S3
 test("a refused include shows the host's reason and is asked again at the next render", async () => {
   const doc = new FakeDocument();
   const source = "@startuml\n!include missing.puml\n@enduml";
@@ -366,17 +466,27 @@ test("a refused include shows the host's reason and is asked again at the next r
   assert.equal(calls.length, 2, "a failed include is not cached: the file may have appeared");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S4
 test("a URL or library directive inside an included file names the file and hints at useJar", async () => {
   const doc = new FakeDocument();
   const element = diagram(doc, "@startuml\n!include styles/c4.puml\n@enduml");
-  const { renderer } = withIncludes({ "/docs/styles/c4.puml": "' C4 shapes\n!include <C4/C4_Container>" });
+  const files = { "/docs/styles/c4.puml": "' C4 shapes\n!include <C4/C4_Container>" };
+  const { renderer, runs } = withIncludes(files);
+  const again = diagram(doc, "@startuml\n!include styles/c4.puml\n@enduml");
   await renderer.render(element as unknown as HTMLElement, false);
 
   assert.equal(element.getAttribute("data-render-state"), "unavailable");
   assert.match(messageOf(element), /!include <C4\/C4_Container> \(line 2 of c4\.puml\)/u);
   assert.match(messageOf(element), /markdownOkfSchemaStudio\.plantuml\.useJar/u);
+
+  files["/docs/styles/c4.puml"] = "participant Fixed";
+  const before = runs.length;
+  await renderer.render(again as unknown as HTMLElement, false);
+  assert.equal(runs.length, before + 1, "the refusal is not kept");
+  assert.match(svgOf(again), /participant Fixed/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S3
 test("a local theme folder is refused by the loader even past the pre-scan", async () => {
   const doc = new FakeDocument();
   const element = diagram(doc, SEQUENCE);
@@ -479,6 +589,7 @@ test("an engine error picture is a failed render, whatever it draws around its m
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S4
 test("diagrams render one at a time, so each include request belongs to the diagram that is drawing", async () => {
   const doc = new FakeDocument();
   const left = diagram(doc, "@startuml\n!include common.puml\n@enduml");
@@ -510,6 +621,7 @@ test("a render superseded while its files are read does not overwrite the newer 
   assert.equal(element.querySelectorAll("img").length, 1);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S3
 test("the engine's file loader refuses files outside a render or without a host", () => {
   const outcomes: string[] = [];
   const renderer = createPlantUmlDiagramRenderer(fakeEngine(() => ({ svg: "<svg/>" })).engine);

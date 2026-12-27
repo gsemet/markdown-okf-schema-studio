@@ -24,6 +24,7 @@ function inlineDocument(text: string): PreviewDocument {
 const withHost = (runner: ReturnType<typeof fakeRunner>) => ({ plantUmlProcesses: runner, files: nodeFiles });
 const started = (runner: ReturnType<typeof fakeRunner>): string[] => runner.calls.map((call) => call.command);
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-007#S4
 for (const trusted of [true, false]) {
   test(`the built-in PlantUML engine starts no process and leaves the diagram to the webview (${trusted ? "trusted" : "Restricted Mode"})`, async () => {
     const runner = fakeRunner();
@@ -78,7 +79,6 @@ test("useJar keeps the external pipeline: trusted it spawns, Restricted Mode ref
   assert.deepEqual(started(runner), [FAKE_PLANTUML], "Restricted Mode must not start the JAR");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S2
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S8
 test("the jar engine on a host without a process runner reports the diagrams unavailable", async () => {
   const result = await renderPreviewDocument({

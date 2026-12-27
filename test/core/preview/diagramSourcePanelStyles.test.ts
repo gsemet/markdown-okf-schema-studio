@@ -22,14 +22,12 @@ function rulesWith(selector: string): Array<{ selectors: string[]; body: string 
   return rules;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S1
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S1
 test("the source panel of a diagram is hidden while it is drawn", () => {
   const rules = rulesWith(`${CONTENT} details.myst-diagram-source`);
   assert.ok(rules.some((rule) => /display: none;/u.test(rule.body)), "the panel starts hidden");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-035#S1
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-033#S1
 test("one rule shows the source panel of a diagram that cannot be drawn, in both shapes", () => {
   const direct = `${CONTENT} .myst-diagram${FAILED} ~ details.myst-diagram-source`;

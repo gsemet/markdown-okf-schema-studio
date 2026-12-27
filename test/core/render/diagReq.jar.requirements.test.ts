@@ -82,6 +82,24 @@ async function turnUntil(reached: () => boolean, expected: string, state: () => 
   }
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-019#S4
+test("a failing diagram leaves the other pictures alone, and each failing one says its own message", async () => {
+  const { root, jarPath } = workspace();
+  clearPlantUmlCacheForTests();
+  const runner = scripted((input) => input.startsWith("bad") ? exited("", 1, `${input} failed`) : exited(svgFor(input)));
+  const options = { jarPath, workspaceRoot: root, trusted: true, ...hostOf(runner) };
+
+  const one = await renderPlantUmlDiagrams(figure("a", 1) + figure("bad b", 2) + figure("c", 3), options);
+  assert.deepEqual(one.diagrams.map((item) => [item.status, item.svg ?? item.message]), [
+    ["rendered", svgFor("a")],
+    ["error", "PlantUML exited with code 1: bad b failed"],
+    ["rendered", svgFor("c")],
+  ]);
+
+  const all = await renderPlantUmlDiagrams(figure("bad d", 1) + figure("bad e", 2) + figure("bad f", 3), options);
+  assert.deepEqual(all.diagrams.map((item) => item.message), ["d", "e", "f"].map((name) => `PlantUML exited with code 1: bad ${name} failed`));
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S8
 test("the JAR pipeline runs one process per diagram, at most 2 at once, results in document order", async (t) => {
   // The clock is held and never ticked: a wait of the renderer for its 30 s process timeout would not end.
@@ -146,7 +164,6 @@ test("the JAR pipeline runs one process per diagram, at most 2 at once, results 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S5
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S8
 test("a run that rejects is reported on the diagram like any other failure", async () => {
   const { root } = workspace();
   const thrown = await renderPlantUmlDiagrams(figure("@startuml\n@enduml", 4), {
@@ -166,6 +183,7 @@ test("a run that rejects is reported on the diagram like any other failure", asy
   assert.match(missing.diagrams[0]?.message ?? "", /^PlantUML executable "plantuml" was not found on PATH\./u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S5
 test("a missing java is reported like a missing command; other spawn errors keep their text", async () => {
   const { root, jarPath } = workspace();
   // A machine with JAVA_HOME set (a CI runner) would name the absolute java path instead of "java".
@@ -198,7 +216,6 @@ test("a missing java is reported like a missing command; other spawn errors keep
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S8
 test("a diagram text over 1 MiB is refused without a process, a text of exactly 1 MiB is rendered", async () => {
   const { root, jarPath } = workspace();
   const runner = scripted(() => exited(svgFor("ok")));
@@ -287,8 +304,7 @@ test("a jarPath naming a directory is refused on every diagram before any proces
   assert.equal(runner.calls.length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S3
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-017#S6
 test("a JAR process that ends on a signal names the signal, with its error output or the no-diagnostic text", async () => {
   const { root, jarPath } = workspace();
   clearPlantUmlCacheForTests();

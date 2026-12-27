@@ -150,7 +150,6 @@ const FAILING: readonly Failing[] = [
 ];
 
 for (const failing of FAILING) {
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S1
   // @tests_req SwRS-MDOKFSTUDIO-DIAG-040#S3
   // @tests_req SwRS-MDOKFSTUDIO-DIAG-041#S1
   test(`${failing.name} leaves its figure in the error state with the reason and the source shown, beside one that is drawn`, async (t) => {
@@ -185,7 +184,6 @@ for (const failing of FAILING) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-032#S2
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-041#S2
 test("when the drawer script is missing, empty or not served, the figure is unavailable with its source shown", async (t) => {
   for (const drawerScript of ["missing", "empty", "not-served"] as const) {

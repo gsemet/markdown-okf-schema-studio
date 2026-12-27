@@ -119,6 +119,8 @@ test("rejects with the spawn error when the program does not exist", async () =>
   );
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S6
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S8
 test("settles once when the program ends at the moment it is stopped", async () => {
   const controller = new AbortController();
   const pending = node("setTimeout(()=>{},50)", { signal: controller.signal });
@@ -134,6 +136,7 @@ test("a signal already aborted stops the program", async () => {
   assert.equal(result.stopped, true);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S4
 test("the timeout stops the program", async () => {
   const result = await node("setTimeout(()=>{},10000)", { timeoutMs: 100 });
   assert.equal(result.stopped, true);
@@ -147,7 +150,7 @@ test("reports the signal that ended the program", posixOnly, async () => {
   assert.equal(result.stopped, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S4
 test("a timeout kills the whole process group, not only the program", posixOnly, async () => {
   // The program starts a grandchild in its own group, as a launcher script starts a JVM.
   const result = await node(
@@ -161,7 +164,7 @@ test("a timeout kills the whole process group, not only the program", posixOnly,
   assert.equal(await waitUntilDead(grandchild), true, "the grandchild is still running");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S5
 test("an abort kills the whole process group", posixOnly, async () => {
   const controller = new AbortController();
   const pending = node(
@@ -175,6 +178,7 @@ test("an abort kills the whole process group", posixOnly, async () => {
   assert.equal(await waitUntilDead(Number(result.stdout)), true, "the grandchild is still running");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S7
 test("a program that exits without reading its input does not fail the run (EPIPE)", async () => {
   // The write of a large input to a closed pipe raises EPIPE on the input stream; the run still
   // ends with the exit code and the standard error of the program, the more useful diagnostic.
@@ -184,6 +188,19 @@ test("a program that exits without reading its input does not fail the run (EPIP
   assert.equal(result.stopped, false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S7
+test("a diagram whose program exits without reading it shows a failure, with a warning and no uncaught error", async () => {
+  // Node stands for the program: it refuses the arguments of PlantUML and never reads its input.
+  const result = await renderPlantUmlDiagrams(
+    `<div class="myst-plantuml-diagram" data-line="2">${"x".repeat(1024 * 1024)}</div>`,
+    { ...hostOf(runner), workspaceRoot: path.dirname(process.execPath), trusted: true, executablePath: process.execPath },
+  );
+  assert.equal(result.diagrams[0]?.status, "error");
+  assert.match(result.diagrams[0]?.message ?? "", /^PlantUML exited with code \d+: /u);
+  assert.equal(result.diagnostics[0]?.severity, "warning");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S6
 test("decodes a multibyte character split across chunks", async () => {
   const result = await node(
     "const b=Buffer.from('a\u00e9\u{1F600}z');let i=0;"
@@ -192,8 +209,7 @@ test("decodes a multibyte character split across chunks", async () => {
   assert.equal(result.stdout, "a\u00e9\u{1F600}z");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S4
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S5
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S3
 test("stops a program that writes more than maxStdoutBytes", async () => {
   const result = await node(
     "setInterval(()=>process.stdout.write('x'.repeat(65536)),1)",

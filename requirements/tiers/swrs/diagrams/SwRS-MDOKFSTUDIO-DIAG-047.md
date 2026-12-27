@@ -24,7 +24,8 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/render/plantUmlRenderer.ts
-tested_in_files: []
+tested_in_files:
+- test/core/render/plantUmlCache.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

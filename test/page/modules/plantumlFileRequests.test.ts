@@ -31,14 +31,17 @@ function page() {
     },
   };
   installPlantUmlFileRequests(document as unknown as Document, requests, 10000);
+  const dispatch = (detail: unknown): void => {
+    for (const listener of listeners.get(PLANTUML_FILE_REQUEST_EVENT) ?? []) listener({ detail });
+  };
   const ask = (request: unknown): { detail: PlantUmlFileRequestDetail; answers: Answer[] } => {
     const answers: Answer[] = [];
     const detail = { request, accepted: false, respond: (answer: Answer) => answers.push(answer) } as PlantUmlFileRequestDetail;
-    for (const listener of listeners.get(PLANTUML_FILE_REQUEST_EVENT) ?? []) listener({ detail });
+    dispatch(detail);
     return { detail, answers };
   };
   const expireTimers = (): void => { for (const callback of [...timers.values()]) callback(); };
-  return { ask, posted, requests, expireTimers };
+  return { ask, dispatch, posted, requests, expireTimers };
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S1
@@ -81,11 +84,27 @@ test("refusals, stale answers and timeouts reach the bundle as reasons, once", (
   assert.deepEqual(silent.answers, [{ ok: false, reason: "The editor did not answer. Try again." }]);
 });
 
-test("a malformed request is left alone and a non-string from is sent as null", () => {
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-010#S2
+test("the host message carries from as the absolute path of the including file, and null for anything else", () => {
   const { ask, posted } = page();
+  ask({ path: "a.puml", from: { evil: true } });
+  ask({ path: "b.puml", from: 5 });
+  ask({ path: "c.puml", from: "/docs/styles/common.puml" });
+  ask({ path: "d.puml", from: null });
+  assert.deepEqual(posted.map((message) => message.from), [null, null, "/docs/styles/common.puml", null]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-010#S5
+test("a malformed include request is ignored: no host message, and it is not marked accepted", () => {
+  const { ask, dispatch, posted } = page();
   const ignored = ask({ path: 5, from: null });
   assert.equal(ignored.detail.accepted, false);
+  const unanswerable = { request: { path: "a.puml", from: null }, accepted: false };
+  dispatch(unanswerable);
+  assert.equal(unanswerable.accepted, false, "no respond function");
+  const empty = { accepted: false, respond: () => assert.fail("nothing to answer") };
+  dispatch(empty);
+  assert.equal(empty.accepted, false, "no request object");
+  dispatch(undefined);
   assert.equal(posted.length, 0);
-  ask({ path: "a.puml", from: { evil: true } });
-  assert.equal(posted[0]?.from, null);
 });

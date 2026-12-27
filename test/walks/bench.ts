@@ -10,13 +10,16 @@
  *   runs the save command, which the page never posts.
  *
  * A walk acts only as the user does: it opens a document, clicks, presses a key or types in the text
- * editor. It posts no page message, calls no controller and fakes no answer of the host.
+ * editor. It posts no page message, calls no controller and fakes no answer of the host. What happens
+ * around the preview is an input too: a file another program writes (`changeFile`), a setting the user
+ * changes (`changeSettings`), and an installation that lacks a file of the extension (`withheld`).
  *
  * A walk fails when its host logged an error: the check is made as the walk closes, at the end of the
  * test at the latest. A walk that expects an error takes it out of `host.errors`.
  */
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, type TestContext } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -29,11 +32,15 @@ import type { AssetResolver } from "../../src/host-api/assetResolver";
 import type { DiagnosticEntry } from "../../src/host-api/diagnostics";
 import type { DocumentStore, HostDocument } from "../../src/host-api/documentStore";
 import { EventSource } from "../../src/host-api/events";
+import type { FileStat } from "../../src/host-api/fileSystem";
 import type { HostServices } from "../../src/host-api/index";
 import type { KeyValueStore } from "../../src/host-api/keyValueStore";
 import type { PreviewPanel } from "../../src/host-api/previewPanel";
+import type { ProcessRunner } from "../../src/host-api/processRunner";
+import type { SettingsChange } from "../../src/host-api/settings";
 import { createMemoryDocumentStore } from "../../src/host-memory/memoryDocumentStore";
 import { createMemoryHostPorts } from "../../src/host-memory/memoryHostPorts";
+import { createNodeProcessRunner } from "../../src/node-services/processRunner";
 import { PreviewManager } from "../../src/session/previewManager";
 import type { PreviewSession } from "../../src/session/previewSession";
 import { closePages, fileBrowser, TIMEOUT_MS } from "../page/chromiumPage";
@@ -71,6 +78,21 @@ export interface WalkSetup {
   open: string;
   /** Workspace trust; trusted by default. */
   trusted?: boolean;
+  /** Files of `out/bundle/` the page is not served, by name: an installation that lacks them. */
+  withheld?: readonly string[];
+  /**
+   * The workspace folder is a temporary folder on disk, and the host starts real programs, each
+   * recorded in `host.programs`. By default the workspace exists in memory only and no program starts.
+   */
+  realPrograms?: boolean;
+}
+
+/** A program the host started. */
+export interface ProgramRun {
+  readonly command: string;
+  readonly args: readonly string[];
+  /** How many programs of the walk were running as it started, itself included. */
+  readonly atOnce: number;
 }
 
 /** What reached the edge of the host during a walk. */
@@ -83,6 +105,8 @@ export interface HostRecord {
   readonly notices: string[];
   /** Every link or document the host was asked to open. */
   readonly openedLinks: string[];
+  /** Every program the host started, in order (see `realPrograms`). */
+  readonly programs: ProgramRun[];
   /** Every error the host logged: the walk fails on one still here as it closes. */
   readonly errors: string[];
   /** The problems the host lists now, by document. */
@@ -99,6 +123,10 @@ export interface Walk {
   readonly host: HostRecord;
   /** Every address the browser context asked for, in order. */
   readonly requests: string[];
+  /** Every breach of its content security policy the page reported, as `directive address`. */
+  readonly violations: string[];
+  /** The address of every worker a page started. */
+  readonly workers: string[];
   /** The address the page gets for a file named relative to the workspace folder. */
   addressOf(file: string): string;
   /** The absolute path of a file named relative to the workspace folder. */
@@ -115,6 +143,12 @@ export interface Walk {
   documentText(): string;
   /** The user types `text` at the end of the document in the text editor beside the preview. */
   typeInEditor(text: string): Promise<void>;
+  /** The user replaces every `find` of the document by `replacement` in the text editor. */
+  replaceInEditor(find: string, replacement: string): Promise<void>;
+  /** Another program creates or changes a file named relative to the workspace folder. */
+  changeFile(file: string, content: string): Promise<void>;
+  /** The user changes settings, by full name, with the preview open. */
+  changeSettings(values: Readonly<Record<string, unknown>>): void;
   /** Closes the preview before the test ends; fails when the host logged an error. */
   close(): Promise<void>;
 }
@@ -151,6 +185,21 @@ function preferences(): KeyValueStore {
   };
 }
 
+/** A watch the host holds open: what it watches, and what it tells. */
+interface Watched {
+  readonly base: string | undefined;
+  readonly matches: (name: string) => boolean;
+  readonly created: EventSource<string>;
+  readonly changed: EventSource<string>;
+}
+
+/** The `stat` of a file of the disk, for the programs a walk with real programs names. */
+async function diskStat(file: string): Promise<FileStat> {
+  const found = await fs.promises.stat(file);
+  const kind = found.isFile() ? "file" : found.isDirectory() ? "directory" : "other";
+  return { kind, size: found.size, mtimeMs: found.mtimeMs };
+}
+
 /** Waits until `check` is true. */
 export async function until(what: string, check: () => boolean | Promise<boolean>): Promise<void> {
   const end = Date.now() + TIMEOUT_MS;
@@ -172,17 +221,26 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
   const browser = await fileBrowser(t);
   if (!browser) return undefined;
 
-  const record: HostRecord = { writes: [], clipboard: [], notices: [], openedLinks: [], errors: [], problems: new Map() };
+  const record: HostRecord = {
+    writes: [], clipboard: [], notices: [], openedLinks: [], programs: [], errors: [], problems: new Map(),
+  };
   const trusted = setup.trusted ?? true;
-  const pathOf = (file: string): string => path.resolve(WORKSPACE, file);
-  const relativeOf = (file: string): string => path.relative(WORKSPACE, file).split(path.sep).join("/");
+  const workspace = setup.realPrograms
+    ? fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "studio-walk-")))
+    : WORKSPACE;
+  const pathOf = (file: string): string => path.resolve(workspace, file);
+  const relativeOf = (file: string): string => path.relative(workspace, file).split(path.sep).join("/");
   const files = Object.assign(createPlatformMemoryFileSystem(), { caseInsensitivePaths: process.platform === "win32" });
-  files.addDirectory(WORKSPACE);
+  files.addDirectory(workspace);
   for (const [name, content] of Object.entries(setup.files)) {
     if (typeof content === "string") files.addFile(pathOf(name), content);
     else {
       files.addDirectory(path.dirname(pathOf(name)));
       await files.writeFile(pathOf(name), content);
+    }
+    if (setup.realPrograms) {
+      fs.mkdirSync(path.dirname(pathOf(name)), { recursive: true });
+      fs.writeFileSync(pathOf(name), content);
     }
   }
   const inMemory = (file: string): boolean =>
@@ -190,9 +248,14 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
 
   // The server: the assigned pages, and the files of the allowed folders.
   let roots: readonly string[] = [];
+  const withheld = new Set((setup.withheld ?? []).map((name) => path.join(BUNDLE, name)));
   const server = await openPageServer({
     allowed: (file) => liesIn(roots, file),
-    read: (file) => (liesIn([BUNDLE], file) ? fs.promises.readFile(file) : files.readFile(file)),
+    read: async (file) => {
+      // The page server answers 404 to a rejected read.
+      if (withheld.has(file)) throw new Error(`The walk withholds ${file}.`);
+      return liesIn([BUNDLE], file) ? fs.promises.readFile(file) : files.readFile(file);
+    },
   });
   const { origin, addressOfPath } = server;
 
@@ -200,6 +263,9 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
   const requests: string[] = [];
   context.on("request", (request) => requests.push(request.url()));
   const page = await context.newPage();
+  const violations: string[] = [];
+  const workers: string[] = [];
+  page.on("worker", (worker) => workers.push(worker.url()));
   const received = new EventSource<unknown>();
   const disposed = new EventSource<void>();
   const never = new EventSource<void>();
@@ -243,8 +309,33 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
   };
 
   const ports = createMemoryHostPorts(files.memory);
-  const folder = { id: idOf(WORKSPACE), path: WORKSPACE, name: "workspace" };
-  const folderOf = (file: string) => (file === WORKSPACE || liesIn([WORKSPACE], file) ? folder : undefined);
+  const folder = { id: idOf(workspace), path: workspace, name: "workspace" };
+  const folderOf = (file: string) => (file === workspace || liesIn([workspace], file) ? folder : undefined);
+
+  const settings = new Map<string, unknown>();
+  const settingsChanged = new EventSource<SettingsChange>();
+  const watches = new Set<Watched>();
+  const runner = createNodeProcessRunner();
+  let programsRunning = 0;
+  const processes: ProcessRunner = setup.realPrograms
+    ? {
+      environment: runner.environment,
+      platform: runner.platform,
+      run: async (command, args, options) => {
+        record.programs.push({ command, args: [...args], atOnce: ++programsRunning });
+        try {
+          return await runner.run(command, args, options);
+        } finally {
+          programsRunning -= 1;
+        }
+      },
+    }
+    : {
+      environment: {},
+      platform: process.platform,
+      run: () => Promise.reject(new Error("The walk bench starts no process.")),
+    };
+
   const notice = (level: string) => (message: string): Promise<undefined> => {
     record.notices.push(`${level}: ${message}`);
     return Promise.resolve(undefined);
@@ -253,7 +344,10 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     // As VS Code.
     capabilities: { undo: true, save: true, processes: true, watch: true, editorPairing: true, trust: true },
     documents,
-    files,
+    // A program of the machine lies outside the workspace: its `stat` is the disk's.
+    files: setup.realPrograms
+      ? { ...files, stat: (file) => (liesIn([workspace], file) ? files.stat(file) : diskStat(file)) }
+      : files,
     paths: {
       canonicalPath: (file) => path.resolve(file),
       sourceExists: inMemory,
@@ -261,7 +355,15 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     },
     renderQueues: { create: (options) => new BuildQueue({ canonicalize: (file) => path.resolve(file), ...options }) },
     linkedTargets: ports.linkedTargets,
-    settings: { section: () => ({ get: (_key, defaultValue) => defaultValue }), onDidChange: never.event as never },
+    settings: {
+      section: (section) => ({
+        get: <T>(key: string, defaultValue: T) => {
+          const name = `${section}.${key}`;
+          return settings.has(name) ? settings.get(name) as T : defaultValue;
+        },
+      }),
+      onDidChange: settingsChanged.event,
+    },
     workspace: {
       trusted,
       onDidGrantTrust: never.event,
@@ -318,18 +420,23 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
       info: () => undefined,
     },
     watcher: {
-      watch: () => ({
-        onDidCreate: new EventSource<string>().event,
-        onDidChange: new EventSource<string>().event,
-        onDidDelete: new EventSource<string>().event,
-        dispose: () => undefined,
-      }),
+      watch: (base, pattern) => {
+        const watched: Watched = {
+          base,
+          matches: globMatcher(pattern),
+          created: new EventSource<string>(),
+          changed: new EventSource<string>(),
+        };
+        watches.add(watched);
+        return {
+          onDidCreate: watched.created.event,
+          onDidChange: watched.changed.event,
+          onDidDelete: new EventSource<string>().event,
+          dispose: () => { watches.delete(watched); },
+        };
+      },
     },
-    processes: {
-      environment: {},
-      platform: process.platform,
-      run: () => Promise.reject(new Error("The walk bench starts no process.")),
-    },
+    processes,
     navigation: {
       showDocument: (documentId) => {
         record.openedLinks.push(documentId);
@@ -390,8 +497,16 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     if (pressed.key === chord.key && pressed.ctrl === chord.ctrl && pressed.meta === chord.meta
       && pressed.shift === chord.shift && pressed.alt === chord.alt) manager.runSaveCommand();
   });
+  await page.exposeFunction("__walkViolation", (violation: string) => void violations.push(violation));
   await page.addInitScript(() => {
-    const bench = window as unknown as { __walkPost(message: unknown): void; __walkKey(key: unknown): void };
+    const bench = window as unknown as {
+      __walkPost(message: unknown): void;
+      __walkKey(key: unknown): void;
+      __walkViolation(violation: string): void;
+    };
+    window.document.addEventListener("securitypolicyviolation", (event) => {
+      bench.__walkViolation(`${event.violatedDirective} ${event.blockedURI}`);
+    });
     Object.assign(window, {
       acquireVsCodeApi: () => ({
         postMessage: (message: unknown) => { bench.__walkPost(message); },
@@ -410,6 +525,7 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
   manager.choices.load(preferences());
   manager.choices.refreshThreadAuthor(folder.id);
   const changes = store.onDidChange((event) => manager.events.onDocumentChanged(event));
+  const configured = settingsChanged.event((event) => manager.events.onSettingsChanged(event));
   const participant = store.onWillSave((document) => manager.events.onDocumentWillSave(document));
 
   let session: PreviewSession | undefined;
@@ -417,11 +533,13 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     if (closed) return [];
     closed = true;
     changes.dispose();
+    configured.dispose();
     participant.dispose();
     if (session) manager.disposeSession(session, true);
     await tail;
     await closePages(browser);
     await server.close();
+    if (setup.realPrograms) fs.rmSync(workspace, { recursive: true, force: true, maxRetries: 5 });
     return record.errors;
   };
   running.push(shutDown);
@@ -441,6 +559,8 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     origin,
     host: record,
     requests,
+    violations,
+    workers,
     addressOf: (file) => addressOfPath(pathOf(file)),
     pathOf,
     allowedFolders: () => roots,
@@ -451,6 +571,31 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     typeInEditor: async (text) => {
       const end = document.getText().length;
       await documents.applyEdits(document, [{ start: end, end, text }]);
+    },
+    replaceInEditor: async (find, replacement) => {
+      const text = document.getText();
+      const edits: Array<{ start: number; end: number; text: string }> = [];
+      for (let at = text.indexOf(find); at >= 0; at = text.indexOf(find, at + find.length)) {
+        edits.push({ start: at, end: at + find.length, text: replacement });
+      }
+      assert.ok(edits.length > 0, `the document does not hold ${find}`);
+      await documents.applyEdits(document, edits);
+    },
+    changeFile: async (name, content) => {
+      const file = pathOf(name);
+      const known = inMemory(file);
+      files.addFile(file, content);
+      for (const watched of [...watches]) {
+        const relative = path.relative(watched.base ?? workspace, file).split(path.sep).join("/");
+        if (!watched.matches(relative) || relative.startsWith("../")) continue;
+        (known ? watched.changed : watched.created).fire(file);
+      }
+    },
+    changeSettings: (values) => {
+      for (const [name, value] of Object.entries(values)) settings.set(name, value);
+      settingsChanged.fire({
+        affects: (section) => Object.keys(values).some((name) => name === section || name.startsWith(`${section}.`)),
+      });
     },
     close: async () => assertNoHostError(await shutDown()),
   };

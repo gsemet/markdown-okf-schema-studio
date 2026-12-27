@@ -372,6 +372,70 @@ test("the width of a diagram sets its shown width only: the drawing has the same
   assert.deepEqual(narrow.cut, []);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S6
+test("a picture wider than the column is shown at the column width, a narrower one keeps its size and is centred", async (t) => {
+  const wide = ["flowchart LR", ...Array.from({ length: 16 }, (_, index) => `  N${index}[Station number ${index}] --> N${index + 1}[Station number ${index + 1}]`)].join("\n");
+  const source = [markdownOf("flowchart TD\n  A --> B"), "```mermaid", wide, "```", ""].join("\n");
+  const opened = await openPreviewPage(source, {}, "light", undefined, "mermaid");
+  if (!opened) {
+    t.skip("no Chromium can start here (run `just dev` to install it)");
+    return;
+  }
+  try {
+    const { page } = opened;
+    await page.waitForFunction(() => document.querySelectorAll(".myst-mermaid-diagram[data-render-state='rendered']").length === 2
+      && [...document.querySelectorAll<HTMLImageElement>("img.myst-mermaid-image")].every((image) => image.complete),
+    undefined, { timeout: 60_000 });
+    const [narrow, broad] = await page.locator("img.myst-mermaid-image").evaluateAll((images) => images.map((element) => {
+      const image = element as HTMLImageElement;
+      const box = image.getBoundingClientRect();
+      const column = image.parentElement!.getBoundingClientRect();
+      return {
+        width: box.width, height: box.height, column: column.width,
+        givenWidth: Number(image.getAttribute("width")), drawnRatio: image.naturalWidth / image.naturalHeight,
+        before: box.left - column.left, after: column.right - box.right,
+      };
+    }));
+    assert.ok(broad!.givenWidth > broad!.column, `the wide picture is wider than the column: ${broad!.givenWidth}px against ${broad!.column}px`);
+    assert.ok(Math.abs(broad!.width - broad!.column) <= 1, `it is shown at the column width: ${broad!.width}px of ${broad!.column}px`);
+    assert.ok(Math.abs(broad!.width / broad!.height / broad!.drawnRatio - 1) < 0.02,
+      `its height is scaled in proportion: ${broad!.width}x${broad!.height}`);
+    assert.ok(narrow!.givenWidth < narrow!.column, `the narrow picture is narrower than the column: ${narrow!.givenWidth}px`);
+    assert.ok(Math.abs(narrow!.width - narrow!.givenWidth) <= 1, `it is not enlarged: ${narrow!.width}px for ${narrow!.givenWidth}px`);
+    assert.ok(Math.abs(narrow!.before - narrow!.after) <= 1, `it is centred: ${narrow!.before}px before, ${narrow!.after}px after`);
+  } finally {
+    await opened.close();
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S5
+test("a map keeps every edge label of its source, readable, in the dark theme and with no host colour", async (t) => {
+  const source = fs.readFileSync(path.resolve(__dirname, "../../../test/visual/fixtures/06-mermaid-map.md"), "utf8");
+  const expected = [...source.matchAll(/-\.->\|([^|]+)\|/gu)].map((match) => match[1]!.trim()).sort();
+  assert.equal(expected.length, 7, "the map labels seven edges");
+  for (const themeId of ["dark", "fallback"]) {
+    const opened = await openPreviewPage(source, {}, themeId, undefined, "mermaid");
+    if (!opened) {
+      t.skip("no Chromium can start here (run `just dev` to install it)");
+      return;
+    }
+    try {
+      const { page } = opened;
+      await page.waitForFunction(() => document.querySelector<HTMLElement>(".myst-mermaid-diagram")?.dataset.renderState === "rendered",
+        undefined, { timeout: 60_000 });
+      const src = await page.locator("img.myst-mermaid-image").getAttribute("src") ?? "";
+      const contrasts = await page.evaluate(measureEdgeLabelContrast, src);
+      assert.deepEqual(contrasts.map((label) => label.label.trim()).sort(), expected, `${themeId}: the labels of the source`);
+      for (const label of contrasts) {
+        assert.ok(label.ratio >= 4.5,
+          `${themeId}: "${label.label}" is ${label.ratio.toFixed(2)}:1, ${label.text} on ${label.background}`);
+      }
+    } finally {
+      await opened.close();
+    }
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S8
 test("a label is measured with no paragraph margin, as the image draws it: the box is as tall as its text", async (t) => {
   const opened = await openPreviewPage(markdownOf("flowchart TD\n  A --> B"), {}, "light", undefined, "mermaid");

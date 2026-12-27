@@ -72,7 +72,7 @@ test("a chart file naming more than 16 data files reads the first 16, as a fence
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-014#S2
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-016#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-018#S2
 test("a .puml file over 1 MiB, under 5 MiB, gives each engine its limit message, as a fence of the same text does", async () => {
   const text = `@startuml\n${"A -> B\n".repeat(180_000)}@enduml\n`;
   assert.ok(text.length > 1024 * 1024 && text.length < 5 * 1024 * 1024);

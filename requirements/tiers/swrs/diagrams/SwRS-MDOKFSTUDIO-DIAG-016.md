@@ -46,9 +46,8 @@ implemented_in_files:
 tested_in_files:
 - test/core/configuration/plantUmlConfiguration.test.ts
 - test/core/render/diagReq.jar.requirements.test.ts
-- test/core/render/diagramFileLimits.test.ts
+- test/core/render/plantUmlCache.test.ts
 - test/core/render/plantUmlEngine.test.ts
-- test/core/render/plantUmlJarIncludes.test.ts
 - test/core/render/plantUmlRenderer.test.ts
 - test/node-services/processRunner.test.ts
 - test/session/restrictedSettings.test.ts

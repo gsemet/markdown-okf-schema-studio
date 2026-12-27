@@ -138,7 +138,7 @@ export const DIAGRAM_FILE_ERROR_SCENARIOS: ScenarioDefinition[] = ([
   ["v38", "dark", "dark", "Dark"],
 ] as const).map(([version, mode, theme, label]) => ({
   // @tests_req SwRS-MDOKFSTUDIO-DIAG-004#S1
-  // @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S1
+  // @tests_req SwRS-MDOKFSTUDIO-DIAG-008#S8
   // @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S3
   id: `diagrams/${version}-diagram-file-errors-${mode}-900`,
   fixture: "105-diagram-file-errors",
