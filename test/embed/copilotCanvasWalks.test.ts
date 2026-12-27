@@ -409,8 +409,8 @@ test("the writer saves a comment with notifications on: the agent is told once a
   assert.deepEqual(errors, []);
 });
 
-// The last step of this path, a reply to a thread the writer closed, is not walked: the canvas accepts that
-// reply today. Until the owner decides, this walk gives the path no marker.
+// @tests_req StRS-MDOKFSTUDIO-DELIV-007#S2
+// @accepts_req StRS-MDOKFSTUDIO-DELIV-007#S2
 test("a comment sends nothing until notifications are on, and only a new comment sends a message", { timeout: 90_000 }, async (t) => {
   const walked = await walk(t, documentFiles(`${TEXT}\nA closing paragraph.\n`));
   if (!walked) return;
@@ -454,20 +454,21 @@ test("a comment sends nothing until notifications are on, and only a new comment
   assert.equal(await fs.readFile(file, "utf8"), text, "a refused reply leaves the file as it was");
   assert.deepEqual(errors, []);
 
-  await t.test("a reply to a thread the writer closed in the page is refused and leaves the file as it was",
-    { skip: "open question to the owner: the canvas reply accepts a closed thread (investigation R1/Q1)" }, async () => {
-      // The writer closes, in the page, the thread of the comment saved without notification.
-      const shown = await studioFrame(page);
-      await shown.press("body", "Escape");
-      await shown.click("p:has-text('First paragraph.') mark[data-okf-comment-thread]");
-      await shown.click("[data-okf-comment-resolve]");
-      await page.waitForFunction(() => document.getElementById("status")!.textContent === "Saved.");
-      const closed = /<!-- COMMENT:(t_[A-Za-z0-9_-]+):start -->First paragraph/u.exec(await fs.readFile(file, "utf8"))![1]!;
-      const { thread } = await plugin.action(instanceId, "comments", { threadId: closed }) as
-        { thread: { resolved: boolean; comments: { id: string }[] } };
-      assert.equal(thread.resolved, true);
-      const unchanged = await fs.readFile(file, "utf8");
-      await assert.rejects(plugin.action(instanceId, "reply", { threadId: closed, commentId: thread.comments[0]!.id, body: "Too late." }));
-      assert.equal(await fs.readFile(file, "utf8"), unchanged);
-    });
+  // The writer closes, in the page, the thread of the comment saved without notification.
+  const shown = await studioFrame(page);
+  await shown.press("body", "Escape");
+  await shown.click("p:has-text('First paragraph.') mark[data-okf-comment-thread]");
+  await shown.click("[data-okf-comment-resolve]");
+  await saved(file, ":thread resolved");
+  await page.waitForFunction(() => document.getElementById("status")!.textContent === "Saved.");
+  const closed = /<!-- COMMENT:(t_[A-Za-z0-9_-]+):start -->\s*First paragraph/u.exec(await fs.readFile(file, "utf8"))![1]!;
+  const { thread } = await plugin.action(instanceId, "comments", { threadId: closed }) as
+    { thread: { resolved: boolean; comments: { id: string }[] } };
+  assert.equal(thread.resolved, true);
+  const unchanged = await fs.readFile(file, "utf8");
+  await assert.rejects(plugin.action(instanceId, "reply", { threadId: closed, commentId: thread.comments[0]!.id, body: "Too late." }),
+    /The thread is resolved/u);
+  assert.equal(await fs.readFile(file, "utf8"), unchanged);
+  assert.equal(plugin.sent.length, 1, "closing a thread sends no message");
+  assert.deepEqual(errors, []);
 });

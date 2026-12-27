@@ -226,8 +226,7 @@ The same job packages the [Copilot canvas](copilot-canvas.md) plugin. The walks 
 stand-in for Copilot's SDK and drive its page in Chromium: opening a document and the refusals of an
 open, a block edit saved on disk with external Markdown and diagram refresh, draft retention after a
 competing save, and a selection comment with its same-thread attributed reply. They test and accept the
-paths of StRS-MDOKFSTUDIO-DELIV-005, StRS-MDOKFSTUDIO-DELIV-006 and StRS-MDOKFSTUDIO-DELIV-007, except
-path `S2` of DELIV-007, which carries no marker while the reply to a closed thread is an open question;
+paths of StRS-MDOKFSTUDIO-DELIV-005, StRS-MDOKFSTUDIO-DELIV-006 and StRS-MDOKFSTUDIO-DELIV-007;
 a capture is written to `out/reports/canvas/studio.png`. `test/embed/copilotCanvas.test.ts` keeps the
 SwRS tests of the canvas, in Chromium and WebKit. These browser benches do not prove Copilot App UI
 rendering or native platform parity: runtime plugin discovery, open, action routing and cleanup need an
