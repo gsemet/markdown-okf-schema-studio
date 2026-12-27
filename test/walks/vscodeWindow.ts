@@ -22,7 +22,7 @@ import { afterEach, type TestContext } from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
 
 import { globMatcher } from "../../src/core/render/documentGlob";
-import { createFakeVscode, Emitter, FakeTextDocument, FakeWebviewPanel, missingMembers, Position, Range, Selection, Uri } from "../host/fakeVscode";
+import { applyEditorEdit, createFakeVscode, type EditCallback, Emitter, FakeTextDocument, FakeWebviewPanel, missingMembers, Position, Range, Selection, Uri } from "../host/fakeVscode";
 import { closePages, fileBrowser, TIMEOUT_MS } from "../page/chromiumPage";
 import { until } from "./bench";
 import { liesIn, openPageServer, type PageServer } from "./pageServer";
@@ -48,7 +48,7 @@ export interface Editor {
   options: object;
   revealRange(range: Range, type?: number): void;
   setDecorations(): void;
-  edit(): Promise<boolean>;
+  edit(build: EditCallback): Promise<boolean>;
 }
 
 /** One editor tab. */
@@ -523,7 +523,13 @@ export class VsWindow {
         else if (line < visible!.start.line || line > visible!.end.line) owner.scroll(editor, line - EDITOR_LINES / 2);
       },
       setDecorations: () => undefined,
-      edit: () => Promise.resolve(false),
+      // As VS Code's: only a shown editor applies the edit.
+      edit: (build) => {
+        if (!tab.isActive) return Promise.resolve(false);
+        const change = applyEditorEdit(document, build);
+        if (change) owner.fake.controls.events.changeTextDocument.fire(change);
+        return Promise.resolve(true);
+      },
     };
     return editor;
   }
