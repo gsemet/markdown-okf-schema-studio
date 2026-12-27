@@ -796,7 +796,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     description: `Every GFM construct on one page (five alerts, strikethrough, footnotes, task list, aligned table, raw HTML table and details, colour span, autolink), ${theme}, ${width} px pane.`,
   })),
   ...(["dark", "light"] as const).map((theme, index) => ({
-    // @tests_req StRS-MDOKFSTUDIO-MYST-010#S1
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-006#S1
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-006#S2
     id: `myst/v${20 + index}-myst-gallery-full-${theme}-900`,
     fixture: "38-myst-gallery",
     theme,
@@ -818,7 +819,10 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     description: `A {grid} of items and cards with header, body, footer, link and a nested grid, ${theme}, ${width} px pane (${columns} column${columns === 1 ? "" : "s"}).`,
   })),
   ...(["light", "dark"] as const).map((theme, index) => ({
-    // @tests_req StRS-MDOKFSTUDIO-MYST-006#S1
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-014#S1
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-014#S3
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-014#S4
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-014#S6
     id: `myst/v${25 + index}-toctree-caption-full-${theme}-900`,
     fixture: "47-toctree",
     theme,
@@ -829,6 +833,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     description: `Three {toctree} lists: with caption and a missing target, a glob and a hidden one, ${theme}, 900 px pane.`,
   })),
   ...(["light", "dark"] as const).map((theme, index) => ({
+    // @tests_req SwRS-MDOKFSTUDIO-MYST-015#S1
     // @tests_req SwRS-MDOKFSTUDIO-MYST-015#S2
     id: `myst/v${27 + index}-list-table-full-${theme}-900`,
     fixture: "46-list-table",

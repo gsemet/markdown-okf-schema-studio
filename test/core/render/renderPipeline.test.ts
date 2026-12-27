@@ -33,6 +33,7 @@ function options(overrides: Partial<RenderOptions> = {}): RenderOptions {
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-001#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-008#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-008#S2
+// @tests_req SwRS-MDOKFSTUDIO-MYST-017#S4
 test("the render pipeline retains buffer identity and attaches source diagnostics", async (context) => {
   context.after(resetRenderHooksForTests);
   let observed = "";
@@ -95,6 +96,7 @@ test("cancellation while rendering rejects a late successful result", async (con
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-017#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-017#S4
 // @tests_req SwRS-MDOKFSTUDIO-MYST-017#S5
 test("MyST syntax missing from the nearest conf.py warns once per extension, rendering unchanged", async (context) => {
   context.after(resetRenderHooksForTests);

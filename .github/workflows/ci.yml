@@ -762,7 +762,7 @@ jobs:
       fail-fast: false
       matrix:
         # Every group with an acceptance file, in the order of test/shared/e2eGroups.ts.
-        group: [rendering-core, code-blocks, gfm, diagrams, layout-width, theme-zoom, toolbar-navigation, block-editing, palette-slash, table-editing, review-annotations, lifecycle-sync, trust-security]
+        group: [rendering-core, code-blocks, gfm, myst, diagrams, layout-width, theme-zoom, toolbar-navigation, block-editing, palette-slash, table-editing, review-annotations, lifecycle-sync, trust-security]
     outputs:
       artifact: e2e-acceptance-*-attempt-*
     steps:

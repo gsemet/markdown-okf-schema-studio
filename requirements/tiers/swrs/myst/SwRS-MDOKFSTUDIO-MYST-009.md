@@ -44,6 +44,8 @@ tested_in_files:
 - test/core/directives/registry.test.ts
 - test/core/render/mystFeatures.test.ts
 - test/core/render/mystPaletteRendering.test.ts
+- test/core/render/mystScenarios.test.ts
+- test/page/figureSizesInChromium.test.ts
 - test/security/html-policy.test.ts
 - test/visual/scenarioDefinitions1.ts
 default_owner_email: gaetan@xeberon.net
@@ -108,6 +110,8 @@ The figure still renders when its width is dropped.
 
 ### Verification notes
 - Method: test/core/render/mystFeatures.test.ts ("figures and plain images are mapped blocks with their closing source line": figure rendering and fence forms; "figure references render figures whose body supplies the caption": caption)
+- Method: test/core/render/mystScenarios.test.ts ("a figure directive without a body has no caption")
+- Method: test/page/figureSizesInChromium.test.ts (the page gives a figure and an image their widths without an inline style in the served HTML, also after a content patch)
 - Method: test/core/render/mystPaletteRendering.test.ts ("a figure keeps its width and alignment as data attributes and classes": width kept, `calc(1px)` dropped, alignment)
 - Method: test/security/html-policy.test.ts ("data-okf-width keeps a plain length and nothing else": invalid widths and the sanitizer report; "resolves parent-relative figure images through the workspace root": outside folder)
 - Method: test/core/directives/registry.test.ts ("every plug-in renders, styles the preview and names MyST palette actions that exist": figure styles and palette action)

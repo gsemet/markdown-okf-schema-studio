@@ -88,13 +88,14 @@ function harness(label = "old") {
   };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-011#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-011#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-011#S10
 test("without an answer after 6 s the field is editable again with a message; an answer clears the timer", () => {
   const silent = harness();
   silent.click();
   silent.submit("new");
   assert.equal(silent.input()!.disabled, true, "the field waits for the host");
+  assert.equal(silent.status()!.textContent, "Renaming...");
+  assert.equal(silent.runtime.receive({ type: "previewLabelRenameResult", editId: "other", ok: true }), false, "another edit's answer");
   const timeout = silent.liveTimers()[0];
   assert.equal(timeout.delay, 6000);
   timeout.callback();
@@ -109,12 +110,13 @@ test("without an answer after 6 s the field is editable again with a message; an
   assert.equal(answered.status()!.textContent, "Refused.", "no timeout message is shown");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MYST-011#S9
 test("a successful rename closes the field 5 s later and a new action cancels the stale close", () => {
   const t = harness();
   t.click();
   t.submit("new");
   t.runtime.receive({ type: "previewLabelRenameResult", editId: "label-1", ok: true, remainingRefs: 0 });
-  assert.match(t.status()!.textContent, /^Renamed\./u);
+  assert.equal(t.status()!.textContent, "Renamed. No use of the old name remains.");
   const close = t.liveTimers().find((timer) => timer.delay === 5000);
   assert.ok(close, "a close timer of 5 s is armed by the success");
   close.callback();

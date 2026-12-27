@@ -149,7 +149,6 @@ test("Studio and GitHub agree on the title and the body order of the committed G
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S5
 // @tests_req SwRS-MDOKFSTUDIO-MYST-003#S6
 test("a MyST admonition still takes its title from a leading heading", async () => {
   const note = admonitionOf(await render(":::{note}\n# h\nb\n:::\n"), "note");

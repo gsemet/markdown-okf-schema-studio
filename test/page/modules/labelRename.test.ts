@@ -131,7 +131,6 @@ function harness(options: HarnessOptions = {}) {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-011#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-011#S3
 test("a click on the anchor in edit mode opens a prefilled, selected field before the block handlers", () => {
   const t = harness();
   const event = t.click(t.anchor);
@@ -144,6 +143,7 @@ test("a click on the anchor in edit mode opens a prefilled, selected field befor
   assert.equal(t.input()!.focused, true);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MYST-011#S3
 test("outside edit mode the anchor is left alone as a link target", () => {
   const t = harness({ editMode: false });
   const event = t.click(t.anchor);
@@ -152,6 +152,7 @@ test("outside edit mode the anchor is left alone as a link target", () => {
   assert.equal(t.popover(), undefined);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MYST-011#S4
 test("Enter posts one rename with the label line; Escape cancels", () => {
   const t = harness();
   t.click(t.anchor);
@@ -169,6 +170,7 @@ test("Enter posts one rename with the label line; Escape cancels", () => {
   assert.equal(second.posted.length, 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MYST-011#S4
 test("an invalid or unchanged name is not sent", () => {
   const t = harness();
   t.click(t.anchor);
@@ -195,6 +197,7 @@ test("an open block editor blocks the rename", () => {
   assert.equal(t.posted.length, 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MYST-011#S9
 test("the result shows how many {ref} uses of the old name remain", () => {
   const t = harness();
   t.click(t.anchor);
@@ -202,9 +205,10 @@ test("the result shows how many {ref} uses of the old name remain", () => {
   t.key("Enter");
   assert.equal(t.runtime.receive({ type: "previewLabelRenameResult", editId: "other", ok: true }), false);
   assert.equal(t.runtime.receive({ type: "previewLabelRenameResult", editId: "label-1", ok: true, remainingRefs: 2 }), true);
-  assert.match(t.status()!.textContent, /2 uses of "old" remain/u);
+  assert.equal(t.status()!.textContent, "Renamed. 2 uses of \"old\" remain in this document.");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MYST-011#S10
 test("a refusal is shown and the field can be edited again", () => {
   const t = harness();
   t.click(t.anchor);
@@ -236,7 +240,7 @@ test("with too little room above, the page scrolls up by the missing height, the
   assert.equal(t.popover()!.styles.has("top"), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-011#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-011#S2
 test("the preview toolbar band counts as the top obstruction", () => {
   // Top inset 60 + 8 = 68; room 100 - 6 - 68 = 26; 54 are missing.
   const t = harness({ row: true, iconTop: 100, scrollY: 300, toolbarBottom: 60 });

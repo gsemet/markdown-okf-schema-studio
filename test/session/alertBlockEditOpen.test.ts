@@ -363,7 +363,7 @@ const CONTEXT_TAG = [
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
-// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S2
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S1
 test("a click in the body of a context-tag panel still opens the clicked paragraph only", async () => {
   const opened = await openByClick(CONTEXT_TAG, "The first paragraph of the instructions.");
   assert.deepEqual([opened.line, opened.endLine], [5, 5]);

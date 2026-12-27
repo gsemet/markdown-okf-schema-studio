@@ -33,6 +33,7 @@ tested_in_files:
 - test/core/render/cardsTabs.test.ts
 - test/core/render/gridCardTitleSourceLine.test.ts
 - test/core/render/gridToctree.test.ts
+- test/core/render/mystScenarios.test.ts
 - test/integration/mystBlocksWindow.ts
 - test/visual/cardsTabsScenarios.ts
 default_owner_email: gaetan@xeberon.net
@@ -81,7 +82,8 @@ When a document holds a card directive or a grid item card, Markdown OKF Studio 
 
 ### Verification notes
 
-- Method: test/core/render/gridToctree.test.ts ("a grid-item-card renders header, body, footer and a stretched link": grid card parts and links).
+- Method: test/core/render/gridToctree.test.ts ("a grid-item-card renders header, body, footer and a stretched link": grid card parts and links; "a grid card shows its header above its title, as a card on its own does": order).
+- Method: test/core/render/mystScenarios.test.ts ("an empty card shows its empty body, and a card keeps at most eight classes of its own").
 - Method: test/core/render/cardsTabs.test.ts (parts and their order, separators, link, class names, nesting, no mapped option line, style rules); the screenshot scenarios myst/v41-cards-tabs-version-cream-900 and myst/v42-cards-tabs-version-dark-900 (test/visual/cardsTabsScenarios.ts: parts, order, theme colours) and the real-window scenario test/integration/mystBlocksWindow.ts (the painted card in the cream and a dark theme)
 - Criteria: the rendered tree has the parts in the order header, title, body, footer, and the painted card shows them.
 

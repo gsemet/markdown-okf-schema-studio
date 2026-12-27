@@ -99,8 +99,7 @@ test("T08: zoom scales the content font size and the column width together", () 
   assert.match(PREVIEW_THEME_CSS, /html\[data-sphinx-preview-toolbar-state="collapsed"\]:not\(\[data-sphinx-preview-toolbar-hint\]\) \[data-sphinx-preview-pending-overlay\]\s*\{[^}]*inset-block-start: 62px;/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-019#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-019#S7
+// @tests_req SwRS-MDOKFSTUDIO-MYST-019#S3
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-035#S3
 test("the warning banner keeps clear of the four-button-wide toolbar, expanded or collapsed", () => {
   assert.match(PREVIEW_THEME_CSS,

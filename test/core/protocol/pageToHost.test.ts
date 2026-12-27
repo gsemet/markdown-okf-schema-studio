@@ -158,8 +158,7 @@ test("previewPaletteModeChanged accepts only strict, gfm, myst or full", () => {
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-011#S5
 // @tests_req SwRS-MDOKFSTUDIO-MYST-011#S6
-// @tests_req SwRS-MDOKFSTUDIO-MYST-012#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-012#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-012#S6
 test("previewLabelRename validates the line and both label names", () => {
   const rename = {
     type: "previewLabelRename", documentId: "doc", revision: 1, requestId: 1, editId: "e",
@@ -167,6 +166,8 @@ test("previewLabelRename validates the line and both label names", () => {
   };
   assert.equal(isRegisteredPreviewMessage(rename), true);
   assert.equal(isRegisteredPreviewMessage({ ...rename, newName: "x".repeat(100) }), true);
+  // The edit id is optional: the validator does not check it.
+  assert.equal(isRegisteredPreviewMessage({ ...rename, editId: undefined }), true);
   for (const patch of [
     { newName: "x".repeat(101) }, { newName: "" }, { newName: "a b" }, { newName: "a)=" },
     { oldName: "a b" }, { oldName: undefined }, { newName: 4 },
@@ -634,8 +635,7 @@ test("previewPlantUmlInclude accepts an edit id of 100 characters and a from of 
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-015#S1
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-015#S2
-// @tests_req SwRS-MDOKFSTUDIO-MYST-019#S7
-// @tests_req SwRS-MDOKFSTUDIO-MYST-019#S8
+// @tests_req SwRS-MDOKFSTUDIO-MYST-019#S5
 test("CR 050: the warning banner messages are registered with a bounded key", () => {
   const envelope = { documentId: "file:///chapter.md", revision: 3, requestId: 7 };
   assert.equal(isRegisteredPreviewMessage({ ...envelope, type: "previewShowProblems" }), true);

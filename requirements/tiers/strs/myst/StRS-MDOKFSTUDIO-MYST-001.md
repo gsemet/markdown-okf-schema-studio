@@ -56,6 +56,16 @@ sequenceDiagram
 
 ### Main paths
 
+#### Path S1: Read a captioned listing
+
+1. A document holds a MyST code directive with a file name, a caption, a start line and emphasized lines
+   - SwRS-MDOKFSTUDIO-MYST-001: the page shows the file name above the code and the caption as a title bar joined to the block
+   - Option SwRS-MDOKFSTUDIO-MYST-001 (refusal): without a file name option, no file name line is shown
+2. The listing shows its file name and its caption
+   - SwRS-MDOKFSTUDIO-MYST-002: the page numbers the lines from the start value and emphasizes the listed lines
+   - Option SwRS-MDOKFSTUDIO-MYST-002 (refusal): an invalid option value falls back
+3. The code is shown literally, numbered and emphasized
+
 <!-- okf:links:start -->
 ### Links
 

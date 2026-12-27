@@ -46,6 +46,7 @@ tested_in_files:
 - test/core/render/linearScans.test.ts
 - test/core/render/renderReq.myst.requirements.test.ts
 - test/core/render/scanEquivalence.test.ts
+- test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -117,7 +118,7 @@ No warning is added to the status region or the Problems view either way, and no
 - THEN it lists no document, no error is raised and the page renders
 
 ### Verification notes
-- Method: test/core/render/gridToctree.test.ts ("a toctree lists links labelled by the target H1, the file name or an explicit title": labelled links, entry kinds, caption and hidden; "a glob entry lists the matching documents sorted": glob entries; "listGlobDocuments returns the sorted matching Markdown documents below the folder": glob scan limits; "a missing target is shown with the warning style and no link": missing documents)
+- Method: test/core/render/gridToctree.test.ts ("a toctree lists links labelled by the target H1, the file name or an explicit title": labelled links, caption and hidden; "a toctree links a web address outside and finds a target by its extension or its exact name": entry kinds; "a glob entry lists the matching documents sorted": glob entries; "listGlobDocuments returns the sorted matching Markdown documents below the folder": glob scan limits; "a missing target is shown with the warning style and no link": missing documents)
 - Method: test/core/render/renderReq.myst.requirements.test.ts ("a toctree with :reversed: flips the entry order and keeps the written order otherwise": reversed; "a toctree shows at most 500 entries and all of them when there are 500": 500 entries)
 - Method: test/core/render/linearScans.test.ts (scenario S7)
 - Method: test/core/render/documentGlob.test.ts (scenario S8)

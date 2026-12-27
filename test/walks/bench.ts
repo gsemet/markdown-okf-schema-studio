@@ -186,6 +186,11 @@ export interface Walk {
   replaceInEditor(find: string, replacement: string): Promise<void>;
   /** Another program creates or changes a file named relative to the workspace folder. */
   changeFile(file: string, content: string): Promise<void>;
+  /**
+   * The user saves `text` as the file `file`, outside the preview. For a `conf.py`, the workbench's
+   * watcher tells the session of it, as `activation.ts` has it.
+   */
+  saveFile(file: string, text: string): Promise<void>;
   /** The user changes settings of VS Code, named by their full keys, with the preview open. */
   changeSettings(values: Readonly<Record<string, unknown>>): void;
   /** The user shows another Markdown file in a text editor, which becomes the active one. */
@@ -587,6 +592,8 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
   const commands = editChords();
 
   const manager = new PreviewManager(host, { lockNewPanelGroup: () => Promise.resolve(false), release: () => undefined });
+  // As `activation.ts` does with the first preview: the Problems collection is the host's from here.
+  manager.diagnostics.start();
   manager.choices.load(preferences());
   manager.choices.refreshThreadAuthor(folder.id);
   const changeCounts = new Map<string, number>();
@@ -608,6 +615,7 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     configured.dispose();
     participant.dispose();
     if (session) manager.disposeSession(session, true);
+    manager.diagnostics.stop();
     for (const settled of tails) await settled();
     await closePages(browser);
     await server.close();
@@ -754,6 +762,10 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
           if (!watched.matches(relative) || relative.startsWith("../")) continue;
           (known ? watched.changed : watched.created).fire(file);
         }
+      },
+      saveFile: async (file, text) => {
+        await files.writeFile(pathOf(file), new TextEncoder().encode(text));
+        if (path.basename(file) === "conf.py") await manager.events.onConfFileEvent(pathOf(file));
       },
       changeSettings: (values) => {
         for (const [name, value] of Object.entries(values)) settings.set(name, value);

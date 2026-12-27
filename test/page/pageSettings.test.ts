@@ -41,7 +41,7 @@ test("the sticky heading depth is rounded and clamped to 1..6, else 3", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-015#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-002#S2
+// @tests_req SwRS-MDOKFSTUDIO-MYST-002#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-077#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-077#S4
 test("the code block settings reach the stylesheet as attributes of the root element, on by default", () => {

@@ -41,7 +41,7 @@ test("the book's conf.py lists are read in full", () => {
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-016#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-016#S6
 test("comments, tuples, single quotes, trailing commas and string joins are understood", () => {
   const conf = parseConf([
     "extensions = ('myst_parser',  # the parser",
@@ -52,6 +52,24 @@ test("comments, tuples, single quotes, trailing commas and string joins are unde
   assert.equal(conf.certain, true);
   assert.deepEqual(conf.extensions, ["myst_parser", "ab"]);
   assert.deepEqual(conf.mystExtensions, ["x#y", "z"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-MYST-016#S6
+test("triple quotes, u and r prefixes, continuations and CRLF line ends give the same elements", () => {
+  const lines = [
+    "extensions = [\"\"\"myst_parser\"\"\", '''one''', u'two',",
+    "    r\"three\",",
+    "]",
+    "myst_enable_extensions = \\",
+    "    [u\"deflist\", 'colon_' \\",
+    "     'fence']",
+  ];
+  for (const end of ["\n", "\r\n"]) {
+    const conf = parseConf(lines.join(end));
+    assert.equal(conf.certain, true, JSON.stringify(end));
+    assert.deepEqual(conf.extensions, ["myst_parser", "one", "two", "three"]);
+    assert.deepEqual(conf.mystExtensions, ["deflist", "colon_fence"]);
+  }
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-016#S7

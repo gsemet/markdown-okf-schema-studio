@@ -8,6 +8,7 @@ import { createEditActions } from "../../../src/page/modules/editActions";
 import { isSafeOkfColor } from "../../../src/core/security/spanColors";
 import { createMarkdownTableTools } from "../../../src/page/modules/markdownTable";
 import { renderMathHtml } from "./renderMathPage";
+import { PREVIEW_THEME_CSS } from "../../../src/core/preview/previewStyles";
 import { rewriteSphinxHtml } from "../../../src/core/security/html-sanitizer";
 import { ResourcePolicy } from "../../../src/core/security/resource-policy";
 import {
@@ -176,6 +177,7 @@ test("an amsmath align environment in a dollar block and in a math directive ren
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-009#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-009#S4
 // @tests_req SwRS-MDOKFSTUDIO-MYST-009#S7
 test("a figure keeps its width and alignment as data attributes and classes", async () => {
   const { html } = await renderPalette(":::{figure} img/a.png\n:width: 60%\n:align: center\n:alt: A\n\nCaption\n:::");
@@ -188,6 +190,7 @@ test("a figure keeps its width and alignment as data attributes and classes", as
   assert.equal(attribute(figure, "style"), undefined);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MYST-009#S4
 test("an image directive keeps its width and alignment", async () => {
   const { html } = await renderPalette("```{image} img/a.png\n:width: 12.5em\n:align: right\n```");
   const image = findElement(html, isTag("img"))!;
@@ -206,7 +209,6 @@ test("an invalid figure width or alignment is ignored", async () => {
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-007#S2
 // @tests_req SwRS-MDOKFSTUDIO-MYST-010#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-010#S2
 test("a label before a paragraph renders an anchor icon span that is the link target", async () => {
   const { html } = await renderPalette("(intro)=\nA paragraph.\n\nSee {ref}`intro` and {ref}`Title <intro>`.");
   const anchors = findElements(html, (element) => hasClass(element, "okf-anchor"));
@@ -221,6 +223,20 @@ test("a label before a paragraph renders an anchor icon span that is the link ta
   assert.match(textContent(paragraph), /^A paragraph\./u);
   const links = findElements(html, (element) => element.tagName === "a" && attribute(element, "href") === "#intro");
   assert.deepEqual(links.map((link) => textContent(link)), ["intro", "Title"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-MYST-010#S2
+test("a label before a list, a table, a figure or a code block, or at the end, puts the icon in a row of its own", async () => {
+  const blocks = ["- an item", "| a |\n| - |\n| b |", "```{figure} a.svg\n\nCaption\n```", "```python\nx = 1\n```", ""];
+  for (const block of blocks) {
+    const { html } = await renderPalette(`Intro.\n\n(here)=\n${block}`);
+    const rows = findElements(html, (element) => hasClass(element, "okf-anchor-row"));
+    assert.equal(rows.length, 1, JSON.stringify(block));
+    assert.equal(rows[0].childNodes.length, 1, JSON.stringify(block));
+    assert.ok(hasClass(rows[0].childNodes[0] as HtmlElement, "okf-anchor"), JSON.stringify(block));
+    assert.equal(textContent(rows[0]), "", JSON.stringify(block));
+  }
+  assert.match(PREVIEW_THEME_CSS, /#sphinx-myst-preview-content \.okf-anchor-row \{[^}]*height: 0;[^}]*margin: 0;/u);
 });
 
 test("a label before a heading keeps one element with the id and adds the icon inside it", async () => {
@@ -253,6 +269,8 @@ test("a label before a list or at the end of the document renders its own anchor
   assert.equal(findElement(html, isTag("ul"))!.childNodes.some((node) => "attrs" in node && hasClass(node as HtmlElement, "okf-anchor")), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MYST-010#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-010#S4
 test("an anchor icon is not a mapped block or Tab stop, while the labelled blocks keep their mapping", async () => {
   const document = inlineDocument("(intro)=\nA paragraph.\n\n(sec)=\n# Heading\n\n(items)=\n- a\n");
   const result = await renderPreviewDocument({ files: createNodeFileSystem(), document, workspaceRoot, requestId: 1,
@@ -317,6 +335,7 @@ test("a custom admonition from the palette renders its title and class", async (
   assert.match(textContent(admonition), /Body text/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MYST-006#S1
 test("a definition list from the palette renders a dl with its term and definition", async () => {
   const { html } = await renderPalette(paletteWrite("deflist", "Alpha", [0, 5]));
   const list = findElement(html, isTag("dl"))!;
@@ -357,11 +376,15 @@ test("a label written by the palette renders an anchor icon for the block", asyn
   assert.equal(attribute(anchor, "id"), "my-label");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MYST-010#S3
 test("the anchor carries the source line of its label in a document with frontmatter", async () => {
   const text = "---\ntitle: T\n---\n\n# Head\n\n(intro)=\nA paragraph.\n";
   const { html } = await renderPalette(text);
   const anchor = findElement(html, (element) => hasClass(element, "okf-anchor"))!;
   assert.equal(text.split("\n")[Number(attribute(anchor, "data-okf-label-line")) - 1], "(intro)=");
+  assert.equal(attribute(anchor, "role"), "img");
+  assert.equal(attribute(anchor, "aria-label"), "Anchor: intro");
+  assert.equal(attribute(anchor, "data-line"), undefined);
 });
 
 // T30: what the reference, citation, dropdown, captioned table and key actions write renders.
@@ -407,7 +430,6 @@ test("T30: a captioned table inserted by the edition palette renders a caption",
   assert.equal(findElements(html, (element) => element.tagName === "th").length, 2);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-006#S1
 // @tests_req SwRS-MDOKFSTUDIO-MYST-006#S2
 test("T30: a {kbd} role inserted by the edition palette renders a kbd element", async () => {
   const edit = createEditActions([], createMarkdownTableTools()).byId.get("roleKbd")!.apply({

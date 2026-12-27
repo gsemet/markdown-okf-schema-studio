@@ -40,7 +40,7 @@ function toctree(names: string[], options = ""): string {
 
 const numbered = (count: number): string[] => Array.from({ length: count }, (_, index) => `doc${index + 1}`);
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-014#S1
+// @tests_req SwRS-MDOKFSTUDIO-MYST-014#S3
 test("a toctree shows at most 500 entries and all of them when there are 500", async () => {
   const over = toctreeLabels((await renderMyst(toctree(numbered(501)), context({}))).html);
   assert.equal(over.length, 500);
@@ -50,7 +50,7 @@ test("a toctree shows at most 500 entries and all of them when there are 500", a
   assert.equal(exact.length, 500);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-014#S2
+// @tests_req SwRS-MDOKFSTUDIO-MYST-014#S3
 test("a toctree with :reversed: flips the entry order and keeps the written order otherwise", async () => {
   const names = ["alpha", "beta", "gamma"];
   assert.deepEqual(toctreeLabels((await renderMyst(toctree(names, ":reversed:"), context({}))).html), ["gamma", "beta", "alpha"]);
@@ -98,6 +98,7 @@ test("an included file is not checked against conf.py while the document's own t
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-006#S3
+// @tests_req SwRS-MDOKFSTUDIO-MYST-006#S4
 test("doc and download roles render as plain links and numref as an inert placeholder", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),

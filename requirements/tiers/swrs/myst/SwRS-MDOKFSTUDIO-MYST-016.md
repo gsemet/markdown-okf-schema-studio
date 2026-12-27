@@ -115,8 +115,8 @@ Certainty is all or nothing.
 
 ### Verification notes
 - Method: test/core/myst/confLocator.test.ts ("the nearest conf.py wins and the enabled set comes from it": nearest, workspace root; "D29: a single conf.py in a common folder of the root is the fallback": common folder; "no conf.py, no myst_parser or an uncertain conf.py give no set": read as text, nothing reported, uncertain)
-- Method: test/core/myst/confParser.test.ts ("comments, tuples, single quotes, trailing commas and string joins are understood": list literal forms; "+=, append, extend and later assignments are applied in order": mutations; "anything that is not a plain string list is uncertain": uncertain)
-- Criteria: Standalone and untrusted previews use the same lookup. The file is never executed. CRLF line endings and r or u prefixes have no dedicated assertion (untested).
+- Method: test/core/myst/confParser.test.ts ("comments, tuples, single quotes, trailing commas and string joins are understood": list literal forms; "+=, append, extend and later assignments are applied in order": mutations; "anything that is not a plain string list is uncertain": uncertain; "triple quotes, u and r prefixes, continuations and CRLF line ends give the same elements": string forms)
+- Criteria: Standalone and untrusted previews use the same lookup. The file is never executed.
 
 <!-- okf:links:start -->
 ### Links

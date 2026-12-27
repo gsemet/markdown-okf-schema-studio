@@ -85,7 +85,6 @@ test("the in-process renderer preserves the active-file MyST feature contract", 
   assert.equal(result.diagnostics.length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-007#S1
 // @tests_req SwRS-MDOKFSTUDIO-MYST-007#S3
 test("figure references render figures whose body supplies the caption", async () => {
   const result = await renderPreviewDocument({
@@ -114,7 +113,6 @@ test("figure references render figures whose body supplies the caption", async (
   assert.equal(result.diagnostics.length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-007#S1
 // @tests_req SwRS-MDOKFSTUDIO-MYST-007#S3
 test("references to captionless figures and tables stay readable", async () => {
   const result = await renderPreviewDocument({
@@ -143,7 +141,6 @@ test("references to captionless figures and tables stay readable", async () => {
   assert.equal(result.diagnostics.length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-007#S1
 // @tests_req SwRS-MDOKFSTUDIO-MYST-007#S3
 test("a numref to a captionless figure or table shows its number", async () => {
   const result = await renderPreviewDocument({
@@ -307,7 +304,6 @@ test("PlantUML fences and directives preserve diagram source for external render
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-003#S4
-// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S5
 test("Sphinx version admonitions render generated titles and Markdown bodies", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -547,7 +543,6 @@ test("MyST typography renders definitions, abbreviations, scripts, and footnotes
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-003#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S5
 test("all named MyST admonitions receive their documented default title", async () => {
   const titles: Record<string, string> = {
     note: "Note",
@@ -583,7 +578,6 @@ test("all named MyST admonitions receive their documented default title", async 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S5
 // @tests_req SwRS-MDOKFSTUDIO-MYST-003#S6
 test("a leading bold paragraph or heading supplies the MyST admonition title", async () => {
   const result = await renderPreviewDocument({
@@ -615,7 +609,6 @@ test("a leading bold paragraph or heading supplies the MyST admonition title", a
   assert.match(textContent(danger), /Body after the heading\./u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S5
 // @tests_req SwRS-MDOKFSTUDIO-MYST-003#S9
 test("Quarto callout classes render as semantic MyST admonitions", async () => {
   const result = await renderPreviewDocument({
@@ -639,7 +632,7 @@ test("Quarto callout classes render as semantic MyST admonitions", async () => {
   assert.match(textContent(callout), /This is a Quarto callout\./u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S5
+// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S7
 // @tests_req SwRS-MDOKFSTUDIO-MYST-003#S8
 // @tests_req SwRS-MDOKFSTUDIO-MYST-027#S1
 // @tests_req SwRS-MDOKFSTUDIO-MYST-027#S2
@@ -1080,7 +1073,6 @@ test("multiline blocks retain their full mapped source range", async () => {
   assert.equal(attribute(paragraph, "data-end-line"), "2");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-004#S2
 // @tests_req SwRS-MDOKFSTUDIO-MYST-004#S3
 test("MyST admonitions retain the directive range through the closing fence", async () => {
   const result = await renderPreviewDocument({
@@ -1105,7 +1097,6 @@ test("MyST admonitions retain the directive range through the closing fence", as
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-005#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S3
 test("standalone hyphenated context tags render as mapped Markdown admonitions", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -1257,8 +1248,7 @@ test("unsupported context boundaries stay literal and fenced XML stays code", as
   assert.doesNotMatch(result.html, /<attribute-context data-mode=/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S6
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S5
 test("standard HTML and inline or fenced XML stay outside context grouping", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -1360,7 +1350,6 @@ test("an untrusted workspace refuses to render", async () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-009#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-009#S3
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-002#S7
 test("figures and plain images are mapped blocks with their closing source line", async () => {
   const source = "Intro\n\n:::{figure} a.svg\n:alt: x\n\nCap\n:::\n\n"
