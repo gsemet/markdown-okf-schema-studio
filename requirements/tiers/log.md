@@ -15,7 +15,8 @@ Reason: CR-701. A very long line of brackets, or a long citation key followed by
 Reason: CR-703. The use cases of the workspace area had no walk of their paths, or a walk on part of the product. No rule, scenario or approved requirement changes.
 
 - StRS-MDOKFSTUDIO-WORK-001 to WORK-010: test/walks/workspace.test.ts walks 20 paths on the window in memory; path S1 of WORK-007 is tested on the manifest of the built VSIX.
-- The paths are accepted in real VS Code, all but path S1 of WORK-006: in a real window a long preview with an opened section comes back after a reload a few lines before the reading place, so it has no acceptance yet.
+- The paths are accepted in real VS Code. The walk of path S1 of WORK-006 found a defect, fixed here: after a window reload, a long side preview came back a few lines before the reading place when the editor's sticky scroll was on.
+- SwRS-MDOKFSTUDIO-WORK-020 (proposed): S3 gains the side preview restored after a window reload, which takes its saved line while the editor still shows it; test/session/lifeReq.requirements.test.ts and test/integration/reloadReading.ts check it.
 - SwRS-MDOKFSTUDIO-WORK: the scenarios that no test marked now have one, and markers that named another scenario are moved.
 - SwRS-MDOKFSTUDIO-WORK-003, 008, 009 and 019: verification notes corrected.
 - Verification: test/walks/workspace.test.ts, test/integration/acceptance/lifecycle-sync.acceptance.ts, test/security/installAndPackage.test.ts and test/host/lifeReq.scenarios.requirements.test.ts.

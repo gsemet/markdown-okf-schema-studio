@@ -519,13 +519,22 @@ export class VsWindow {
       revealRange(range: Range, type?: number): void {
         const line = range.start.line;
         const [visible] = editor.visibleRanges;
-        if (type === 3) owner.scroll(editor, line);
+        if (type === 3) owner.scroll(editor, line - owner.coveredLines());
         else if (line < visible!.start.line || line > visible!.end.line) owner.scroll(editor, line - EDITOR_LINES / 2);
       },
       setDecorations: () => undefined,
       edit: () => Promise.resolve(false),
     };
     return editor;
+  }
+
+  /**
+   * With sticky scroll on (VS Code's default), a line revealed at the top keeps `maxLineCount` lines
+   * above it, under the sticky lines (reload-suite.ts: the preview comes back at its place over them).
+   */
+  private coveredLines(): number {
+    const of = (key: string): unknown => this.settingOf(`editor.stickyScroll.${key}`)?.globalValue;
+    return of("enabled") === false ? 0 : (of("maxLineCount") as number | undefined) ?? 5;
   }
 
   private scroll(editor: Editor, line: number): void {
