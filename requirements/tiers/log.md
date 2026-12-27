@@ -75,6 +75,18 @@ Reason: CR-706. The use cases of the tables area had no walk of their paths, and
 - SwRS-MDOKFSTUDIO-TABLE-014 S3 (proposed), corrected to the product: an emptied cell of a compact table keeps its width, and a filled one gets one space before the value and spaces up to that width, not single spaces; test/page/modules/markdownTable.test.ts checks both.
 - SwRS-MDOKFSTUDIO-TABLE-003 S2 (proposed), corrected to the product: the row is not always taller with the cell editor, and can be shorter when the edited column grows wider; test/walks/tableCellLayout.test.ts checks it. The criterion on a shorter cell names only a cell that did not grow wider, as the visual check does.
 
+### Use case walks of the review area: SwRS-MDOKFSTUDIO-REVIEW scenarios marked, verification notes corrected, REVIEW-019 S9 new
+
+Reason: CR-707. The use cases of the review area had no walk of their paths, or a walk on part of the product. No StRS text changes; no scenario is removed. The walks found two defects, fixed here.
+
+- StRS-MDOKFSTUDIO-REVIEW-001 to REVIEW-008: test/walks/review.test.ts walks 14 paths on the window in memory; path S1 of REVIEW-008 is walked in test/core/comments/reviewSkillReply.test.ts, where the test plays the agent with the commands of the review skill.
+- The paths are accepted in real VS Code.
+- SwRS-MDOKFSTUDIO-REVIEW-019 (stable): S9 new. Lines typed at the start of the line of a comments-file thread, or a whole line removed just above it, left the stored line where it was.
+- SwRS-MDOKFSTUDIO-REVIEW-046 (stable): S1 states that the controls of edit mode between the markers of an in-file thread are not highlighted; an in-file thread around a whole block highlighted the insert-bar buttons.
+- SwRS-MDOKFSTUDIO-REVIEW: the scenarios that no test marked now have one, and markers that named another scenario are moved or removed.
+- SwRS-MDOKFSTUDIO-REVIEW-004, 008, 009, 010, 012, 013, 021, 023, 028, 030 and 033: verification notes corrected.
+- Verification: test/walks/review.test.ts, test/core/comments/reviewSkillReply.test.ts, test/integration/acceptance/review-annotations.acceptance.ts, test/core/comments/anchoring.test.ts and test/page/modules/commentDocumentThreads.test.ts.
+
 ### Wiki links and citations of a long line are read in linear time: SwRS-MDOKFSTUDIO-PREVIEW-004 S4 and PREVIEW-011 S4 new
 
 Reason: CR-701. A very long line of brackets, or a long citation key followed by a line break, held the preview for seconds. Both requirements stay proposed; no rendering changes.

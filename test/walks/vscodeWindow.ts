@@ -6,7 +6,7 @@
  * as it does.
  *
  * A walk acts only as the user does, on this window (open a file, split, close, type, run a palette
- * command, change a setting or a file, reload) and on a page. It never calls the activation, the
+ * command, change a setting or a file, rename a file, commit, reload) and on a page. It never calls the activation, the
  * preview manager or a session. Each behaviour below that stands for VS Code's workbench names the
  * real-window test that shows VS Code doing the same; a behaviour no such test shows does not belong
  * here.
@@ -14,6 +14,7 @@
  * A walk fails when its host logged an error or read a member of `vscode` the fake does not have.
  */
 import * as assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -148,6 +149,8 @@ export class VsWindow {
   private lastActiveEditor: Editor | undefined;
   private lastVisible: readonly Editor[] = [];
   private lastPanelState = new Map<FakeWebviewPanel, string>();
+  /** Set once the walk made a Git repository: the built-in Git extension is then there. */
+  private gitExtension: object | undefined;
 
   public constructor(
     private readonly server: PageServer,
@@ -206,6 +209,8 @@ export class VsWindow {
     window.createOutputChannel = () => ({
       appendLine: (line: string) => { if (line.includes(" [error] ")) this.errors.push(line); },
     });
+    const extensions = vscode.extensions as unknown as Record<string, unknown>;
+    extensions.getExtension = (id: string) => (id === "vscode.git" ? this.gitExtension : undefined);
     const env = vscode.env as unknown as Record<string, unknown>;
     env.openExternal = (uri: Uri) => { this.openedExternally.push(uri.toString()); return Promise.resolve(true); };
 
@@ -871,6 +876,18 @@ export class VsWindow {
     this.fake.controls.events.changeSelection.fire({ textEditor: editor, selections: editor.selections, kind: 1 });
   }
 
+  /** Selects the first `text` of the text editor of a file and presses Delete. */
+  public deleteText(file: string, text: string): void {
+    const editor = this.editor(file);
+    const offset = editor.document.getText().indexOf(text);
+    assert.ok(offset >= 0, `${file} holds ${text}`);
+    this.fake.controls.events.changeTextDocument.fire(editor.document.editRange(offset, text.length, ""));
+    const at = editor.document.positionAt(offset);
+    editor.selection = new Selection(at, at);
+    editor.selections = [editor.selection];
+    this.fake.controls.events.changeSelection.fire({ textEditor: editor, selections: editor.selections, kind: 1 });
+  }
+
   /** The text of a file as the window holds it, saved or not. */
   public textOf(file: string): string {
     return this.documentOf(this.pathOf(file)).getText();
@@ -943,6 +960,63 @@ export class VsWindow {
     const target = this.pathOf(file);
     fs.rmSync(target);
     this.tell(target, "deleted");
+  }
+
+  /**
+   * The reader renames a file in the Explorer: it moves on disk and VS Code reports the rename
+   * (commentAnchors.test.ts renames in the Explorer). The walk closes the tabs of the file first: no
+   * real-window test shows what a tab of a renamed file becomes.
+   */
+  public renameFile(from: string, to: string): void {
+    const source = this.pathOf(from);
+    const target = this.pathOf(to);
+    assert.ok(!this.groups.some((group) => group.tabs.some((tab) => tab.file === source)), `no tab shows ${from}`);
+    assert.ok(!fs.existsSync(target), `${to} does not exist yet`);
+    fs.renameSync(source, target);
+    const documents = this.fake.vscode.workspace.textDocuments;
+    const held = documents.findIndex((document) => document.uri.fsPath === source);
+    if (held >= 0) documents.splice(held, 1);
+    this.tell(source, "deleted");
+    this.tell(target, "created");
+    this.fake.controls.events.renameFiles.fire({ files: [{ oldUri: Uri.file(source), newUri: Uri.file(target) }] });
+  }
+
+  /**
+   * The writer commits every file of the workspace folder, in a real Git repository made there by the
+   * first commit. From then on the window has the built-in Git extension (`vscode.git`, API
+   * version 1), whose every answer is what `git` says about that repository
+   * (realWindowGaps.ts `scenarioIncomingChanges`).
+   */
+  public commit(message: string): void {
+    const git = (...args: string[]): string => execFileSync("git", ["-C", this.folder, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    if (!this.gitExtension) {
+      git("init", "--quiet");
+      git("config", "user.name", "Walk Writer");
+      git("config", "user.email", "walk@example.invalid");
+      git("config", "core.autocrlf", "false");
+      git("config", "commit.gpgsign", "false");
+      this.gitExtension = this.builtInGit(git);
+    }
+    git("add", "--all");
+    git("commit", "--quiet", "--no-verify", "--message", message);
+  }
+
+  private builtInGit(git: (...args: string[]) => string): object {
+    const never = new Emitter<void>();
+    const inRepository = (file: string): string => path.relative(this.folder, file).split(path.sep).join("/");
+    const repository = {
+      show: (ref: string, file: string) => Promise.resolve().then(() => git("show", `${ref}:${inRepository(file)}`)),
+      getConfig: (key: string) => Promise.resolve().then(() => git("config", "--get", key).trim()),
+      state: {
+        get HEAD() { return { commit: git("rev-parse", "HEAD").trim() }; },
+        onDidChange: never.event,
+      },
+    };
+    return {
+      isActive: true,
+      activate: () => Promise.resolve(),
+      exports: { getAPI: () => ({ getRepository: (uri: Uri) => (liesIn([this.folder], uri.fsPath) ? repository : null) }) },
+    };
   }
 
   /** "Remove Folder from Workspace" on the second folder (workspaceDisposal.test.ts). */

@@ -95,7 +95,26 @@ async function shoot(page: Page, file: string): Promise<void> {
   await page.screenshot({ path: file, clip: box });
 }
 
+// @accepts_req StRS-MDOKFSTUDIO-REVIEW-004#S1
+/** In reading mode the plain comment stands as a chip labelled "comment"; a click shows its text. */
+async function opensTheCommentChip(page: Page): Promise<void> {
+  const chip = '.okf-comment[data-okf-comment-kind="comment"] > .okf-chip';
+  const body = '.okf-comment[data-okf-comment-kind="comment"] > .okf-comment-body';
+  await waitFor("the chip of the plain comment", () => withCurrentFrame(page, async (frame) =>
+    await frame.locator(chip).count() === 1));
+  await withCurrentFrame(page, async (frame) => {
+    assert.equal((await frame.locator(chip).innerText()).trim(), "comment");
+    assert.equal(await frame.locator(body).isVisible(), false, "its text is hidden before the click");
+    await frame.locator(chip).click();
+    await frame.locator(body).waitFor({ state: "visible" });
+    assert.equal((await frame.locator(body).innerText()).trim(), "a plain note");
+    await frame.locator(chip).click();
+    await frame.locator(body).waitFor({ state: "hidden" });
+  });
+}
+
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-003#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-003#S2
 /** review-annotations: an open comment in edit mode is titled with its literal tag. */
 export async function scenarioCommentTitle(page: Page): Promise<void> {
   const workbench = vscode.workspace.getConfiguration("workbench");
@@ -111,6 +130,7 @@ export async function scenarioCommentTitle(page: Page): Promise<void> {
         const preview = getActivePreviewForTests();
         return preview?.documentUri === document.uri.toString() && preview.phase === "ready" && preview.webviewReady;
       });
+      await opensTheCommentChip(page);
       await setEditMode(page, true);
       for (const [name, host, mode] of [["cream", "Default Light Modern", "cream"],
         ["dark", "Default Dark Modern", "current"]] as const) {

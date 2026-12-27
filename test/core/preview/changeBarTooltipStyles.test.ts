@@ -17,10 +17,8 @@ test("CR 463: the change bar tooltip shows on the bar only, in the tooltip look,
   assert.match(css, /data-sphinx-preview-incoming="off"\] \[data-sphinx-preview-change-layer\] \{\s*display: none;/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-041#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-041#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-041#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-042#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-042#S2
 test("CR 463: the removed-lines marker is a red triangle in the diff's removed colour, the bubble sits above the bar, and a bar is clickable", () => {
   const css = PREVIEW_THEME_CSS;
   assert.match(css, /\[data-sphinx-preview-change-layer\] > span\[data-removed\] \{[^}]*background: transparent;/u);

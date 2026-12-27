@@ -116,6 +116,7 @@ test("a label rename changes the label line only and counts the remaining refere
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-031#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-032#S3
 test("thread lines are read only when they are exactly one thread comment", () => {
   const text = ["Before", "", ...THREAD, ""].join("\r\n");
   assert.deepEqual(readThreadLines(text, 3, 6), { lines: THREAD });
@@ -124,7 +125,7 @@ test("thread lines are read only when they are exactly one thread comment", () =
   assert.deepEqual(readThreadLines(text, 0, 4), { refused: THREAD_GONE });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-032#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-032#S1
 test("deleting a thread removes whole lines and one of two surrounding blank lines", () => {
   const text = ["Before", "", ...THREAD, "", "After", ""].join("\n");
   assert.equal(applied(text, planThreadDelete(text, 3, 6)), "Before\n\nAfter\n");
@@ -132,6 +133,7 @@ test("deleting a thread removes whole lines and one of two surrounding blank lin
   assert.equal(applied(crlf, planThreadDelete(crlf, 3, 6)), "Before\r\n\r\nAfter\r\n");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-032#S2
 test("deleting a thread at the end of the file removes the line break before it", () => {
   const text = ["Before", "", ...THREAD].join("\n");
   assert.equal(applied(text, planThreadDelete(text, 3, 6)), "Before");
@@ -139,6 +141,7 @@ test("deleting a thread at the end of the file removes the line break before it"
   assert.equal(applied(only, planThreadDelete(only, 1, 4)), "");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-031#S2
 test("a thread reply replaces the closing line and uses the document's line break", () => {
   const text = ["Before", "", ...THREAD, "After"].join("\r\n");
   const reply = planThreadReply(text, 3, 6, { author: "Bob", date: "2026-10-17 08:00", body: "hi\nthere" }, "\r\n");

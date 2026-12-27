@@ -38,6 +38,7 @@ implemented_in_files:
 - src/session/features/viewState.ts
 tested_in_files:
 - test/page/runtimePageControls.test.ts
+- test/session/reviewReqIncoming.requirements.test.ts
 - test/session/toolbarReq.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 ---

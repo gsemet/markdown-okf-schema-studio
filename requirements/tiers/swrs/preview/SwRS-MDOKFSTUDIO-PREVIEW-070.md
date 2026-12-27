@@ -26,6 +26,7 @@ implemented_in_files:
 - src/core/render/blockTagTitle.ts
 tested_in_files:
 - test/core/preview/previewStylesGutter.test.ts
+- test/core/render/blockTagTitle.test.ts
 - test/core/render/mystRawHtml.test.ts
 default_owner_email: gaetan@xeberon.net
 ---

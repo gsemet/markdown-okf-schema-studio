@@ -611,7 +611,7 @@ const OLD_FORMS: Array<[string, string, string]> = [
   ["a later list item", `- one${S}\n- Inner${E} two\n`, "Inner"],
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S8
 test("an old form of a first-word comment highlights what the reading rule resolves, on a page opened as it is", { timeout: 480_000 }, async (t) => {
   const thread = `\n<!-- COMMENT:t_1:thread\n<comment id="c_1" name="Ada" date="2026-12-04T00:00:00.000Z">\nAbout this.\n</comment>\n-->\n`;
   for (const [name, text, word] of OLD_FORMS) {

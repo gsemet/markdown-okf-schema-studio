@@ -55,7 +55,7 @@ test("T16: only file documents under 1 MB are compared, big blobs are skipped", 
   assert.equal(await createHeadBaseline(() => big.extension).read(file("/w/a.md"), 10), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S11
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S8
 test("T16: the base is cached by path and commit, a new commit fetches again", async () => {
   const git = fakeGit({ commit: "c1", blob: "one\n" });
   const baseline = createHeadBaseline(() => git.extension);
@@ -88,7 +88,7 @@ test("T16: a state change with the same commit id does not notify, a new commit 
   assert.equal(git.listeners.length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S11
 test("T16: watch gives nothing without the extension, a repository or an active API", () => {
   assert.equal(createHeadBaseline<FakeUri>(() => undefined).watch(file("/w/a.md"), () => undefined), undefined);
   const noRepo = fakeGit({ repo: false });

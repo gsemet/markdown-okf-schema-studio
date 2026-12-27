@@ -19,7 +19,6 @@ const createLine = (revision: unknown) =>
   ({ selection: { kind: "block", line: 1, endLine: 1 }, body: "Hello", revision });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S7
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S8
 test("a read of the comments file that a newer read overtook posts nothing", async () => {
   const s = setup();
   s.files.set(DOCUMENT, "a needle here\n");
@@ -52,6 +51,22 @@ test("a read of the comments file that a newer read overtook posts nothing", asy
   single.files.set(SIDECAR, sidecarOf("a.md", [thread("t_one", 1)]));
   await (single.controller as any).post(single.preview());
   assert.equal(single.posted.length, 1);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S3
+test("a preview of a document that is not a file posts nothing, a saved one posts its threads", async () => {
+  const s = setup();
+  s.files.set(DOCUMENT, "a needle here\n");
+  s.files.set(SIDECAR, sidecarOf("a.md", [thread("t1", 1)]));
+  const post = (s.controller as any).post.bind(s.controller) as (value: unknown) => Promise<void>;
+  for (const documentUri of ["untitled:Untitled-1", "vscode-vfs://github/owner/repository/a.md"]) {
+    await post(s.preview({ documentUri }));
+    assert.deepEqual(s.posted, [], documentUri);
+  }
+  const saved = s.preview();
+  await post(saved);
+  assert.deepEqual(threadsOf(s.posted.at(-1)!).map((value) => value.id), ["t1"]);
+  s.controller.clear(saved);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S5
@@ -171,8 +186,8 @@ test("a comments file that names another document stays where it is, without a w
   assert.match(own.files.get(w("moved.comments.json"))!, /"document": "moved\.md"/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-023#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-023#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-023#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-023#S5
 test("a renamed document takes its comments file along and names itself in it", async () => {
   const s = setup();
   s.files.set(w("move-me.comments.json"), sidecarOf("move-me.md", [thread("t1", 1)]));
@@ -184,6 +199,19 @@ test("a renamed document takes its comments file along and names itself in it", 
   assert.deepEqual(s.warnings, []);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-023#S2
+test("a document moved to another folder takes its comments file there", async () => {
+  const s = setup();
+  s.files.set(w("move-me.comments.json"), sidecarOf("move-me.md", [thread("t1", 1)]));
+  s.files.set(w("archive/move-me.md"), "x\n");
+  await s.controller.moveSidecars([{ oldPath: w("move-me.md"), newPath: w("archive/move-me.md"), local: true }]);
+  assert.deepEqual(s.renames, [[w("move-me.comments.json"), w("archive/move-me.comments.json")]]);
+  assert.equal(s.files.has(w("move-me.comments.json")), false);
+  assert.match(s.files.get(w("archive/move-me.comments.json"))!, /"id": "t1"/u);
+  assert.deepEqual(s.warnings, []);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-023#S6
 test("a folder, a comments file itself and a file that is not local move no comments file", async () => {
   const s = setup();
   s.files.set(w("dir.comments.json"), sidecarOf("dir", [thread("t1", 1)]));
@@ -422,7 +450,8 @@ function openBuffer(s: Setup, initial: string): { set(text: string): void } {
   return { set: (next) => { text = next; revision += 1; } };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-039#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-039#S2
 test("an orphaned thread whose quote returns is posted again on its lines, nothing is written", async () => {
   const s = setup();
   const buffer = openBuffer(s, "first\n\nno such word here\n");
@@ -432,6 +461,7 @@ test("an orphaned thread whose quote returns is posted again on its lines, nothi
   const post = (s.controller as any).post.bind(s.controller) as (value: unknown) => Promise<void>;
   await post(preview);
   assert.equal(threadsOf(s.posted.at(-1)!)[0]!.orphaned, true, "the quote is absent: orphaned");
+  assert.deepEqual([threadsOf(s.posted.at(-1)!)[0]!.anchor.line, threadsOf(s.posted.at(-1)!)[0]!.anchor.endLine], [3, 3], "with its stored lines");
 
   buffer.set("first\n\nsome text\nwith a long enough quote to find again\n");
   await post(preview);

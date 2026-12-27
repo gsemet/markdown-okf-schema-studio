@@ -56,7 +56,7 @@ test("CR147: the HEAD text is rendered as the content of the page, its blocks nu
   assert.doesNotMatch(html, /nonce\s*=|<script/iu);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S2
 test("CR147: raw scripts of the HEAD text never reach the page", async () => {
   const { manager, preview } = stubs();
   const html = await renderBaselineContent(manager, preview, stage, "Text\n\n<script>alert(1)</script>\n\nAfter\n");

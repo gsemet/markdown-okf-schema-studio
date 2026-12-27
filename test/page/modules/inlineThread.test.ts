@@ -73,7 +73,7 @@ function setup(options: { enabled?: boolean; blocked?: string } = {}) {
 const part = (body: FakeElement, attribute: string) => body.querySelector(`[${attribute}]`)!;
 const field = (body: FakeElement) => body.descendants().find((element) => element.tagName === "textarea")!;
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-030#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-030#S1
 test("an open thread gets a reply box and a Delete button once, and apply is idempotent", () => {
   const { root, threads } = setup();
   const { body } = thread(root);
@@ -107,21 +107,31 @@ test("Reply sends the trimmed text with the source lines and clears the box on s
   assert.equal(field(body).value, "");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-030#S3
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-030#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-030#S6
 test("an empty reply is not sent, and a refusal keeps the text and says why", () => {
   const { root, threads, asked, answer } = setup();
   const { body } = thread(root);
   threads.apply();
   const status = part(body, "data-okf-thread-actions").descendants().find((element) => element.className === "okf-thread-status")!;
+  let focused = 0;
+  field(body).focus = () => { focused += 1; };
   part(body, "data-okf-thread-reply").click?.call(part(body, "data-okf-thread-reply"));
   assert.equal(asked.length, 0);
   assert.equal(status.textContent, "Write a reply first.");
+  field(body).value = " \n  ";
+  (part(body, "data-okf-thread-reply") as FakeElement).click();
+  assert.equal(asked.length, 0, "a reply of spaces only is not sent");
+  assert.equal(focused, 2, "the box takes the focus");
   field(body).value = "text";
   (part(body, "data-okf-thread-reply") as FakeElement).click();
   answer({ ok: false, reason: "The thread is no longer in the source." });
   assert.equal(field(body).value, "text");
   assert.equal(status.textContent, "The thread is no longer in the source.");
+  (part(body, "data-okf-thread-delete") as FakeElement).click();
+  answer({ ok: false });
+  assert.equal(status.textContent, "The change was not saved.");
+  assert.equal(field(body).value, "text");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-030#S4
@@ -133,7 +143,7 @@ test("Delete thread asks the host with the source lines only", () => {
   assert.deepEqual(JSON.parse(JSON.stringify(asked)), [{ type: "previewThreadDelete", payload: { line: 5, endLine: 9 } }]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-030#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-030#S3
 test("Cmd or Ctrl+Enter in the box replies, and keys in the box never reach the page", () => {
   const { root, threads, asked } = setup();
   const { body } = thread(root);
@@ -148,7 +158,6 @@ test("Cmd or Ctrl+Enter in the box replies, and keys in the box never reach the 
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S6
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-030#S4
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-030#S5
 test("an open edit blocks the change with its reason, and a thread without lines is not sent", () => {
   const blocked = setup({ blocked: "Save or cancel the open edit first." });
@@ -162,7 +171,12 @@ test("an open edit blocks the change with its reason, and a thread without lines
   const bare = setup();
   const second = thread(bare.root, {});
   bare.threads.apply();
+  const noLines = () => part(second.body, "data-okf-thread-actions").descendants().find((e) => e.className === "okf-thread-status")!.textContent;
   (part(second.body, "data-okf-thread-delete") as FakeElement).click();
+  assert.equal(noLines(), "The thread has no source position. Refresh the preview.");
+  field(second.body).value = "x";
+  (part(second.body, "data-okf-thread-reply") as FakeElement).click();
+  assert.equal(noLines(), "The thread has no source position. Refresh the preview.");
   assert.equal(bare.asked.length, 0);
 });
 

@@ -137,7 +137,7 @@ test("a comment on frames writes markers around the picture and the target, in o
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-065#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-064#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-064#S6
 test("reply, resolve and reopen keep the target element; delete removes it with the thread", async () => {
   const source = "Look at ![A](a.png) here.\n";
   const { s, document, preview } = open(source);

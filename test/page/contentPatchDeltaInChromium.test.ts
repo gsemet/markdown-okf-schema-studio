@@ -403,3 +403,39 @@ for (const edit of HANDLED_EDITS) {
     }
   });
 }
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S5
+test("a change of content size places the change bars again", { timeout: 120_000 }, async (t) => {
+  const pagePath = await buildPage("First paragraph.\n\nChanged paragraph.\n");
+  const browser = await launch(t);
+  if (!browser) return;
+  try {
+    const page = await openPage(browser, pagePath);
+    await page.evaluate(() => {
+      const ready = (window as unknown as { __posted: Array<{ type: string; documentId: string; revision: number; requestId: number }> }).__posted
+        .filter((message) => message.type === "previewReady").at(-1)!;
+      window.dispatchEvent(new MessageEvent("message", { data: {
+        type: "previewIncomingChanges", documentId: ready.documentId, revision: ready.revision, requestId: ready.requestId,
+        enabled: true, ranges: [{ start: 3, end: 3 }],
+      } }));
+    });
+    /** The distance between the top of the one bar and the top of the block it marks. */
+    const offset = (): Promise<number> => page.evaluate(() => {
+      const bar = [...document.querySelectorAll("[data-sphinx-preview-change-layer] > span")].find((element) => !(element as HTMLElement).hidden)!;
+      const block = document.querySelector("#sphinx-myst-preview-content [data-sphinx-preview-changed]")!;
+      return Math.abs(Math.round(bar.getBoundingClientRect().top - block.getBoundingClientRect().top));
+    });
+    await drawn(page);
+    assert.equal(await offset(), 0, "the bar is level with its block");
+    // The content above the block grows: no window resize and no patch, only the size of the content.
+    await page.evaluate(() => { (document.querySelector("#sphinx-myst-preview-content p") as HTMLElement).style.height = "200px"; });
+    await page.waitForFunction(() => {
+      const bar = [...document.querySelectorAll("[data-sphinx-preview-change-layer] > span")].find((element) => !(element as HTMLElement).hidden)!;
+      const block = document.querySelector("#sphinx-myst-preview-content [data-sphinx-preview-changed]")!;
+      return Math.round(bar.getBoundingClientRect().top - block.getBoundingClientRect().top) === 0;
+    }, undefined, { timeout: TIMEOUT_MS });
+    assert.equal(await offset(), 0);
+  } finally {
+    await browser.close();
+  }
+});

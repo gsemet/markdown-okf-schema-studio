@@ -257,7 +257,6 @@ function lineOf(element: Parameters<typeof attribute>[0]): [string | undefined, 
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-022#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S5
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S6
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S9

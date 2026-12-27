@@ -12,6 +12,7 @@ import { PREVIEW_CONFIGURATION_SECTION } from "../../src/core/configuration/prev
 import { HostEvents } from "../../src/session/hostEvents";
 import { createIncomingState, IncomingChangesController } from "../../src/session/features/incomingChanges";
 import { ViewStateController } from "../../src/session/features/viewState";
+import { fixture as readyRun } from "./blockFixture";
 
 interface Fixture {
   readonly posted: Array<Record<string, unknown>>;
@@ -89,7 +90,6 @@ async function flush(): Promise<void> {
 const incoming = (f: Fixture) => f.posted.filter((message) => message.type === "previewIncomingChanges");
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S6
 test("a tracked file posts the 1-based ranges of the shown lines that differ from HEAD", async (t) => {
   const f = fixture(t);
   f.controller.schedule(f.preview, 0);
@@ -114,6 +114,7 @@ test("a tracked file posts the 1-based ranges of the shown lines that differ fro
   assert.deepEqual((incoming(f)[1]!.ranges), [{ start: 2, end: 4 }]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S2
 test("a render schedules the marks after 300 ms and a second render replaces the pending one", async (t) => {
   const f = fixture(t);
   f.controller.schedule(f.preview);
@@ -139,6 +140,7 @@ test("a render schedules the marks after 300 ms and a second render replaces the
   assert.equal(incoming(f).length, 2);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S2
 test("a new HEAD commit, trust and a settings change post the marks again without delay", async (t) => {
   const f = fixture(t);
   f.controller.schedule(f.preview);
@@ -166,6 +168,8 @@ test("a new HEAD commit, trust and a settings change post the marks again withou
   assert.equal(incoming(f).length, 4);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S4
 test("nothing is posted for a page without marks and an unchanged enabled value, marks are taken back", async (t) => {
   const f = fixture(t);
   // A file Git does not know: no ranges, no marks showing, "enabled" equal to the one posted.
@@ -209,10 +213,70 @@ test("nothing is posted for a page without marks and an unchanged enabled value,
   await flush();
   assert.equal(incoming(f).length, 4);
   assert.deepEqual(incoming(f)[3]!.ranges, []);
+
+  // Marks showing, then a file Git no longer knows, then an untrusted workspace: cleared each time.
+  const post = async () => {
+    f.controller.schedule(f.preview, 0);
+    t.mock.timers.tick(1);
+    await flush();
+  };
+  f.state.diff = true;
+  for (const lose of [() => { f.state.head = undefined; }, () => { f.state.trusted = false; }]) {
+    f.state.head = HEAD;
+    f.state.trusted = true;
+    await post();
+    assert.notDeepEqual(incoming(f).at(-1)!.ranges, []);
+    lose();
+    await post();
+    assert.deepEqual(incoming(f).at(-1)!.ranges, []);
+    const count = incoming(f).length;
+    await post();
+    assert.equal(incoming(f).length, count, "nothing more once the marks are gone");
+  }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S3
+test("another scheme, an untrusted workspace or the choice off with no mark showing posts nothing", async (t) => {
+  const cases: Array<[string, (f: Fixture) => void]> = [
+    ["untitled:a", () => undefined],
+    ["file:///w/a.md", (f) => { f.state.trusted = false; }],
+    ["file:///w/a.md", (f) => { f.state.diff = false; }],
+  ];
+  for (const [uri, arrange] of cases) {
+    t.mock.timers.reset();
+    const f = fixture(t, uri);
+    arrange(f);
+    f.controller.schedule(f.preview, 0);
+    t.mock.timers.tick(1);
+    await flush();
+    assert.deepEqual(f.posted, [], uri);
+    assert.equal(f.headReads(), 0, uri);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-035#S5
+test("with preview.showIncomingChanges off the page is told the marks are off, with no range", async (t) => {
+  const f = fixture(t);
+  f.preview.configuration.showIncomingChanges = false;
+  f.controller.schedule(f.preview, 0);
+  t.mock.timers.tick(1);
+  await flush();
+  assert.deepEqual(incoming(f).map((message) => [message.enabled, message.ranges]), [[false, []]]);
+  assert.equal(f.headReads(), 0, "nothing is read from Git");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S2
+test("a page that has just loaded gets the incoming-change marks at once", async () => {
+  const run = readyRun();
+  Object.assign(run.manager.host, { logger: { error: () => undefined, warn: () => undefined, info: () => undefined } });
+  Object.assign(run.manager.scroll, { markEditorSelectionInPreview: () => undefined, postPageLiveState: () => undefined });
+  const delays: unknown[] = [];
+  run.manager.incoming.schedule = (_preview: unknown, delay?: number) => { delays.push(delay); };
+  await run.send("previewReady", { blockEditOpen: false });
+  assert.deepEqual(delays, [0]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S4
 test("the value of preview.showComments is posted to the page when the settings change, without a render", async (t) => {
   const f = fixture(t);
   f.manager.view.postShowComments(f.preview);
@@ -312,7 +376,7 @@ test("CR147: the baseline does not depend on the Diff button and is empty for an
 
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S2
 test("CR147: a HEAD text that cannot be rendered is posted empty, so the page keeps the green bars", async (t) => {
   const broken = sideBySideFixture(t, null);
   broken.controller.setSideBySide(broken.preview, true);
@@ -333,7 +397,6 @@ test("CR147: with preview.showIncomingChanges off nothing is read or posted", as
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S4
 test("CR147: the page message switches the diff on the session", async (t) => {
   const f = sideBySideFixture(t);
   const handlers = new Map<string, (message: any, preview: any) => void>();
@@ -568,7 +631,7 @@ test("CR579: with the mode off, a link and Back leave it off and post no baselin
   assert.deepEqual(f.renders, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S5
 test("CR579: a document unknown to Git says unavailable, the mode stays on and the next tracked document has its cards", async (t) => {
   const f = sideBySideFixture(t);
   f.controller.setSideBySide(f.preview, true);

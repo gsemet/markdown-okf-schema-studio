@@ -157,7 +157,6 @@ test("CR147: the original of a changed block is marked replaced while its card s
   assert.equal(opened.document.documentElement.getAttribute("data-sphinx-preview-sbs"), "on");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S2
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S2
 test("CR147: edit mode shows and builds no cards and keeps the green bars; leaving it brings them back", () => {
@@ -173,8 +172,7 @@ test("CR147: edit mode shows and builds no cards and keeps the green bars; leavi
   assert.equal(opened.cards().length, 3, "the cards return after edit mode");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-077#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S2
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S1
 test("CR147: toggling the diff off removes the cards and restores the default", () => {
   const opened = open();

@@ -84,7 +84,6 @@ const mapped = (line: number, endLine = line) => ({
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S2
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-014#S2
 test("T43: a selection inside one block shows the Comment button near the range and posts its two ends", () => {
   const { document, select, button, click, box, posted, compose } = setup();
@@ -242,6 +241,7 @@ test("with review comments turned off there is no Comment button and the shortcu
   assert.equal(box(), null);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S2
 test("T43: no button for a collapsed selection, half in code, properties, editors, chips, included content or unmapped text", () => {
   const { document, select, button, clear } = setup();
   const code = document.add("pre", {});
@@ -265,6 +265,12 @@ test("T43: no button for a collapsed selection, half in code, properties, editor
   const chip = document.add("span", { class: "okf-comment" }, document.add("p", { "data-line": "5" }), "chip text");
   select([textOf(chip), 0], [textOf(chip), 4], "chip");
   assert.equal(button(), null, "chip");
+  const math = document.add("div", { "data-line": "6", class: "math-display" }, document.content, "x = 1");
+  select([textOf(math), 0], [textOf(math), 3], "x =");
+  assert.equal(button(), null, "math");
+  const popover = document.add("div", { "data-okf-comment-popover": "" }, document.body, "a comment body");
+  select([textOf(popover), 0], [textOf(popover), 4], "a co");
+  assert.equal(button(), null, "thread popover");
   const loose = document.add("div", {}, document.body, "outside any block");
   select([textOf(loose), 0], [textOf(loose), 4], "outs");
   assert.equal(button(), null, "unmapped");
@@ -277,6 +283,7 @@ test("T43: no button for a collapsed selection, half in code, properties, editor
   assert.equal(button(), null, "whitespace only");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S3
 test("T43: the button is hidden while busy (block editor, block selection) and while the mouse drags", () => {
   let busy = false;
   const { document, select, button, compose } = setup({ busy: () => busy });
@@ -294,6 +301,7 @@ test("T43: the button is hidden while busy (block editor, block selection) and w
   assert.ok(button());
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S4
 test("T43: the button never cancels the selection: mousedown is prevented, other mouse events are left alone", () => {
   const { document, select, button } = setup();
   const p = document.add("p", { "data-line": "1" }, document.content, "some selectable text");
@@ -308,6 +316,7 @@ test("T43: the button never cancels the selection: mousedown is prevented, other
   assert.equal(document.fire("selectionchange").stopped, 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S5
 test("T43: Cmd/Ctrl+C and Shift+click are not intercepted", () => {
   const { document, select } = setup();
   const p = document.add("p", { "data-line": "1" }, document.content, "some selectable text");
@@ -320,6 +329,8 @@ test("T43: Cmd/Ctrl+C and Shift+click are not intercepted", () => {
   assert.deepEqual([click.prevented, click.stopped], [0, 0]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S3
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-038#S1
 test("T43: Escape cancels the box, Cmd/Ctrl+Enter saves, an empty body posts nothing", () => {
   const { document, select, button, click, box, posted, compose } = setup();
@@ -350,18 +361,20 @@ test("T43: Escape cancels the box, Cmd/Ctrl+Enter saves, an empty body posts not
   assert.equal(document.fire("keydown", { target: p, key: "Escape" }).stopped, 0, "Escape elsewhere is left alone");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-012#S6
 test("T43: the keyboard shortcut opens the box for the current selection", () => {
   const { document, select, box } = setup();
   const p = document.add("p", { "data-line": "2" }, document.content, "some selectable text");
   assert.equal(document.fire("keydown", { target: p, key: "m", altKey: true, ctrlKey: true }).prevented, 0, "nothing selected");
   select([textOf(p), 5], [textOf(p), 15], "selectable");
+  const shifted = document.fire("keydown", { target: p, key: "m", altKey: true, ctrlKey: true, shiftKey: true });
+  assert.deepEqual([shifted.prevented, box()], [0, null], "the chord with Shift is left alone");
   const calls = document.fire("keydown", { target: p, key: "µ", code: "KeyM", altKey: true, metaKey: true });
   assert.equal(calls.prevented, 1);
   assert.ok(box());
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S7
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S16
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S5
 test("T43: typing in the box is not seen by other key handlers, and the box text is data", () => {
   const { document, select, button, click, box } = setup();
   const p = document.add("p", { "data-line": "2" }, document.content, "<b>x</b> selectable text");
@@ -376,6 +389,8 @@ test("T43: typing in the box is not seen by other key handlers, and the box text
   const calls = document.fire("keydown", { target: input, key: "a" });
   assert.equal(calls.stopped, 1);
   assert.deepEqual(later, []);
+  const outside = document.fire("keydown", { target: p, key: "a" });
+  assert.deepEqual([outside.prevented, outside.stopped], [0, 0], "a key outside the box is left alone");
 });
 
 function openAndType(text = "My remark") {
@@ -389,6 +404,7 @@ function openAndType(text = "My remark") {
   return { ...kit, input, save };
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S2
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S7
 test("T43 r2: a refused save keeps the box and the text, shows the reason as text and allows a retry", () => {
   const { click, save, box, input, posted, compose } = openAndType();
@@ -411,8 +427,7 @@ test("T43 r2: a refused save keeps the box and the text, shows the reason as tex
   assert.equal(box(), null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S7
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S16
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S8
 test("T43 r2: no answer in time keeps the text, says so, and a late ok still closes the box", () => {
   const { click, save, box, input, fireTimers, compose, posted } = openAndType();
   click(save());
@@ -426,7 +441,7 @@ test("T43 r2: no answer in time keeps the text, says so, and a late ok still clo
   assert.equal(box(), null, "a late success closes the box");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S11
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S6
 test("T43 r2: results of other kinds, or without a pending save, are ignored", () => {
   const { click, save, box, compose } = openAndType();
   assert.equal(compose.result({ kind: "create", ok: true }), false, "nothing was sent yet");
@@ -437,6 +452,47 @@ test("T43 r2: results of other kinds, or without a pending save, are ignored", (
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S4
+test("the box is a dialog with the quote and an empty text area; Cancel closes it and sends nothing", (t) => {
+  let focused: unknown;
+  const prototype = FakeElement.prototype as unknown as { focus?: () => void };
+  prototype.focus = function (this: unknown) { focused = this; };
+  t.after(() => { delete prototype.focus; });
+  const { document, select, button, click, box, posted } = setup();
+  const p = document.add("p", mapped(3), document.content, "The second paragraph.");
+  select([textOf(p), 4], [textOf(p), 20], "second paragraph");
+  click(button()!);
+  assert.equal(box()!.getAttribute("role"), "dialog");
+  assert.equal(box()!.getAttribute("aria-label"), "New comment");
+  assert.equal(box()!.querySelector("[data-okf-comment-quote]")!.textContent, "second paragraph");
+  const input = box()!.querySelector("textarea")!;
+  assert.deepEqual(["aria-label", "placeholder", "maxlength"].map((name) => input.getAttribute(name)),
+    ["Comment", "Write a comment", "10000"]);
+  assert.equal((input as any).value, "");
+  assert.equal(focused, input, "the text area has the focus");
+  assert.deepEqual(box()!.querySelectorAll("button").map((candidate) => candidate.textContent), ["Save", "Cancel"]);
+  (input as any).value = "Why?";
+  click(box()!.querySelectorAll("button")[1]);
+  assert.equal(box(), null);
+  assert.deepEqual(posted, []);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S7
+test("an accepted comment clears the selection; a refusal without a reason says it was not saved", () => {
+  const refused = openAndType();
+  refused.click(refused.save());
+  refused.compose.result({ kind: "create", ok: false });
+  assert.equal(refused.box()!.querySelector("[data-okf-comment-error]")!.textContent, "The comment was not saved.");
+  refused.click(refused.save());
+  refused.compose.result({ kind: "create", ok: true });
+  assert.equal(refused.box(), null);
+  assert.equal(refused.button(), null, "nothing is selected any more");
+  const shortcut = refused.document.fire("keydown", { target: refused.document.body, key: "m", altKey: true, ctrlKey: true });
+  assert.deepEqual([shortcut.prevented, refused.box()], [0, null]);
+});
+
 test("a comment save waits 15 seconds for the host's answer", () => {
   const { click, save, delays, posted } = openAndType();
   click(save());

@@ -284,6 +284,7 @@ test("T1: previewPasteHtml accepts a bounded non-empty HTML string with an edit 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S9
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S11
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S8
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S9
 test("T43: previewCommentCreate and previewCommentReply validate selection, id and body limits", () => {
   const edge = { line: 3, endLine: 3, text: "a word here", offset: 2 };
@@ -349,8 +350,8 @@ test("CR 671: a comment box is opened, closed and located by its id, and a creat
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S6
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S10
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S11
 test("T44: previewCommentResolve and previewCommentDelete validate the thread id and the flag", () => {
   const base = { documentId: "doc", revision: 1, requestId: 1, threadId: "t_0a0b0c0d" };
   const resolve = { type: "previewCommentResolve", ...base, resolved: true };
@@ -533,10 +534,10 @@ test("previewEditReopen carries the id of the detached save and whether an edito
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-031#S5
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-031#S7
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-032#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-031#S8
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-032#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-032#S5
 test("previewThreadReply and previewThreadDelete validate the lines, the edit id and the text", () => {
   const reply = {
     type: "previewThreadReply", documentId: "doc", revision: 1, requestId: 1, editId: "host-1",

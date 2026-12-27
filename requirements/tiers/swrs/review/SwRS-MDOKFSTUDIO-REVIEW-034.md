@@ -42,6 +42,7 @@ implemented_in_files:
 - src/page/modules/incomingChanges.ts
 tested_in_files:
 - test/core/preview/previewStylesGutter.test.ts
+- test/page/contentPatchDeltaInChromium.test.ts
 - test/page/modules/incomingChanges.test.ts
 - test/page/modules/reviewReq.requirements.test.ts
 - test/page/runtimePageControls.test.ts

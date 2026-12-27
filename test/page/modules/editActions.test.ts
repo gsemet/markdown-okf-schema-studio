@@ -132,12 +132,16 @@ const todoCases: [string, string][] = [
   ["ab[c\nd]ef", "[<!-- TODO: abc -->\n<!-- TODO: def -->]"],
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-028#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-028#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-028#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-028#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-028#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-028#S5
 for (const [input, expected] of todoCases) {
   test("editActions todo " + JSON.stringify(input), () => assert.equal(run("todo", input), expected));
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-028#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-028#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S4
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S5
 test("the todo toggle is its own inverse", () => {
@@ -147,6 +151,7 @@ test("the todo toggle is its own inverse", () => {
   assert.equal(run("todo", wrapped), "[" + original + "]");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-028#S7
 test("the registry lists the actions with metadata and indexes them by id", () => {
   assert.deepEqual(
     registry.actions.map((action) => action.id),

@@ -47,7 +47,7 @@ const PAIRS: ReadonlyArray<readonly [string, string]> = [
   ["--studio-charts-green", "--studio-editor-background"],
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-002#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-002#S1
 test("comment thread text reaches WCAG AA 4.5:1 on its surface in every theme mode", () => {
   for (const mode of ["dark", "white", "cream"]) {
     const colors = palette(mode);

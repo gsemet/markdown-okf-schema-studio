@@ -23,8 +23,9 @@ test("a reply is accepted at exactly 10,000 characters and refused at 10,001", (
   assert.equal(threadReplyEdit(["not", "a thread"], "Bob", "2026-10-22 09:30", "hi"), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S2
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S5
 test("a thread body opens with THREAD alone on its line, and indents of one or two spaces or a tab are removed", () => {
   assert.equal(parseThreadBody("THREAD extra\nAda (2026-10-21 10:00):\n  Hi"), undefined, "text after THREAD on its line");
   assert.deepEqual(parseThreadBody("THREAD\nAda (2026-10-21 10:00):\n  Hi"), [{ author: "Ada", date: "2026-10-21 10:00", text: "Hi" }]);
@@ -33,5 +34,6 @@ test("a thread body opens with THREAD alone on its line, and indents of one or t
   assert.equal(parseThreadBody("xTHREAD\nAda (2026-10-21 10:00):\n  Hi"), undefined, "THREAD starts the body");
   assert.deepEqual(parseThreadBody("THREAD\nAda (2026-10-21 10:00):\n   Hi")?.[0].text, " Hi", "only two spaces of indent go");
   assert.deepEqual(parseThreadBody("THREAD\nAda (2026-10-21 10:00):\n Hi")?.[0].text, "Hi", "one space of indent goes");
+  assert.equal(parseThreadBody("THREAD\nAda (2026-10-21 10:00):\n  one\ntwo")?.[0].text, "one\ntwo", "a line that is not indented is kept");
   assert.deepEqual(parseThreadBody("THREAD\nAda (2026-10-21 10:00):\n\n  one\n\n  two\n\n")?.[0].text, "one\n\ntwo", "blank edges go, inner blanks stay");
 });

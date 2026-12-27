@@ -663,6 +663,7 @@ test("T11: Back and Next post previewHistoryGo and follow previewHistoryState", 
   assert.equal(harness.messages.at(-1)?.direction, "forward");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S10
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S11
 test("T15: previewShowComments sets the show-comments attribute of the page, stale ids are ignored", () => {
   const harness = createRuntimeHarness();
@@ -676,8 +677,7 @@ test("T15: previewShowComments sets the show-comments attribute of the page, sta
   assert.equal(harness.documentElement.getAttribute("data-okf-show-comments"), "true");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S6
 test("T16: previewIncomingChanges marks blocks and reports enabled, stale ids are ignored", () => {
   const harness = createRuntimeHarness();
   const ids = { documentId: "file:///active.md", revision: 7, requestId: 11 };
@@ -690,17 +690,22 @@ test("T16: previewIncomingChanges marks blocks and reports enabled, stale ids ar
   assert.equal(harness.documentElement.getAttribute("data-okf-incoming-changes"), "true");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-035#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-035#S2
 test("T17: the Diff button flips the marks, posts the preference and keeps the state", () => {
   const harness = createRuntimeHarness();
   const root = harness.documentElement;
   assert.equal(root.getAttribute("data-sphinx-preview-incoming"), "on");
   assert.equal(harness.diffButton.getAttribute("aria-pressed"), "true");
   assert.equal(harness.diffButton.getAttribute("data-tooltip"), "Hide changes since last commit");
+  assert.equal(harness.diffButton.getAttribute("title"), "Hide changes since last commit");
+  assert.equal(harness.diffButton.getAttribute("aria-label"), "Hide changes since last commit");
   const before = harness.messages.length;
   harness.diffButton.dispatch("click");
   assert.equal(root.getAttribute("data-sphinx-preview-incoming"), "off");
   assert.equal(harness.diffButton.getAttribute("aria-pressed"), "false");
   assert.equal(harness.diffButton.getAttribute("title"), "Show changes since last commit");
+  assert.equal(harness.diffButton.getAttribute("aria-label"), "Show changes since last commit");
   assert.equal(harness.diffButton.getAttribute("data-tooltip"), "Show changes since last commit");
   const posted = harness.messages.slice(before).filter((m) => m.type === "previewViewPreferenceChanged");
   assert.equal(posted.length, 1);
@@ -757,7 +762,6 @@ test("CR147: a baseline sent while the diff is off is answered by telling the ho
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-006#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S4
 test("CR579: a page booted with the panel's choice on starts pressed and never tells the host it is off", () => {
   const harness = createRuntimeHarness({ initialSideBySide: true });
   const root = harness.documentElement;
@@ -836,7 +840,7 @@ test("CR579: the message goes when preview.showIncomingChanges goes off while th
   assert.equal(messages().length, 1, "and applies again when the setting comes back");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-035#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-035#S1
 test("T17: the initial preference and the saved webview state decide the pressed state", () => {
   const off = createRuntimeHarness({
     initialViewPreferences: { zoom: 100, widthMode: "margin", toc: false, incomingChanges: false, comments: true, toolbarCollapsed: false },
@@ -864,6 +868,7 @@ test("the Comments toggle is installed with the page: on by default, off from th
   assert.equal(saved.documentElement.getAttribute("data-sphinx-preview-comments"), "on");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-035#S5
 test("T17: the Diff button is hidden through the document attribute when the setting is off", () => {
   const harness = createRuntimeHarness();
   const ids = { documentId: "file:///active.md", revision: 7, requestId: 11 };

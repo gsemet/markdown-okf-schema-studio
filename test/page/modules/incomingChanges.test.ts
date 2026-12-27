@@ -64,7 +64,6 @@ function setup() {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S2
 test("T16: the innermost mapped elements that meet a changed range are marked", () => {
   const { main, marks, block, marked } = setup();
   const list = block(main, 1, 6);
@@ -78,6 +77,7 @@ test("T16: the innermost mapped elements that meet a changed range are marked", 
   assert.equal(list.hasAttribute("data-sphinx-preview-changed"), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S1
 test("T16: new ranges clear the old marks, empty ranges clear all", () => {
   const { main, marks, block, marked } = setup();
   const first = block(main, 1);
@@ -90,9 +90,12 @@ test("T16: new ranges clear the old marks, empty ranges clear all", () => {
   assert.deepEqual(marked(), []);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S1
 test("T16: apply puts the last ranges on replaced content", () => {
   const { main, marks, block, marked } = setup();
   const old = block(main, 2);
+  marks.apply();
+  assert.deepEqual(marked(), [], "a page that never received ranges marks nothing");
   marks.setRanges([{ start: 2, end: 2 }]);
   main.children.splice(main.children.indexOf(old), 1);
   const fresh = block(main, 2);
@@ -101,6 +104,7 @@ test("T16: apply puts the last ranges on replaced content", () => {
   assert.deepEqual(marked(), [fresh]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S2
 test("T16: elements in or under an open editor are skipped", () => {
   const { main, marks, block, marked } = setup();
   const editor = main.append(new FakeElement("div", { "data-sphinx-preview-block-editor": "true" }));
@@ -112,18 +116,20 @@ test("T16: elements in or under an open editor are skipped", () => {
   assert.deepEqual(marked(), [plain]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S6
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S7
 test("T16: malformed ranges are ignored and enabled is reported", () => {
   const { main, marks, block, marked } = setup();
   block(main, 1);
   marks.setRanges([{ start: "x", end: 1 }, null, { start: 3, end: 1 }] as never);
   assert.deepEqual(marked(), []);
+  marks.setRanges([{ start: 0, end: 1 }, { start: -1, end: 1 }, { start: 1, end: 1.5 }, { start: 1.5, end: 2 }]);
+  assert.deepEqual(marked(), [], "a zero, a negative number or a fraction marks nothing");
   assert.equal(marks.enabled(), true);
   marks.setEnabled(false);
   assert.equal(marks.enabled(), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S2
 test("T16: included blocks are never marked, a distinct wrapper of the directive can be", () => {
   const { main, marks, block, marked } = setup();
   const wrapper = block(main, 1, 3);
@@ -139,6 +145,17 @@ test("T16: included blocks are never marked, a distinct wrapper of the directive
   assert.equal(outsider.hasAttribute("data-sphinx-preview-changed"), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S8
+test("ranges that are not a list clear every mark", () => {
+  const { main, marks, block, marked } = setup();
+  const only = block(main, 1);
+  marks.setRanges([{ start: 1, end: 1 }]);
+  assert.deepEqual(marked(), [only]);
+  marks.setRanges({ start: 1, end: 1 });
+  assert.deepEqual(marked(), []);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-034#S3
 test("T16: one bar per marked block in a layer, at the block's top and height, nested or not", () => {
   class Box extends FakeElement {
     box = { top: 0, height: 0 };
@@ -199,8 +216,8 @@ test("T16: one bar per marked block in a layer, at the block's top and height, n
   assert.deepEqual(bars.map((bar) => bar.hidden), [true, true, true]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-036#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-036#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-036#S3
 test("CR 155: a properties table row is marked by the lines of its field, not the table around it", () => {
   const { main, marks, marked } = setup();
   const table = main.append(new FakeElement("section", { "data-line": "1" }));
@@ -213,13 +230,24 @@ test("CR 155: a properties table row is marked by the lines of its field, not th
   assert.equal(table.hasAttribute("data-sphinx-preview-changed"), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-036#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-036#S2
 test("CR 155: a range on line 1 with no row marked marks the whole properties table", () => {
   const { main, marks, marked } = setup();
   const table = main.append(new FakeElement("section", { "data-line": "1" }));
   table.append(new FakeElement("tr", { "data-okf-line": "2", "data-okf-end-line": "2" }));
   marks.setRanges([{ start: 1, end: 1 }]);
   assert.deepEqual(marked(), [table]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-036#S3
+test("a properties row under an open editor is not marked, as any block there", () => {
+  const { main, marks, marked } = setup();
+  const editor = main.append(new FakeElement("div", { "data-sphinx-preview-block-editor": "true" }));
+  editor.append(new FakeElement("tr", { "data-okf-line": "2", "data-okf-end-line": "2" }));
+  main.append(new FakeElement("tr", { "data-okf-line": "3", "data-okf-end-line": "3", "data-sphinx-preview-editing": "true" }));
+  const shown = main.append(new FakeElement("tr", { "data-okf-line": "4", "data-okf-end-line": "4" }));
+  marks.setRanges([{ start: 1, end: 4 }]);
+  assert.deepEqual(marked(), [shown]);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-040#S2
@@ -290,6 +318,8 @@ function pageWithLayer(onActivate: (target: ChangeTarget) => void) {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-041#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-041#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-041#S3
 test("CR 463: a removal between two blocks gets a marker above the next block with the removed lines as tooltip", () => {
   const page = pageWithLayer(() => undefined);
   page.marks.setRanges([{ start: 1, end: 1 }], [{ baseStart: 3, baseEnd: 4, start: 5 }]);

@@ -89,7 +89,6 @@ test("a thread with a target around an admonition takes the code block of its ra
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-061#S6
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-064#S5
 test("markers inside a block around a code block are not on the code block itself", async () => {
   const marked = [markerText("t_1", "start"), "", ...fence(CODE).split("\n"), "", markerText("t_1", "end")];
   const containers: Array<[string, string]> = [

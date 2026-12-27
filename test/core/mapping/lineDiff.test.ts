@@ -3,13 +3,11 @@ import { test } from "node:test";
 
 import { changedLineRanges } from "../../../src/core/mapping/lineDiff";
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S5
 test("T16: identical text has no changed range", () => {
   assert.deepEqual(changedLineRanges("a\nb\nc\n", "a\nb\nc\n"), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S5
 test("T16: added lines are reported in current line numbers", () => {
   assert.deepEqual(changedLineRanges("a\nc\n", "a\nb\nc\n"), [{ start: 2, end: 2 }]);
@@ -25,8 +23,7 @@ test("T16: a modified line is one range and two separate edits are two ranges", 
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S6
 test("T16: deleted-only lines give no range", () => {
   assert.deepEqual(changedLineRanges("a\nb\nc\n", "a\nc\n"), []);
 });
@@ -42,7 +39,6 @@ test("T16: a base without a trailing newline matches one with it", () => {
   assert.deepEqual(changedLineRanges("a\nb", "a\nb\n"), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S6
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S7
 test("T16: above the size cap the whole middle counts as changed", () => {
   const base = Array.from({ length: 20_005 }, (_, index) => `line ${index}`);
@@ -57,7 +53,7 @@ test("T16: above the size cap the whole middle counts as changed", () => {
   assert.deepEqual(changedLineRanges(base.join("\n"), wide.join("\n")), [{ start: 2, end: 20_004 }]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S7
 test("T16: many differences beyond the edit budget fall back to the whole middle", () => {
   const base = Array.from({ length: 3000 }, (_, index) => `a${index}`);
   const current = Array.from({ length: 3000 }, (_, index) => `b${index}`);

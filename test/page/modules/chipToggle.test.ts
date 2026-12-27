@@ -87,6 +87,8 @@ test("a click on the chip opens the body and a second click closes it", () => {
   assert.equal(layoutChanges.length, 2);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-026#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-026#S3
 test("Enter and Space on the chip toggle it, other keys and other targets do not", () => {
   const { content, fire } = setup();
   const { chip, body } = comment(content, { line: "7" });
@@ -104,6 +106,7 @@ test("Enter and Space on the chip toggle it, other keys and other targets do not
   assert.equal(body.hidden, true);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-026#S3
 test("a chip without a body (a TODO word) is left alone", () => {
   const { content, fire, layoutChanges } = setup();
   const paragraph = content.append(new FakeElement("p"));
@@ -166,7 +169,8 @@ test("the saved state of a reloaded page is read back", () => {
   assert.deepEqual([...toggle.expanded()], ["5:0"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S2
 test("the show-comments attribute follows the setting, live", () => {
   const { root, toggle, layoutChanges } = setup(undefined, false);
   assert.equal(root.getAttribute("data-okf-show-comments"), "false");

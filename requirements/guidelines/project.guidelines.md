@@ -460,6 +460,15 @@ this project: okfreq counts markers by their verb and knows no bench.
     and sets no test hook.
   - A behaviour the window has for VS Code's workbench carries a comment that names the real-window test
     showing VS Code doing the same. A behaviour that no real-window test shows does not belong there.
+- The walks of the review scope that rename a document or read Git run on that window too: it reports a
+  rename as the Explorer does (`test/integration/commentAnchors.test.ts`), and once the walk commits, it
+  has the built-in Git extension, whose answers are the output of `git` on a repository in the walk's
+  folder (`test/integration/realWindowGaps.ts`, the incoming changes).
+- Path S1 of StRS-MDOKFSTUDIO-REVIEW-008 has a coding agent as its second actor, which no page shows: the
+  test that marks it `@tests_req` sits with the unit tests
+  (`test/core/comments/reviewSkillReply.test.ts`) and plays the agent with the commands the review skill
+  gives, on a real file, then shows the file as Studio reads it. Its acceptance walks a real window and
+  plays the agent the same way. No other path is walked so.
 - One test may also carry both markers when the product is the built VSIX: path S1 of TRUST-006 is walked
   once, in `test/security`, with `@tests_req` and `@accepts_req`.
 - The one exception to the rule of the walks is path S2 of StRS-MDOKFSTUDIO-TRUST-005: the test that
@@ -478,7 +487,7 @@ this project: okfreq counts markers by their verb and knows no bench.
   `test/integration/acceptance/<group>[.<kind>].acceptance.ts`, `<group>` being an e2e group. The CI
   job `acceptance` runs one shard (`just ci-acceptance <group>`) for each group that has such a
   file; at present those are `rendering-core`, `code-blocks`, `gfm`, `diagrams`, `block-editing`,
-  `palette-slash`, `table-editing`, `lifecycle-sync` and `trust-security`. The StRS coverage mode of
+  `palette-slash`, `table-editing`, `review-annotations`, `lifecycle-sync` and `trust-security`. The StRS coverage mode of
   `requirements/config.yml` is still `linked-swrs-and-validation-test`.
 - For the full picture of the test levels and what each one proves, see
   [How we test](../../docs/how-we-test.md).

@@ -190,7 +190,7 @@ test("contributes only opt-in Markdown OKF-Schema Studio commands", () => {
     "markdownOkfSchemaStudio.comments.authorName"
   ] as { type: string; default: string; order: number; markdownDescription: string; description?: string; scope?: string };
   assert.equal(authorName.type, "string");
-  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-016#S5
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-016#S6
   assert.equal(authorName.scope, "resource", "a workspace or folder can override the author name");
   assert.equal(authorName.default, "");
   assert.equal(authorName.order, 50);
