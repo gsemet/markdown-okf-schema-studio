@@ -3,6 +3,29 @@ export interface UpdatedRange {
   end: number;
 }
 
+/** On `<html>` while the toolbar's theme switch fades the colours. */
+const SWITCHING = "data-sphinx-preview-theme-switching";
+
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-006
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-022
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-031
+/**
+ * Calls `changed` when an attribute that carries the theme changes, so a picture follows the theme.
+ * While the toolbar's switch fades the colours, the computed ones are not yet those of the new
+ * theme: nothing is called then, and the call comes when the mark of the switch is taken back.
+ */
+export function watchPreviewTheme(Observer: typeof MutationObserver, document: Document, changed: () => void): void {
+  const root = document.documentElement;
+  const observer = new Observer(() => {
+    if (!root.hasAttribute(SWITCHING)) changed();
+  });
+  observer.observe(root, {
+    attributes: true,
+    attributeFilter: ["data-sphinx-preview-theme-mode", "data-sphinx-preview-theme", "class", "style", SWITCHING],
+  });
+  observer.observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
+}
+
 /**
  * Light motion of the preview: the page side of the stylesheet's "Motion" section.
  *
@@ -33,7 +56,6 @@ export function installMotion(
   hold(): void;
 } {
   const MOTION = "data-sphinx-preview-motion";
-  const SWITCHING = "data-sphinx-preview-theme-switching";
   const CLOSED = "data-sphinx-preview-edit-closed";
   const UPDATED = "data-sphinx-preview-updated";
   // A bigger update (a checkout, a reload of the file) lights up nothing.

@@ -52,10 +52,38 @@ export class EntryDocument extends FakeDocument {
   }
 }
 
+/** The mark the toolbar's theme switch keeps on `<html>` while the colours fade. */
+export const THEME_SWITCHING = "data-sphinx-preview-theme-switching";
+
+/** A `MutationObserver` for the page under test, which can also report changes as the DOM does. */
+export function fakeMutationObservers() {
+  const observers: Array<() => void> = [];
+  const watched: Array<{ target: unknown; filter: readonly string[]; callback: () => void }> = [];
+  class FakeMutationObserver {
+    private readonly callback: () => void;
+    public constructor(callback: () => void) {
+      this.callback = callback;
+      observers.push(callback);
+    }
+    public observe(target: unknown, options: { attributeFilter?: readonly string[] } = {}): void {
+      watched.push({ target, filter: options.attributeFilter ?? [], callback: this.callback });
+    }
+    public disconnect(): void {}
+  }
+  /** Sets (or removes, with null) an attribute and tells the observers that watch it on that element. */
+  const changeAttribute = (element: FakeElement, name: string, value: string | null): void => {
+    if (value === null) element.removeAttribute(name);
+    else element.setAttribute(name, value);
+    watched.filter((entry) => entry.target === element && entry.filter.includes(name)).forEach((entry) => entry.callback());
+  };
+  return { observers, changeAttribute, FakeMutationObserver };
+}
+
 export interface EntryRun {
   readonly document: EntryDocument;
   /** Callbacks of the MutationObservers the entry point created. */
   readonly observers: Array<() => void>;
+  readonly changeAttribute: (element: FakeElement, name: string, value: string | null) => void;
   /** Lets every queued promise job and macrotask run. */
   settle(): Promise<void>;
   readonly context: vm.Context;
@@ -92,12 +120,7 @@ export function runEntry(
   computedStyle: (name: string) => string,
   extraGlobals: Record<string, unknown> = {},
 ): EntryRun {
-  const observers: Array<() => void> = [];
-  class FakeMutationObserver {
-    public constructor(callback: () => void) { observers.push(callback); }
-    public observe(): void {}
-    public disconnect(): void {}
-  }
+  const { observers, changeAttribute, FakeMutationObserver } = fakeMutationObservers();
   const sandbox: Record<string, unknown> = {
     document,
     MutationObserver: FakeMutationObserver,
@@ -114,6 +137,7 @@ export function runEntry(
   return {
     document,
     observers,
+    changeAttribute,
     context,
     settle: async () => {
       for (let turn = 0; turn < 5; turn += 1) await new Promise<void>((resolve) => setImmediate(resolve));
