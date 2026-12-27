@@ -33,6 +33,8 @@ scenarios:
   title: Typing writes nothing
 - id: S8
   title: Change of a clean document
+- id: S9
+  title: Lines inserted at the start of the thread's line
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -112,10 +114,19 @@ Every change is read in the coordinates of the text before the event and the thr
 | An undo or a redo whose change event reports unsaved changes (the flag is the state before the change, so an undo back to the saved text still reports unsaved changes) | The lines are shifted in memory as for any edit, then every thread is checked again against the new text starting from the lines followed in memory |
 | A document with unsaved changes changes (not an undo or a redo) | The lines are shifted in memory instead |
 
+### Scenario S9 (boundary): Lines inserted at the start of the thread's line
+
+| Input | Outcome |
+| --- | --- |
+| Enter, or whole lines typed or pasted, at the start of the line a thread is on | The thread moves down with the text of its line |
+| The whole line above a thread removed | The thread moves up with the text of its line |
+| Enter inside the line or at its end | The thread stays on its line |
+
 ### Verification notes
 
 - Method: test/core/comments/anchoring.test.ts, `T45: shiftThreadLines follows lines inserted and removed above` (lines inserted, lines removed), `T45: shiftThreadLines applies several changes of one event (multi-cursor, undo order)` (several changes), `T45: shiftThreadLines keeps endLine at or after line` (end line, no edit), `T45: a quote still inside its lines stays anchored` and `T45r2: a copy in the old lines that does not fit the context yields to the copy that does` (quote still inside its lines), `T45: a thread without quote stays where it is while the line exists` (no quote).
 - Method: test/integration/commentAnchors.test.ts (anchors follow edits, two inserts in one event).
+- Method: test/core/comments/anchoring.test.ts: `lines typed or removed at the start of a thread's line move the thread with its text` (Lines inserted at the start of the thread's line), and test/walks/review.test.ts, the walk of StRS-MDOKFSTUDIO-REVIEW-003 path S1.
 - Criteria: The shifted lines equal the original lines plus the net number of inserted lines above and do not depend on the order of the changes; endLine >= line for every shifted thread; the state is anchored with unchanged lines for a quote in place, and anchored for line 3 and orphaned for line 30 without a quote.
 - Method: test/integration/commentAnchors.test.ts (no write while typing and the page follows: Typing writes nothing).
 - Method: test/session/reviewReqComments.requirements.test.ts: `a document without unsaved changes that changes drops the followed lines, a dirty one shifts them` and `an undo or a redo shifts the followed lines and marks every thread to be checked again` (Change of a clean document, the undo and redo rows), `an unrelated undo keeps a short-quote thread on its followed line, far beyond the search window` (the check starts from the lines followed in memory), `a clean document that changes is checked again even when the comments file did not change` (the same comments file text).

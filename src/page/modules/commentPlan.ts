@@ -36,7 +36,8 @@ export const MARKER_ELEMENTS = MARKER_ATTRIBUTES.map(([, attribute]) => `[${attr
 export const SKIP = "pre, code, script, style, textarea, svg, .katex, .math, .math-inline, .math-display, "
   + ".myst-mermaid-figure, .myst-plantuml-figure, .myst-vega-figure, .myst-diagram-figure, [data-okf-properties], "
   + ".okf-comment, .okf-chip, [data-sphinx-preview-block-editor], [data-sphinx-preview-editing], "
-  + "[data-sphinx-preview-included], "
+  // The bars of edit mode between blocks: their buttons are no text of the document.
+  + "[data-sphinx-preview-included], .sphinx-preview-insert-point, "
   // A title the source does not write (an untitled admonition or alert) is never highlighted.
   + `[${GENERATED_TITLE}], [${MARK}], [${BADGE}], [${POPOVER}]`;
 export const EDITING = "[data-sphinx-preview-block-editor], [data-sphinx-preview-editing]";

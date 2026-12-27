@@ -92,6 +92,20 @@ test("a thread of the document over two blocks is highlighted in both, from mark
   assert.equal(first.textContent + second.textContent, "Before one end.Second after.");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S1
+test("the controls of edit mode between the markers are never highlighted", () => {
+  const { document, comments } = setup();
+  marker(document, document.content, "start");
+  document.add("p", { "data-line": "4" }, document.content, SENTENCE);
+  const bar = document.add("div", { class: "sphinx-preview-insert-point" }, document.content);
+  for (const label of ["+", "\u2191", "\u2193", "\u00d7"]) document.add("button", { type: "button" }, bar, label);
+  marker(document, document.content, "end");
+
+  comments.setThreads([thread({ anchor: { line: 1, endLine: 8, quote: "", prefix: "", suffix: "" } })]);
+
+  assert.deepEqual(marks(document).map((mark) => mark.textContent), [SENTENCE]);
+});
+
 /** A code block as the preview renders it: the `data-line` is on the `code` inside the `pre`, never on the `pre`. */
 const codeBlock = (document: FakeDocument, parent: FakeElement, attrs: Record<string, string> = {}) => {
   const pre = document.add("pre", { tabindex: "0", ...attrs }, parent);

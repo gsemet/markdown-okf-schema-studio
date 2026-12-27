@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import {
   createDocumentIndex,
+  lineChangesOf,
   reanchor,
   reanchorThreads,
   shiftThreadLines,
@@ -55,8 +56,30 @@ test("T45: shiftThreadLines applies several changes of one event (multi-cursor, 
   ])), undo)[0].anchor.line, 20);
 });
 
+/** Where the thread on line `line` of `before` lies once one edit event replaced `[start, end, text]` offsets. */
+function lineAfter(before: string, line: number, ...edits: Array<[number, number, string]>): number {
+  const lineOf = (offset: number): number => before.slice(0, offset).split("\n").length - 1;
+  const after = [...edits].sort((left, right) => right[0] - left[0])
+    .reduce((text, [start, end, inserted]) => text.slice(0, start) + inserted + text.slice(end), before);
+  const changes = edits.map(([start, end, text]) =>
+    ({ start, length: end - start, startLine: lineOf(start), endLine: lineOf(end), text }));
+  return shiftThreadLines([thread("a", { line })], lineChangesOf(changes, () => after))[0].anchor.line;
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-019#S9
+test("lines typed or removed at the start of a thread's line move the thread with its text", () => {
+  const text = "one\ntwo\nthree\nfour\n";
+  // The thread is on "three" (line 3), which starts at offset 8.
+  assert.equal(lineAfter(text, 3, [8, 8, "\n"]), 4, "Enter at the start of the line");
+  assert.equal(lineAfter(text, 3, [8, 8, "new\n\n"]), 5, "lines pasted at the start of the line");
+  assert.equal(lineAfter(text, 1, [0, 0, "new\n"]), 2, "a line typed before the first line");
+  assert.equal(lineAfter(text, 3, [4, 8, ""]), 2, "the line above removed");
+  assert.equal(lineAfter(text, 3, [0, 0, "a\n"], [8, 8, "b\n"]), 5, "one event with two insertions");
+  assert.equal(lineAfter(text, 3, [13, 13, "\n"]), 3, "Enter at the end of the line");
+  assert.equal(lineAfter(text, 3, [10, 10, "\n"]), 3, "Enter inside the line");
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-019#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-019#S5
 test("T45: shiftThreadLines keeps endLine at or after line", () => {
   const shifted = shiftThreadLines([thread("a", { line: 5, endLine: 8 })],
     [{ startLine: 6, endLine: 12, insertedLineCount: 0 }]);
@@ -71,7 +94,6 @@ test("T45: a quote still inside its lines stays anchored", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-020#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-020#S13
 test("T45: lines inserted above move the thread to the new line", () => {
   const body = ["# Title", "", ...filler(5), "", "The quick brown fox jumps.", ""].join("\n");
   const result = reanchor(body, thread("a", { line: 3, quote: "quick brown fox" }));
@@ -154,7 +176,6 @@ test("T45: text inside code fences and front matter is never a match", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-021#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-021#S3
 test("T45: a small edit of the quote is followed by the fuzzy search", () => {
   const quote = "the scheduler retries the failed upload twice";
   const text = [...filler(30), "the scheduler retries the failed uploads twice", ...filler(5)].join("\n");
@@ -171,11 +192,14 @@ test("T45: a quote that changed by more than 20 percent is orphaned, not guessed
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-021#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-021#S6
 test("T45: two fuzzy matches far apart are ambiguous and orphan the thread", () => {
   const text = [...filler(10), "the scheduler retries the failed uploads twice", ...filler(200),
     "the scheduler retries the failed uploaded twice", ...filler(5)].join("\n");
   const quote = "the scheduler retries the failed upload twice";
   assert.equal(reanchor(text, thread("a", { line: 100, quote })).state, "orphaned");
+  const single = [...filler(10), "the scheduler retries the failed uploads twice", ...filler(200)].join("\n");
+  assert.deepEqual(reanchor(single, thread("b", { line: 150, quote })), { state: "moved", line: 11, endLine: 11 });
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-021#S3
@@ -192,6 +216,7 @@ test("T45: a thread without quote stays where it is while the line exists", () =
   assert.equal(reanchor(text, thread("a", { line: 30 })).state, "orphaned");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-020#S2
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-020#S9
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-020#S10
 test("T45: reanchorThreads updates moved threads, keeps orphans untouched and loses nothing", () => {
@@ -213,8 +238,7 @@ test("T45: reanchorThreads updates moved threads, keeps orphans untouched and lo
   assert.equal(reanchorThreads(text, [threads[2]]).changed, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-020#S6
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-020#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-021#S7
 test("T45: the cost stays bounded for a large document and many fuzzy threads", () => {
   const lines = filler(20000);
   const text = lines.join("\n");
@@ -223,6 +247,33 @@ test("T45: the cost stays bounded for a large document and many fuzzy threads", 
   const outcome = within(5000, () => reanchorThreads(text, threads), "the bounded fuzzy search");
   assert.equal(outcome.threads.length, 200);
   assert.ok(createDocumentIndex(text) !== undefined);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-021#S3
+test("the fuzzy search gives up on a common word, a short quote and a very long text", () => {
+  const quote = "the scheduler retries the failed upload twice";
+  const target = "the scheduler retries the failed uploads twice";
+  // The thread is on a heading that shares no word with its quote.
+  const state = (lines: string[], wanted = quote) =>
+    reanchor(["# T", "", ...lines].join("\n"), thread("a", { line: 1, quote: wanted })).state;
+  assert.equal(state([...filler(10), target]), "moved");
+  const common = Array.from({ length: 21 }, () => "the scheduler retries the failed twice");
+  assert.equal(state([...common, target]), "orphaned", "the rarest word occurs more than 20 times");
+  assert.equal(state(["a big cach size limit"], "big cache size limit"), "moved");
+  assert.equal(state(["a big cach"], "big cache"), "orphaned", "under 12 characters only an exact copy counts");
+  assert.equal(state([...filler(70_000), target]), "orphaned", "over 2 million characters");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-021#S8
+test("a thread after the fuzzy budget is used up is not searched for again", () => {
+  const long = `zanzibar ${Array.from({ length: 700 }, (_, index) => `absent${index}`).join(" ")}`;
+  const text = ["# T", "", "zanzibar", "", ...filler(300), "the scheduler retries the failed uploads twice"].join("\n");
+  const later = thread("later", { line: 1, quote: "the scheduler retries the failed upload twice" });
+  const exact = thread("exact", { line: 1, quote: "the failed uploads twice" });
+  assert.deepEqual([...reanchorThreads(text, [later]).orphaned], [], "alone it is found by the fuzzy search");
+  const outcome = reanchorThreads(text, [thread("spender", { line: 1, quote: long }), later, exact]);
+  assert.deepEqual([...outcome.orphaned], ["spender", "later"]);
+  assert.equal(outcome.threads[2].anchor.line, 305, "an exact place is still found");
 });
 
 // ---- T45 r2 ----
@@ -247,7 +298,7 @@ test("T45r2: text that renders differently from its source stays anchored at the
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-021#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-020#S13
 test("T45r2: a quote that resembles the old lines (60 % of its words, in order) is not orphaned", () => {
   const text = ["# T", "", "The scheduler stops after a first problem happens.", ""].join("\n");
   const kept = reanchor(text, thread("a", { line: 3, quote: "The scheduler stops after the first problem" }));
@@ -256,7 +307,6 @@ test("T45r2: a quote that resembles the old lines (60 % of its words, in order) 
   assert.equal(gone.state, "orphaned");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-020#S5
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-020#S12
 test("T45r2: a short quote never re-attaches when the surroundings disagree", () => {
   const text = [...filler(2), "unrelated words here", ...filler(3), "## Overview", ...filler(2)].join("\n");
@@ -265,14 +315,14 @@ test("T45r2: a short quote never re-attaches when the surroundings disagree", ()
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-020#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-020#S12
 test("T45r2: several copies and no context match is no move", () => {
   const text = [...filler(10), "Please fix the login flow soon.", ...filler(5), "Do not fix the login flow today.", ...filler(3)].join("\n");
   const result = reanchor(text, thread("a", { line: 18, quote: "fix the login flow", prefix: "Warning: ", suffix: "Never." }));
   assert.equal(result.state, "orphaned");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-020#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-020#S13
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-020#S3
 test("T45r2: a copy in the old lines that does not fit the context yields to the copy that does", () => {
   // Copy A moved onto the old lines of copy B (lines inserted above A by an external change).
   const text = [...filler(20), "Intro: fix the login flow here.", ...filler(3), "Between fix the login flow today.", ...filler(2)].join("\n");
