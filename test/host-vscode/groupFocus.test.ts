@@ -26,6 +26,7 @@ test("positions outside the supported range or not known get no command", () => 
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-025#S2
 // @tests_req SwRS-MDOKFSTUDIO-WORK-025#S6
+// @tests_req SwRS-MDOKFSTUDIO-WORK-025#S3
 test("only a free group open when the preview closed is unlocked, never a new group at the same column", () => {
   const closedPreview = { viewColumn: 2, free: true };
   const newPreview = { viewColumn: 2, free: true };

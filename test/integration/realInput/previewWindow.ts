@@ -449,6 +449,8 @@ export async function scenarioToolbarState(page: Page, evidence: Evidence): Prom
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-025#S1
 // @tests_req SwRS-MDOKFSTUDIO-WORK-025#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-025#S5
+// @accepts_req StRS-MDOKFSTUDIO-WORK-001#S1
 /** RI-T39: files opened while the side preview has focus land in another group. */
 export async function scenarioPreviewGroupLock(page: Page, evidence: Evidence): Promise<void> {
   const fixture = createFixture("realinput-t39", {

@@ -454,5 +454,11 @@ test("the manifest declares support for the Agents window", () => {
   // VS Code disables, in its Agents window, an extension with a main entry point unless this
   // declaration says true (or the user lists it in extensions.supportAgentsWindow).
   assert.ok(manifest.main, "the rule below applies to an extension with a main entry point");
-  assert.equal(manifest.capabilities?.agentsWindow?.supported, true);
+  const declares = (candidate: typeof manifest): boolean => candidate.capabilities?.agentsWindow?.supported === true;
+  assert.equal(declares(manifest), true);
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-056#S2
+  for (const agentsWindow of [undefined, {}, { supported: false }, { supported: "true" }]) {
+    assert.equal(declares({ ...manifest, capabilities: { ...manifest.capabilities, agentsWindow } }), false,
+      JSON.stringify(agentsWindow));
+  }
 });

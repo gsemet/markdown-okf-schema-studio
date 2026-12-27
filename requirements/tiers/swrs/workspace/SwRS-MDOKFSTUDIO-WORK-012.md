@@ -47,6 +47,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/preview/previewStylesGutter.test.ts
 - test/host/lifeReq.requirements.test.ts
+- test/host/lifeReq.scenarios.requirements.test.ts
 - test/host/previewTiming.test.ts
 - test/integration/dirtySnapshots.test.ts
 - test/integration/stockCoexistence.test.ts

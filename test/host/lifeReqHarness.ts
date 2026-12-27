@@ -5,6 +5,8 @@
  * serializer the activation registers, the options the panels were created with, and the file
  * watchers by their pattern. Timers run on the `node:test` mock clock; renders are real.
  */
+import type { TestContext } from "node:test";
+import type { PreviewSession } from "../../src/session/previewSession";
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -224,4 +226,59 @@ export function startStudio(timers: MockTimers, options: { trusted?: boolean } =
     },
   };
   return studio;
+}
+
+export function start(t: TestContext, options: { trusted?: boolean } = {}): Studio {
+  const studio = startStudio(t.mock.timers, options);
+  t.after(() => studio.close());
+  return studio;
+}
+
+export function lastHtml(panel: FakeWebviewPanel): string {
+  return panel.htmlAssignments.at(-1) ?? "";
+}
+
+export function lastRendered(panel: FakeWebviewPanel): string {
+  return [...panel.htmlAssignments].reverse().find((html) => identityOfDocument(html) !== undefined)!;
+}
+
+/** Waits for what the test expects, then lets the host settle, so that a second one would be counted too. */
+export async function arrived(studio: Studio, condition: () => boolean, label: string): Promise<void> {
+  await studio.until(condition, label);
+  await studio.settle();
+}
+
+/** Runs a command whose render waits for the (mocked) debounce: moves the clock, then awaits it. */
+export async function runAndSettle(studio: Studio, id: string, ...args: unknown[]): Promise<void> {
+  const done = studio.runCommand(id, ...args);
+  await studio.advance(300);
+  await done;
+}
+
+/**
+ * Makes the page of `session` answer a flush request at once and records, for each one, whether the
+ * session was still alive when it was posted.
+ */
+export function watchFlush(session: PreviewSession): boolean[] {
+  const aliveWhenPosted: boolean[] = [];
+  const original = session.postToPage.bind(session);
+  session.postToPage = ((value: { type: string; flushId?: string }) => {
+    if (value.type === "previewFlushEdit") {
+      aliveWhenPosted.push(!session.disposed);
+      queueMicrotask(() => session.edits.flushWaiters.get(value.flushId!)?.());
+    }
+    return original(value as never);
+  }) as never;
+  return aliveWhenPosted;
+}
+
+export function newPanel(type: string, column = 2): FakeWebviewPanel {
+  return fake.vscode.window.createWebviewPanel(type, "Studio", column) as unknown as FakeWebviewPanel;
+}
+
+/** Restores a panel through the serializer; the render behind it waits for the clock. */
+export async function restore(studio: Studio, panel: FakeWebviewPanel, state: unknown): Promise<void> {
+  const done = Promise.resolve(captured.serializer!.deserializeWebviewPanel(panel, state));
+  await studio.advance(300);
+  await done;
 }

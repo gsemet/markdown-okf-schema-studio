@@ -90,6 +90,7 @@ test("field helpers respect their boundaries", () => {
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-027#S1
 // @tests_req SwRS-MDOKFSTUDIO-WORK-027#S5
+// @tests_req SwRS-MDOKFSTUDIO-WORK-027#S7
 test("previewViewPreferenceChanged validates the value per preference", () => {
   const base = { type: "previewViewPreferenceChanged", documentId: "doc", revision: 1, requestId: 1 };
   const ok = (preference: unknown, value: unknown): boolean =>

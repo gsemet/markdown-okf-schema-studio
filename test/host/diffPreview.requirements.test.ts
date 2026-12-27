@@ -208,6 +208,7 @@ test("a staged-like diff, with no file side, scrolls no side preview from either
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-019#S2
 // @tests_req SwRS-MDOKFSTUDIO-WORK-019#S3
+// @tests_req SwRS-MDOKFSTUDIO-WORK-019#S5
 test("a click in the preview reveals the line in the real file's side of a diff, not in a side that shares its path", async (t) => {
   const studio = start(t);
   const file = writeFile(Array.from({ length: 20 }, (_, index) => `line ${index}\n`).join("\n"));
@@ -225,4 +226,14 @@ test("a click in the preview reveals the line in the real file's side of a diff,
   await studio.until(() => revealed(editors.original).length + revealed(editors.modified).length > 0, "the reveal of the line");
   assert.equal(revealed(editors.original).length, 0, "the git side is never revealed");
   assert.equal(revealed(editors.modified).length, 1, "the real file's side is");
+
+  // A diff with no side of the file scheme: the reveal moves no editor.
+  const virtual = fake.controls.activateDiff({ original: gitUri(file), modified: virtualUri(file), activeSide: "modified" });
+  await studio.advance(100);
+  const current = [...panel.htmlAssignments].reverse().map(identityOfDocument).find((value) => value !== undefined)!;
+  (panel as FakeWebviewPanel).fromPage.fire({
+    type: "previewReveal", ...current, sourceLine: 9, scrollTop: 0, descriptionsCollapsed: false, line: 9,
+  });
+  await studio.advance(200);
+  assert.equal(revealed(virtual.original).length + revealed(virtual.modified).length, 0, "no editor moves");
 });

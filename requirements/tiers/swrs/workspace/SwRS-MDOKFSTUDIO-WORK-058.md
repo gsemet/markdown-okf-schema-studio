@@ -27,6 +27,7 @@ derived_by: []
 implemented_in_files:
 - src/host-vscode/activation.ts
 tested_in_files:
+- test/host/lifeReq.scenarios.requirements.test.ts
 - test/integration/serializer.test.ts
 default_owner_email: gaetan@xeberon.net
 ---

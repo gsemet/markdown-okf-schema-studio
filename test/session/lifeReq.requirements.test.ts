@@ -62,6 +62,7 @@ test("a revealed line is clamped between the first and the last line of the docu
   assert.deepEqual(revealed.map((entry) => entry.line), [49, 0, 0, 11]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-019#S7
 test("a reveal that names another source file moves nothing", () => {
   const { scroll, preview, revealed } = setup();
   scroll.revealFromPage(preview, { type: "previewReveal", line: 10, sourceFile: path.resolve("/workspace/other.md") });

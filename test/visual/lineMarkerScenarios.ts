@@ -207,6 +207,7 @@ export const LINE_MARKER_SCENARIOS: ScenarioDefinition[] = [
       + "that line.",
   })),
   {
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-035#S1
     // @tests_req SwRS-MDOKFSTUDIO-WORK-035#S2
     id: "lifecycle-sync/v06-line-marker-edit-mode-light-900",
     fixture: FIXTURE,

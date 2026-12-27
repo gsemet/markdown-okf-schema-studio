@@ -9,7 +9,9 @@ import { test } from "node:test";
 import { createRuntimeHarness } from "./runtimeHarness";
 import { overlayMessage, pendingOverlays } from "./runtimeTestSupport";
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-012#S6
 // @tests_req SwRS-MDOKFSTUDIO-WORK-012#S7
+// @tests_req SwRS-MDOKFSTUDIO-WORK-012#S8
 test("the page ignores a pending notice with an oversized or malformed field", () => {
   const harness = createRuntimeHarness();
   harness.dispatchMessage(overlayMessage({ message: "x".repeat(501) }));
@@ -19,6 +21,7 @@ test("the page ignores a pending notice with an oversized or malformed field", (
   harness.dispatchMessage(overlayMessage({ message: "x".repeat(500) }));
   const [overlay] = pendingOverlays(harness);
   assert.equal(pendingOverlays(harness).length, 1, "a message of 500 characters is accepted");
+  assert.equal(overlay!.childElements[0]?.textContent, "Preview pending", "the notice shows the label");
   harness.dispatchMessage(overlayMessage({ message: "y".repeat(501) }));
   assert.equal(pendingOverlays(harness).length, 1);
   assert.equal(overlay!.childElements[1]?.textContent, "x".repeat(500), "an existing notice is unchanged");
@@ -51,4 +54,14 @@ test("the page uses only mapped blocks of its own document and file that are vis
   assert.notEqual(reportedLine((block) => { block.height = 0; }), own, "a block without height is not visible");
   assert.equal(reportedLine((block) => block.setAttribute("data-sphinx-source-file", "\\workspace\\active.md")), own,
     "backslashes of the file path are normalized");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-013#S2
+test("the pending notice over a ready page is announced politely", () => {
+  const harness = createRuntimeHarness();
+  harness.dispatchMessage(overlayMessage());
+  const [overlay] = pendingOverlays(harness);
+  assert.equal(overlay!.tagName, "ASIDE");
+  assert.equal(overlay!.getAttribute("role"), "status");
+  assert.equal(overlay!.getAttribute("aria-live"), "polite");
 });

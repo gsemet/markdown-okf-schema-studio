@@ -145,6 +145,7 @@ export async function run(): Promise<void> {
     createdDiffFiles.push(originalPath, modifiedPath);
     fs.writeFileSync(originalPath, "# Stock diff original\n\nOriginal text\n", "utf8");
     fs.writeFileSync(modifiedPath, "# Stock diff modified\n\nModified text\n", "utf8");
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-024#S4
     await vscode.commands.executeCommand(
       "vscode.diff",
       vscode.Uri.file(originalPath),
@@ -176,8 +177,13 @@ export async function run(): Promise<void> {
       () => getActivePreviewForTests()?.phase === "ready"
         && customEditorTabs("vscode.markdown.preview.editor").length >= stockTabCountBeforeMySt,
     );
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-024#S1
     assert.ok(getActivePreviewForTests());
     assert.ok(customEditorTabs("vscode.markdown.preview.editor").length >= 1);
+    const commandsBeside = new Set(await vscode.commands.getCommands(true));
+    for (const command of requiredCommands) {
+      assert.equal(commandsBeside.has(command), true, `stock command ${command} beside the Studio preview`);
+    }
     // @tests_req SwRS-MDOKFSTUDIO-WORK-024#S2
     assert.equal(snapshotStockSettings(), settingsBefore);
     const sidePreviewPanel = getActivePreviewPanelForTests();
@@ -243,6 +249,7 @@ export async function run(): Promise<void> {
       `Open With of the delayed document left a ready preview active: ${openWithState()}`);
     assert.equal(getActivePreviewForTests()?.status, "pending",
       `Open With of the delayed document left no pending preview active: ${openWithState()}`);
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-005#S3
     // @tests_req SwRS-MDOKFSTUDIO-WORK-012#S4
     assert.match(getActivePreviewForTests()?.html ?? "", /data-sphinx-preview-status="pending"/u);
     await waitFor("the delayed fixture MyST view", () => {

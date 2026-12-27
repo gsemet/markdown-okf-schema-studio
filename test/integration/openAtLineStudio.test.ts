@@ -1,11 +1,11 @@
 import * as assert from "node:assert/strict";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import type { Page } from "playwright-core";
+import type { Frame, Page } from "playwright-core";
 
 import { EDITOR_VIEW_TYPE, getActivePreviewForTests, pinPreviewForTests, sendPreviewMessageForTests } from "./extensionApi";
 import { activeTab, documentWithHeadingAt42, pageMarks, settle, slugOf, studioTabs, tabs, textTabs, withAssociation } from "./openAtLineHelpers";
-import { connectWorkbench, createFixture, waitFor } from "./realInput/harness";
+import { connectWorkbench, createFixture, findCurrentFrame, waitFor } from "./realInput/harness";
 
 const OPEN_IN_STUDIO_AT_LINE = "markdown-okf-schema-studio.openInStudioAtLine";
 const HEADING = "Needle heading";
@@ -74,6 +74,37 @@ function historyGo(file: vscode.Uri, direction: "back" | "forward"): void {
   void sendPreviewMessageForTests({ type: "previewHistoryGo", ...context(file), direction });
 }
 
+// @accepts_req StRS-MDOKFSTUDIO-WORK-009#S1
+/** The command on a text editor, then a real click on a link of a Studio tab: each opens Studio at the line. */
+async function opensStudioAtALine(target: vscode.Uri, source: vscode.Uri, page: Page): Promise<void> {
+  // The command, from a text editor at line 42: a Studio tab in the editor's group, marked, the text tab stays.
+  for (const associated of [true, false]) {
+    await withAssociation(associated, async () => {
+      const label = `command (${associated ? "associated" : "default"})`;
+      await vscode.commands.executeCommand("vscode.openWith", target, "default", { viewColumn: vscode.ViewColumn.One, preview: false });
+      await waitFor("the text editor", () => vscode.window.activeTextEditor?.document.uri.fsPath === target.fsPath);
+      const editor = vscode.window.activeTextEditor!;
+      editor.selection = new vscode.Selection(41, 0, 41, 0);
+      await vscode.commands.executeCommand(OPEN_IN_STUDIO_AT_LINE);
+      await waitForMarked(label, target, 42);
+      await waitForPageMark(label, target, page);
+      await settle(2000);
+      assert.deepEqual([studioTabs(target.fsPath).length, textTabs(target.fsPath).length], [1, 1], `${label}: a Studio tab and the text tab both stay`);
+      assert.equal(columnOf((tab) => studioTabs(target.fsPath).includes(tab)), editor.viewColumn, `${label}: the Studio tab is in the text editor's group`);
+      assert.equal(activeTab()?.kind, "studio", `${label}: the Studio tab stays active`);
+    });
+  }
+  await withAssociation(true, async () => {
+    await openStudio(source, vscode.ViewColumn.One);
+    let frame: Frame | undefined;
+    await waitFor("the frame of the source tab", async () => (frame = await findCurrentFrame(page)) !== undefined, 30_000);
+    await frame!.getByRole("link", { name: "the heading" }).click();
+    await waitForMarked("a click on a link", target, 42);
+    await waitForPageMark("a click on a link", target, page);
+    assert.deepEqual([studioTabs(target.fsPath).length, textTabs().length], [1, 0], "the click opened one Studio tab, no text tab");
+  });
+}
+
 // @tests_req SwRS-MDOKFSTUDIO-WORK-047#S1
 // @tests_req SwRS-MDOKFSTUDIO-WORK-048#S1
 // @tests_req SwRS-MDOKFSTUDIO-WORK-049#S1
@@ -95,23 +126,7 @@ export async function run(): Promise<void> {
   const source = vscode.Uri.file(fixture.path("source.md"));
   const { browser, page } = await connectWorkbench();
   try {
-    // The command, from a text editor at line 42: a Studio tab in the editor's group, marked, the text tab stays.
-    for (const associated of [true, false]) {
-      await withAssociation(associated, async () => {
-        const label = `command (${associated ? "associated" : "default"})`;
-        await vscode.commands.executeCommand("vscode.openWith", target, "default", { viewColumn: vscode.ViewColumn.One, preview: false });
-        await waitFor("the text editor", () => vscode.window.activeTextEditor?.document.uri.fsPath === target.fsPath);
-        const editor = vscode.window.activeTextEditor!;
-        editor.selection = new vscode.Selection(41, 0, 41, 0);
-        await vscode.commands.executeCommand(OPEN_IN_STUDIO_AT_LINE);
-        await waitForMarked(label, target, 42);
-        await waitForPageMark(label, target, page);
-        await settle(2000);
-        assert.deepEqual([studioTabs(target.fsPath).length, textTabs(target.fsPath).length], [1, 1], `${label}: a Studio tab and the text tab both stay`);
-        assert.equal(columnOf((tab) => studioTabs(target.fsPath).includes(tab)), editor.viewColumn, `${label}: the Studio tab is in the text editor's group`);
-        assert.equal(activeTab()?.kind, "studio", `${label}: the Studio tab stays active`);
-      });
-    }
+    await opensStudioAtALine(target, source, page);
     // The command with the Studio tab already open in another group: that tab takes the line, no second tab.
     await withAssociation(true, async () => {
       await openStudio(target, vscode.ViewColumn.Two);

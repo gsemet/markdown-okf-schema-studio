@@ -28,6 +28,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/navigation/jumpSignal.test.ts
 - test/host/editorJumps.test.ts
+- test/host/lifeReq.scenarios.requirements.test.ts
 - test/integration/sidePreviewJump.test.ts
 - test/session/toolbarReq.requirements.test.ts
 default_owner_email: gaetan@xeberon.net

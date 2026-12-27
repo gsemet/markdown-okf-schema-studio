@@ -10,6 +10,16 @@ Reason: CR-701. A very long line of brackets, or a long citation key followed by
 - SwRS-MDOKFSTUDIO-PREVIEW-011 (proposed): retitled "Parsing many directives and long lines stays fast with the same result", its statement widened from directives to citations, S4 new, known issue extended to the new in-memory patch of markdown-it-myst.
 - Verification: test/core/render/wikiCitationCost.test.ts, test/core/render/scanEquivalence.test.ts and test/build/mystSourcePatches.test.ts.
 
+### Use case walks of the workspace area: SwRS-MDOKFSTUDIO-WORK scenarios marked, verification notes corrected
+
+Reason: CR-703. The use cases of the workspace area had no walk of their paths, or a walk on part of the product. No rule, scenario or approved requirement changes.
+
+- StRS-MDOKFSTUDIO-WORK-001 to WORK-010: test/walks/workspace.test.ts walks 20 paths on the window in memory; path S1 of WORK-007 is tested on the manifest of the built VSIX.
+- The paths are accepted in real VS Code, all but path S1 of WORK-006: in a real window a long preview with an opened section comes back after a reload a few lines before the reading place, so it has no acceptance yet.
+- SwRS-MDOKFSTUDIO-WORK: the scenarios that no test marked now have one, and markers that named another scenario are moved.
+- SwRS-MDOKFSTUDIO-WORK-003, 008, 009 and 019: verification notes corrected.
+- Verification: test/walks/workspace.test.ts, test/integration/acceptance/lifecycle-sync.acceptance.ts, test/security/installAndPackage.test.ts and test/host/lifeReq.scenarios.requirements.test.ts.
+
 ### Use case walks of the delivery area, tested and accepted: SwRS-MDOKFSTUDIO-DELIV verification notes and markers corrected
 
 Reason: CR-700. The use cases of the delivery area had no walk of their paths, or a walk on part of the product. No rule, scenario or approved requirement changes; the walks found one defect of the Copilot canvas, fixed here.

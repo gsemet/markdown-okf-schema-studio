@@ -1,6 +1,7 @@
 import * as assert from "node:assert/strict";
 import * as path from "node:path";
 import * as vscode from "vscode";
+import type { Page } from "playwright-core";
 
 import { COMMAND_ID, getActivePreviewForTests } from "./extensionApi";
 import { FILLER, pageMarks, settle, studioTabs, tabs, textTabs, withAssociation } from "./openAtLineHelpers";
@@ -8,6 +9,35 @@ import { connectWorkbench, createFixture, findCurrentFrame, waitFor } from "./re
 import { webviewFrames } from "../shared/webviewFrames";
 
 const OPEN_AS_TEXT = "markdown-okf-schema-studio.openAsText";
+
+// @accepts_req StRS-MDOKFSTUDIO-WORK-009#S2
+async function opensTheRawText(target: vscode.Uri, page: Page): Promise<void> {
+  // Open as Text from a Studio tab scrolled to a known line: the text editor is at that line, same column.
+  await withAssociation(true, async () => {
+    await vscode.commands.executeCommand("vscode.open", target);
+    await waitFor("a Studio tab for target", () => studioTabs().length === 1 && getActivePreviewForTests()?.phase === "ready", 30_000);
+    let frame: Awaited<ReturnType<typeof findCurrentFrame>>;
+    await waitFor("the Studio frame", async () => (frame = await findCurrentFrame(page)) !== undefined, 30_000);
+    await frame!.locator("[data-sphinx-source-line]", { hasText: "Line 40:" }).first().scrollIntoViewIfNeeded();
+    await waitFor("the scrolled source line reaches the host", () => (getActivePreviewForTests()?.sourceLine ?? 0) > 20, 30_000);
+    await settle(800);
+    const line = getActivePreviewForTests()?.sourceLine;
+    assert.ok(line !== undefined && line > 20, "the Studio tab is scrolled to a known line");
+    const column = vscode.window.tabGroups.activeTabGroup.viewColumn;
+    await vscode.commands.executeCommand(OPEN_AS_TEXT);
+    await waitFor("a text tab after Open as Text", () => textTabs().length === 1 && studioTabs().length === 0, 30_000);
+    await settle(1500);
+    const editor = vscode.window.activeTextEditor;
+    console.log(`[open-at-line] Open as Text from a scrolled Studio tab: sourceLine=${line} cursor=${editor?.selection.active.line}`);
+    assert.equal(editor?.selection.active.line, line - 1, "Open as Text puts the cursor on the line Studio showed");
+    assert.equal(editor?.viewColumn, column, "Open as Text keeps the column");
+    assert.deepEqual([studioTabs().length, textTabs().length], [0, 1], "Open as Text: no Studio tab left");
+    // The reader edits the raw text where the editor opened.
+    await page.keyboard.type("Typed raw. ");
+    await waitFor("the typed words in the raw text", () => editor!.document.lineAt(line - 1).text.startsWith("Typed raw. "));
+    await vscode.commands.executeCommand("workbench.action.files.revert");
+  });
+}
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-032#S1
 // @tests_req SwRS-MDOKFSTUDIO-WORK-032#S2
@@ -84,27 +114,7 @@ export async function run(): Promise<void> {
       await settle(1500);
       assert.deepEqual([studioTabs().length, textTabs().length], [0, 1], "Reopen With Text Editor: the text tab stays, no Studio tab comes back");
     });
-    // Open as Text from a Studio tab scrolled to a known line: the text editor is at that line, same column.
-    await withAssociation(true, async () => {
-      await vscode.commands.executeCommand("vscode.open", target);
-      await waitFor("a Studio tab for target", () => studioTabs().length === 1 && getActivePreviewForTests()?.phase === "ready", 30_000);
-      let frame: Awaited<ReturnType<typeof findCurrentFrame>>;
-      await waitFor("the Studio frame", async () => (frame = await findCurrentFrame(page)) !== undefined, 30_000);
-      await frame!.locator("[data-sphinx-source-line]", { hasText: "Line 40:" }).first().scrollIntoViewIfNeeded();
-      await waitFor("the scrolled source line reaches the host", () => (getActivePreviewForTests()?.sourceLine ?? 0) > 20, 30_000);
-      await settle(800);
-      const line = getActivePreviewForTests()?.sourceLine;
-      assert.ok(line !== undefined && line > 20, "the Studio tab is scrolled to a known line");
-      const column = vscode.window.tabGroups.activeTabGroup.viewColumn;
-      await vscode.commands.executeCommand(OPEN_AS_TEXT);
-      await waitFor("a text tab after Open as Text", () => textTabs().length === 1 && studioTabs().length === 0, 30_000);
-      await settle(1500);
-      const editor = vscode.window.activeTextEditor;
-      console.log(`[open-at-line] Open as Text from a scrolled Studio tab: sourceLine=${line} cursor=${editor?.selection.active.line}`);
-      assert.equal(editor?.selection.active.line, line - 1, "Open as Text puts the cursor on the line Studio showed");
-      assert.equal(editor?.viewColumn, column, "Open as Text keeps the column");
-      assert.deepEqual([studioTabs().length, textTabs().length], [0, 1], "Open as Text: no Studio tab left");
-    });
+    await opensTheRawText(target, page);
     // A jump with the side preview open on the file, the file not open as text, under the association.
     await withAssociation(true, async () => {
       await vscode.commands.executeCommand("vscode.openWith", target, "default");

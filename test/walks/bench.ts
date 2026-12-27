@@ -17,8 +17,6 @@
  */
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
-import * as http from "node:http";
-import type { AddressInfo } from "node:net";
 import * as path from "node:path";
 import { afterEach, type TestContext } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -38,9 +36,9 @@ import { createMemoryDocumentStore } from "../../src/host-memory/memoryDocumentS
 import { createMemoryHostPorts } from "../../src/host-memory/memoryHostPorts";
 import { PreviewManager } from "../../src/session/previewManager";
 import type { PreviewSession } from "../../src/session/previewSession";
-import { contentType } from "../host-web/hostServer";
 import { closePages, fileBrowser, TIMEOUT_MS } from "../page/chromiumPage";
 import { createPlatformMemoryFileSystem } from "../shared/memoryHostPaths";
+import { liesIn, openPageServer } from "./pageServer";
 
 export { TIMEOUT_MS };
 
@@ -139,21 +137,6 @@ function saveChord(): { key: string; ctrl: boolean; meta: boolean; shift: boolea
   };
 }
 
-/** True when `file` lies below one of `folders`. */
-const liesIn = (folders: readonly string[], file: string): boolean => folders.some((folder) => {
-  const relative = path.relative(folder, file);
-  return relative !== "" && relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
-});
-
-/** The path of the URL of a file: one segment per folder, so a relative address in the page resolves. */
-const urlPathOf = (file: string): string =>
-  `/fs/${path.resolve(file).split(path.sep).filter((segment) => segment !== "").map(encodeURIComponent).join("/")}`;
-
-const fileOfUrlPath = (urlPath: string): string => {
-  const segments = urlPath.slice("/fs/".length).split("/").map(decodeURIComponent);
-  return path.resolve(process.platform === "win32" ? segments.join(path.sep) : `/${segments.join("/")}`);
-};
-
 /** The reader's choices, kept for the walk. */
 function preferences(): KeyValueStore {
   const values = new Map<string, unknown>();
@@ -207,32 +190,11 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
 
   // The server: the assigned pages, and the files of the allowed folders.
   let roots: readonly string[] = [];
-  const pages = new Map<number, string>();
-  const serve = async (url: URL, response: http.ServerResponse): Promise<void> => {
-    const page = /^\/page\/(\d+)$/u.exec(url.pathname);
-    if (page) {
-      response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(pages.get(Number(page[1])));
-      return;
-    }
-    if (!url.pathname.startsWith("/fs/")) {
-      response.writeHead(404).end();
-      return;
-    }
-    const file = fileOfUrlPath(url.pathname);
-    if (!liesIn(roots, file)) {
-      response.writeHead(403).end();
-      return;
-    }
-    const body = liesIn([BUNDLE], file) ? await fs.promises.readFile(file) : Buffer.from(await files.readFile(file));
-    response.writeHead(200, { "content-type": contentType(file) }).end(body);
-  };
-  const server = http.createServer((request, response) => {
-    void serve(new URL(request.url ?? "/", "http://127.0.0.1"), response)
-      .catch(() => { response.writeHead(404).end(); });
+  const server = await openPageServer({
+    allowed: (file) => liesIn(roots, file),
+    read: (file) => (liesIn([BUNDLE], file) ? fs.promises.readFile(file) : files.readFile(file)),
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const addressOfPath = (file: string): string => `${origin}${urlPathOf(file)}`;
+  const { origin, addressOfPath } = server;
 
   const context = await browser.newContext({ viewport: { width: 1000, height: 700 } });
   const requests: string[] = [];
@@ -388,7 +350,6 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     bundleUri: (...segments) => addressOfPath(path.join(BUNDLE, ...segments)),
   };
   let html = "";
-  let generation = 0;
   const panel: PreviewPanel = {
     get html() {
       return html;
@@ -397,9 +358,8 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
       // As VS Code: the same string loads nothing.
       if (closed || value === html) return;
       html = value;
-      const next = ++generation;
-      pages.set(next, value);
-      void queue(() => page.goto(`${origin}/page/${next}`));
+      const address = server.addPage(value);
+      void queue(() => page.goto(address));
     },
     cspSource: origin,
     assets,
@@ -461,8 +421,7 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     if (session) manager.disposeSession(session, true);
     await tail;
     await closePages(browser);
-    server.closeAllConnections();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await server.close();
     return record.errors;
   };
   running.push(shutDown);

@@ -47,6 +47,7 @@ tested_in_files:
 - test/core/preview/flushWait.test.ts
 - test/host/diffPreview.requirements.test.ts
 - test/host/lifeReq.requirements.test.ts
+- test/host/lifeReq.scenarios.requirements.test.ts
 - test/integration/diffPreview.test.ts
 - test/integration/lifecycle.test.ts
 default_owner_email: gaetan@xeberon.net

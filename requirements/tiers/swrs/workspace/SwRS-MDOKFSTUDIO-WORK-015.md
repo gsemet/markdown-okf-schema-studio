@@ -101,6 +101,7 @@ tested_in_files:
 - test/host/contentPatchDelta.test.ts
 - test/host/editCostCounters.test.ts
 - test/host/lifeReq.requirements.test.ts
+- test/host/lifeReq.scenarios.requirements.test.ts
 - test/integration/realInput/tableStaleRender.ts
 - test/integration/staleRecordAfterThreadChange.test.ts
 - test/page/contentPatchDeltaInChromium.test.ts

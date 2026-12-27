@@ -12,12 +12,10 @@
 #
 # Not here on purpose: .github/ (a CI-only pull request skips the visual jobs; run the visual jobs
 # of a changed workflow with `gh workflow run ci.yml --ref <branch>`), docs, requirements/, skills/,
-# .agents/, sphinx/, test/build/, test/integration/ (but the fixtures the use case walks read, below),
-# src/host-vscode/ and src/extension.ts (the extension bundle that imports them is built by the stage,
-# but no visual scenario loads it).
+# .agents/, sphinx/, test/build/ and test/integration/ (but the fixtures the use case walks read, below).
 
 # The source the page bundle, the render worker and the fixtures renderer import: every folder of
-# src/ but host-vscode/.
+# src/ but host-vscode/, which the use case walks of the workspace area read (below).
 src/core/
 src/page/
 src/node-services/
@@ -36,6 +34,11 @@ test/reportPaths.ts
 # The use case walks (`test:walks`, part 3) and the documents they open, shared with the acceptance walks.
 test/walks/
 test/integration/fixtures/acceptance/
+# The workspace walks activate the extension in a window in memory: its entry point, the VS Code
+# host and the fake of the VS Code API the walk window extends.
+src/extension.ts
+src/host-vscode/
+test/host/
 # The generated document the comment-restyle breakout test renders (it also feeds the perf-547 probe).
 test/probe/perf547Document.ts
 # The page of a formula the fixtures renderer typesets (a test helper of the math renderer).

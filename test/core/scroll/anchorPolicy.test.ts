@@ -9,6 +9,7 @@ import {
 
 const policy = createAnchorPolicy();
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S2
 test("anchors long paragraphs at the start of each source line", () => {
   const map = policy.buildAnchorMap([
     { top: 100, height: 40, line: 1, endLine: 1 },
@@ -23,6 +24,7 @@ test("anchors long paragraphs at the start of each source line", () => {
   assert.equal(policy.lineAtY(map, 320), 4.5);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S2
 test("falls back to block bounds when paragraph lines cannot be measured", () => {
   const map = policy.buildAnchorMap([
     { top: 200, height: 300, line: 3, endLine: 6, lineTops: [260] },
@@ -95,6 +97,7 @@ test("accepts one centered-reveal echo, then treats further scrolling as the use
   assert.equal(guard.isEcho("file:///active.md", 21, 201, false), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S5
 test("shifts the anchor when lines change above it only", () => {
   const insertAbove = [{ startLine: 3, endLine: 3, insertedLineCount: 2 }];
   assert.equal(shiftLineForEdits(10.5, insertAbove), 12.5);
@@ -105,4 +108,7 @@ test("shifts the anchor when lines change above it only", () => {
 
   const editOnAnchorLine = [{ startLine: 10, endLine: 10, insertedLineCount: 1 }];
   assert.equal(shiftLineForEdits(10.25, editOnAnchorLine), 10.25);
+
+  assert.equal(shiftLineForEdits(50, [{ startLine: 10, endLine: 10, insertedLineCount: 2 }]), 52);
+  assert.equal(shiftLineForEdits(50, [{ startLine: 60, endLine: 60, insertedLineCount: 2 }]), 50);
 });

@@ -43,6 +43,7 @@ tested_in_files:
 - test/core/security/incrementalSanitize.test.ts
 - test/host-web/webStudio.test.ts
 - test/host/contentPatchDelta.test.ts
+- test/host/lifeReq.scenarios.requirements.test.ts
 - test/host/previewTiming.test.ts
 - test/session/threadChangeRecord.test.ts
 default_owner_email: gaetan@xeberon.net

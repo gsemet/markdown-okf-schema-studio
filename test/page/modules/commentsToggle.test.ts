@@ -81,6 +81,7 @@ test("a click hides the comment chips, posts the preference, keeps the state and
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-028#S2
 // @tests_req SwRS-MDOKFSTUDIO-WORK-028#S3
+// @tests_req SwRS-MDOKFSTUDIO-WORK-028#S1
 test("the saved preference and the webview state decide the initial state", () => {
   assert.equal(setup({ preferences: { comments: false } }).toggle.shown(), false);
   const saved = setup({ preferences: { comments: false }, state: { viewComments: true } });

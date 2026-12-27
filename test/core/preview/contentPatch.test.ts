@@ -207,6 +207,7 @@ test("T34: content that mentions a container inside the content does not change 
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S10
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S11
+// @tests_req SwRS-MDOKFSTUDIO-WORK-016#S4
 test("T34: the runtime context key covers the startup settings and nothing the page follows itself", () => {
   const base = {
     documentId: "file:///a.md",
@@ -239,6 +240,7 @@ test("T34: the runtime context key covers the startup settings and nothing the p
   assert.equal(runtimeContextKey({ ...base, initialSideBySide: false } as never), key);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-016#S3
 test("T34: status lines that the runtime would reject keep the patch from being sent", () => {
   const line = { severity: "error", text: "a.md:1: message" };
   assert.equal(diagnosticsFitPatch([]), true);

@@ -557,6 +557,32 @@ test("switching frontmatter tooltip links removes the old tooltip and absent ARI
   assert.ok(!harness.body.contains(secondTooltip));
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-008#S6
+test("the Refresh button closes a link tooltip and carries the reading state", () => {
+  const harness = createRuntimeHarness({ viewportHeight: 600, viewportWidth: 900, initialAnchor: 50 });
+  const sections = [true, false, true].map((open) => {
+    const section = new RuntimeElement({}, harness.windowState, 0, 10, "details");
+    (section as unknown as { open: boolean }).open = open;
+    return section;
+  });
+  harness.details.push(...sections);
+  const link = new RuntimeElement({ class: "okf-frontmatter-link", title: "Fields" }, harness.windowState, 90, 20, "a");
+  harness.dispatchDocument("focusin", { target: link });
+  const tooltip = harness.createdElements.at(-1)!;
+  assert.ok(harness.body.contains(tooltip));
+  const top = harness.windowState.scrollY;
+
+  harness.refreshButton.dispatch("click");
+  const refresh = harness.messages.at(-1);
+  assert.ok(!harness.body.contains(tooltip));
+  assert.equal(refresh?.type, "previewRefresh");
+  assert.equal(typeof refresh?.sourceLine, "number");
+  assert.equal(refresh?.scrollTop, top);
+  assert.equal(refresh?.anchorLine, 50);
+  assert.deepEqual([...(refresh?.openDisclosures as number[])], [0, 2]);
+  assert.equal(refresh?.descriptionsCollapsed, false);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-WORK-008#S8
 test("refresh preserves viewport state while reverse synchronization stays disabled", () => {
   const harness = createRuntimeHarness({ scrollEditorWithPreview: false });
@@ -630,6 +656,7 @@ test("disabling editor anchoring stops preview-to-editor scrolling", () => {
   );
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-018#S6
 test("preview can revisit its last reported line after the source editor scrolls elsewhere", () => {
   const harness = createRuntimeHarness();
   harness.windowState.scrollY = 250;
@@ -647,10 +674,12 @@ test("preview can revisit its last reported line after the source editor scrolls
   harness.windowState.scrollY = 250;
   harness.dispatchWindow("scroll");
   harness.flushFrames();
+  assert.equal(harness.windowState.scrollY, 250, "the preview does not jump when the reader takes the anchor back");
   assert.equal(harness.messages.at(-1)?.type, "previewScroll");
   assert.equal(harness.messages.at(-1)?.line, firstLine);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S6
 test("source scrolling remains bidirectional while a block editor is open", () => {
   const harness = createRuntimeHarness();
   harness.editModeButton.dispatch("click");
@@ -681,6 +710,7 @@ test("source scrolling remains bidirectional while a block editor is open", () =
   harness.flushFrames();
   assert.equal(harness.messages.at(-1)?.type, "previewScroll");
   assert.equal(harness.messages.at(-1)?.line, 1);
+  assert.ok(blockEditorOf(harness.mappings[1]), "the editor stays open");
 });
 
 test("refreshes source anchor geometry after a block editor changes document flow", () => {
@@ -722,6 +752,7 @@ test("restores saved editor anchoring when the configured preference changed", (
   );
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-020#S6
 test("activating a centered block editor preserves scroll before and after layout stabilization", () => {
   const harness = createRuntimeHarness();
   harness.windowState.scrollY = 200;
@@ -750,6 +781,12 @@ test("activating a centered block editor preserves scroll before and after layou
   harness.triggerResizeObserver();
   harness.flushFrames();
   assert.equal(harness.windowState.scrollY, scrollBeforeEditing);
+  assert.equal(blockEditorOf(harness.mappings[1]).getBoundingClientRect().top, blockTop);
+  // The layout above the edited element shifts: it stays where it was on screen.
+  harness.mappings[0].top += 40;
+  harness.mappings[1].top += 40;
+  harness.triggerResizeObserver();
+  harness.flushFrames();
   assert.equal(blockEditorOf(harness.mappings[1]).getBoundingClientRect().top, blockTop);
 });
 
@@ -944,6 +981,42 @@ test("a viewport resize fired before the scroll it accompanies does not pull the
   const expected = scrollThenLayout(false);
   assert.ok(expected > 300, `the scroll is kept (${expected})`);
   assert.equal(scrollThenLayout(true), expected);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-019#S4
+test("Enter or Space on a focused block reveals its line, and on a control of the block it does not", () => {
+  const harness = createRuntimeHarness();
+  const block = harness.mappings[1];
+  const press = (key: string, target: RuntimeElement): void => {
+    harness.dispatchDocument("keydown", { key, target, preventDefault: () => undefined });
+  };
+  /** An element inside the block: what it does not match itself, the block matches. */
+  const inside = (tagName: string, attributes: Record<string, string> = {}): RuntimeElement => {
+    const element = new RuntimeElement(attributes, harness.windowState, block.top, 20, tagName);
+    const own = element.closest.bind(element);
+    element.closest = (selector: string) => (selector === "a" && element.tagName === "A"
+      ? element
+      : own(selector) ?? block.closest(selector));
+    return element;
+  };
+
+  for (const key of ["Enter", " "]) {
+    const before = harness.messages.length;
+    press(key, block);
+    assert.equal(harness.messages.length, before + 1, JSON.stringify(key));
+    assert.equal(harness.messages.at(-1)?.type, "previewReveal");
+    assert.equal(harness.messages.at(-1)?.activation, "keyboard");
+    assert.equal(harness.messages.at(-1)?.line, 50);
+  }
+  const count = harness.messages.length;
+  press("Enter", inside("span"));
+  assert.equal(harness.messages.length, count + 1, "plain text of the block reveals it");
+  for (const control of [inside("button"), inside("input"), inside("a"),
+    inside("span", { "data-okf-description-toggle": "" })]) {
+    press("Enter", control);
+    press(" ", control);
+  }
+  assert.equal(harness.messages.length, count + 1, "no reveal from a button, an input, a link or the toggle");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-019#S3

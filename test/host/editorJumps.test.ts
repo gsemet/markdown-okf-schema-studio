@@ -125,6 +125,10 @@ test("the activation sends a jump to the following side preview only, and Open a
   const editor = vscode.window.activeTextEditor;
   select(editor, [3], KEYBOARD);
   assert.equal(session.scroll.pendingRevealLine, undefined, "a cursor move marks nothing");
+  // @tests_req SwRS-MDOKFSTUDIO-WORK-041#S1
+  for (let line = 0; line < 20; line += 1) select(editor, [line], KEYBOARD);
+  assert.equal(session.scroll.pendingRevealLine, undefined, "arrow keys over 20 lines mark nothing");
+  assert.equal(session.scroll.markedLine, undefined);
   select(editor, [3], COMMAND);
   const pending = session.scroll.pendingRevealLine as { line: number; documentId: string } | undefined;
   assert.deepEqual({ line: pending?.line, documentId: pending?.documentId }, { line: 4, documentId: Uri.file(file).toString() });

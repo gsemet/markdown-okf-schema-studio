@@ -114,6 +114,7 @@ test("the memory file system reads, writes, lists and renames files", async () =
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-002#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-002#S2
 test("a rejected background task is logged by the host's logger, not left unhandled", async () => {
   const logger = createMemoryLogger();
   const failure = new Error("disk full");

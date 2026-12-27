@@ -314,6 +314,7 @@ test("the identity fields of an envelope are of their kind and the document id i
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-011#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-027#S7
 test("the shared optional fields of a page-state message are of their kind and within their bounds", () => {
   const scroll = { type: "previewScroll", ...envelope, line: 2, anchorLine: 3.5, scrollTop: 120, request: "other.md" };
   assert.equal(isPageToHostMessage(scroll), true);

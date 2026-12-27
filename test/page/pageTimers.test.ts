@@ -36,7 +36,7 @@ function openBlockEditor(harness: RuntimeHarness): RuntimeHarness["createdElemen
   return textarea;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-WORK-021#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-021#S1
 // @tests_req SwRS-MDOKFSTUDIO-WORK-060#S1
 test("the webview state is written at once, then at most once per 100 ms with the last state", () => {
   const harness = createRuntimeHarness({ virtualClock: true });
@@ -89,6 +89,7 @@ test("an unthrottled state write replaces the held-back one and restarts the win
   assert.equal(harness.getWebviewState().scrollTop, 21);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-021#S1
 test("previewState messages are throttled to one per 100 ms; previewScroll is never held back", () => {
   // Without scrollEditorWithPreview, a scroll only reports its state.
   const throttled = createRuntimeHarness({ virtualClock: true, scrollEditorWithPreview: false });
@@ -119,6 +120,7 @@ test("previewState messages are throttled to one per 100 ms; previewScroll is ne
   assert.deepEqual(typesSince(leading, first), ["previewScroll", "previewScroll"]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-021#S2
 test("a hidden page writes the held-back state and posts the held-back previewState at once", () => {
   for (const hide of ["pagehide", "visibilitychange"] as const) {
     const harness = createRuntimeHarness({ virtualClock: true, scrollEditorWithPreview: false });

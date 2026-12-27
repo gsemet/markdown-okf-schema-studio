@@ -76,7 +76,7 @@ export async function run(): Promise<void> {
     });
     const missing = getActivePreviewForTests();
     assert.ok(missing);
-    // @tests_req SwRS-MDOKFSTUDIO-WORK-014#S1
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-014#S2
     assert.equal(missing.status, "missing-source");
     assert.match(missing.html, /restored Markdown source is unavailable/u);
   } finally {

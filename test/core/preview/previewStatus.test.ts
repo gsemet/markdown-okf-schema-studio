@@ -39,3 +39,28 @@ test("a second status replaces the first one and a page with no body gets the ma
   const bare = setPreviewStatus("<p>fragment</p>", "success", "$'", []);
   assert.equal(bare, `<p>fragment</p>${statusMarkup("success", "$'", [])}`);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-013#S1
+test("the status region is an aside with a label, a message and one list item per diagnostic", () => {
+  const markup = statusMarkup("stale", "The render failed.", [
+    { message: "first", severity: "error", code: "myst-extension" },
+    { message: "second", severity: "warning" },
+  ]);
+  assert.equal(markup, '<aside data-sphinx-preview-status="stale" role="status" aria-live="polite">'
+    + "<strong>Preview is stale</strong><span data-sphinx-preview-status-message>The render failed.</span>"
+    + '<ul data-sphinx-preview-diagnostics><li data-sphinx-preview-diagnostic-severity="error" data-sphinx-preview-diagnostic-code="myst-extension">first</li>'
+    + '<li data-sphinx-preview-diagnostic-severity="warning">second</li></ul></aside>');
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-013#S3
+test("markup in a status message stays text", () => {
+  const markup = statusMarkup("error", '<img src="x" onerror="alert(1)">');
+  assert.ok(!markup.includes("<img"), "no element is created");
+  assert.ok(markup.includes("&lt;img src=&quot;x&quot; onerror=&quot;alert(1)&quot;&gt;"), markup);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-013#S4
+test("a double quote in a diagnostic code is escaped in the attribute", () => {
+  const markup = statusMarkup("success", undefined, [{ message: "m", code: 'a"b' }]);
+  assert.ok(markup.includes('data-sphinx-preview-diagnostic-code="a&quot;b"'), markup);
+});

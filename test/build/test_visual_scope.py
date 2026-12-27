@@ -183,8 +183,6 @@ def test_a_file_moved_into_the_scope_counts_by_its_new_path(repository: Path) ->
         "tsconfig.json.orig",
         "docs/justfile",
         # left out on purpose (see the header of the list)
-        "src/extension.ts",
-        "src/host-vscode/x.ts",
         "test/integration/x.ts",
         "test/build/x.py",
         "skills/x.md",
@@ -344,7 +342,7 @@ def test_the_scope_list_leaves_out_the_paths_the_visual_stage_does_not_read() ->
         for line in LIST.read_text(encoding="utf-8").splitlines()
         if line.strip() and not line.lstrip().startswith("#")
     ]
-    for left_out in (".github/", "docs/", "requirements/", "skills/", ".agents/", "sphinx/", "test/build/", "test/integration/", "src/host-vscode/", "src/extension.ts"):
+    for left_out in (".github/", "docs/", "requirements/", "skills/", ".agents/", "sphinx/", "test/build/", "test/integration/"):
         assert not any(left_out.startswith(entry) if entry.endswith("/") else left_out == entry for entry in entries), left_out
     assert "scripts/visual-scope-paths.txt" in entries
 

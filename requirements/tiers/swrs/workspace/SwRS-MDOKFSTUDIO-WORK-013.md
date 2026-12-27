@@ -41,6 +41,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/preview/previewStatus.test.ts
 - test/integration/stockCoexistence.test.ts
+- test/page/lifeReq.requirements.test.ts
 - test/page/runtimeContentPatch.test.ts
 default_owner_email: gaetan@xeberon.net
 ---

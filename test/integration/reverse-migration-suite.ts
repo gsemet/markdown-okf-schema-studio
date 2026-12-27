@@ -5,6 +5,7 @@ import * as vscode from "vscode";
 
 import { settingsFileProblem } from "../shared/reverseMigrationFiles";
 import { EDITOR_VIEW_TYPE } from "./extensionApi";
+import { connectWorkbench } from "./realInput/harness";
 import { configurationAtEndState, withFailureDiagnostics } from "./reverseMigrationDiagnostics";
 import { withSuiteWatchdog } from "./stepWatchdog";
 
@@ -78,6 +79,7 @@ async function runReverseMigration(): Promise<void> {
     (recordedRead) => checkReverseMigration(userSettings, workspaceFile, recordedRead));
 }
 
+// @accepts_req StRS-MDOKFSTUDIO-WORK-009#S4
 async function checkReverseMigration(userSettings: string, workspaceFile: vscode.Uri,
   readSettings: (file: string) => string): Promise<void> {
   assert.match(readSettings(userSettings), RETIRED, "the user settings were seeded with the retired setting");
@@ -117,6 +119,14 @@ async function checkReverseMigration(userSettings: string, workspaceFile: vscode
   assert.equal(triggerTabs.length, 1, "the file that triggered the activation is still a text editor");
   assert.equal(tabInputs().some((tab) => tab.input instanceof vscode.TabInputCustom && tab.input.uri.fsPath === trigger), false,
     "no Studio tab took the triggering file's place");
+  // The migration tells the reader nothing: the window holds no message about it.
+  const { browser, page } = await connectWorkbench();
+  try {
+    assert.deepEqual(await page.locator(".notification-toast, .notifications-center .notification-list-item, .monaco-dialog-box")
+      .filter({ hasText: /studio|markdown|association|setting/iu }).allInnerTexts(), [], "the window shows a message");
+  } finally {
+    await browser.close();
+  }
   await vscode.commands.executeCommand("vscode.open", vscode.Uri.file(next));
   await waitUntil("a Studio tab for the next Markdown file", () => tabInputs().some((tab) => tab.input instanceof vscode.TabInputCustom
     && tab.input.viewType === EDITOR_VIEW_TYPE && tab.input.uri.fsPath === next), 30_000);

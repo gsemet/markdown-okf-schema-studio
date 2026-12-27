@@ -18,9 +18,16 @@ import {
   FakeTextDocument,
   identityOfDocument,
   outsideRoot,
+  arrived,
+  lastHtml,
+  lastRendered,
+  newPanel,
+  restore,
+  runAndSettle,
+  start,
+  watchFlush,
   REFRESH_COMMAND_ID,
   setRenderOverrideForTests,
-  startStudio,
   Uri,
   workspaceRoot,
   writeFile,
@@ -33,32 +40,8 @@ import { pageText } from "../../src/core/preview/pageParts";
 const DEFAULT_PANEL_TYPE = "markdown-okf-schema-studio.preview";
 const EDITOR_TYPE = "markdown-okf-schema-studio.editor";
 
-function start(t: TestContext, options: { trusted?: boolean } = {}): Studio {
-  const studio = startStudio(t.mock.timers, options);
-  t.after(() => studio.close());
-  return studio;
-}
-
-function lastHtml(panel: FakeWebviewPanel): string {
-  return panel.htmlAssignments.at(-1) ?? "";
-}
-
-function lastRendered(panel: FakeWebviewPanel): string {
-  return [...panel.htmlAssignments].reverse().find((html) => identityOfDocument(html) !== undefined)!;
-}
-
-function newPanel(type: string, column = 2): FakeWebviewPanel {
-  return fake.vscode.window.createWebviewPanel(type, "Studio", column) as unknown as FakeWebviewPanel;
-}
-
 function sessionsOf(studio: Studio): PreviewSession[] {
   return [...studio.manager.sessions()];
-}
-
-/** Waits for what the test expects, then lets the host settle, so that a second one would be counted too. */
-async function arrived(studio: Studio, condition: () => boolean, label: string): Promise<void> {
-  await studio.until(condition, label);
-  await studio.settle();
 }
 
 /** Opens `file` in an Open With editor (a fixed preview) and waits for its first page. */
@@ -70,24 +53,9 @@ async function openWith(studio: Studio, file: string): Promise<FakeWebviewPanel>
   return panel;
 }
 
-/** Runs a command whose render waits for the (mocked) debounce: moves the clock, then awaits it. */
-async function runAndSettle(studio: Studio, id: string, ...args: unknown[]): Promise<void> {
-  const done = studio.runCommand(id, ...args);
-  await studio.advance(300);
-  await done;
-}
-
-/** Restores a panel through the serializer; the render behind it waits for the clock. */
-async function restore(studio: Studio, panel: FakeWebviewPanel, state: unknown): Promise<void> {
-  const done = Promise.resolve(captured.serializer!.deserializeWebviewPanel(panel, state));
-  await studio.advance(300);
-  await done;
-}
-
 const restoredState = (file: string): Record<string, unknown> => ({ documentId: Uri.file(file).toString(), sourceFile: file });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-014#S1
-// @tests_req SwRS-MDOKFSTUDIO-WORK-014#S5
 test("deleting the shown file shows The active Markdown source was deleted.", async (t) => {
   const studio = start(t);
   const file = writeFile("# A\n");
@@ -137,6 +105,8 @@ test("renaming a file the render depends on renders the document again, an unrel
   assert.ok(rendered() > before, "the dependency rename renders the document again");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-014#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-014#S5
 test("a missing source that comes back renders again by itself", async (t) => {
   const studio = start(t);
   const file = writeFile("# Back\n\nReturned text.\n");
@@ -158,6 +128,7 @@ test("a missing source that comes back renders again by itself", async (t) => {
   assert.doesNotMatch(lastHtml(panel), /Preview source missing/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-014#S3
 test("the default reason of a missing source is The active Markdown source is unavailable.", async (t) => {
   const studio = start(t);
   const vanished = writeFile("# Gone\n");
@@ -228,6 +199,7 @@ test("a failed render of a document that was not shown yet shows Preview unavail
   assert.equal(studio.manager.active!.status, "error");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-008#S4
 // @tests_req SwRS-MDOKFSTUDIO-WORK-008#S8
 test("Refresh Preview does nothing while the active text editor shows another document", async (t) => {
   const studio = start(t);
@@ -288,6 +260,7 @@ test("Open Preview to Side refuses a file that is not a saved Markdown file", as
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-003#S10
+// @tests_req SwRS-MDOKFSTUDIO-WORK-003#S12
 // @tests_req SwRS-MDOKFSTUDIO-WORK-003#S15
 test("Open Preview to Side from a Studio Open With tab previews that tab's file", async (t) => {
   const studio = start(t);
@@ -303,9 +276,13 @@ test("Open Preview to Side from a Studio Open With tab previews that tab's file"
   fake.controls.activateCustomEditorTab(file, "some.other.editor");
   const refused = fake.controls.shownMessages.length;
   await runAndSettle(studio, COMMAND_ID);
-  assert.equal(fake.controls.shownMessages.length, refused + 1, "a custom editor of another type is still refused");
+  assert.deepEqual(fake.controls.shownMessages.slice(refused), [
+    { kind: "information", text: "Open a Markdown file to use Markdown OKF-Schema Studio." },
+  ], "a custom editor of another type is still refused");
+  assert.equal(fake.controls.panels.length, panels + 1, "and no further preview opens");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-003#S16
 test("Open Preview to Side reports a file it cannot open", async (t) => {
   const studio = start(t);
   const missing = path.join(workspaceRoot, `deleted-${process.pid}.md`);
@@ -317,6 +294,17 @@ test("Open Preview to Side reports a file it cannot open", async (t) => {
   assert.equal(shown.length, 1);
   assert.equal(shown[0]!.kind, "error");
   assert.ok(shown[0]!.text.startsWith(`Cannot open ${missing}: `), shown[0]!.text);
+  // A failure that is no Error object: the reason is the failure converted to a string.
+  const workspaceApi = fake.vscode.workspace as unknown as { openTextDocument: (uri: Uri) => Promise<unknown> };
+  const original = workspaceApi.openTextDocument;
+  workspaceApi.openTextDocument = () => Promise.reject("the disk is gone");
+  try {
+    await studio.runCommand(COMMAND_ID, Uri.file(missing));
+  } finally {
+    workspaceApi.openTextDocument = original;
+  }
+  assert.deepEqual(fake.controls.shownMessages.at(-1), { kind: "error", text: `Cannot open ${missing}: the disk is gone` });
+  assert.equal(fake.controls.panels.length, panels);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-003#S4
@@ -462,23 +450,6 @@ test("granting trust turns an open Restricted Mode preview into one with full re
   assert.equal(trusted.probe.renderedStages, 1, "the trusted session renders once");
   assert.ok(rendersAfter >= 2);
 });
-
-/**
- * Makes the page of `session` answer a flush request at once and records, for each one, whether the
- * session was still alive when it was posted.
- */
-function watchFlush(session: PreviewSession): boolean[] {
-  const aliveWhenPosted: boolean[] = [];
-  const original = session.postToPage.bind(session);
-  session.postToPage = ((value: { type: string; flushId?: string }) => {
-    if (value.type === "previewFlushEdit") {
-      aliveWhenPosted.push(!session.disposed);
-      queueMicrotask(() => session.edits.flushWaiters.get(value.flushId!)?.());
-    }
-    return original(value as never);
-  }) as never;
-  return aliveWhenPosted;
-}
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-001#S4
 test("granting trust flushes the open page editor before the preview is replaced", async (t) => {
@@ -727,6 +698,7 @@ test("the Open With editor explains that it needs a Markdown file", async (t) =>
   assert.equal(studio.manager.sessions().size, 1);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-005#S6
 test("a failure while opening the Open With editor shows its message on the page", async (t) => {
   const studio = start(t);
   const document = await fake.controls.showDocument(writeFile("# Failing\n"));
@@ -770,6 +742,7 @@ test("a saved state with an invalid source URI shows an explanation", async (t) 
   assert.equal(studio.manager.sessions().size, 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-022#S3
 test("a saved source that is not a Markdown file shows an explanation", async (t) => {
   const studio = start(t);
   const other = newPanel(DEFAULT_PANEL_TYPE);
@@ -779,6 +752,12 @@ test("a saved source that is not a Markdown file shows an explanation", async (t
   const untitled = newPanel(DEFAULT_PANEL_TYPE);
   await restore(studio, untitled, { documentId: "untitled:Untitled-1", sourceFile: "Untitled-1" });
   assert.match(lastHtml(untitled), /The previous preview source is not a Markdown file\./u);
+  for (const state of [undefined, { documentId: "", sourceFile: path.join(workspaceRoot, "a.md") }]) {
+    const unknown = newPanel(DEFAULT_PANEL_TYPE);
+    await restore(studio, unknown, state);
+    assert.match(lastHtml(unknown), /Preview source missing/u);
+    assert.match(lastHtml(unknown), /The previous preview identity could not be restored safely\./u);
+  }
   assert.equal(studio.manager.sessions().size, 0, "no session is created");
 });
 
@@ -803,6 +782,7 @@ test("the host tells each preview whether a text editor shows its file whenever 
   assert.ok(identityOfDocument(lastHtml(panel)), "the page document carries its identity");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-007#S9
 test("a hidden preview that becomes visible catches up with the editor", async (t) => {
   const studio = start(t);
   const { panel } = await studio.openSide(writeFile("# Hidden\n"));
@@ -824,6 +804,7 @@ test("a hidden preview that becomes visible catches up with the editor", async (
   assert.equal(scrolls(afterFocus), 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-023#S4
 test("closing a preview clears the Problems entries that no preview shows", async (t) => {
   const studio = start(t);
   const file = writeFile("# Problems\n");
@@ -843,6 +824,17 @@ test("closing a preview clears the Problems entries that no preview shows", asyn
   assert.equal(sink.has(id), true, "another live preview still shows the document");
   withPanel.dispose();
   assert.equal(sink.has(id), false, "the last preview closed");
+
+  const other = writeFile("# Next\n");
+  const { document } = await studio.openSide(file);
+  sink.set(id, [entry]);
+  await fake.controls.showDocument(other);
+  fake.controls.events.changeActiveEditor.fire(fake.vscode.window.activeTextEditor);
+  await studio.until(() => studio.manager.active!.documentUri === Uri.file(other).toString(), "the switch away");
+  assert.equal(sink.has(id), false, "the only preview switched to another document");
+  sink.set(id, [entry]);
+  fake.controls.events.closeTextDocument.fire(document);
+  assert.equal(sink.has(id), false, "the document was closed");
 });
 
 test("pending renders say Waiting for the latest edit. then Rendering the active buffer.", async (t) => {
@@ -896,6 +888,7 @@ test("a notice whose render ended before the page is ready is not posted", async
   assert.equal(second.panel.posted.slice(secondFrom).filter((message) => message.type === "previewPendingOverlay").length, 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S3
 test("file events below build and tool folders do not trigger a render (only the segments below the root count)", async (t) => {
   const studio = start(t);
   await studio.openSide(writeFile("# Ignore\n"));
@@ -921,6 +914,7 @@ test("file events below build and tool folders do not trigger a render (only the
   assert.deepEqual(checked, [at("docs"), underTmp], "a tmp-like folder below the root is still ignored");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-023#S6
 test("deactivating the extension disposes the sessions and leaves the panels to VS Code", async (t) => {
   const studio = start(t);
   const file = writeFile("# Stop\n");
@@ -928,7 +922,9 @@ test("deactivating the extension disposes the sessions and leaves the panels to 
   const withPanel = await openWith(studio, file);
   const sessions = sessionsOf(studio);
   assert.equal(sessions.length, 2);
+  const watcher = studio.dependencyWatcherOf(workspaceRoot);
   studio.activation.stop();
+  assert.equal(watcher.disposed, true, "the folder watcher is disposed");
   assert.ok(sessions.every((session) => session.disposed));
   assert.equal(studio.manager.sessions().size, 0);
   assert.equal(panel.disposed, false, "the panels stay");
@@ -1136,7 +1132,7 @@ test("a change of a file renders only the previews that show it, each on its own
   assert.equal(withPanel.htmlAssignments.length, fixedHtml);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-WORK-009#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-009#S2
 test("two previews of one document both render the new text", async (t) => {
   const studio = start(t);
   const file = writeFile("# Twice\n\nOld text.\n");
@@ -1180,10 +1176,17 @@ test("switching the active file retitles the side preview and shows the followin
   assert.doesNotMatch(lastHtml(panel), /Following the active Markdown editor\./u, "the pending message ends with the render");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-005#S2
 test("an Open With tab is titled with the bare file name", async (t) => {
   const studio = start(t);
   const file = writeFile("# Fixed\n", workspaceRoot, `fixed-${process.pid}.md`);
   const panel = await openWith(studio, file);
+  assert.equal(panel.title, `fixed-${process.pid}.md`);
+  const session = studio.manager.active!;
+  await fake.controls.showDocument(writeFile("# Another\n"));
+  fake.controls.events.changeActiveEditor.fire(fake.vscode.window.activeTextEditor);
+  await studio.advance(300);
+  assert.equal(session.documentUri, Uri.file(file).toString(), "the tab keeps showing its own file");
   assert.equal(panel.title, `fixed-${process.pid}.md`);
 });
 
@@ -1199,31 +1202,6 @@ test("a change event of a file that is gone shows Preview source missing instead
   await arrived(studio, () => /Preview source missing/u.test(lastHtml(panel)), "the page of the gone source");
   assert.match(lastHtml(panel), /Preview source missing/u);
   assert.doesNotMatch(lastHtml(panel), /Edited\./u, "the edit is not rendered");
-});
-
-// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S2
-// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S6
-test("with incrementalUpdates off a render assigns the page document instead of a content patch", async (t) => {
-  const studio = start(t);
-  const { document, panel } = await studio.openSide(writeFile("# Patch\n\nBefore.\n"));
-  await studio.advance(100);
-  await studio.ready(panel);
-  const session = studio.manager.active!;
-  assert.equal(session.configuration.incrementalUpdates, true, "on by default");
-  const patches = (): number => panel.posted.filter((message) => message.type === "previewContentPatch").length;
-  fake.controls.changeDocument(document, "# Patch\n\nMiddle.\n");
-  await studio.advance(300);
-  await arrived(studio, () => patches() > 0, "the patch");
-  assert.equal(patches(), 1, "with the setting on the render is a patch");
-  await studio.ready(panel);
-  session.configuration = { ...session.configuration, incrementalUpdates: false };
-  const assignments = panel.htmlAssignments.length;
-  fake.controls.changeDocument(document, "# Patch\n\nAfter.\n");
-  await studio.advance(300);
-  await arrived(studio, () => panel.htmlAssignments.length > assignments, "the page of the next render");
-  assert.equal(patches(), 1, "with the setting off no patch is posted");
-  assert.ok(panel.htmlAssignments.length > assignments, "the page document is assigned again");
-  assert.match(lastRendered(panel), /After\./u);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-015#S6
@@ -1467,8 +1445,8 @@ test("the first page of an Open With editor on an existing file says Preview pen
   assert.match(lastRendered(panel), /data-sphinx-preview-status="success"/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S3
 // @tests_req SwRS-MDOKFSTUDIO-WORK-011#S4
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S5
 test("a change of a preview setting makes the previews read their settings again, a change of another section is ignored", async (t) => {
   const studio = start(t);
   await studio.openSide(writeFile("# Settings\n\nText.\n"));

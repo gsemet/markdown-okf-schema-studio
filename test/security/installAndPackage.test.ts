@@ -11,7 +11,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { after, test } from "node:test";
 
-import { assertExactEngine, assertPinnedInstall, filesUnder, LOADED_BUNDLES, readText } from "./packageChecks";
+import { assertExactEngine, assertPinnedInstall, filesUnder, LOADED_BUNDLES, readSettingGroups, readText, type SettingGroup } from "./packageChecks";
 
 const repositoryRoot = path.resolve(__dirname, "../../..");
 const VSIX = "out/reports/package/markdown-okf-schema-studio.vsix";
@@ -23,7 +23,7 @@ const ICON = "images/logo.png";
 const work = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), "studio-install-package-"));
 after(() => timed("removing the work folder", () => fs.rmSync(work, { recursive: true, force: true, maxRetries: 5 })));
 
-/** The VSIX the first test wrote, read by the second one. */
+/** The VSIX the first test wrote, read by the ones after it. */
 let writtenVsix: string | undefined;
 
 /** Runs a phase of the walk and prints its time as it ends, so the log of a slow run says where it went. */
@@ -125,11 +125,11 @@ function readAsExtensionsView(vsix: string): { name: string; icon: string; width
   return { name: manifest.displayName, icon: manifest.icon, width, height };
 }
 
-/** A copy of `vsix` without its icon, or with the file `replacement` in its place. */
-function brokenCopy(vsix: string, replacement?: Buffer): string {
+/** A copy of `vsix` without the file `member` of the extension, or with `replacement` in its place. */
+function brokenCopy(vsix: string, replacement?: Buffer, member = ICON): string {
   const folder = fs.mkdtempSync(path.join(work, "broken-"));
-  const icon = path.join(folder, "icon.png");
-  if (replacement !== undefined) fs.writeFileSync(icon, replacement);
+  const written = path.join(folder, "replacement");
+  if (replacement !== undefined) fs.writeFileSync(written, replacement);
   const script = [
     "import sys, zipfile",
     "source, target, member, replacement = sys.argv[1:]",
@@ -141,7 +141,7 @@ function brokenCopy(vsix: string, replacement?: Buffer): string {
     "        write.write(replacement, member)",
   ].join("\n");
   const target = path.join(folder, "broken.vsix");
-  execFileSync("uv", ["run", "--no-sync", "python", "-I", "-c", script, vsix, target, `extension/${ICON}`, replacement === undefined ? "" : icon],
+  execFileSync("uv", ["run", "--no-sync", "python", "-I", "-c", script, vsix, target, `extension/${member}`, replacement === undefined ? "" : written],
     { cwd: repositoryRoot, stdio: "pipe" });
   return target;
 }
@@ -160,4 +160,37 @@ test("the packaged extension declares its product name and its own 256 pixel ico
   smaller.writeUInt32BE(128, 16);
   smaller.writeUInt32BE(128, 20);
   assert.throws(() => readAsExtensionsView(brokenCopy(vsix, smaller)), /is 128 by 128 pixels, not 256 by 256/u);
+});
+
+/** The manifest of a packaged extension, which the settings editor reads. */
+function packagedManifest(vsix: string): { contributes: { configuration: SettingGroup[] } } {
+  return JSON.parse(readText(unpack(vsix), "package.json")) as { contributes: { configuration: SettingGroup[] } };
+}
+
+/** A copy of `vsix` whose manifest `change` has altered. */
+function withManifest(vsix: string, change: (groups: SettingGroup[]) => void): string {
+  const manifest = packagedManifest(vsix);
+  change(manifest.contributes.configuration);
+  return brokenCopy(vsix, Buffer.from(JSON.stringify(manifest)), "package.json");
+}
+
+// The same exception, for the settings: what the settings editor lists is read from the packaged
+// manifest it reads. The walk in the editor itself is the acceptance test.
+// @tests_req StRS-MDOKFSTUDIO-WORK-007#S1
+test("the packaged extension lists its settings in titled groups, with their defaults and descriptions", (t) => {
+  const vsix = writtenVsix;
+  assert.ok(vsix, "the install and package test above wrote no VSIX");
+  const groups = readSettingGroups(packagedManifest(vsix));
+  t.diagnostic(`settings read from ${vsix}: groups ${groups.map((group) => group.title).join(", ")}, ${groups.flatMap((group) => group.settings).length} settings`);
+
+  const reordered = withManifest(vsix, ([first, second]) => Object.assign(first!, { order: second!.order + 0.5 }));
+  assert.throws(() => readSettingGroups(packagedManifest(reordered)), /the groups are not in their order/u);
+  const setting = groups[0]!.settings[0]!;
+  const without = (...fields: string[]): string => withManifest(vsix, (configuration) => {
+    for (const group of configuration) {
+      for (const field of fields) delete (group.properties[setting] as Record<string, unknown> | undefined)?.[field];
+    }
+  });
+  assert.throws(() => readSettingGroups(packagedManifest(without("default"))), /has no default/u);
+  assert.throws(() => readSettingGroups(packagedManifest(without("description", "markdownDescription"))), /has no description/u);
 });

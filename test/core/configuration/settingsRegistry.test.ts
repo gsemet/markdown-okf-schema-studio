@@ -21,6 +21,7 @@ import {
 
 const projectRoot = path.resolve(__dirname, "../../../..");
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-026#S4
 test("the generated settings schema is the package.json one, byte for byte", () => {
   const text = fs.readFileSync(path.join(projectRoot, "package.json"), "utf8");
   const manifest = JSON.parse(text) as { contributes: { configuration: unknown } };

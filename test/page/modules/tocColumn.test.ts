@@ -167,6 +167,7 @@ test("the TOC is off by default and the page is marked closed", () => {
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-047#S2
 // @tests_req SwRS-MDOKFSTUDIO-WORK-028#S2
+// @tests_req SwRS-MDOKFSTUDIO-WORK-028#S1
 test("the workspace preference opens the TOC and the saved webview state wins", () => {
   assert.equal(setup({ toc: true }).root.getAttribute("data-sphinx-preview-toc"), "open");
   assert.equal(setup({ toc: true, saved: { viewToc: false } }).root.getAttribute("data-sphinx-preview-toc"), "closed");
