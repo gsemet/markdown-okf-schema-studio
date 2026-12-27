@@ -90,6 +90,50 @@ test("the open cell wraps a long text, also one without a space, and the other c
   }
 });
 
+// The column that grows when the editor opens wraps the text on fewer lines: the row can get shorter.
+// Its 300 px are the cell's content, so the cell's box adds its padding and borders.
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S2
+test("the open cell of a narrow column grows wider, and its row gets shorter", async (t) => {
+  // The word of the last column takes the pane, so the sentence is shown in a column as narrow as it can be.
+  const source = `# Narrow column\n\n| Part | Note | Code |\n| --- | --- | --- |\n| brake | ${LONG} | ${WIDE} |\n`;
+  const walk = await openWalk(t, { files: { "long.md": source }, open: "long.md" });
+  if (!walk) return;
+  const { page } = walk;
+  await hintOver(page);
+  await editMode(page);
+  await page.setViewportSize({ width: 460, height: 700 });
+  const before = await columnWidths(page);
+  const height = await rowHeight(page, 1);
+  assert.ok(before[1]! < 250, `the column starts narrow: ${before[1]} px`);
+  await page.locator(`${TABLE} tr`).nth(1).locator("td").nth(1).click();
+  await page.locator(CELL).waitFor({ timeout: TIMEOUT_MS });
+  // The field is fitted to its text after the layout.
+  await until("the field to be as tall as its text", () => page.locator(CELL)
+    .evaluate((area) => area.scrollHeight - area.clientHeight <= 1));
+  const open = await page.locator(CELL).evaluate((area) => {
+    const cell = area.closest("td")!;
+    const bounds = cell.getBoundingClientRect();
+    const buttons = Array.from(cell.querySelectorAll("button"), (button) => button.getBoundingClientRect());
+    return {
+      cell: bounds.width,
+      room: cell.closest("table")!.parentElement!.getBoundingClientRect().width,
+      holds: area.getBoundingClientRect().top >= bounds.top - 1 && buttons.length === 2
+        && buttons.every((button) => button.top >= area.getBoundingClientRect().bottom - 1
+          && button.bottom <= bounds.bottom + 1),
+    };
+  });
+  assert.ok(open.cell >= Math.min(300, open.room - 36) - 1 && open.cell <= 340,
+    `the column grows to 300 px or the room: ${before[1]} then ${open.cell}, room ${open.room}`);
+  assert.ok(open.holds, "the cell holds the field and the two buttons under it");
+  const shorter = await rowHeight(page, 1);
+  assert.ok(shorter < height, `the row is shorter with the editor: ${height} then ${shorter}`);
+  const after = await columnWidths(page);
+  for (const column of [0, 2]) {
+    assert.ok(Math.abs(after[column]! - before[column]!) <= 1,
+      `column ${column + 1} keeps its width: ${before[column]} then ${after[column]}`);
+  }
+});
+
 // The cell editor leaves its cell from the first or the last wrapped line only.
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-023#S5
 test("ArrowUp and ArrowDown move between the wrapped lines of a long cell before they leave it", async (t) => {
