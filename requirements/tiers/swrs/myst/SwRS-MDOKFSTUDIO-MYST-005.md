@@ -40,11 +40,13 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/render/mystContextTags.ts
+- src/core/render/mystGithubAlerts.ts
 tested_in_files:
 - test/core/render/contextTagDepth.test.ts
 - test/core/render/contextTagSplit.test.ts
 - test/core/render/linearScans.test.ts
 - test/core/render/mystFeatures.test.ts
+- test/core/render/mystScenarios.test.ts
 - test/core/render/scanEquivalence.test.ts
 - test/security/trustReq.pageBuild.requirements.test.ts
 - test/session/alertBlockEditOpen.test.ts
@@ -123,7 +125,8 @@ When a document holds a lower-case context tag alone on its line with a matching
 
 - Method: test/core/render/contextTagDepth.test.ts (4,000 nested pairs render with at most 257 parses; 5, 100 and 256 levels give one panel per level; Markdown below level 256 is not parsed); test/security/trustReq.pageBuild.requirements.test.ts (the page of a 4,000-deep block holds the depth marker)
 - Method: test/core/render/mystFeatures.test.ts (standalone, tag pattern and inline tag: "standalone hyphenated context tags render as mapped Markdown admonitions"; nested and nested unpaired inner tag: "nested context tags preserve each wrapper range"; unpaired and non-context tags: "unsupported context boundaries stay literal and fenced XML stays code")
-- Method: test/visual/scenarioDefinitions1.ts (grouping inside containers and split raw HTML block: visual scenario `context-tags-${theme}-wide`)
+- Method: test/core/render/mystScenarios.test.ts ("context tags in a list item, a block quote or a definition make their panel inside it": containers; "an upper-case or dotted tag, or an HTML tag, never makes a panel"; "a raw HTML block of context tags around a GitHub alert is split and the alert is rendered"; "a GitHub alert between context tags hides nothing, however the tag lines are written"; "no line between or after context tags is hidden by what it means at the start of a document"; "the parts of a split HTML block that holds an HTML element all stay visible"; "context tags around a GitHub alert make a panel in an included document too"; "the blank line after a GitHub alert still ends the HTML block around the alert")
+- Method: test/visual/scenarioDefinitions1.ts (grouping inside containers: visual scenario `context-tags-${theme}-wide`)
 - Method: test/core/render/linearScans.test.ts (scenario S9)
 - Criteria: Only the pattern `[a-z][a-z0-9_-]*` with a matching closing tag becomes a panel; each pair maps to its own lines; grouping works in all listed containers.
 

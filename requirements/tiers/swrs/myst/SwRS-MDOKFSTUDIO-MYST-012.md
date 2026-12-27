@@ -50,6 +50,7 @@ tested_in_files:
 - test/core/mapping/labelRename.test.ts
 - test/core/protocol/pageToHost.test.ts
 - test/integration/labelRename.test.ts
+- test/session/renderReq.labelRename.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -105,6 +106,7 @@ A message rejected by the validator changes nothing in the document.
 - Method: test/core/mapping/labelRename.test.ts ("renames only the label line and keeps everything else": nominal edit, uses not rewritten; "refuses a line that is not exactly the old label, never guessing another line": label line changed, other line)
 - Method: test/core/edits/sourceEdits.test.ts ("a label rename changes the label line only and counts the remaining references": nominal edit, remaining uses)
 - Method: test/core/protocol/pageToHost.test.ts ("previewLabelRename validates the line and both label names": accepted shape, malformed messages)
+- Method: test/session/renderReq.labelRename.requirements.test.ts ("a rename for the current render is answered with its edit id and the remaining uses")
 - Method: test/integration/labelRename.test.ts (run(): one undo step in the source editor; a valid message is answered with its edit id; stale render)
 - Criteria: Only the stated line is checked; the edit is a single editor operation. Result fields are ok, remainingRefs, reason.
 

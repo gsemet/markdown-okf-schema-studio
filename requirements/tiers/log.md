@@ -116,6 +116,21 @@ Reason: CR-707. The use cases of the review area had no walk of their paths, or 
 - SwRS-MDOKFSTUDIO-REVIEW-004, 008, 009, 010, 012, 013, 021, 023, 028, 030 and 033: verification notes corrected.
 - Verification: test/walks/review.test.ts, test/core/comments/reviewSkillReply.test.ts, test/integration/acceptance/review-annotations.acceptance.ts, test/core/comments/anchoring.test.ts and test/page/modules/commentDocumentThreads.test.ts.
 
+### Use case walks of the MyST area, tested and accepted: StRS-MDOKFSTUDIO-MYST-001 main path written, SwRS-MDOKFSTUDIO-MYST verification notes and markers corrected
+
+Reason: CR-710. The use cases of the MyST area had no walk of their paths, or a walk on part of the product, and 32 scenarios had no test. No statement of a requirement changes, and one row is added to a scenario (SwRS-MDOKFSTUDIO-GFM-015 S8); the walks and the new tests found four defects, fixed here.
+
+- StRS-MDOKFSTUDIO-MYST-001: path S1 is written under its "Main paths" heading. StRS-MDOKFSTUDIO-MYST-001 to the other use cases of the area: walks test and accept their paths.
+- SwRS-MDOKFSTUDIO-MYST-024 S2 (text unchanged): a grid card showed its title above its header; it now shows the header first, as a card on its own.
+- SwRS-MDOKFSTUDIO-MYST-005 S6 and S7 (text unchanged): context tags in a list item made no panel and were lost, and a GitHub alert between context tags hid itself or the text after it; a tag line with spaces around it, with text after the closing tag or with no closing tag no longer hides the text of its block. An included document gets the same panels.
+- SwRS-MDOKFSTUDIO-MYST-030 (text unchanged): a `+++` line inside a container of an included document stopped the preview; it is now text, as in the document itself.
+- SwRS-MDOKFSTUDIO-GFM-015 S8 (proposed, one row new): a closing tag alone on its line, of a tag opened above, ends the alert instead of being taken as a lazy continuation line.
+- SwRS-MDOKFSTUDIO-MYST-015 S7 (text unchanged): a csv-table with no `:header:` and no `:header-rows:` had a header row.
+- SwRS-MDOKFSTUDIO-MYST-003 S2 stays without a marker: an unregistered admonition name is shown as an unresolved directive, not as a panel titled Admonition. To be decided by the owner.
+- SwRS-MDOKFSTUDIO-MYST-001 to 005, 009, 012, 015, 016, 018 and 024: the verification notes name the tests that exist.
+- Markers that named another scenario are moved (MYST-002, 003, 005, 006, 007, 009, 010, 011, 012, 014, 016, 017, 019 and 024).
+- Verification: test/walks/myst.test.ts, test/integration/acceptance/myst.acceptance.ts, test/core/render/mystScenarios.test.ts, test/session/mystDiagnostics.requirements.test.ts and test/page/figureSizesInChromium.test.ts.
+
 ### Wiki links and citations of a long line are read in linear time: SwRS-MDOKFSTUDIO-PREVIEW-004 S4 and PREVIEW-011 S4 new
 
 Reason: CR-701. A very long line of brackets, or a long citation key followed by a line break, held the preview for seconds. Both requirements stay proposed; no rendering changes.

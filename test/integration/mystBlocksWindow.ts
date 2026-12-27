@@ -183,7 +183,7 @@ export async function scenarioMystBlocks(page: Page): Promise<void> {
         if (JSON.stringify(blocks.titles) !== JSON.stringify(["Added in version 0.47", "Changed in version 0.50", "Deprecated since version 1.0"])) {
           failures.push(`${name}: version titles ${JSON.stringify(blocks.titles)}`);
         }
-        // @tests_req SwRS-MDOKFSTUDIO-MYST-024#S2
+        // @tests_req SwRS-MDOKFSTUDIO-MYST-024#S1
         const parts = blocks.card.map((part) => part.split(":")[0].replace("myst-grid-card-", ""));
         if (JSON.stringify(parts) !== JSON.stringify(["header", "title", "body", "footer"])) {
           failures.push(`${name}: card parts ${JSON.stringify(blocks.card)}`);

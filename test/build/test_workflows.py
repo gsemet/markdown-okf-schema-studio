@@ -381,7 +381,7 @@ def test_ci_visual_runs_the_table_breakout_width_tests_with_chromium_required(
         f"out/test/page/{name}.test.js"
         for name in ("tableBreakout", "codeBlockBreakout", "codeBlockRightMargin", "gfmLayoutInChromium", "alignedFloatLayout", "commentRestyle", "insertHoverInChromium", "frameReadsInChromium", "readerScrollInChromium", "ownScrollInChromium",
                      "longPageInChromium", "commentThreadActionInChromium", "renderWorkerInChromium", "standaloneFrameInChromium",
-                     "standaloneEnginesInChromium", "standaloneThemeInChromium", "contentPatchDeltaInChromium", "editCostInChromium", "commentEscapeInChromium", "percentCommentLineInChromium",
+                     "standaloneEnginesInChromium", "standaloneThemeInChromium", "contentPatchDeltaInChromium", "figureSizesInChromium", "editCostInChromium", "commentEscapeInChromium", "percentCommentLineInChromium",
                      "flowchartElementsInChromium", "diagramElementsInChromium", "diagramPickInChromium",
                      "stickyBandInChromium", "themeHostsInChromium", "tocColumnInChromium", "toolbarPlaceInChromium")]
     chromium_files += [f"out/test/host-web/{name}.test.js" for name in ("studioInChromium", "hostBridgeInChromium", "fieldUndoInChromium", "longPageInChromium", "commentThenEditInChromium", "commentEscapeInChromium", "findReplaceInChromium")]

@@ -18,6 +18,7 @@ import * as vscode from "vscode";
 import { ACCEPTANCE_REPORT_ROOT } from "../../reportPaths";
 import type { WindowKind } from "../../shared/acceptanceCampaign";
 import { recordHostConnections } from "../../shared/hostConnectionRecorder";
+import { isLocalRequest } from "../../shared/localRequest";
 import { comparablePath } from "../../shared/pathIdentity";
 import { readStudioTexts } from "../../shared/studioTexts";
 import { webviewFrames } from "../../shared/webviewFrames";
@@ -138,13 +139,6 @@ async function studioFrame(page: Page, selectors: readonly string[]): Promise<Fr
     }
     return undefined;
   });
-}
-
-/** What a webview of VS Code reads from the disk: never a remote server. */
-function isLocalRequest(url: string): boolean {
-  const { protocol, hostname } = new URL(url);
-  return protocol === "vscode-webview:" || protocol === "data:" || protocol === "blob:"
-    || (protocol === "https:" && hostname.endsWith(".vscode-resource.vscode-cdn.net"));
 }
 
 async function listening(t: http.Server[]): Promise<number> {

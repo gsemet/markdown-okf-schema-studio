@@ -486,8 +486,8 @@ this project: okfreq counts markers by their verb and knows no bench.
 - The acceptance walks in real VS Code sit in
   `test/integration/acceptance/<group>[.<kind>].acceptance.ts`, `<group>` being an e2e group. The CI
   job `acceptance` runs one shard (`just ci-acceptance <group>`) for each group that has such a
-  file; at present those are `rendering-core`, `code-blocks`, `gfm`, `diagrams`, `layout-width`,
-  `theme-zoom`, `toolbar-navigation`, `block-editing`, `palette-slash`, `table-editing`,
+  file; at present those are `rendering-core`, `code-blocks`, `gfm`, `myst`, `diagrams`,
+  `layout-width`, `theme-zoom`, `toolbar-navigation`, `block-editing`, `palette-slash`, `table-editing`,
   `review-annotations`, `lifecycle-sync` and `trust-security`. The StRS coverage mode of
   `requirements/config.yml` is still `linked-swrs-and-validation-test`.
 - A walk in real VS Code makes the acts and states of its path for real. The one exception is the

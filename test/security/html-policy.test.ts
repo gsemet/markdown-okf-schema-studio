@@ -411,13 +411,15 @@ test("strips figure images that escape even the workspace root", async () => {
   assert.ok(rewritten.diagnostics.some((diagnostic) => diagnostic.code === "blocked-resource"));
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MYST-009#S5
 test("data-okf-width keeps a plain length and nothing else", () => {
   const output = fs.mkdtempSync(path.join(os.tmpdir(), "liveview-html-test-"));
   temporaryDirectories.push(output);
   const policy = new ResourcePolicy(createNodeFileSystem(), [{ label: "output", directory: output }]);
   const result = rewriteSphinxHtml(
     "<body><main><img data-okf-width=\"60%\"><img data-okf-width=\"12.5em\"><img data-okf-width=\"300\">"
-    + "<img data-okf-width=\"60%;position:fixed\"><img data-okf-width=\"url(x)\"><img data-okf-width=\"\"></main></body>",
+    + "<img data-okf-width=\"60%;position:fixed\"><img data-okf-width=\"url(x)\"><img data-okf-width=\"\">"
+    + "<img data-okf-width=\"calc(1px)\"><img data-okf-width=\"auto\"></main></body>",
     {
       outputRoot: output,
       policy,
@@ -428,7 +430,11 @@ test("data-okf-width keeps a plain length and nothing else", () => {
   );
   assert.deepEqual([...result.html.matchAll(/data-okf-width="([^"]*)"/gu)].map((match) => match[1]),
     ["60%", "12.5em", "300"]);
-  assert.doesNotMatch(result.html, /position:fixed|url\(x\)/u);
+  assert.doesNotMatch(result.html, /position:fixed|url\(x\)|calc\(|"auto"/u);
+  // Every image stays, and each dropped value is reported.
+  assert.equal(result.html.match(/<img\b/gu)?.length, 8);
+  const reported = result.diagnostics.filter((entry) => entry.code === "blocked-okf-width").map((entry) => entry.message);
+  assert.ok(reported.length >= 4 && reported.every((message) => message === "Removed an unsupported figure width."), String(reported));
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-017#S3

@@ -41,6 +41,7 @@ tested_in_files:
 - test/core/preview/previewStyles.test.ts
 - test/core/render/codeCaptionInlineOption.test.ts
 - test/core/render/mystFeatures.test.ts
+- test/core/render/mystScenarios.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -95,7 +96,8 @@ When a MyST code directive sets a file name or a caption, Markdown OKF Studio SH
 
 ### Verification notes
 
-- Method: test/core/render/mystFeatures.test.ts (file name present only when the option is set, figure id equals the label, caption without label)
+- Method: test/core/render/mystFeatures.test.ts ("MyST code directives number and emphasize lines relative to their start": file name, caption, figure id equals the label)
+- Method: test/core/render/mystScenarios.test.ts ("a code directive without a file name shows no file name line", "a captioned code block without a label is a figure with no reference id")
 - Method: test/core/render/codeCaptionInlineOption.test.ts (a caption written as an inline option holds its link and bold text once, as the option-line form does)
 - Method: test/core/preview/previewStyles.test.ts (title bar styles in all themes) and the three caption visual scenarios
 - Criteria: the file-name element is present only when the option is set; figure id equals the label and the caption text is present; caption styles match the statement in all themes

@@ -38,14 +38,12 @@ test("CR 050: a closed set stays closed; another set shows the banner again", ()
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-019#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-019#S7
 test("CR 050: the banner text is short and counts the warnings", () => {
   assert.equal(warningBannerText(1), "1 MyST syntax warning from conf.py");
   assert.equal(warningBannerText(3), "3 MyST syntax warnings from conf.py");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-017#S3
-// @tests_req SwRS-MDOKFSTUDIO-MYST-017#S5
+// @tests_req SwRS-MDOKFSTUDIO-MYST-017#S4
 test("CR 050: the status region marks the conf.py warnings with their code", () => {
   assert.deepEqual(formatStatusDiagnostic({ message: "m", file: "a.md", line: 2, severity: "warning", code: "myst-extension" }),
     { severity: "warning", text: "a.md:2: m", code: "myst-extension" });
@@ -109,7 +107,6 @@ test("CR 050: the page shows one banner for the myst-extension lines, after the 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-019#S2
-// @tests_req SwRS-MDOKFSTUDIO-MYST-019#S7
 test("CR 050: no banner for other warnings or another status", () => {
   for (const [status, code] of [["success", "myst-diagnostic"], ["stale", "myst-extension"], ["error", "myst-extension"]]) {
     const { document } = page(status, [[DOLLAR, code]]);

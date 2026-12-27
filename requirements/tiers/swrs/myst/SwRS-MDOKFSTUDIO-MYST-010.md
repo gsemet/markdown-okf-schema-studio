@@ -86,7 +86,7 @@ When a document holds a label line, Markdown OKF Studio SHALL show a faint ancho
 - THEN the work to place the icons grows in proportion to their number, and the icons and their order do not change
 
 ### Verification notes
-- Method: test/core/render/mystPaletteRendering.test.ts ("a label before a paragraph renders an anchor icon span that is the link target": scenarios 1, 3 and 4)
+- Method: test/core/render/mystPaletteRendering.test.ts ("a label before a paragraph renders an anchor icon span that is the link target": scenarios 1, 3 and 4; "a label before a list, a table, a figure or a code block, or at the end, puts the icon in a row of its own": scenario 2)
 - Method: visual scenario `figure-anchors-${theme}-${mode ?? "theme"}` in test/visual/scenarioDefinitions2.ts (scenarios 1 and 2: icon in the margin, zero-height row)
 - Method: test/core/render/scanCost.test.ts ("CR 686: giving the anchor icons their ids reads no more of each character for 200 labels than for 100": the characters read per character of the page, not a time) and test/core/render/scanEquivalence.test.ts ("an anchor icon gets the id that a search of the whole page for its label gave it") (scenario 5)
 - Method: test/core/render/longLineCost.test.ts counts the nodes read per label before a paragraph, a heading and a list at two numbers of labels, and test/core/render/scanEquivalence.test.ts compares the trees with those of placing each label alone (scenario 6)

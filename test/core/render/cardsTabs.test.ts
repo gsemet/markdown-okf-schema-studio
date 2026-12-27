@@ -46,7 +46,6 @@ const part = (card: Parameters<typeof findElement>[0], name: string) =>
   findElement(card, (element) => hasClass(element, name));
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-024#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-024#S2
 test("a standalone card shows its header option above the title, then the body and the footer", async () => {
   const { dom, diagnostics, html } = await render(CARD);
   const card = findElement(dom, (element) => hasClass(element, "myst-card"));
@@ -87,7 +86,7 @@ test("a standalone card splits header and footer at ^^^ and +++, and links its t
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-024#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-024#S2
+// @tests_req SwRS-MDOKFSTUDIO-MYST-024#S4
 test("a card without header or footer shows the title and body only", async () => {
   const { dom } = await render(":::{card} Plain\nOnly body.\n:::\n");
   const card = findElement(dom, (element) => hasClass(element, "myst-card"))!;
@@ -96,7 +95,6 @@ test("a card without header or footer shows the title and body only", async () =
   assert.match(textContent(card), /Plain[\s\S]*Only body\./u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-024#S2
 // @tests_req SwRS-MDOKFSTUDIO-MYST-024#S3
 test("class-card adds safe class names only, on a standalone card and on a grid card", async () => {
   const standalone = await renderSafe(":::{card} Styled\n:class-card: wide my-card okf-comment sphinx-x bad\"name\nBody.\n:::\n");
@@ -108,7 +106,6 @@ test("class-card adds safe class names only, on a standalone card and on a grid 
   assert.ok(hasClass(findElement(grid.dom, (element) => hasClass(element, "myst-grid-card"))!, "tall"));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MYST-024#S2
 // @tests_req SwRS-MDOKFSTUDIO-MYST-024#S3
 test("a card nests inside a grid item and holds a code block", async () => {
   const { dom } = await render([
@@ -361,7 +358,6 @@ test("tab item titles stay plain text inside the tab button", async () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-003#S4
-// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S5
 test("a version admonition is titled with its version and no trailing colon", async () => {
   const { dom } = await render([
     ":::{versionadded} 0.47",
@@ -381,7 +377,6 @@ test("a version admonition is titled with its version and no trailing colon", as
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-024#S1
-// @tests_req SwRS-MDOKFSTUDIO-MYST-024#S2
 test("the stylesheet gives a standalone card the grid card look and its own spacing", () => {
   assert.match(PREVIEW_THEME_CSS, /\.myst-card\s*\{[^}]*margin:/u);
   assert.match(PREVIEW_THEME_CSS, /\.myst-grid-card\s*\{[^}]*border:/u);

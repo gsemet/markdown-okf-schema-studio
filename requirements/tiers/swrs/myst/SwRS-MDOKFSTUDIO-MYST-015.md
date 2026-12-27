@@ -40,6 +40,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/directives/registry.test.ts
 - test/core/render/mystFeatures.test.ts
+- test/core/render/mystScenarios.test.ts
 - test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
@@ -101,6 +102,7 @@ When a document holds a list-table, csv-table or table directive, Markdown OKF S
 
 ### Verification notes
 - Method: test/core/render/mystFeatures.test.ts ("CR038: a list-table renders its title, header rows, widths and alignment as one editable block": list-table nominal, header rows, one block; "CR038: list-table widths that do not match the columns or are not numbers are ignored": widths; "MyST GFM and directive tables preserve captions, headers, and alignment": table directive, raw HTML table, csv-table)
+- Method: test/core/render/mystScenarios.test.ts ("a list table with a title, two header rows, widths and alignment is one block with inline Markdown cells"; "a table directive gives its alignment to a raw HTML table"; "a csv table holds a cell of two lines, with a header row only when the option says so")
 - Method: test/core/directives/registry.test.ts ("every plug-in renders, styles the preview and names MyST palette actions that exist": family styles and palette action)
 - Method: test/visual/scenarioDefinitions2.ts (`myst/v${27 + index}-list-table-full-${theme}-900`: list-table nominal, no overflow, pipe-table styles)
 - Criteria: Caption, id, alignment, GFM column alignment, header, quoted multi-line cell and valid widths render; invalid widths are ignored.

@@ -38,6 +38,7 @@ test("the line is the line of the syntax inside a long paragraph and counts the 
   assert.deepEqual(found, [{ ext: "strikethrough", line: 7 }]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MYST-017#S2
 test("only the first use per extension is reported", async () => {
   const found = await detect("a ~~b~~\n\nc ~~d~~\n\n:::{note}\nx\n:::\n\n:::{tip}\ny\n:::\n");
   assert.deepEqual(found, [

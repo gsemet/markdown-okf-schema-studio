@@ -47,6 +47,7 @@ tested_in_files:
 - test/core/render/alertTitle.test.ts
 - test/core/render/cardsTabs.test.ts
 - test/core/render/mystFeatures.test.ts
+- test/core/render/mystScenarios.test.ts
 - test/integration/mystBlocksWindow.ts
 - test/session/boxBlockSourceLines.test.ts
 - test/visual/cardsTabsScenarios.ts
@@ -153,6 +154,7 @@ A GitHub alert (`> [!NOTE]`, `> **Note**`) is not an untitled admonition here: i
 
 ### Verification notes
 
+- Method: test/core/render/mystScenarios.test.ts ("an admonition directive of no named kind is titled Admonition and keeps its body"; "the simple class and the icon option each change only their own decoration")
 - Method: test/core/render/mystFeatures.test.ts (scenarios named kind and kind outside the list: "all named MyST admonitions receive their documented default title"; version admonitions: "Sphinx version admonitions render generated titles and Markdown bodies"; custom title and class: "custom admonition titles preserve inline Markdown and their class"; untitled: "a leading bold paragraph or heading supplies the MyST admonition title"; Quarto callouts: "Quarto callout classes render as semantic MyST admonitions"; simple and icon-less: "dropdown admonitions render as openable details with a summary", which checks the `simple` and `no-icon` classes)
 - Method: test/session/boxBlockSourceLines.test.ts (version admonitions: the lines the body blocks map, after blank lines and an option, and a body whose lines cannot be found).
 - Method: test/core/preview/previewStyles.test.ts (dropdown state: "dropdown admonitions show their open or closed state with a chevron"); test/visual/scenarioAssertions.ts (dropdown state: visual scenarios myst-gallery-full, assertion "the closed dropdown shows a state chevron at the right of its title")

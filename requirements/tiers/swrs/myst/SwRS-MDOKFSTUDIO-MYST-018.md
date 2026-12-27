@@ -35,6 +35,7 @@ implemented_in_files:
 - src/session/features/threadChanges.ts
 tested_in_files:
 - test/integration/mystDiagnostics.test.ts
+- test/session/mystDiagnostics.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -72,9 +73,10 @@ When a live preview shows a document with extension warnings in a trusted worksp
 
 ### Verification notes
 
-- Method: test/integration/mystDiagnostics.test.ts (suite run() and runUntrusted(): entries, underline, clamp, untrusted, replacement and removal)
+- Method: test/integration/mystDiagnostics.test.ts (suite run() and runUntrusted(): entries, underline, untrusted, replacement and removal)
+- Method: test/session/mystDiagnostics.requirements.test.ts ("a warning beyond the last line of the document is put on its last line": clamp; "a new render replaces the entries, and they go when no preview shows the document")
 - Internal: each entry carries the code myst-extension and the source Markdown OKF-Schema Studio.
-- Criteria: Entries are tied to a live preview. The controller has no unit test of its own (integration only).
+- Criteria: Entries are tied to a live preview.
 
 ### Related requirements
 - SwRS-MDOKFSTUDIO-REVIEW-076: a comment action under a conf.py with extensions updates the shown page in place; the entries of the Problems view move with the text, to the line a render of the new text gives, once the page confirmed the update (a diagnostic on a line the action writes renders).

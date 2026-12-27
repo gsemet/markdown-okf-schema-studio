@@ -73,3 +73,12 @@ test("a rename on a file VS Code holds read-only answers the read-only reason", 
     ]);
   }
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-MYST-012#S5
+test("a rename for the current render is answered with its edit id and the remaining uses", async () => {
+  const t = setup({ restrictedReads: false, blockEditOpen: false });
+  await (t.run() as { result?: unknown }).result;
+  assert.deepEqual(t.posted.map((message) => [message.type, message.editId, message.ok, message.remainingRefs]), [
+    ["previewLabelRenameResult", "label-1", true, 0],
+  ]);
+});

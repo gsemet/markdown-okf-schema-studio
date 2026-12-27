@@ -33,6 +33,7 @@ implemented_in_files:
 - src/core/render/mystNormalize.ts
 tested_in_files:
 - test/core/render/mystFeatures.test.ts
+- test/core/render/mystScenarios.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -68,6 +69,7 @@ When an admonition directive contains another directive, Markdown OKF Studio SHA
 
 ### Verification notes
 
+- Method: test/core/render/mystScenarios.test.ts ("an admonition written inside another is inside its panel, a palette warning around a note too": nesting)
 - Method: test/core/render/mystFeatures.test.ts (nesting and fence length: "nested backtick and colon delimiters preserve their enclosing Markdown"; mapped block: "MyST admonitions retain the directive range through the closing fence")
 - Method: test/visual/scenarioDefinitions1.ts (admonition gallery, visual scenario admonitions-dark-titled: in dark and light themes at 900 px each admonition has exactly one title line, a source line and a panel colour distinct from the page, the paragraph after it keeps the body text colour and the page does not scroll sideways; at 460 px, scrolled to a titled block or to the end, the same holds and the scrolled-to block stays inside the frame)
 - Criteria: The inner panel is a descendant of the outer panel; the fence length decides which fence closes the directive; data-line and data-end-line match the directive's source lines; the admonition gallery passes the shared checks in two themes.

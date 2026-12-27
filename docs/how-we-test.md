@@ -302,6 +302,8 @@ is set by Playwright's emulation before the walk.
 and a diff, as the reader sees them. `gfm` accepts, in a trusted window, the paths of
 StRS-MDOKFSTUDIO-GFM-003: a pasted address with struck text, a footnote and a table, then an alert
 and a raw HTML table.
+`myst` accepts the paths of the MyST use cases (scope `myst`) in a trusted window: the directives, roles,
+labels, toctrees, grids, tabs, figures, tables, math and `conf.py` warnings of a document.
 `diagrams` accepts the paths of StRS-MDOKFSTUDIO-DIAG-001 to 008 in a trusted window, PlantUML with
 the real JAR included, with two exceptions: path `S3` of DIAG-006 and of DIAG-008 (an engine that is
 not there) in the installed VSIX window, where the walk deletes the engine's file from the installed
@@ -315,7 +317,7 @@ converted to a list-table and back from its raw text box, and the document ends 
 to `S3` of StRS-MDOKFSTUDIO-REVIEW-005 and path `S1` of StRS-MDOKFSTUDIO-REVIEW-008; the other review
 paths are accepted by real-window suites of `integration`.
 
-Groups with acceptance files: `rendering-core`, `code-blocks`, `gfm`, `diagrams`, `layout-width`, `theme-zoom`, `toolbar-navigation`, `block-editing`, `palette-slash`, `table-editing`, `review-annotations`, `lifecycle-sync`, `trust-security`.
+Groups with acceptance files: `rendering-core`, `code-blocks`, `gfm`, `myst`, `diagrams`, `layout-width`, `theme-zoom`, `toolbar-navigation`, `block-editing`, `palette-slash`, `table-editing`, `review-annotations`, `lifecycle-sync`, `trust-security`.
 The other groups have no acceptance file yet.
 
 - Command: `just ci-acceptance [GROUP]`; with no group, it runs every group that has a file.

@@ -242,6 +242,7 @@ test("a label rename from an older render is answered with the stale-line refusa
   assert.equal(posted.length, 1);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MYST-019#S5
 // @tests_req SwRS-MDOKFSTUDIO-MYST-019#S6
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S3
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S4

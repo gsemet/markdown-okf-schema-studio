@@ -36,6 +36,7 @@ tested_in_files:
 - test/core/render/codeBlockComfort.requirements.test.ts
 - test/core/render/highlight.test.ts
 - test/core/render/mystFeatures.test.ts
+- test/core/render/mystScenarios.test.ts
 - test/core/render/renderReq.codeBlocks.requirements.test.ts
 - test/page/pageSettings.test.ts
 - test/visual/codeBlockComfortScenarios.ts
@@ -70,7 +71,8 @@ When a MyST code block has a line-number or line-start option, Markdown OKF Stud
 ### Verification notes
 
 - Internal: each line of a numbered or emphasized code directive is wrapped in its own line element that ends with its own newline, so the text of the block is the source text (test/core/render/renderReq.codeBlocks.requirements.test.ts, test/core/render/highlight.test.ts: numbered and emphasized lines without broken multiline spans).
-- Method: test/core/render/mystFeatures.test.ts (MyST directive numbering, start value, emphasis and invalid values)
+- Method: test/core/render/mystFeatures.test.ts ("MyST code directives number and emphasize lines relative to their start": numbering, start value, emphasis)
+- Method: test/core/render/mystScenarios.test.ts ("an invalid start line numbers from 1 and an invalid emphasis entry is ignored": invalid values)
 - Method: test/core/render/codeBlockComfort.requirements.test.ts (MyST options in the markup)
 - Method: test/core/preview/codeBlockStyles.test.ts (MyST option rules not gated by the setting attribute)
 - Criteria: the markup carries one line element per line; the MyST options win over the setting; the emphasized lines carry the emphasis class; an invalid value falls back to the default
