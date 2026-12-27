@@ -57,7 +57,6 @@ test("a spreadsheet paste that fits adds nothing and keeps the other cells", () 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-020#S6
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-013#S5
 test("a single value or a text without a tab is left to the native paste", () => {
   for (const text of ["x", "a\nb", "a\r\nb\r\n", ""]) {
     const harness = createRuntimeHarness();

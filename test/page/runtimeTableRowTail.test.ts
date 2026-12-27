@@ -10,7 +10,6 @@ import { openTableCellEditorForTab } from "./runtimeTestSupport";
  */
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S8
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S9
 test("a cell of a table whose row has a token after its closing pipe opens the cell editor", () => {
   const harness = createRuntimeHarness();
   const { input } = openTableCellEditorForTab(harness, {},

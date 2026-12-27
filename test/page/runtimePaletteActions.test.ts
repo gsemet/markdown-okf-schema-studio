@@ -679,7 +679,8 @@ test("T35: link text and URL with a pipe are escaped and newlines become spaces 
   assert.equal(linkPanelOf(harness), undefined);
 });
 
-test("T35: already escaped pipes stay single and a colour span has no pipe to break", () => {
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-013#S4
+test("T35: already escaped pipes stay single and a colour span escapes its pipes", () => {
   const { harness, control } = openCellEditorWithPalette();
   control.value = "x a\\|b y";
   control.setSelectionRange(2, 6);
@@ -692,9 +693,16 @@ test("T35: already escaped pipes stay single and a colour span has no pipe to br
   const swatch = allDescendants(menu).find((e) => e.getAttribute("data-color-swatch") !== null)!;
   swatch.dispatch("click", { preventDefault: () => undefined, stopPropagation: () => undefined });
   assert.match(control.value, /^<span style="color:#[0-9a-f]+">foo<\/span>$/u);
+  control.value = "a|b";
+  control.setSelectionRange(0, 3);
+  paletteButton(harness, "color").dispatch("click", { preventDefault: () => undefined });
+  const again = allDescendants(paletteMenu(harness)!).find((e) => e.getAttribute("data-color-swatch") !== null)!;
+  again.dispatch("click", { preventDefault: () => undefined, stopPropagation: () => undefined });
+  assert.match(control.value, /^<span style="color:#[0-9a-f]+">a\\\|b<\/span>$/u, "the colour from the bar escapes");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-006#S4
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-006#S6
 test("T35: a popover opened from the cell bar keeps the editor open, outside focus still commits", () => {
   const { harness, control } = openCellEditorWithPalette();
   control.value = "foo";
@@ -747,11 +755,34 @@ test("T35: table operations keep the inline group in the rebuilt bar", () => {
   assert.equal(group.removed, false);
 });
 
+/** True when neither `element` nor an element above it was removed. */
+function onPage(element: RuntimeElement): boolean {
+  for (let node: RuntimeElement | undefined = element; node; node = node.parentElement) {
+    if (node.removed) return false;
+  }
+  return true;
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-012#S6
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-012#S7
 test("T35: the cell group leaves with the editor", () => {
-  const { harness, control } = openCellEditorWithPalette();
+  const { harness, control, input, cells, click } = openCellEditorWithPalette();
+  const bar = cellBar(harness);
   const group = cellGroup(harness)!;
-  control.dispatch("keydown", { key: "Escape", preventDefault: () => undefined });
-  assert.equal(group.removed || group.parentElement === undefined || cellBar(harness).removed === true, true);
+  const stillThere = (move: string): void => {
+    assert.equal(cellBar(harness), bar, move + " keeps the bar");
+    assert.equal(cellGroup(harness), group, move + " keeps the group with the editor");
+    assert.equal(onPage(group), true, move);
+  };
+  control.dispatch("keydown", { key: "Tab", preventDefault: () => undefined });
+  stillThere("a move by Tab");
+  click(cells[2][0]!);
+  stillThere("a move by a click");
+  input().dispatch("keydown", { key: "Escape", preventDefault: () => undefined });
+  const left = (name: string, value: string): RuntimeElement[] => harness.createdElements
+    .filter((element) => element.getAttribute(name) === value && onPage(element));
+  assert.deepEqual(left("data-sphinx-table-menu", "true"), [], "no table bar is left");
+  assert.deepEqual(left("data-sphinx-edit-palette", "cell"), [], "no cell group is left");
 });
 
 function pasteEvent(items: Array<Record<string, unknown>>, text = "") {

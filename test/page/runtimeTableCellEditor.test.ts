@@ -12,6 +12,7 @@ import { altKey, cellEditorOf, openBlockEditorWithSource, openTableCellEditor, o
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S4
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S2
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S7
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S5
 test("table cell editing exposes row and column operations and saves the edited table", () => {
   const harness = createRuntimeHarness();
   const table = new RuntimeElement({
@@ -139,8 +140,7 @@ function pressTableButton(label: string, options: { row?: number; column?: numbe
 
 const COMPACT = "| A | B |\n| --- | --- |\n| x | y |\n| p | q |\n";
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S2
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S9
 test("Row above inserts an empty row above the selected one and keeps its text", () => {
   const { save, pending } = pressTableButton("Insert row before selected row", { row: 2, column: 1, typed: "qq" });
   assert.equal(save?.originalText, COMPACT);
@@ -149,7 +149,6 @@ test("Row above inserts an empty row above the selected one and keeps its text",
   assert.equal(pending?.tableColumnIndex, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S9
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S10
 test("Row above is off in the header row", () => {
   const { disabled, save } = pressTableButton("Insert row before selected row", { row: 0 });
@@ -158,7 +157,6 @@ test("Row above is off in the header row", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S10
 test("Row below on the header row inserts the first body row", () => {
   const { save, pending } = pressTableButton("Insert row after selected row", { row: 0, column: 1 });
   assert.match(String(save?.editedText), /^\| A \| B \|\n\| --- \| --- \|\n\|\s*\|\s*\|\n\| x \| y \|\n\| p \| q \|\n$/u);
@@ -167,7 +165,6 @@ test("Row below on the header row inserts the first body row", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S2
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S9
 test("Row - removes the selected body row and keeps the editor on the row that took its place", () => {
   const { save, pending } = pressTableButton("Delete selected row", { row: 1, column: 1 });
   assert.equal(save?.editedText, "| A | B |\n| --- | --- |\n| p | q |\n");
@@ -175,7 +172,6 @@ test("Row - removes the selected body row and keeps the editor on the row that t
   assert.equal(pending?.tableColumnIndex, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S3
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S11
 test("Col left inserts an empty column to the left and leaves the title of the selected column", () => {
   const { save, pending } = pressTableButton("Insert column before selected column", { row: 0, column: 1, typed: "B" });
@@ -199,8 +195,7 @@ test("Col right inserts an empty column to the right and leaves the title of the
   assert.equal(pending?.tableColumnIndex, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S2
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S11
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S3
 test("Col - removes the selected column from every row", () => {
   const { save, pending } = pressTableButton("Delete selected column", { row: 1, column: 0 });
   assert.equal(save?.editedText, "| B |\n| --- |\n| y |\n| q |\n");
@@ -308,6 +303,7 @@ const convertButton = (harness: ReturnType<typeof createRuntimeHarness>) =>
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S1
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S19
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S6
 test("CR038: the table toolbar converts the pipe table to a list-table in one final save", () => {
   const harness = createRuntimeHarness();
   openPipeTableCellEditor(harness);
@@ -330,6 +326,7 @@ test("CR038: the table toolbar converts the pipe table to a list-table in one fi
   ].join("\n"));
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S7
 test("CR038: the conversion button is off for a table inside a captioned figure", () => {
   const harness = createRuntimeHarness();
   const figure = new RuntimeElement({}, harness.windowState, 100, 100, "figure");
@@ -558,6 +555,7 @@ test("a toolbar that appears above the reading offset is scrolled into view by t
   assert.deepEqual(scrolls, [300, 300 - 93]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-011#S6
 test("P8: a toolbar box is not revealed when only its empty part is under the preview controls", () => {
   // Controls bottom 112 + 4 = 116 > bar top 90, but the buttons end left of the controls and the
   // status text on line 2 (top 130) is already below them: nothing is covered, so no scroll.
@@ -607,17 +605,20 @@ test("a bar that wraps left of the controls does not also scroll the page (five-
   assert.deepEqual(scrolls, [40, 40]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-011#S6
 test("a toolbar that is already visible causes no extra scroll", () => {
   const { scrolls } = openTableForToolbarReveal({ cellTop: 340, barTop: 80, scrollY: 300 });
   assert.deepEqual(scrolls, [300, 300]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-011#S6
 test("the toolbar is not revealed when that would push the selected cell out of the viewport", () => {
   // The cell sits near the bottom of the 600 px viewport, so a 93 px reveal would push it out.
   const { scrolls } = openTableForToolbarReveal({ cellTop: 860, barTop: -28, scrollY: 300 });
   assert.deepEqual(scrolls, [300, 300]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-011#S8
 test("a later layout change that pushes the toolbar above the reading offset is revealed again", () => {
   // The bar first appears visible (top 80). The status line then wraps: the bar grows and the anchor
   // restore leaves its top at 20, under the 65 px sticky band, so the page scrolls up by 45.
@@ -630,9 +631,11 @@ test("a later layout change that pushes the toolbar above the reading offset is 
   assert.equal(harness.windowState.scrollY, 300 - 45);
   // Unchanged bar size: a deliberate user scroll is not undone by a further layout pass.
   bar.top = 10;
+  harness.windowState.scrollY = 100;
+  harness.dispatchWindow("scroll");
   harness.triggerResizeObserver();
   harness.flushFrames();
-  assert.equal(harness.windowState.scrollY, 300 - 45);
+  assert.equal(harness.windowState.scrollY, 100);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-005#S2
@@ -806,6 +809,7 @@ test("arrow keys move the table cell editor cell to cell in every direction", ()
   assert.match(String(harness.messages.at(-1)?.editedText), /\| xx \| y \|/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-023#S5
 test("table cell arrows behave natively with a selection, modifiers, IME or a caret inside a multi-line cell", () => {
   const harness = createRuntimeHarness();
   const { cells, input } = openTableCellEditorForTab(harness);
@@ -819,6 +823,9 @@ test("table cell arrows behave natively with a selection, modifiers, IME or a ca
   input().value = "ab";
   attempt("ArrowRight", 0, 2);
   attempt("ArrowLeft", 0, 2);
+  attempt("ArrowRight", 1, 1);
+  attempt("ArrowRight", 2, 2, { isComposing: true });
+  attempt("ArrowLeft", 0, 0, { isComposing: true });
   for (const modifier of ["shiftKey", "altKey", "metaKey", "ctrlKey"]) {
     attempt("ArrowRight", 2, 2, { [modifier]: true });
     attempt("ArrowLeft", 0, 0, { [modifier]: true });
@@ -843,7 +850,8 @@ test("table cell arrows fall back to block navigation only when no cell lies in 
   assert.equal(harness.messages.at(-1)?.line, 1);
 });
 
-test("a table cell arrow without a matching model cell is not swallowed", () => {
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-023#S5
+test("a table cell arrow moves to a rendered cell only when the model has it", () => {
   const harness = createRuntimeHarness();
   const { cells, input } = openTableCellEditorForTab(harness);
   // The rendered table has a third column in the row below that the Markdown model lacks.
@@ -858,6 +866,19 @@ test("a table cell arrow without a matching model cell is not swallowed", () => 
   input().dispatch("keydown", { key: "ArrowRight", preventDefault: () => { prevented = true; } });
   assert.equal(prevented, false);
   assert.equal(cellEditorOf(harness).parentElement, cells[1][1]);
+
+  const wide = createRuntimeHarness();
+  const opened = openTableCellEditorForTab(wide, {},
+    "| A | B | C |\n| --- | --- | --- |\n| x | y | z |\n| p | q | r |\n");
+  const third = new RuntimeElement({}, wide.windowState, 100, 30, "td");
+  third.cellIndex = 2;
+  opened.cells[1][1].parentElement?.appendChild(third);
+  (opened.cells[1][1].parentElement as unknown as { cells: RuntimeElement[] }).cells.push(third);
+  opened.input().dispatch("keydown", { key: "Tab", preventDefault: () => undefined });
+  opened.input().setSelectionRange(1, 1);
+  opened.input().dispatch("keydown", { key: "ArrowRight", preventDefault: () => undefined });
+  assert.equal(cellEditorOf(wide).parentElement, third);
+  assert.equal(opened.input().value, "z");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S4
@@ -875,6 +896,7 @@ test("the table cell field is re-fitted when the preview is resized", () => {
   assert.deepEqual(heights, [77]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S7
 test("the table cell editor has Done and Cancel but no status hint", () => {
   const harness = createRuntimeHarness();
   const { cells, input } = openTableCellEditorForTab(harness);
@@ -891,6 +913,13 @@ test("the table cell editor has Done and Cancel but no status hint", () => {
     element.getAttribute("data-sphinx-table-menu") === "true");
   assert.ok(menu?.childElements.some((element) =>
     element.getAttribute("data-sphinx-preview-edit-status") !== null));
+  const statuses = (root: RuntimeElement): RuntimeElement[] => descendantsOf(root).filter((element) =>
+    element.getAttribute("data-sphinx-preview-edit-status") !== null);
+  const bar = harness.createdElements.find((element) => element.getAttribute("data-sphinx-table-menu") === "true")!;
+  input().dispatch("keydown", { key: "Tab", preventDefault: () => undefined });
+  assert.equal(statuses(cellEditorOf(harness)).length, 0, "no status in the region after a move");
+  assert.equal(statuses(bar).at(-1)?.textContent, "Row 1 of 2 \u00b7 column 2 of 2");
+  input().dispatch("keydown", { key: "Tab", shiftKey: true, preventDefault: () => undefined });
   // Done commits the cell, like Enter; the buttons never take the focus from the field.
   input().value = "typed";
   input().dispatch("input");
@@ -950,6 +979,9 @@ function homeEndKeys(
   // Cmd+arrow stays native, Cmd+Home is not ours, IME composition is ignored.
   control.setSelectionRange(4, 4);
   assert.equal(press("End", { metaKey: true }), false);
+  assert.equal(press("End", { ctrlKey: true }), false);
+  assert.equal(press("End", { altKey: true }), false);
+  assert.equal(press("End", { isComposing: true }), false);
   assert.equal(press("Home", { isComposing: true }), false);
   assert.deepEqual(control.selectionRange, [4, 4]);
 }
@@ -971,12 +1003,14 @@ test("Home and End move the caret inside the block textarea instead of scrolling
   homeEndKeys(textarea, harness, "first line\nsecond line\n");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-023#S5
 test("Home and End move the caret inside the table cell input instead of scrolling the table", () => {
   const harness = createRuntimeHarness();
   const { input } = openTableCellEditorForTab(harness);
   homeEndKeys(input(), harness, "a very wide table cell value");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-024#S1
 test("Tab on the last cell inserts a row and resumes in its first cell", () => {
   const harness = createRuntimeHarness();
   const { cells, click, input } = openTableCellEditorForTab(harness);
@@ -1033,6 +1067,7 @@ test("Escape cancels a table cell even when focus is outside the cell editor", (
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S12
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S11
 test("Escape in a changed table cell cancels and never saves a final table", () => {
   const harness = createRuntimeHarness();
   const input = openTableCellEditor(harness);
@@ -1041,11 +1076,15 @@ test("Escape in a changed table cell cancels and never saves a final table", () 
   input.dispatch("keydown", { key: "Escape", preventDefault: () => undefined });
   assert.equal(harness.messages.some((message) => message.type === "previewEditSave"), false);
   assert.equal(harness.pendingTimerCount(), 0);
+  const sent = harness.messages.length;
   input.dispatch("blur");
   harness.flushTimers();
   assert.equal(harness.messages.some((message) => message.type === "previewEditSave"), false);
+  assert.equal(harness.messages.length, sent, "the focus moving away after Escape sends nothing");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S15
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S16
 test("Escape during IME composition neither cancels nor saves a table cell", () => {
   const harness = createRuntimeHarness();
   const input = openTableCellEditor(harness);
@@ -1057,6 +1096,9 @@ test("Escape during IME composition neither cancels nor saves a table cell", () 
   assert.equal(harness.messages.length, count);
   assert.equal(harness.messages.some((message) => message.type === "previewEditCancel"), false);
   assert.equal(harness.messages.some((message) => message.final === true), false);
+  assert.ok(cellEditorOf(harness).parentElement, "the editor stays open");
+  input.dispatch("keydown", { key: "Escape", preventDefault: () => undefined });
+  assert.equal(harness.messages.filter((message) => message.type === "previewEditCancel").length, 1);
 });
 
 test("Escape in a table cell after an autosave restores the table with previewEditCancel", () => {
@@ -1108,6 +1150,7 @@ test("turning edit mode off saves a changed block editor and ignores an unchange
   assert.equal(unchanged.mappings[1].getAttribute("data-sphinx-preview-editing"), null);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S4
 test("table header cannot be deleted from the cell toolbar", () => {
   const harness = createRuntimeHarness();
   const table = new RuntimeElement({
@@ -1144,6 +1187,7 @@ test("table header cannot be deleted from the cell toolbar", () => {
   assert.equal(deleteButton.disabled, true);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S4
 test("table toolbar cannot delete the last body row", () => {
   const harness = createRuntimeHarness();
   const table = new RuntimeElement({
@@ -1178,8 +1222,12 @@ test("table toolbar cannot delete the last body row", () => {
     element.getAttribute("aria-label") === "Delete selected row");
   assert.ok(deleteButton);
   assert.equal(deleteButton.disabled, true);
+  const deleteColumn = harness.createdElements.find((element) =>
+    element.getAttribute("aria-label") === "Delete selected column");
+  assert.equal(deleteColumn?.disabled, true, "a table of one column keeps it");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-005#S5
 test("switching table cells posts the pending change immediately", () => {
   const harness = createRuntimeHarness();
   const table = new RuntimeElement({
@@ -1372,7 +1420,6 @@ test("Tab and Shift+Tab leave a cell with changed text showing the change, not t
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-023#S3
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-023#S6
 for (const { key, tabs, from, atStart } of [
   { key: "ArrowRight", tabs: 0, from: [1, 0], atStart: false },
   { key: "ArrowDown", tabs: 0, from: [1, 0], atStart: false },

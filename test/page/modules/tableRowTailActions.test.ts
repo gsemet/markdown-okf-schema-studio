@@ -22,8 +22,7 @@ test("the HTML table action gives no edit on a pipe table whose row has a tail",
   assert.ok(run("htmlTable", TABLE.replace(" ^row-a", ""), TABLE.indexOf("alpha")), "no tail: converted");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-016#S2
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-016#S3
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-016#S6
 test("aligning a column gives no edit with the caret in a tail, and works in a cell", () => {
   assert.equal(run("columnAlign", TABLE, TABLE.indexOf("^row-a"), "right"), undefined);
   assert.ok(run("columnAlign", TABLE, TABLE.indexOf("alpha"), "right"));

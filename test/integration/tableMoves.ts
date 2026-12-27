@@ -9,6 +9,7 @@ import {
   closeAllEditors,
   createFixture,
   findCurrentFrame,
+  MOD,
   openSidePreview,
   press,
   setEditMode,
@@ -188,8 +189,10 @@ async function activeHandle(page: Page, selector: string): Promise<boolean> {
     frame.locator(selector).evaluate((element) => element === element.ownerDocument.activeElement));
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S4
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S5
+/** `PIPE` with the text typed in the header cell before the conversion. */
+const PIPE_TYPED = PIPE.replace("| H2 |", "| H2X |");
+
+// @accepts_req StRS-MDOKFSTUDIO-TABLE-005#S2
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S18
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S23
 /** The pipe table becomes a list-table with every cell, stays in view, and comes back as a pipe table. */
@@ -197,12 +200,24 @@ async function scenarioConversionRoundTrip(page: Page): Promise<void> {
   await withTable(page, "tablemoves-convert", PIPE, async (document) => {
     await withCurrentFrame(page, (frame) => frame.locator("th").filter({ hasText: /^H2$/u }).click());
     await waitForEditor(page, "[data-sphinx-preview-table-cell-editor] textarea");
-    await withCurrentFrame(page, (frame) => frame.locator("[data-sphinx-table-operation='Convert to list-table']").click());
-    await waitFor("the table converted to a list-table in the buffer", () => bufferText(document).includes("```{list-table}"));
-    await waitForRender(document);
+    await press(page, "End");
+    const button = await withCurrentFrame(page, (frame) =>
+      frame.locator("[data-sphinx-table-operation='Convert to list-table']").boundingBox());
+    assert.ok(button, "the List table button has a box");
+    const changes = await changesOf(document, async () => {
+      // Typed, then pressed at once: the autosave of the typed text (400 ms) must not come first.
+      await typeText(page, "X", 0);
+      await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
+      await waitFor("the table converted to a list-table in the buffer", () => bufferText(document).includes("```{list-table}"));
+      // Longer than the autosave: no second change may follow.
+      await wait(700);
+    });
+    assert.equal(changes, 1, "one change converts the table with the typed text");
+    assert.equal(await withCurrentFrame(page, (frame) =>
+      frame.locator("[data-sphinx-preview-table-cell-editor]").count()), 0, "no editor is open after the conversion");
     const text = bufferText(document);
     // Every cell survives, the header row included; the empty cell stays an empty item.
-    for (const cell of ["H1", "H2", "H3", "a1", "a2", "a3", "b1", "b3", "c1", "c2", "c3"]) {
+    for (const cell of ["H1", "H2X", "H3", "a1", "a2", "a3", "b1", "b3", "c1", "c2", "c3"]) {
       assert.ok(text.includes(`- ${cell}\n`), `the cell ${cell} is in the list-table: ${JSON.stringify(text)}`);
     }
     assert.ok(text.includes(":header-rows: 1"), "the header row is declared");
@@ -214,7 +229,7 @@ async function scenarioConversionRoundTrip(page: Page): Promise<void> {
     }));
     assert.equal(shown.tables, 1);
     assert.ok(shown.visible, "the converted table is visible");
-    assert.deepEqual(shown.headers.map((header) => header.trim()), ["H1", "H2", "H3"]);
+    assert.deepEqual(shown.headers.map((header) => header.trim()), ["H1", "H2X", "H3"]);
 
     // A click on a cell of the plain list-table opens the cell editor, in view (it used to vanish).
     await withCurrentFrame(page, (frame) => frame.locator("td").filter({ hasText: /^c2$/u }).click());
@@ -229,13 +244,12 @@ async function scenarioConversionRoundTrip(page: Page): Promise<void> {
 
     // Back to a pipe table from the cell editor's bar: the same pipe table.
     await withCurrentFrame(page, (frame) => frame.locator("[data-sphinx-table-operation='Convert to pipe table']").click());
-    await expectBuffer(page, document, PIPE, "the pipe table back in the buffer");
+    await expectBuffer(page, document, PIPE_TYPED, "the pipe table back in the buffer");
     const back = await withCurrentFrame(page, (frame) => frame.locator(`${TABLE} th`).allTextContents());
-    assert.deepEqual(back.map((header) => header.trim()), ["H1", "H2", "H3"]);
+    assert.deepEqual(back.map((header) => header.trim()), ["H1", "H2X", "H3"]);
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S5
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S9
 /** A list-table the cell editor cannot model (an extra option) opens its whole directive as raw text, in view. */
 async function scenarioRawListTable(page: Page): Promise<void> {
@@ -254,21 +268,64 @@ async function scenarioRawListTable(page: Page): Promise<void> {
   });
 }
 
+/** The lines of `source` before its first body row: the text above the table and its header rows. */
+function headerRows(source: string, syntax: "pipe" | "list-table"): string[] {
+  const all = source.split("\n");
+  return all.slice(0, syntax === "pipe" ? 4 : all.flatMap((line, index) => line.startsWith("* - ") ? [index] : [])[1]);
+}
+
+/** Runs `action` and returns how many times it changed `document` until the page showed the result. */
+async function changesOf(document: vscode.TextDocument, action: () => Promise<void>): Promise<number> {
+  let changes = 0;
+  const counted = vscode.workspace.onDidChangeTextDocument((event) => {
+    if (event.document === document && event.contentChanges.length > 0) changes += 1;
+  });
+  try {
+    await action();
+    await waitForRender(document);
+  } finally {
+    counted.dispose();
+  }
+  return changes;
+}
+
+/** One undo, by its real key in the text editor. */
+async function undoInTextEditor(page: Page, document: vscode.TextDocument): Promise<void> {
+  await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.One, preserveFocus: false });
+  await waitFor("the text editor to have the keyboard focus", () =>
+    page.evaluate(() => window.document.activeElement?.closest(".monaco-editor") != null));
+  await press(page, `${MOD}+z`);
+}
+
+// @accepts_req StRS-MDOKFSTUDIO-TABLE-002#S1
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-002#S1
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-002#S3
 /** A body row moves by mouse and by key, with and without a cell editor open. */
 async function scenarioRowMoves(page: Page, syntax: "pipe" | "list-table"): Promise<void> {
   await withTable(page, `tablemoves-rows-${syntax}`, syntax === "pipe" ? PIPE : LIST, async (document) => {
     const order = (): string => bodyRows(bufferText(document), syntax).join();
+    const header = headerRows(bufferText(document), syntax);
+    const sameHeader = (): void => assert.deepEqual(headerRows(bufferText(document), syntax), header,
+      "the header rows are the same");
+    // One handle for each body row, none for the header row.
+    const handles = await withCurrentFrame(page, async (frame) => {
+      await frame.locator(ROW_HANDLE(3)).waitFor({ state: "attached" });
+      return { rows: await frame.locator(".okf-table-row-handle").count(), header: await frame.locator(ROW_HANDLE(0)).count() };
+    });
+    assert.deepEqual(handles, { rows: 3, header: 0 });
     // Mouse: the first body row dropped on the lower half of the last one.
-    await dragTo(page, ROW_HANDLE(1), `${TABLE} tbody tr:last-child`, { x: 0.5, y: 0.8 });
-    await waitFor("the first row moved to the end by the drag", () => order() === "b1,c1,a1");
-    await waitForRender(document);
+    const dragged = await changesOf(document, async () => {
+      await dragTo(page, ROW_HANDLE(1), `${TABLE} tbody tr:last-child`, { x: 0.5, y: 0.8 });
+      await waitFor("the first row moved to the end by the drag", () => order() === "b1,c1,a1");
+    });
+    assert.equal(dragged, 1, "the drag changes the document once");
+    sameHeader();
     // Key: the focused handle of the moved row, Alt+Up.
     await waitFor("the handle of the moved row has the focus", () => activeHandle(page, ROW_HANDLE(3)));
     await press(page, "Alt+ArrowUp");
     await waitFor("the row moved up by the key", () => order() === "b1,a1,c1");
     await waitForRender(document);
+    sameHeader();
     if (syntax === "pipe") {
       // With a cell editor open on the table: the text typed in the cell moves with its row.
       await withCurrentFrame(page, (frame) => frame.locator("td").filter({ hasText: /^c2$/u }).click());
@@ -294,8 +351,23 @@ async function scenarioRowMoves(page: Page, syntax: "pipe" | "list-table"): Prom
       await waitForRender(document);
       await waitFor("the cell editor closed with the saved move", async () =>
         await withCurrentFrame(page, (frame) => frame.locator("[data-sphinx-preview-table-cell-editor]").count()) === 0);
+      sameHeader();
     }
     assert.ok(bufferText(document).startsWith("# Tables\n\n"), "the rest of the document is untouched");
+
+    // A last move with no editor open: one change, no cell editor, and one undo takes it back.
+    // @tests_req SwRS-MDOKFSTUDIO-TABLE-002#S9
+    const before = bufferText(document);
+    const moved = await changesOf(document, async () => {
+      await dragTo(page, ROW_HANDLE(1), `${TABLE} tbody tr:last-child`, { x: 0.5, y: 0.8 });
+      await waitFor("the first row moved to the end once more", () => bufferText(document) !== before);
+    });
+    assert.equal(moved, 1, "the move changes the document once");
+    sameHeader();
+    assert.equal(await withCurrentFrame(page, (frame) =>
+      frame.locator("[data-sphinx-preview-table-cell-editor]").count()), 0, "a move opens no cell editor");
+    await undoInTextEditor(page, document);
+    await waitFor("one undo to restore the order before the last move", () => bufferText(document) === before);
   });
 }
 
@@ -457,6 +529,7 @@ async function setPreviewTheme(page: Page, mode: "dark" | "cream"): Promise<void
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S4
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S5
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S9
 /**
  * CR 128: while a column handle is held, the strip of the handles above the table and every cell
  * of a column are a drop zone (the marker shows on the nearest gap and follows the pointer); a

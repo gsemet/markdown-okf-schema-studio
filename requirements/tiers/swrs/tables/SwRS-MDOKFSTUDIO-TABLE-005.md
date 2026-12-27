@@ -41,6 +41,7 @@ implemented_in_files:
 - src/page/features/tableCellEditor.ts
 tested_in_files:
 - test/page/runtimeTableCellEditor.test.ts
+- test/page/runtimeTableCellSession.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -92,8 +93,9 @@ When a writer types in a cell editor of a pipe table and moves to another cell, 
 
 ### Verification notes
 - Method: test/page/runtimeTableCellEditor.test.ts ("table cell editing exposes row and column operations and saves the edited table" and "table editing switches cells without losing changes and finalizes before leaving the table" for typing in one cell, two cells edited, neighbouring cell switch and the selected mark of the left cell being null; "switching table cells posts the pending change immediately" for the switch right after typing).
+- Method: test/page/runtimeTableCellSession.test.ts (typing in one table cell autosaves the whole table with only that cell changed; a click on the neighbouring cell moves the editor there within the same edit; a click on a rendered cell that the table model lacks leaves the editor where it was; only the cell that holds the editor is marked and hides its content).
 - Method: visual scenarios table-editing/v02 to v05 (autosave of edits, one editor and one edit session).
-- Criteria: editedText of the last save equals the serialised model with all typed changes. No new previewEditOpen after the switch and an unchanged editId across the session. The message of a switch is non-final, carries the typed text, and flushing the timers afterwards posts nothing more. Mark and content wrapper presence is checked for both cells after the move. The missing-cell boundary is read from switchTableCell and has no dedicated test.
+- Criteria: editedText of the last save equals the serialised model with all typed changes. No new previewEditOpen after the switch and an unchanged editId across the session. The message of a switch is non-final, carries the typed text, and flushing the timers afterwards posts nothing more. Mark and content wrapper presence is checked for both cells after the move. The missing-cell boundary is asserted in test/page/runtimeTableCellSession.test.ts.
 
 ### Related requirements
 - SwRS-MDOKFSTUDIO-EDIT-010: the 400 ms delay and the one-save-per-burst rule of the autosave.

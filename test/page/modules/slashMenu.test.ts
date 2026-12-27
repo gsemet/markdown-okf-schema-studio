@@ -244,6 +244,7 @@ test("P11: the menu lists exactly the actions of the palette for each mode", () 
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-012#S4
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-012#S5
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-015#S7
 test("P11: the table cell palette lists only the actions allowed in a cell", () => {
   const h = setup("myst", "", "cell");
   const entries = h.palette.menuEntries();
@@ -254,6 +255,7 @@ test("P11: the table cell palette lists only the actions allowed in a cell", () 
     assert.equal(ids.includes(blockOnly), false, blockOnly + " is a block action");
   }
   assert.equal(ids.includes("bold"), true);
+  assert.equal(ids.includes("emoji"), true);
 });
 
 test("P11: heading is offered as Heading 1 to 6 and Paragraph, alerts and admonitions as their types", () => {

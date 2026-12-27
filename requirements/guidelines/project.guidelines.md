@@ -478,7 +478,7 @@ this project: okfreq counts markers by their verb and knows no bench.
   `test/integration/acceptance/<group>[.<kind>].acceptance.ts`, `<group>` being an e2e group. The CI
   job `acceptance` runs one shard (`just ci-acceptance <group>`) for each group that has such a
   file; at present those are `rendering-core`, `code-blocks`, `gfm`, `diagrams`, `block-editing`,
-  `palette-slash`, `lifecycle-sync` and `trust-security`. The StRS coverage mode of
+  `palette-slash`, `table-editing`, `lifecycle-sync` and `trust-security`. The StRS coverage mode of
   `requirements/config.yml` is still `linked-swrs-and-validation-test`.
 - For the full picture of the test levels and what each one proves, see
   [How we test](../../docs/how-we-test.md).

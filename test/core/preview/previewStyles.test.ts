@@ -709,8 +709,8 @@ test("active toolbar toggles do not show a redundant focus ring", () => {
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S8
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S9
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S4
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S2
 test("frontmatter and table editors keep the active cell surface without nested input frames", () => {
   assert.match(
     PREVIEW_THEME_CSS,

@@ -37,8 +37,8 @@ implemented_in_files:
 tested_in_files:
 - test/page/fmtableReqTable.requirements.test.ts
 - test/page/modules/markdownTablePreservation.test.ts
+- test/page/modules/textEditing.test.ts
 - test/page/runtimePaletteActions.test.ts
-- test/page/runtimeTableCellPaste.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -71,7 +71,7 @@ When a writer types text into a cell of a pipe table or inserts text into it fro
 | a pipe preceded by an even number of backslashes (or none) | written \| |
 | a CRLF pair | one space |
 | a lone line feed or a lone carriage return | one space |
-| the colour inserted from the bar | no test of its own for this rule (untested) |
+| the colour inserted from the bar | its pipes are escaped like those of the other inserted text |
 
 ### Scenario S5 (boundary): Line break pasted into the cell text box
 - GIVEN the clipboard holds "a\nb" (or "a\r\nb"), a text without a tab, and the cell text box is focused
@@ -80,7 +80,8 @@ When a writer types text into a cell of a pipe table or inserts text into it fro
 
 ### Verification notes
 - Method: test/page/modules/markdownTablePreservation.test.ts (typed pipe and pipe in a code span: every single-cell edit reparses and changes at most one line, value a|b).
-- Method: test/page/runtimePaletteActions.test.ts (T35: link text and URL with a pipe are escaped and newlines become spaces in a cell; scenarios "Link text and URL inserted from the bar"; the rows of the boundary table are read from cellSafeEdit in src/page/modules/textEditing.ts and are untested).
+- Method: test/page/runtimePaletteActions.test.ts (T35: link text and URL with a pipe are escaped and newlines become spaces in a cell; scenarios "Link text and URL inserted from the bar").
+- Method: test/page/modules/textEditing.test.ts (the rows of the boundary table, on cellSafeEdit) and test/page/runtimePaletteActions.test.ts (T35: already escaped pipes stay single and a colour span escapes its pipes).
 - Method: test/page/fmtableReqTable.requirements.test.ts (a line break pasted into the cell text box becomes a space in the source row).
 - Criteria: The saved line and the reparsed rows, the inserted text in the cell with the unchanged cell count, and one saved line for the paste case.
 

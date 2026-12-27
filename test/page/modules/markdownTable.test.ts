@@ -2,6 +2,7 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { readThreadSource } from "../../../src/core/comments/inFileSource";
+import { renderMyst } from "../../../src/core/render/mystRenderer";
 import { lineDelta } from "../../shared/lineDelta";
 import { createEditActions } from "../../../src/page/modules/editActions";
 import { createMarkdownTableTools } from "../../../src/page/modules/markdownTable";
@@ -36,6 +37,8 @@ test("inserting and deleting table rows and columns preserves the remaining cell
   assert.equal(tools.serialize(table), source);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S7
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S4
 test("table tools cannot delete the header, final body row, or final column", () => {
   const tools = createMarkdownTableTools();
   const source = "| A |\n| --- |\n| x |\n";
@@ -45,6 +48,11 @@ test("table tools cannot delete the header, final body row, or final column", ()
   assert.equal(tools.deleteRow(table, 1), undefined);
   assert.equal(tools.deleteColumn(table, 0), undefined);
   assert.equal(tools.serialize(table), source);
+  const two = "| A | B |\n| --- | --- |\n| x | y |\n| p | q |\n";
+  const twoRows = tools.parse(two);
+  assert.ok(twoRows);
+  assert.equal(tools.deleteRow(twoRows, 0), undefined, "the header stays even when a row could go");
+  assert.equal(tools.serialize(twoRows), two);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S9
@@ -72,7 +80,6 @@ test("a delimiter row of one or two dashes, with or without colons, is an editab
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S1
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S8
 test("a cell edit in a short-delimiter table leaves the delimiter row as written, LF and CRLF", () => {
   const tools = createMarkdownTableTools();
@@ -87,7 +94,6 @@ test("a cell edit in a short-delimiter table leaves the delimiter row as written
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S4
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S8
 test("a new column in a short-delimiter table gets a three-dash cell and keeps the others verbatim", () => {
   const tools = createMarkdownTableTools();
@@ -130,6 +136,7 @@ test("cellSegments returns the text between the delimiting pipes, offsets in the
   assert.equal(tools.cellSegments(escaped).length, 2);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S5
 test("inserting a row after the first body row of a padded table adds one padded line", () => {
   const tools = createMarkdownTableTools();
   const source = "| Column A | Column B |\n|----------|----------|\n| first    | second   |";
@@ -138,6 +145,20 @@ test("inserting a row after the first body row of a padded table adds one padded
   tools.insertRowAfter(table, 1);
   const delta = lineDelta(source, tools.serialize(table));
   assert.deepEqual(delta, { removed: [], added: ["|          |          |"] });
+
+  // With no preceding body row the new row takes the following body row's padding, else the header's.
+  const following = tools.parse("| Column A | Column B |\n|----------|----------|\n|   a      |   b      |");
+  assert.ok(following);
+  tools.insertRowAfter(following, 0);
+  assert.equal(tools.serialize(following).split("\n")[2], "|          |          |");
+  assert.equal(tools.serialize(following).split("\n")[3], "|   a      |   b      |");
+  following.rows[2]![0] = "n";
+  assert.equal(tools.serialize(following).split("\n")[2], "|   n      |          |");
+  const headerOnly = tools.parse("|   Col A |   Col B |\n|---------|---------|");
+  assert.ok(headerOnly);
+  tools.insertRowAfter(headerOnly, 0);
+  headerOnly.rows[2]![0] = "n";
+  assert.equal(tools.serialize(headerOnly).split("\n")[2], "|   n     |         |");
 });
 
 test("a shrinking value in a padded table keeps the original cell width", () => {
@@ -150,6 +171,7 @@ test("a shrinking value in a padded table keeps the original cell width", () => 
   assert.deepEqual(delta, { removed: ["| first    | second   |"], added: ["| first    | s        |"] });
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S6
 test("deleting the first body row of a compact table removes exactly one line", () => {
   const tools = createMarkdownTableTools();
   const source = "| Step | Owner |\n|---|---|\n| Plan | Ana |\n| Ship | Bo |";
@@ -256,8 +278,20 @@ test("rows with only one outer pipe stay parseable", () => {
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S3
 test("filling an empty cell keeps the table's padding", () => {
   const tools = createMarkdownTableTools();
+  const edited = (source: string, column: number, value: string): string => {
+    const model = tools.parse(source)!;
+    model.rows[2]![column] = value;
+    return tools.serialize(model).split("\n")[2]!;
+  };
+  const wide = "| A        | B        |\n|----------|----------|\n| first    | second   |";
+  assert.equal(edited(wide, 0, "firsts"), "| firsts   | second   |", "a slightly longer value fills the width");
+  assert.equal(edited(wide, 0, "a much longer value"), "| a much longer value | second   |", "one trailing space");
+  assert.equal(edited(wide, 0, ""), "|          | second   |", "an emptied cell keeps the padding");
+  const compact = "| a | b |\n| --- | --- |\n| c | d |";
+  assert.equal(edited(compact, 1, "a longer value"), "| c | a longer value |", "single spaces in a compact table");
   const padded = "| A        | B        |\n|----------|----------|\n| first    |          |";
   const paddedTable = tools.parse(padded);
   assert.ok(paddedTable);
@@ -312,7 +346,6 @@ test("T24: the table inserted by the palette parses back with its header and emp
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S2
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S6
 test("T25: toHtmlTable writes thead and tbody with escaped text and alignment attributes", () => {
   const tools = createMarkdownTableTools();
   const model = tools.parse("| A & B | <C> |\n| :--- | :---: |\n| 1 \\| 2 | **bold** |")!;
@@ -334,6 +367,7 @@ test("T25: toHtmlTable writes thead and tbody with escaped text and alignment at
   ].join("\n"));
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S4
 test("T25: toHtmlTable omits tbody without rows and alignment attributes without colons", () => {
   const tools = createMarkdownTableTools();
   const html = tools.toHtmlTable(tools.parse("| A |\n| --- |")!);
@@ -341,12 +375,17 @@ test("T25: toHtmlTable omits tbody without rows and alignment attributes without
   assert.equal(html.includes("tbody"), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S3
 test("T25: toHtmlTable keeps a model's unicode and empty cells", () => {
   const tools = createMarkdownTableTools();
   const html = tools.toHtmlTable(tools.parse("| \u00e9t\u00e9 | |\n|---|---:|\n| \u2705 | |")!);
   assert.equal(html.includes("<th>\u00e9t\u00e9</th>"), true);
   assert.equal(html.includes('<th align="right"></th>'), true);
   assert.equal(html.includes("<td>\u2705</td>"), true);
+  const aligned = tools.toHtmlTable(tools.parse("| L | C | R |\n| :--- | :---: | ---: |\n| \u00fc |  | z |")!);
+  assert.deepEqual(aligned.match(/<td[^\n]*/gu), [
+    '<td align="left">\u00fc</td>', '<td align="center"></td>', '<td align="right">z</td>',
+  ]);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-002#S1
@@ -378,6 +417,7 @@ test("the table model refuses a move of the header, past the ends or onto the sa
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S7
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-010#S12
 test("a column operation keeps the padding, indentation and outer pipes of every line", () => {
   const tools = createMarkdownTableTools();
   const source = "  | Name   | Qty  |\n  | :----- | ---: |\n  | brake  | 1    |\n  | pedal  | 22   |\n";
@@ -394,6 +434,15 @@ test("a column operation keeps the padding, indentation and outer pipes of every
   ].join("\n"));
   table.rows[2]![1] = "x";
   assert.equal(tools.serialize(table).split("\n")[2], "  | brake  | x      | 1    |");
+  const left = tools.parse(source)!;
+  assert.equal(tools.insertColumnBefore(left, 0), 0);
+  assert.equal(tools.serialize(left), [
+    "  |        | Name   | Qty  |",
+    "  | ------ | :----- | ---: |",
+    "  |        | brake  | 1    |",
+    "  |        | pedal  | 22   |",
+    "",
+  ].join("\n"), "Col left on the first column keeps indentation, padding and outer pipes");
   tools.deleteColumn(table, 2);
   assert.deepEqual(tools.serialize(table).split("\n").slice(0, 2), ["  | Name   |        |", "  | :----- | ------ |"]);
   const compact = tools.parse("|A|B|\n|---|---|\n|1|2|");
@@ -427,16 +476,19 @@ test("an unescaped pipe inside a code span splits the cell as the preview does",
 const TAILED = (tail: string): string =>
   `| Name | Value | Note |\n| --- | --- | --- |\n| alpha | 1 | first |${tail}\n| beta | 2 | second |\n`;
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S5
-test("a body row with text after its closing pipe is a row of the header's columns with a tail", () => {
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S8
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S15
+test("a body row with text after its closing pipe is a row of the header's columns with a tail", async () => {
   const tools = createMarkdownTableTools();
+  const shown = (await renderMyst("| A | B |\n| --- | --- |\n| a | b | c |\n")).html;
+  assert.equal(shown.match(/<td[ >]/gu)?.length, 2, "the preview ignores the extra cell");
   for (const tail of [" ^row-a", " {#row-c}", " <!-- keep -->", " d |"]) {
     for (const ending of ["\n", "\r\n"]) {
       const source = TAILED(tail).replace(/\n/gu, ending);
       const table = tools.parse(source);
       assert.ok(table, tail);
       assert.deepEqual(table.rows[2], ["alpha", "1", "first"]);
+      assert.equal(table.sourceTails?.[2], tail, "the tail is kept as written");
       assert.equal(tools.serialize(table), source, "no edit, no change");
     }
   }
@@ -448,12 +500,16 @@ test("a body row with text after its closing pipe is a row of the header's colum
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S2
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S4
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-014#S9
 test("a cell edit of a row with a tail changes only that cell and keeps the tail", () => {
   const tools = createMarkdownTableTools();
-  const table = tools.parse(TAILED(" ^row-a"))!;
-  table.rows[2]![2] = "changed";
-  assert.equal(tools.serialize(table),
-    "| Name | Value | Note |\n| --- | --- | --- |\n| alpha | 1 | changed | ^row-a\n| beta | 2 | second |\n");
+  for (const ending of ["\n", "\r\n"]) {
+    const source = TAILED(" ^row-a").replace(/\n/gu, ending);
+    const table = tools.parse(source)!;
+    assert.equal(tools.serialize(table), source, "no edit, the same bytes");
+    table.rows[2]![2] = "changed";
+    assert.equal(tools.serialize(table), source.replace("| first |", "| changed |"));
+  }
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-002#S4

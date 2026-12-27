@@ -63,7 +63,6 @@ export async function scenarioColumnMoveKeepsBlockIdAtRowEnd(page: Page): Promis
  * heading-style id, an HTML comment) no longer makes the handles inert: the column moves with the
  * token kept at the end of its row, and a click on a cell opens the cell editor.
  * @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S8
- * @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S9
  * @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S6
  */
 export async function scenarioTailedTableMovesAndOpensCellEditor(page: Page): Promise<void> {

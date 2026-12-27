@@ -56,6 +56,7 @@ tested_in_files:
 - test/page/fmtableReqTable.requirements.test.ts
 - test/page/modules/markdownTable.test.ts
 - test/page/runtimeTableCellEditor.test.ts
+- test/page/runtimeTableCellTabRow.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -95,7 +96,7 @@ When a writer presses a row or column button of the table bar in a pipe table or
 | --- | --- |
 | Editor in the header row, the bar inspected | Row − is disabled |
 | Table with one body row and the editor in it, the bar inspected | Row − is disabled, and deleteRow on the model returns no row and removes nothing |
-| Table of one column and the editor in it, the bar inspected | Col − is disabled (read from tableCellEditor.ts, untested) |
+| Table of one column and the editor in it, the bar inspected | Col − is disabled |
 | deleteColumn called on the one-column model | It returns no column and removes nothing |
 
 ### Scenario S5 (nominal): Typed text kept
@@ -170,8 +171,8 @@ When a writer presses a row or column button of the table bar in a pipe table or
 
 ### Verification notes
 
-- Method: test/page/runtimeTableCellEditor.test.ts (Row below, Row − and Col right, Col − on the tab helper table; Col right on a padded, indented table keeps the style of every line; table cell editing exposes row and column operations and saves the edited table, typed text carried through Row below and Col +; table header cannot be deleted from the cell toolbar; table toolbar cannot delete the last body row; scenarios Row +, Row −, columns, disabled buttons, typed text kept). The scenario "Not saved by the button itself" is read from the click handler of addAction and is not asserted.
-- Method: test/page/modules/markdownTable.test.ts (a column operation keeps the padding, indentation and outer pipes of every line; inserting and deleting table rows and columns preserves the remaining cells; deleting the first body row of a compact table removes exactly one line; inserting a column re-serializes the table with one more column; table tools cannot delete the header, final body row, or final column; scenarios Row +, Row −, columns, model refusals, canonical style). The disabled state of Col − is read from tableCellEditor.ts and has no test.
+- Method: test/page/runtimeTableCellEditor.test.ts (Row below, Row − and Col right, Col − on the tab helper table; Col right on a padded, indented table keeps the style of every line; table cell editing exposes row and column operations and saves the edited table, typed text carried through Row below and Col +; table header cannot be deleted from the cell toolbar; table toolbar cannot delete the last body row; scenarios Row +, Row −, columns, disabled buttons, typed text kept). The scenario "Saved by the button itself" is asserted in test/page/runtimeTableCellTabRow.test.ts (a row added with the Row below button is not removed by Escape).
+- Method: test/page/modules/markdownTable.test.ts (a column operation keeps the padding, indentation and outer pipes of every line; inserting and deleting table rows and columns preserves the remaining cells; deleting the first body row of a compact table removes exactly one line; inserting a column re-serializes the table with one more column; table tools cannot delete the header, final body row, or final column; scenarios Row +, Row −, columns, model refusals, canonical style). The disabled state of Col − is asserted in runtimeTableCellEditor.test.ts.
 - Method: test/page/fmtableReqTable.requirements.test.ts (rendering the cell editor again closes the emoji picker, the link panel and the slash menu; scenario open panels closed).
 - Method: test/page/runtimeTableCellEditor.test.ts (Row above inserts an empty row above the selected one and keeps its text; Row above is off in the header row), and the real-window scenario in test/integration/tableStructureReal.ts.
 - Method: test/page/runtimeTableCellEditor.test.ts (Col left inserts an empty column to the left and leaves the title of the selected column), and the real-window scenario in test/integration/tableStructureReal.ts.

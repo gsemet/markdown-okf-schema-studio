@@ -47,6 +47,7 @@ const CELL = "[data-sphinx-preview-table-cell-editor] textarea";
  * reaches the source, a column and a row are added, the editor is open in the start cell, and one
  * undo in the source brings the table back.
  * @tests_req SwRS-MDOKFSTUDIO-TABLE-020#S2
+ * @tests_req SwRS-MDOKFSTUDIO-TABLE-020#S5
  */
 export async function scenarioTableGridPaste(page: Page): Promise<void> {
   await withDocument("realinput-table-grid-paste", READING_DOCUMENT, async (document) => {

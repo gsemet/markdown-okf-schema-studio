@@ -1,0 +1,121 @@
+/**
+ * The layout of the open cell editor on the walk bench (`bench.ts`), which draws the product's page
+ * with its real styles: how a long text wraps and what the columns of the table do.
+ */
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
+
+import type { Page } from "playwright-core";
+
+import { hintOver } from "../page/chromiumPage";
+import { openWalk, TIMEOUT_MS, until } from "./bench";
+
+const TABLE = "#sphinx-myst-preview-content table";
+const CELL = "[data-sphinx-preview-table-cell-editor] textarea";
+
+const LONG = "The brake pedal travels further than the drawing allows when the booster is cold ".repeat(3).trim();
+const WORD = "x".repeat(160);
+const SOURCE = `# Long cells\n\n| Part | Note | Code |\n| --- | --- | --- |\n| brake | ${LONG} | a |\n| word | ${WORD} | b |\n`;
+
+const columnWidths = (page: Page): Promise<number[]> => page.locator(`${TABLE} th`).evaluateAll((cells) =>
+  cells.map((cell) => cell.getBoundingClientRect().width));
+
+const rowHeight = (page: Page, row: number): Promise<number> =>
+  page.locator(`${TABLE} tr`).nth(row).evaluate((element) => element.getBoundingClientRect().height);
+
+async function editMode(page: Page): Promise<void> {
+  const toggle = page.locator("[data-sphinx-preview-edit-toggle]");
+  if ((await toggle.getAttribute("data-edit-mode")) !== "on") await toggle.click();
+  await page.locator("html[data-sphinx-preview-edit-mode='on']").waitFor({ timeout: TIMEOUT_MS });
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S2
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S3
+test("the open cell wraps a long text, also one without a space, and the other columns keep their width", async (t) => {
+  const walk = await openWalk(t, { files: { "long.md": SOURCE }, open: "long.md" });
+  if (!walk) return;
+  const { page } = walk;
+  await hintOver(page);
+  await editMode(page);
+
+  for (const width of [900, 460]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const [row, text] of [[1, LONG], [2, WORD]] as const) {
+      const where = `${text === WORD ? "the word" : "the sentence"} at ${width} px`;
+      const before = await columnWidths(page);
+      const height = await rowHeight(page, row);
+      await page.locator(`${TABLE} tr`).nth(row).locator("td").nth(1).click();
+      await page.locator(CELL).waitFor({ timeout: TIMEOUT_MS });
+      // The field is fitted to its text after the layout.
+      await until(`the field of ${where} to be as tall as its text`, () => page.locator(CELL)
+        .evaluate((area) => area.scrollHeight - area.clientHeight <= 1));
+      const field = await page.locator(CELL).evaluate((element) => {
+        const area = element as HTMLTextAreaElement;
+        const style = getComputedStyle(area);
+        const box = area.closest("table")!.parentElement!.getBoundingClientRect();
+        return {
+          value: area.value,
+          scrollsSideways: area.scrollWidth - area.clientWidth > 1,
+          lines: Math.round(area.clientHeight / Number.parseFloat(style.lineHeight)),
+          overflowWrap: style.overflowWrap,
+          overflowY: style.overflowY,
+          room: box.width,
+          cell: area.closest("td")!.getBoundingClientRect().width,
+        };
+      });
+      assert.equal(field.value, text);
+      assert.equal(field.scrollsSideways, false, `no sideways scroll for ${where}`);
+      assert.equal(field.overflowY, "hidden", `no scrollbar for ${where}`);
+      assert.equal(field.overflowWrap, "anywhere");
+      assert.ok(field.lines >= 2, `${where} wraps: ${field.lines} line(s)`);
+      assert.ok(await rowHeight(page, row) > height, `the row of ${where} is taller`);
+      const after = await columnWidths(page);
+      for (const column of [0, 2]) {
+        assert.ok(Math.abs(after[column]! - before[column]!) <= 1,
+          `column ${column + 1} keeps its width for ${where}: ${before[column]} then ${after[column]}`);
+      }
+      const wanted = Math.max(before[1]!, Math.min(300, field.room - 36));
+      assert.ok(field.cell >= wanted - 1 && field.cell <= Math.max(before[1]!, 300) + 1,
+        `the edited column of ${where}: ${before[1]} then ${field.cell}, room ${field.room}`);
+      await page.keyboard.press("Escape");
+      await page.locator(CELL).waitFor({ state: "detached", timeout: TIMEOUT_MS });
+    }
+  }
+});
+
+// The cell editor leaves its cell from the first or the last wrapped line only.
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-023#S5
+test("ArrowUp and ArrowDown move between the wrapped lines of a long cell before they leave it", async (t) => {
+  // Without the long word, which would widen the column, the sentence wraps on several lines.
+  const source = `# Long cell\n\n| Part | Note |\n| --- | --- |\n| brake | ${LONG} |\n| pad | worn |\n`;
+  const walk = await openWalk(t, { files: { "long.md": source }, open: "long.md" });
+  if (!walk) return;
+  const { page } = walk;
+  await hintOver(page);
+  await editMode(page);
+  await page.setViewportSize({ width: 460, height: 700 });
+  await page.locator(`${TABLE} tr`).nth(1).locator("td").nth(1).click();
+  await page.locator(CELL).waitFor({ timeout: TIMEOUT_MS });
+  // The field is fitted to its text after the layout.
+  await until("the field to be three lines high or more", () => page.locator(CELL).evaluate((area) =>
+    area.scrollHeight - area.clientHeight <= 1
+    && area.clientHeight >= 3 * Number.parseFloat(getComputedStyle(area).lineHeight) - 1));
+  const caret = (): Promise<number> => page.locator(CELL).evaluate((area) => (area as HTMLTextAreaElement).selectionStart);
+  const middle = Math.floor(LONG.length / 2);
+  await page.locator(CELL).evaluate((area, at) => (area as HTMLTextAreaElement).setSelectionRange(at, at), middle);
+
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await page.locator(CELL).inputValue(), LONG, "ArrowDown on a middle line stays in the cell");
+  const below = await caret();
+  assert.ok(below > middle, `ArrowDown moves the caret to the next wrapped line: ${middle} then ${below}`);
+  await page.keyboard.press("ArrowUp");
+  assert.equal(await page.locator(CELL).inputValue(), LONG, "ArrowUp on a middle line stays in the cell");
+  const above = await caret();
+  assert.ok(above < below && above > 0, `ArrowUp moves the caret to the previous wrapped line: ${below} then ${above}`);
+  await page.locator(CELL).evaluate((area) => {
+    const field = area as HTMLTextAreaElement;
+    field.setSelectionRange(field.value.length, field.value.length);
+  });
+  await page.keyboard.press("ArrowDown");
+  await until("the cell below to open", async () => await page.locator(CELL).inputValue() === "worn");
+});

@@ -302,8 +302,10 @@ copy; and path `S1` of DIAG-005, walked by the live chart scenario of the integr
 `block-editing` and `palette-slash` accept editing paths in a trusted window: text written on a blank
 line and a block moved with an arrow, then the paths of the palette, the slash menu and the clipboard
 that no integration test accepts.
+`table-editing` accepts path `S1` of StRS-MDOKFSTUDIO-TABLE-005 in a trusted window: a pipe table is
+converted to a list-table and back from its raw text box, and the document ends byte for byte as it began.
 
-Groups with acceptance files: `rendering-core`, `code-blocks`, `gfm`, `diagrams`, `block-editing`, `palette-slash`, `lifecycle-sync`, `trust-security`.
+Groups with acceptance files: `rendering-core`, `code-blocks`, `gfm`, `diagrams`, `block-editing`, `palette-slash`, `table-editing`, `lifecycle-sync`, `trust-security`.
 The other groups have no acceptance file yet.
 
 - Command: `just ci-acceptance [GROUP]`; with no group, it runs every group that has a file.

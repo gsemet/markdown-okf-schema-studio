@@ -24,7 +24,6 @@ function finishingCell(): { harness: RuntimeHarness; input: ReturnType<typeof op
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S12
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S12
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-053#S1
 test("Escape in the cell input closes a cell editor whose final save is in flight", () => {
   const { harness, input, editId } = finishingCell();
@@ -35,8 +34,6 @@ test("Escape in the cell input closes a cell editor whose final save is in fligh
   assert.equal(posts(harness, "previewEditCancel").length, 0, "the save is not cancelled");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S12
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S13
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S12
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-007#S13
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-053#S1

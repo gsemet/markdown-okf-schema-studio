@@ -83,6 +83,7 @@ tested_in_files:
 - test/page/modules/listTable.test.ts
 - test/page/modules/markdownTable.test.ts
 - test/page/runtimeTableCellEditor.test.ts
+- test/page/runtimeTableInContainer.test.ts
 - test/page/runtimeTableRowTail.test.ts
 default_owner_email: gaetan@xeberon.net
 ---

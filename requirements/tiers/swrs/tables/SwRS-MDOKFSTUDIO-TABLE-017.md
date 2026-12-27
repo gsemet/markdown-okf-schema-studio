@@ -63,7 +63,7 @@ When a writer runs Table with caption, Markdown OKF Studio SHALL wrap the pipe t
 - THEN a new captioned table is inserted on its own lines after the last line of that table, which stays whole
 
 ### Verification notes
-- Method: test/page/modules/editActions.test.ts (T30: tableCaption wraps the pipe table at the caret, or inserts a new one; wrap and paragraph scenarios; the list-table and HTML table rows are in test/page/modules/tableInsertAfterTable.test.ts; the "Already captioned" refusal is read from tableCaption in src/page/modules/tableEditActions.ts and is untested; the mode rule is checked by the test that ref, doc, cite, dropdown, tableCaption and roleKbd are myst-only without shortcut).
+- Method: test/page/modules/editActions.test.ts (T30: tableCaption wraps the pipe table at the caret, or inserts a new one; wrap and paragraph scenarios; the list-table and HTML table rows are in test/page/modules/tableInsertAfterTable.test.ts; the "Already captioned" refusal is asserted by the same T30 test; the mode rule is checked by the test that ref, doc, cite, dropdown, tableCaption and roleKbd are myst-only without shortcut).
 - Criteria: The wrapped or inserted text and the selection of the word Caption.
 
 ### Related requirements

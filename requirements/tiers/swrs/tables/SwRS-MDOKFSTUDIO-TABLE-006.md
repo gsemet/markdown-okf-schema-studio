@@ -48,6 +48,7 @@ tested_in_files:
 - test/page/runtimePaletteActions.test.ts
 - test/page/runtimeTableCellBlur.test.ts
 - test/page/runtimeTableCellEditor.test.ts
+- test/page/runtimeTableCellSession.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -92,9 +93,6 @@ When a writer presses Enter or Done in a cell editor of a pipe table, or leaves 
 - GIVEN the emoji picker open from the cell bar and the focus moved inside the bar
 - WHEN the focus then leaves to nowhere
 - THEN the cell is committed with a final previewEditSave; while the focus was inside the bar nothing was saved
-- GIVEN a host file dialog opened from the cell bar
-- WHEN the focus leaves the page for the dialog
-- THEN the cell is not committed by the group's leave handler
 
 ### Scenario S7 (nominal): A click on a block outside the table
 - GIVEN a cell edited and a paragraph outside the table clicked
@@ -114,12 +112,13 @@ When a writer presses Enter or Done in a cell editor of a pipe table, or leaves 
 
 ### Verification notes
 - Method: test/page/runtimeTableCellEditor.test.ts ("Enter in a changed table cell saves the table"; "table cell editing exposes row and column operations and saves the edited table" for Done; "the table cell editor commits and closes when focus leaves without a click"; "the table cell editor commits on blur unless a pointer press is in progress"; "table editing switches cells without losing changes and finalizes before leaving the table" for the click on a block outside the table).
-- Method: test/integration/realInput/blockKeys.ts, markers in test/integration/realInput/markers.ts (real-window scenario scenarioTableCellEnter, id table-editing/r01-cell-enter-saves: Enter after typing).
+- Method: test/integration/realInput/blockKeys.ts (real-window scenario scenarioTableCellEnter, id table-editing/r01-cell-enter-saves: Enter after typing).
 - Method: test/page/fmtableReqTable.requirements.test.ts ("an unchanged cell closes without a save; typed back after an autosave it saves a final text"; "a click outside any editable block saves the open cell once").
 - Method: test/page/runtimePaletteActions.test.ts (T35 "a popover opened from the cell bar keeps the editor open, outside focus still commits" and T35 "the link panel opened from the cell keeps the editor open and clicking outside commits").
 - Method: test/page/runtimeTableCellBlur.test.ts (a pointer press just before the blur: no save; a press 560 ms before: the cell is committed; A pointer press in the last 500 ms).
 - Method: visual scenarios table-editing/v01 to v05 (Done under the field).
-- Criteria: A final previewEditSave follows the key, the Done click, an outside blur, an outside leave of the formatting group and a click outside, and none follows a blur into the editor or the bar, an inside move, or a recent pointer press. The mousedown default is prevented on both buttons, read from createEditorButtons. The order of the messages is final previewEditSave before the open of the other block; with an unchanged cell no pending navigation remains. Untested: Shift+Enter and the other chords for cells (the keydown handler accepts any Enter), a blur because the whole window lost the focus, and the host-dialog branch (hostRequests.isDialogOpen in the onLeave handler of tableCellEditor.ts) for cells.
+- Method: test/page/runtimeTableCellSession.test.ts (Enter chords and the Done button commit a typed table cell like Enter).
+- Criteria: A final previewEditSave follows the key, the Done click, an outside blur, an outside leave of the formatting group and a click outside, and none follows a blur into the editor or the bar, an inside move, or a recent pointer press. The mousedown default is prevented on both buttons, read from createEditorButtons. The order of the messages is final previewEditSave before the open of the other block; with an unchanged cell no pending navigation remains. Untested: a blur because the whole window lost the focus. The onLeave handler of tableCellEditor.ts also skips the commit while a host dialog is open (hostRequests.isDialogOpen), which no action of the cell scope opens.
 
 ### Related requirements
 - SwRS-MDOKFSTUDIO-EDIT-013: every host source edit is one undo step and renders once.

@@ -719,7 +719,17 @@ test("T25: Checkbox and HTML table are one-click actions with no list", () => {
   assert.equal(popover(t.root), undefined);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-015#S7
+test("the table actions of the palette follow the mode: strict offers Table, GFM adds HTML table and Column alignment, MyST all six", () => {
+  const tableActions = ["table", "htmlTable", "columnAlign", "tableCaption", "listTable", "pipeTable"];
+  const offered = (mode: EditActionMode): string[] => actionIds(open(mode).root).filter((id) => tableActions.includes(id));
+  assert.deepEqual(offered("strict"), ["table"]);
+  assert.deepEqual(offered("gfm"), ["table", "htmlTable", "columnAlign"]);
+  assert.deepEqual(offered("myst"), tableActions);
+});
+
 // T26: the GFM proposals in the palette.
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-016#S8
 test("T26: the GFM mode lists the five proposals, strict mode none of them", () => {
   const proposals = ["details", "footnote", "mermaid", "columnAlign", "kbd"];
   const strict = actionIds(open("strict").root);
@@ -730,7 +740,7 @@ test("T26: the GFM mode lists the five proposals, strict mode none of them", () 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-016#S3
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-016#S1
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-016#S7
 test("T26: Column alignment lists left, center and right; a choice rewrites the delimiter cell", () => {
   const h = openGfm("| a | b |\n| --- | --- |\n| 1 | 2 |", 2);
@@ -1031,8 +1041,6 @@ function openTableConversion(value: string, caret: number) {
   return { palette, root: palette.element as unknown as FakeElement, textbox, notices, edits };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S19
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S1
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S19
 test("CR038: List table shows with the caret in a pipe table, Pipe table with it in a list-table", () => {

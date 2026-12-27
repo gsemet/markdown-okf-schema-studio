@@ -531,25 +531,31 @@ function rawTable(value: string, selection: [number, number], arg: string | unde
   return { result: value.slice(0, edit.start) + edit.text + value.slice(edit.end), edit };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-015#S4
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-015#S7
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-015#S2
 test("table 1x1 is a header and its separator", () => {
   assert.equal(rawTable("", [0, 0], "1x1")?.result, "| Column 1 |\n| --- |");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-015#S1
 test("table 3x4 has a header row, a separator and two empty rows", () => {
+  const out = rawTable("", [0, 0], "3x4")!;
   assert.equal(
-    rawTable("", [0, 0], "3x4")?.result,
+    out.result,
     "| Column 1 | Column 2 | Column 3 | Column 4 |\n| --- | --- | --- | --- |\n|  |  |  |  |\n|  |  |  |  |",
   );
+  assert.equal(out.result.slice(out.edit.selectionStart, out.edit.selectionEnd), "Column 1");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-015#S2
 test("table 9x9 has 9 columns and 9 rows plus the separator", () => {
   const lines = rawTable("", [0, 0], "9x9")!.result.split("\n");
   assert.equal(lines.length, 10);
   assert.equal(lines[0], "| Column 1 | Column 2 | Column 3 | Column 4 | Column 5 | Column 6 | Column 7 | Column 8 | Column 9 |");
   assert.equal(lines[1], "| " + Array(9).fill("---").join(" | ") + " |");
-  assert.equal(lines[9], "| " + Array(9).fill("").join(" | ") + " |");
+  assert.deepEqual(lines.slice(2), Array(8).fill("| " + Array(9).fill("").join(" | ") + " |"));
+  const oneByNine = rawTable("", [0, 0], "1x9")!.result.split("\n");
+  assert.equal(oneByNine.length, 2, "a header row and its delimiter");
+  assert.equal(oneByNine[0]!.split(" | ").length, 9);
 });
 
 test("the table caret selects the placeholder of the first header cell", () => {
@@ -558,6 +564,7 @@ test("the table caret selects the placeholder of the first header cell", () => {
   assert.equal(out.result.slice(out.edit.selectionStart, out.edit.selectionEnd), "Column 1");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-015#S3
 test("a table in the middle of a paragraph splits it onto its own lines", () => {
   assert.equal(
     rawTable("one two", [3, 3], "1x2")?.result,
@@ -565,6 +572,7 @@ test("a table in the middle of a paragraph splits it onto its own lines", () => 
   );
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-015#S5
 test("a table after a line break or a blank line adds only the missing blank lines", () => {
   assert.equal(rawTable("a\n", [2, 2], "1x1")?.result, "a\n\n| Column 1 |\n| --- |");
   assert.equal(rawTable("a\n\n", [3, 3], "1x1")?.result, "a\n\n| Column 1 |\n| --- |");
@@ -572,6 +580,7 @@ test("a table after a line break or a blank line adds only the missing blank lin
   assert.equal(rawTable("a\nb", [2, 2], "1x1")?.result, "a\n\n| Column 1 |\n| --- |\n\nb");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-015#S5
 test("a table keeps a selection and goes after it", () => {
   assert.equal(rawTable("say foo now", [4, 7], "1x1")?.result, "say foo\n\n| Column 1 |\n| --- |\n\n now");
 });
@@ -736,9 +745,6 @@ test("T25: checkbox is its own inverse on a list item", () => {
 const HTML_TABLE_SOURCE = "| Name | Qty | Note |\n| :--- | ---: | :---: |\n| a&b | <3 | x\\|y |\n| `c\\|d` |  | z |";
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S2
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S6
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S17
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S18
 test("T25: htmlTable converts the pipe table under the caret, text escaped, alignment kept", () => {
   const value = "Intro\n\n" + HTML_TABLE_SOURCE + "\n\nAfter";
   const caret = value.indexOf("a&b") + 1;
@@ -772,6 +778,7 @@ test("T25: htmlTable converts the pipe table under the caret, text escaped, alig
   assert.equal(out.value.slice(out.selection[0]).startsWith("\n\nAfter"), true, "caret after </table>");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S1
 test("T25: htmlTable finds the table from its header, delimiter or last row, and from a table after text", () => {
   const value = "para | with pipe\n| a | b |\n| --- | --- |\n| 1 | 2 |";
   for (const at of [value.indexOf("| a"), value.indexOf("---"), value.length]) {
@@ -790,13 +797,14 @@ test("T25: htmlTable keeps the other tables and lines untouched", () => {
   assert.equal(out.value.includes("<th>c</th>"), true, "no alignment: no attribute");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S5
 test("T25: htmlTable outside a pipe table inserts a new 2 x 2 table set apart by blank lines", () => {
   const out = applyTo("htmlTable", "one two", [3, 3])!;
   assert.equal(out.value.startsWith("one\n\n<table>"), true);
   assert.equal(out.value.endsWith("</table>\n\n two"), true);
   const rows = out.value.match(/<tr>/gu) ?? [];
   assert.equal(rows.length, 2, "a header row and one body row");
-  assert.equal((out.value.match(/<th>/gu) ?? []).length, 2);
+  assert.deepEqual(out.value.match(/<th>[^<]*<\/th>/gu), ["<th>Column 1</th>", "<th>Column 2</th>"]);
   assert.equal((out.value.match(/<td><\/td>/gu) ?? []).length, 2);
   assert.equal(out.value.slice(out.selection[0], out.selection[1]), "Column 1");
   assert.equal(applyTo("htmlTable", "", [0, 0])!.value.startsWith("<table>"), true);
@@ -807,6 +815,7 @@ test("T25: htmlTable with a paragraph that only contains a pipe inserts instead 
   assert.equal(out.value.startsWith("a | b\n\n<table>"), true);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S8
 test("T25: htmlTable without table tools still inserts a new table and never throws", () => {
   const bare = createEditActions().byId.get("htmlTable")!;
   const end = HTML_TABLE_SOURCE.length;
@@ -815,6 +824,8 @@ test("T25: htmlTable without table tools still inserts a new table and never thr
   assert.equal(edit.text.includes("<table>"), true);
   assert.equal(edit.start, end, "inserted after, nothing converted");
   assert.equal(edit.end, end);
+  const empty = { value: "", selectionStart: 0, selectionEnd: 0, scope: "block" as const };
+  assert.equal(bare.apply(empty)?.text, registry.byId.get("htmlTable")!.apply(empty)?.text, "the same new table");
 });
 
 // T26: details, footnote, mermaid, column alignment and kbd.
@@ -877,9 +888,11 @@ test("T26: mermaid in an empty document starts at its first line, first label se
 
 const ALIGN_TABLE = "| Name | Qty |\n| --- | --- |\n| a | 1 |";
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-016#S3
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-016#S1
 test("T26: columnAlign rewrites only the delimiter cell of the caret's column", () => {
   const at = ALIGN_TABLE.indexOf("Qty");
+  assert.equal(applyTo("columnAlign", ALIGN_TABLE, [at, at], "center")!.value,
+    "| Name | Qty |\n| --- | :---: |\n| a | 1 |");
   assert.equal(applyTo("columnAlign", ALIGN_TABLE, [at, at], "right")!.value,
     "| Name | Qty |\n| --- | ---: |\n| a | 1 |");
   assert.equal(applyTo("columnAlign", ALIGN_TABLE, [2, 2], "center")!.value,
@@ -888,7 +901,13 @@ test("T26: columnAlign rewrites only the delimiter cell of the caret's column", 
     "| Name | Qty |\n| :--- | --- |\n| a | 1 |");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-016#S2
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-016#S3
 test("T26: columnAlign keeps the width of a padded column and replaces an existing alignment", () => {
+  const delimiter = (source: string, arg: string): string =>
+    applyTo("columnAlign", source, [2, 2], arg)!.value.split("\n")[1]!;
+  assert.equal(delimiter("| a |\n|----------|\n| 1 |", "left"), "|:---------|", "a dash is given up");
+  assert.equal(delimiter("| a |\n| ---      |\n| 1 |", "left"), "| :---     |", "a trailing space is given up");
   const padded = "| Name   | Qty |\n| ------ | --- |\n| a      | 1   |";
   assert.equal(applyTo("columnAlign", padded, [2, 2], "right")!.value.split("\n")[1], "| -----: | --- |");
   assert.equal(applyTo("columnAlign", padded, [2, 2], "center")!.value.split("\n")[1], "| :----: | --- |");
@@ -899,10 +918,14 @@ test("T26: columnAlign keeps the width of a padded column and replaces an existi
   assert.equal(applyTo("columnAlign", again, [at, at], "left"), undefined, "already left: no edit");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-016#S4
 test("T26: columnAlign works from a body row, outside pipes and in tables without edge pipes", () => {
   const value = "intro\n\nA | B\n--- | ---\n1 | 2";
   const at = value.indexOf("2");
   assert.equal(applyTo("columnAlign", value, [at, at], "right")!.value, "intro\n\nA | B\n--- | ---:\n1 | 2");
+  const delimiterRow = value.lastIndexOf("---");
+  assert.equal(applyTo("columnAlign", value, [delimiterRow, delimiterRow], "right")!.value,
+    "intro\n\nA | B\n--- | ---:\n1 | 2", "the caret in the delimiter row");
   assert.equal(applyTo("columnAlign", "no table here", [3, 3], "left"), undefined);
   assert.equal(applyTo("columnAlign", ALIGN_TABLE, [2, 2]), undefined, "no choice yet");
   assert.equal(applyTo("columnAlign", ALIGN_TABLE, [2, 2], "justify"), undefined);
@@ -1089,6 +1112,8 @@ test("T30: dropdown inserts a note with :class: dropdown or wraps the touched li
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-017#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-017#S2
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-017#S3
 test("T30: tableCaption wraps the pipe table at the caret, or inserts a new one", () => {
   const table = "| A | B |\n| --- | --- |\n| 1 | 2 |";
   const source = "before\n\n" + table + "\n\nafter";
@@ -1373,6 +1398,7 @@ test("CR038: listTable converts the pipe table under the caret in place", () => 
   assert.equal(out.value.slice(out.selection[0]).startsWith("\n\nAfter"), true, "caret after the fence");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S2
 test("CR038: pipeTable converts the list-table under the caret from any line of it", () => {
   const value = "Intro\n\n" + LT_LIST + "\n\nAfter";
   for (const at of [value.indexOf("```{"), value.indexOf("* - apple") + 3, value.lastIndexOf("```")]) {
@@ -1381,7 +1407,6 @@ test("CR038: pipeTable converts the list-table under the caret from any line of 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S4
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S18
 test("CR038: the conversion round-trips and keeps the neighbouring tables and lines", () => {
   const value = LT_PIPE + "\n\ntext\n\n" + LT_PIPE;
@@ -1392,6 +1417,7 @@ test("CR038: the conversion round-trips and keeps the neighbouring tables and li
   assert.equal(back.value, value);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S3
 test("CR038: a simple HTML table converts to either form", () => {
   const html = "<table>\n  <thead>\n    <tr>\n      <th>Name</th>\n      <th>Qty</th>\n    </tr>\n  </thead>\n"
     + "  <tbody>\n    <tr>\n      <td>apple</td>\n      <td>3</td>\n    </tr>\n  </tbody>\n</table>";
@@ -1401,6 +1427,7 @@ test("CR038: a simple HTML table converts to either form", () => {
   assert.equal(applyTo("listTable", value, [caret, caret])!.value, "before\n\n" + LT_LIST + "\n\nafter");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S5
 test("CR038: no edit and no table: the buttons are not available outside a table", () => {
   for (const id of ["listTable", "pipeTable"]) {
     const action = registry.byId.get(id)!;
@@ -1411,13 +1438,20 @@ test("CR038: no edit and no table: the buttons are not available outside a table
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S4
 test("CR038: availability follows the form of the table at the caret", () => {
-  const at = (value: string, id: string): boolean => {
-    const caret = value.indexOf("apple");
+  const at = (value: string, id: string, needle = "apple"): boolean => {
+    const caret = value.indexOf(needle);
     return registry.byId.get(id)!.available!({ value, selectionStart: caret, selectionEnd: caret, scope: "block" });
   };
   assert.deepEqual([at(LT_PIPE, "listTable"), at(LT_PIPE, "pipeTable")], [true, false]);
   assert.deepEqual([at(LT_LIST, "listTable"), at(LT_LIST, "pipeTable")], [false, true]);
+  for (const line of ["```{", "* - apple", "\n```"]) {
+    assert.deepEqual([at(LT_LIST, "listTable", line), at(LT_LIST, "pipeTable", line)], [false, true], line);
+  }
+  const html = "<table>\n  <tbody>\n    <tr>\n      <th>a</th>\n    </tr>\n    <tr>\n      <td>apple</td>\n"
+    + "    </tr>\n  </tbody>\n</table>";
+  assert.deepEqual([at(html, "listTable"), at(html, "pipeTable")], [true, true], "a simple HTML table");
 });
 
 test("CR038: a conversion that would lose content changes nothing and says why", () => {
