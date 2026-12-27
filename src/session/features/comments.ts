@@ -9,7 +9,7 @@
 
 import * as path from "../../core/path/hostPath";
 
-import { reanchorThreads, shiftThreadLines, toLineChanges } from "../../core/comments/anchoring";
+import { lineChangesOf, reanchorThreads, shiftThreadLines } from "../../core/comments/anchoring";
 import { resolveAuthor } from "../../core/comments/author";
 import { inCommentsFile } from "../../core/comments/commentFailures";
 import {
@@ -397,10 +397,7 @@ export class CommentsController {
       // flagged clean drops them like any clean change, and the stored lines are the start.
       if (view && event.document.isDirty) {
         // Contents of one event are all in the coordinates of the text before it, in any order.
-        const changes = toLineChanges(event.changes.map((change) => ({
-          range: { start: { line: change.startLine }, end: { line: change.endLine } },
-          text: change.text,
-        })));
+        const changes = lineChangesOf(event.changes, () => event.document.getText());
         const shifted = { ...view, threads: shiftThreadLines(view.threads, changes) };
         // An undo or a redo: the lines followed are the start, every thread is checked again by the next post.
         preview.comments.view = event.reason === undefined ? shifted : { ...shifted, recheck: true };

@@ -68,6 +68,35 @@ export function toLineChanges(changes: readonly ContentChangeLike[]): LineChange
   }));
 }
 
+/** A change of a document's text in the coordinates of the text before it, as the document store gives it. */
+export interface OffsetChangeLike {
+  start: number;
+  length: number;
+  startLine: number;
+  endLine: number;
+  text: string;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-019
+/**
+ * The line changes of one edit event; `textAfter` gives the document after it. An edit that starts at the
+ * beginning of a line and leaves whole lines (its new text is empty or ends with a line break) moves what
+ * followed it on its last line too: it counts as an edit of the lines above, so that Enter at the start of
+ * a thread's line moves the thread down with its text.
+ */
+export function lineChangesOf(changes: readonly OffsetChangeLike[], textAfter: () => string): LineChange[] {
+  let after: string | undefined;
+  // In the order of the text, `shift` is how far the edits before one moved it.
+  let shift = 0;
+  return toLineChanges([...changes].sort((left, right) => left.start - right.start).map((change) => {
+    const at = change.start + shift;
+    shift += change.text.length - change.length;
+    const wholeLines = change.text === "" ? change.endLine !== change.startLine : change.text.endsWith("\n");
+    const up = wholeLines && (at === 0 || (after ??= textAfter())[at - 1] === "\n") ? 1 : 0;
+    return { range: { start: { line: change.startLine - up }, end: { line: change.endLine - up } }, text: change.text };
+  }));
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-019
 /**
  * Moves the stored lines of the threads with the edits (all ranges are in the coordinates of the
