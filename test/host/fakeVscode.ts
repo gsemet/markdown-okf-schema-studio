@@ -254,6 +254,24 @@ export class FakeTextDocument {
   }
 }
 
+/** What a caller of `TextEditor.edit` gives: it asks for its replacements through the builder. */
+export type EditCallback = (builder: { replace(range: Range, text: string): void }) => void;
+
+/**
+ * Applies the replacements of a `TextEditor.edit`, as VS Code does: the ranges are those of the text
+ * before the edit, so the last one applies first. Returns the one change event, if anything changed.
+ */
+export function applyEditorEdit(document: FakeTextDocument, build: EditCallback): object | undefined {
+  const entries: Array<{ range: Range; text: string }> = [];
+  build({ replace: (range, text) => { entries.push({ range, text }); } });
+  const changes = entries.map((entry, index) => ({
+    start: document.offsetAt(entry.range.start), end: document.offsetAt(entry.range.end), text: entry.text, index,
+  })).sort((a, b) => b.start - a.start || b.index - a.index)
+    .map((entry) => document.editRange(entry.start, entry.end - entry.start, entry.text));
+  if (changes.length === 0) return undefined;
+  return { ...changes[0]!, contentChanges: changes.flatMap((change) => change.contentChanges) };
+}
+
 /** A webview panel that records the documents assigned to it and the messages posted to it. */
 export class FakeWebviewPanel {
   public readonly htmlAssignments: string[] = [];
@@ -417,17 +435,10 @@ export function createFakeVscode(options: FakeVscodeOptions) {
     },
     setDecorations: (): void => undefined,
     /** Like VS Code's: applies the edits when the test enabled them (`controls.enableApplyEdit`), the last one first. */
-    edit: (build?: (builder: { replace(range: Range, text: string): void }) => void): Promise<boolean> => {
+    edit: (build?: EditCallback): Promise<boolean> => {
       if (!liveEdits.on || !build) return Promise.resolve(true);
-      const entries: Array<{ range: Range; text: string }> = [];
-      build({ replace: (range, text) => { entries.push({ range, text }); } });
-      const located = entries.map((entry) => ({
-        start: document.offsetAt(entry.range.start), end: document.offsetAt(entry.range.end), text: entry.text,
-      })).map((entry, index) => ({ ...entry, index })).sort((a, b) => b.start - a.start || b.index - a.index);
-      if (located.length > 0) {
-        const changes = located.map((entry) => document.editRange(entry.start, entry.end - entry.start, entry.text));
-        events.changeTextDocument.fire({ ...changes[0]!, contentChanges: changes.flatMap((change) => change.contentChanges) });
-      }
+      const change = applyEditorEdit(document, build);
+      if (change) events.changeTextDocument.fire(change);
       return Promise.resolve(true);
     },
   }, "TextEditor");

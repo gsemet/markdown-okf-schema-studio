@@ -143,14 +143,27 @@ export function createVscodeDocumentStore(): VscodeDocumentStore {
       const editor = options?.ownUndoStep === true || options?.undoGroup !== undefined
         ? vscode.window.visibleTextEditors.find((candidate) => candidate.document.uri.toString() === id)
         : undefined;
-      if (editor) {
-        return track(id, () => editor.edit((builder) => {
-          for (const replacement of replacements) builder.replace(replacement.range, replacement.text);
-        }, { undoStopBefore: options?.undoGroup !== "join", undoStopAfter: options?.undoGroup === undefined }));
-      }
-      const workspaceEdit = new vscode.WorkspaceEdit();
-      for (const replacement of replacements) workspaceEdit.replace(textDocument.uri, replacement.range, replacement.text);
-      return track(id, () => vscode.workspace.applyEdit(workspaceEdit));
+      const throughWorkspace = (): Thenable<boolean> => {
+        const workspaceEdit = new vscode.WorkspaceEdit();
+        for (const replacement of replacements) workspaceEdit.replace(textDocument.uri, replacement.range, replacement.text);
+        return vscode.workspace.applyEdit(workspaceEdit);
+      };
+      if (!editor) return track(id, throughWorkspace);
+      const version = textDocument.version;
+      const inEditor = (): Thenable<boolean> => editor.edit((builder) => {
+        for (const replacement of replacements) builder.replace(replacement.range, replacement.text);
+      }, { undoStopBefore: options?.undoGroup !== "join", undoStopAfter: options?.undoGroup === undefined });
+      if (options?.undoGroup === undefined) return track(id, inEditor);
+      // The editor may be hidden meanwhile, and its write must not be lost with it. The ranges hold only
+      // while the document is at the version they were computed on.
+      const unchanged = (): boolean => textDocument.version === version;
+      return track(id, () => inEditor().then(
+        (applied) => (!applied && unchanged() ? throughWorkspace() : applied),
+        (error: unknown) => {
+          if (unchanged()) return throughWorkspace();
+          throw error;
+        },
+      ));
     },
     isApplying: (id) => inFlight.has(id),
     save(document) {

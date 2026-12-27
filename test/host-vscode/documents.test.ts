@@ -104,6 +104,42 @@ test("the writes of one undo step open it once through the visible editor, then 
   ]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-013#S3
+test("a write of an undo step the editor does not apply is a workspace edit, while the document is unchanged", async () => {
+  const { store, document, window, editor, workspaceEdits } = setup();
+  const view = store.of(document as never);
+  window.visibleTextEditors = [editor];
+  const write = (options: { undoGroup?: "start" | "join"; ownUndoStep?: boolean }) =>
+    Promise.resolve(store.applyEdits(view, [{ start: 0, end: 3, text: "ONE" }], options));
+  const closed = new Error("TextEditor#edit not possible on closed editors");
+  let refuse: () => Promise<boolean> = () => Promise.resolve(false);
+  editor.edit = () => refuse();
+
+  assert.equal(await write({ undoGroup: "join" }), true);
+  refuse = () => Promise.reject(closed);
+  assert.equal(await write({ undoGroup: "start" }), true);
+  assert.deepEqual(workspaceEdits.map((edits) => edits.map((edit) => [lines(edit.range), edit.newText])),
+    [[[[0, 0, 0, 3], "ONE"]], [[[0, 0, 0, 3], "ONE"]]]);
+  assert.equal(store.isApplying(view.id), false);
+
+  // The document changed meanwhile: the ranges no longer hold, and the failure is the answer.
+  refuse = () => {
+    document.version += 1;
+    return Promise.resolve(false);
+  };
+  assert.equal(await write({ undoGroup: "join" }), false);
+  refuse = () => {
+    document.version += 1;
+    return Promise.reject(closed);
+  };
+  await assert.rejects(write({ undoGroup: "join" }), /closed editors/u);
+  // An edit that is its own undo step keeps the editor's answer.
+  refuse = () => Promise.resolve(false);
+  assert.equal(await write({ ownUndoStep: true }), false);
+  assert.equal(workspaceEdits.length, 2);
+  assert.equal(store.isApplying(view.id), false);
+});
+
 test("a document has an edit in flight until every edit on it settled, rejected ones included", async () => {
   const { store, document, workspace } = setup();
   const view = store.of(document as never);

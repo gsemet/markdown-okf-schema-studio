@@ -87,6 +87,7 @@ preview once for it, and report an edit that VS Code does not apply or rejects w
 - WHEN a move, a cut, a paste or a checkbox toggle is applied
 - THEN the edit is applied as a workspace edit, one undoable step, with no undo stops of its own
 - AND each autosave and the final save of a block editor session is a workspace edit too, so each is an undo step of its own
+- AND with a text editor showing the document, a write of a block editor session that it does not apply or rejects while the document is unchanged (the editor was hidden meanwhile) is written as a workspace edit
 
 ### Scenario S4 (nominal): One render after the final save
 
@@ -139,6 +140,7 @@ preview once for it, and report an edit that VS Code does not apply or rejects w
 - Method: test/session/blockReq.requirements.test.ts (`a cancelled session that autosaved restores the original text as an ordinary edit`: Cancelled session) and test/host-vscode/documents.test.ts (`an own undo step without a visible editor, and a plain edit, go through a workspace edit`: No visible text editor).
 - Method: the checkbox failure, label rename failure and label rename undo cases are untested
 - Method: test/session/blockReq.requirements.test.ts (`the writes of one block editor session ask for one undo step, which a cancel or another edit ends`) and test/host-vscode/documents.test.ts (`the writes of one undo step open it once through the visible editor, then join it`)
+- Method: test/host-vscode/documents.test.ts (`a write of an undo step the editor does not apply is a workspace edit, while the document is unchanged`); no test in a real window hides the editor during a write
 - Criteria: applyEdits is called for block text edits with undoGroup "start" on the first write of a session, on a cancel's restore and on a write after another change of the document, and "join" otherwise (editor.edit with an undo stop before a "start" only and none after), and with ownUndoStep true for a move, a cut, a paste, a checkbox toggle, a label rename and a thread change (editor.edit with undo stops before and after); completeActiveBlockEdit refreshes only when hasAppliedEdit is true and the document revision differs from the stage; every failure branch posts the reason of the table, finalRequested is false after a failed block save and releaseHostEditKeepingEditor runs after the changed-under-host error
 
 ### Related requirements

@@ -59,7 +59,7 @@ Reason: CR-705. The use cases of the editing area had no walk of their paths, or
 
 - StRS-MDOKFSTUDIO-EDIT-001 to EDIT-019: walks test and accept their paths.
 - StRS-MDOKFSTUDIO-EDIT-002 (proposed): the text said a reopened preview starts in the edit mode last chosen; a new preview starts in reading mode and only a reload of the same document keeps edit mode. Title, statement, user need, rationale and path S2 follow the product. This answers the owner question on the edit mode at reopen that this log left open; the owner answered it on 2026-12-26.
-- SwRS-MDOKFSTUDIO-EDIT-013 (proposed): the writes of one block editor session ask for one undo step in the text editor that shows the document; the statement and S3 say that with no text editor showing the document each write is a step of its own.
+- SwRS-MDOKFSTUDIO-EDIT-013 (proposed): the writes of one block editor session ask for one undo step in the text editor that shows the document; the statement and S3 say that with no text editor showing the document each write is a step of its own, and S3 that a write the text editor refuses on the unchanged document is written as a workspace edit.
 - SwRS-MDOKFSTUDIO-EDIT-002 and EDIT-036: the verification notes follow the new walks and checks.
 - Verification: test/walks/editing.test.ts, test/walks/editing-palette.test.ts, test/integration/acceptance/block-editing.acceptance.ts, test/integration/acceptance/palette-slash.acceptance.ts, the checks added to the tests under test/integration/, test/session/blockReq.requirements.test.ts and test/host-vscode/documents.test.ts.
 
