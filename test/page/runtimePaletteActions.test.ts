@@ -8,6 +8,7 @@ import {
   figureHarness,
   linkField,
   linkPanelOf,
+  cellEditorOf,
   openBlockEditorWithSource,
   openTableCellEditorForTab,
   paletteButton,
@@ -526,10 +527,10 @@ test("T34: the hex field takes the focus without saving, and the code swatch rep
 
 // T35: the inline palette group merged into the table cell bar.
 function cellBar(harness: RuntimeHarness): RuntimeElement {
-  const bar = harness.createdElements.find((element) =>
-    element.getAttribute("data-sphinx-table-menu") === "true");
-  assert.ok(bar, "the table bar exists");
-  return bar;
+  const bars = harness.createdElements.filter((element) =>
+    element.getAttribute("data-sphinx-table-menu") === "true" && onPage(element));
+  assert.equal(bars.length, 1, "one table bar is on the page");
+  return bars[0]!;
 }
 
 /** The wrapper that holds the rule and the inline group: they wrap together. */
@@ -775,8 +776,10 @@ test("T35: the cell group leaves with the editor", () => {
     assert.equal(onPage(group), true, move);
   };
   control.dispatch("keydown", { key: "Tab", preventDefault: () => undefined });
+  assert.equal(cellEditorOf(harness).parentElement, cells[1]![1], "Tab moves the editor");
   stillThere("a move by Tab");
   click(cells[2][0]!);
+  assert.equal(cellEditorOf(harness).parentElement, cells[2]![0], "the click moves the editor");
   stillThere("a move by a click");
   input().dispatch("keydown", { key: "Escape", preventDefault: () => undefined });
   const left = (name: string, value: string): RuntimeElement[] => harness.createdElements

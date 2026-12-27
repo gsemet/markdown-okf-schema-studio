@@ -753,11 +753,11 @@ jobs:
     permissions:
       contents: read
     # About twice the slowest shard's measured healthy duration (trust-security: job 134 s, test
-    # step 89 s, runs 52125631064 and 52155229422; table-editing in the second is shorter). The
-    # diagrams shard has its own limits, about twice its healthy duration (run 52141737466: job 4m02
-    # and test step 3m11, both with a wait of 22 s that failed), and room for it to install from a
-    # slow mirror when no package archive is cached. Never above 30 for the job and 20 for the test
-    # step.
+    # step 89 s, runs 52125631064 and 52155229422; lifecycle-sync: job 96 s, test step 56 s, the
+    # first; table-editing: job 77 s, test step 31 s, the second). The diagrams shard has its own
+    # limits, about twice its healthy duration (run 52141737466: job 4m02 and test step 3m11, both
+    # with a wait of 22 s that failed), and room for it to install from a slow mirror when no package
+    # archive is cached. Never above 30 for the job and 20 for the test step.
     timeout-minutes: ${{ matrix.group == 'diagrams' && 12 || 5 }}
     strategy:
       fail-fast: false

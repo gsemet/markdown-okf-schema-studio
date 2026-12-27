@@ -9,8 +9,7 @@ export const NARROW280 = { width: 280, height: 800 };
 
 export const TABLE_CELL_ROOM_SCENARIOS: ScenarioDefinition[] = [
   {
-    // @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S1
-    // @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S5
+    // @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S8
     id: "table-editing/v29-cell-editor-clamped-light-280",
     fixture: "08-okf-schema",
     theme: "light",
