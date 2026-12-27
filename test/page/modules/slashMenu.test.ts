@@ -344,6 +344,7 @@ test("P11: ranking puts a prefix before a word start before a subsequence", () =
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-121#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-121#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-028#S8
 test("P11: the registry's aliases find the expected command first", () => {
   const first = (mode: EditActionMode, query: string): string | undefined => {
     const h = setup(mode);
@@ -365,6 +366,7 @@ test("P11: the registry's aliases find the expected command first", () => {
   assert.equal(first("strict", "bold"), "bold");
   assert.equal(first("gfm", "todo"), "todo", "the TODO comment, an exact label");
   assert.equal(first("gfm", "task"), "todo");
+  assert.equal(first("gfm", "fixme"), "todo");
   assert.equal(first("gfm", "note"), "alert:NOTE");
   assert.equal(first("gfm", "tip"), "alert:TIP");
   assert.equal(first("gfm", "warning"), "alert:WARNING");

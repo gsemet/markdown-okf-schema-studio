@@ -168,7 +168,6 @@ test("a narrow pane with the TOC on pads the content for the 16px rail and keeps
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-026#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-026#S6
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S6
 test("T15: an open comment is an admonition-like box and showComments off hides the gray chips only", () => {
   const css = PREVIEW_THEME_CSS;
@@ -179,6 +178,7 @@ test("T15: an open comment is an admonition-like box and showComments off hides 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-003#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-003#S2
 test("edit mode titles an open comment with its literal tag in code font", () => {
   const css = PREVIEW_THEME_CSS;
   assert.match(css, /html\[data-sphinx-preview-edit-mode="on"\] #sphinx-myst-preview-content \.okf-comment > \.okf-comment-body\[data-okf-tag\]:not\(\[hidden\]\)::before \{\s*content: attr\(data-okf-tag\);\s*font-family: var\(--studio-editor-font-family/u);
@@ -201,6 +201,7 @@ test("README HTML: align, per-theme picture images and the edit-mode frame title
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S3
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S6
 test("the Comments toolbar button hides the gray and thread chips at once and goes away with the setting", () => {
   const css = PREVIEW_THEME_CSS;
@@ -211,7 +212,7 @@ test("the Comments toolbar button hides the gray and thread chips at once and go
   assert.match(toolbar, /data-sphinx-preview-comments-toggle aria-pressed="true" aria-label="Hide comments" title="Hide comments" data-tooltip="Hide comments"/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S7
 test("comments hidden by the button or the setting: highlights lose their paint, badges and the orphan box go", () => {
   const css = PREVIEW_THEME_CSS;
   const ruleOf = (selector: string): string => {
@@ -235,6 +236,7 @@ test("comments hidden by the button or the setting: highlights lose their paint,
     > css.indexOf('mark[data-okf-comment-thread][data-okf-comment-resolved="true"]'));
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-026#S8
 test("the comment boxes (compose, thread popover, open comment) have square corners", () => {
   const block = (selector: string): string => {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
@@ -377,8 +379,7 @@ test("K1: long words and bare URLs wrap inside text blocks, links and table cell
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S2
 test("an inline thread is a green chip with a bubble, a green titled box, and goes with the gray chips", () => {
   const css = PREVIEW_THEME_CSS;
   assert.match(css, /\.okf-chip--thread \{[^}]*border-color: var\(--studio-charts-green/u);

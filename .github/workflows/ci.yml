@@ -757,13 +757,14 @@ jobs:
     # first; table-editing: job 77 s, test step 31 s, the second). The diagrams shard has its own
     # limits, about twice its healthy duration (run 52141737466: job 4m02 and test step 3m11, both
     # with a wait of 22 s that failed), and room for it to install from a slow mirror when no package
-    # archive is cached. Never above 30 for the job and 20 for the test step.
-    timeout-minutes: ${{ matrix.group == 'diagrams' && 12 || 5 }}
+    # archive is cached. The review-annotations shard, not yet measured on a runner, has the
+    # ceilings until it has a healthy run. Never above 30 for the job and 20 for the test step.
+    timeout-minutes: ${{ matrix.group == 'review-annotations' && 30 || matrix.group == 'diagrams' && 12 || 5 }}
     strategy:
       fail-fast: false
       matrix:
         # Every group with an acceptance file, in the order of test/shared/e2eGroups.ts.
-        group: [rendering-core, code-blocks, gfm, diagrams, block-editing, palette-slash, table-editing, lifecycle-sync, trust-security]
+        group: [rendering-core, code-blocks, gfm, diagrams, block-editing, palette-slash, table-editing, review-annotations, lifecycle-sync, trust-security]
     outputs:
       artifact: e2e-acceptance-*-attempt-*
     steps:
@@ -802,7 +803,7 @@ jobs:
         if: matrix.group == 'diagrams'
       # Below the job's limit, with the screen of the integration job (CR 326).
       - run: xvfb-run --auto-servernum -s "-screen 0 2600x1440x24" just ci-acceptance "${{ matrix.group }}"
-        timeout-minutes: ${{ matrix.group == 'diagrams' && 7 || 3 }}
+        timeout-minutes: ${{ matrix.group == 'review-annotations' && 20 || matrix.group == 'diagrams' && 7 || 3 }}
         env:
           STUDIO_VIEWPORT_GUARD: strict
       - name: Collect hang diagnostics

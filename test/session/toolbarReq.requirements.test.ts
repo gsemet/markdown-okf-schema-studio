@@ -205,6 +205,7 @@ test("a preview with restricted reads stores a view preference like any other", 
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-033#S2
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-035#S3
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-035#S4
 test("only the incoming-change preference schedules the update of the marks at once", async () => {

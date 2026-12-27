@@ -7,12 +7,11 @@ const slices = (text: string, ranges: readonly { start: number; end: number }[])
   ranges.map((range) => text.slice(range.start, range.end));
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-077#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-077#S2
 test("CR147: identical texts have no changed word", () => {
   assert.deepEqual(diffWords("one two", "one two"), { removed: [], added: [] });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-077#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-077#S1
 test("CR147: a replaced word is removed on the left and added on the right", () => {
   const before = "the quick brown fox";
   const after = "the slow brown fox";
@@ -46,7 +45,6 @@ test("CR147: an empty side marks all of the other", () => {
   assert.deepEqual(diffWords("old text", ""), { removed: [{ start: 0, end: 8 }], added: [] });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-077#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-077#S2
 test("CR147: a very long pair marks everything", () => {
   const size = Math.ceil(Math.sqrt(MAX_WORD_DIFF_CELLS)) + 1;
@@ -72,7 +70,7 @@ test("CR147: pieces of text are compared as one text and the ranges come back in
   assert.deepEqual(glued.added, [[], [{ start: 0, end: 1 }]]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-077#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-007#S1
 test("CR234: the shared-word ratio of two texts", () => {
   assert.equal(sharedWordRatio("one two", "one two"), 1);
   assert.equal(sharedWordRatio("one two", "three four"), 0);

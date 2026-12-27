@@ -49,7 +49,6 @@ const popovers = (harness: RuntimeHarness): RuntimeElement[] => harness.createdE
   .filter((element) => element.getAttribute("data-okf-comment-popover") !== null && !element.removed);
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S8
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S9
 test("comments hidden: a click on a former highlight reveals the source line and opens no popover", () => {
   const { harness, mark } = pageWithHighlight(false);
   assert.equal(harness.documentElement.getAttribute("data-sphinx-preview-comments"), "off");

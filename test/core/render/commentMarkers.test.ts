@@ -50,7 +50,6 @@ test("a multi-line block comment spans its source lines", async () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S7
 test("an inline comment renders as a chip inside its paragraph", async () => {
   const { doc } = await render("a <!-- inline note --> b\n");
   const paragraph = findElement(doc, (e) => e.tagName === "p");
@@ -75,7 +74,9 @@ test("a TODO comment is a green expandable chip", async () => {
   assert.equal(attribute(chip, "title"), "TODO: finish the chapter");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-003#S3
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-025#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-025#S5
 test("a TODO comment is detected in any case, with or without a colon, on one or several lines", async () => {
   const sources = [
     "<!-- TODO -->", "<!-- todo cite the slop zone -->", "<!-- Todo: cite -->", "<!--TODO:cite-->",
@@ -92,11 +93,12 @@ test("a TODO comment is detected in any case, with or without a colon, on one or
     const { doc } = await render(`${source}\n`);
     const block = findElement(doc, (e) => hasClass(e, "okf-comment"));
     assert.equal(attribute(block!, "data-okf-comment-kind"), "comment", source);
+    assert.equal(hasClass(chips(doc)[0], "okf-chip--todo"), false, source);
   }
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-003#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-003#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-003#S4
 test("a comment body carries its literal edit-mode tag as data", async () => {
   const tagOf = async (source: string): Promise<string | undefined> => {
     const { doc } = await render(`${source}\n`);
@@ -117,6 +119,7 @@ test("a comment body carries its literal edit-mode tag as data", async () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-025#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-025#S2
 test("the word TODO in prose becomes a green chip and the rest of the sentence is unchanged", async () => {
   const { doc } = await render("We still TODO this part, TODOs and todo stay plain.\n");
   const found = chips(doc);
@@ -126,6 +129,7 @@ test("the word TODO in prose becomes a green chip and the rest of the sentence i
   assert.equal(textContent(paragraph), "We still TODO this part, TODOs and todo stay plain.");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-025#S3
 test("TODO in code, inline code, link text and URLs is left alone", async () => {
   const { doc, html } = await render([
     "`TODO` and [TODO list](https://example.com/TODO) and https://example.com/TODO/x",
@@ -140,6 +144,7 @@ test("TODO in code, inline code, link text and URLs is left alone", async () => 
   assert.equal(chips(doc).length, 0, html);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S6
 test("tool comments stay hidden", async () => {
   const { doc, html } = await render([
     "<!-- markdownlint-disable MD013 -->",
@@ -159,6 +164,7 @@ test("tool comments stay hidden", async () => {
   assert.equal(findElements(doc, (e) => hasClass(e, "okf-comment")).length, 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S7
 test("context tags still produce their admonition, with and without a comment inside", async () => {
   const plain = await render("<context>\n\ninner TODO text\n\n</context>\n");
   const admonition = findElement(plain.doc, (e) => hasClass(e, "myst-context-admonition"));
@@ -171,6 +177,7 @@ test("context tags still produce their admonition, with and without a comment in
   assert.ok(findElement(inner, (e) => hasClass(e, "okf-comment")), withComment.html);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S3
 test("a comment in a heading does not change the heading's id or attributes", async () => {
   const plain = await render("## Plan\n");
   const commented = await render("## Plan <!-- TODO fix later -->\n");
@@ -188,12 +195,14 @@ test("data-line follows the frontmatter offset", async () => {
   assert.equal(attribute(block!, "data-line"), "5");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S4
 test("a comment followed by markup is never rendered as HTML", async () => {
   const { html, doc } = await render("<!-- x --><script>alert(1)</script>\n");
   assert.equal(findElements(doc, (e) => e.tagName === "script").length, 0);
   assert.doesNotMatch(html, /<script/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S4
 test("comment text never reaches the DOM as HTML", async () => {
   const { html, doc } = await render("<!-- <img src=x onerror=alert(1)> & <b>bold</b> -->\n");
   assert.equal(findElements(doc, (e) => e.tagName === "img" || e.tagName === "b").length, 0, html);
@@ -203,6 +212,7 @@ test("comment text never reaches the DOM as HTML", async () => {
   );
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S8
 test("chip markup survives the sanitizer without event attributes", async () => {
   const { html } = await renderMyst("<!-- note -->\n\nTODO here <!-- inline --> now\n");
   const rewritten = rewriteSphinxHtml(html, {
@@ -218,6 +228,7 @@ test("chip markup survives the sanitizer without event attributes", async () => 
   assert.equal(attribute(chips(doc)[0], "role"), "button");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S5
 test("a raw HTML table next to comments is unchanged", async () => {
   const { doc } = await render("<!-- c -->\n\n<table><tr><td>cell</td></tr></table>\n");
   assert.equal(findElements(doc, (e) => e.tagName === "td").length, 1);
@@ -236,7 +247,7 @@ const OKFKB_LIST = [
   "",
 ].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S5
 test("comments before and after a list each render as a real comment chip, never as a `<!--` label", async () => {
   const { doc, html } = await render(OKFKB_LIST);
   const found = chips(doc);
@@ -256,7 +267,7 @@ test("comments before and after a list each render as a real comment chip, never
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S5
 test("comments written on one line, one after the other, are separate chips", async () => {
   const { doc, html } = await render("<!-- one --> <!-- TODO two -->\n<!-- markdownlint-disable -->\n\ntext\n");
   const found = chips(doc);
@@ -266,8 +277,7 @@ test("comments written on one line, one after the other, are separate chips", as
   assert.equal(findElements(doc, (e) => hasClass(e, "okf-comment-body")).length, 2);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S5
 test("a list item can hold a comment chip between its items", async () => {
   const { doc } = await render("- one\n<!-- between -->\n- two\n");
   assert.deepEqual(chips(doc).map((chip) => textContent(chip)), ["comment"]);
@@ -275,8 +285,8 @@ test("a list item can hold a comment chip between its items", async () => {
 
 const THREAD = "<!-- THREAD\nAda (2026-10-16 10:47):\n  first line\n  second line\nBob (2026-10-16 10:52):\n  a reply\n-->";
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S5
 test("a THREAD comment is a green thread chip with one entry per message", async () => {
   const { doc } = await render(`Before\n\n${THREAD}\n\nAfter\n`);
   const block = findElement(doc, (e) => hasClass(e, "okf-comment"));
@@ -289,6 +299,7 @@ test("a THREAD comment is a green thread chip with one entry per message", async
   assert.equal(attribute(chip, "role"), "button");
   assert.equal(attribute(chip, "aria-expanded"), "false");
   assert.equal(textContent(chip), "Ada (2)");
+  assert.equal(attribute(block, "data-okf-thread-count"), "2");
   const body = findElement(doc, (e) => hasClass(e, "okf-comment-body"));
   assert.ok(body && attribute(body, "hidden") !== undefined);
   const messages = findElements(body, (e) => hasClass(e, "okf-thread-message"));
@@ -299,7 +310,7 @@ test("a THREAD comment is a green thread chip with one entry per message", async
   assert.equal(textContent(findElement(messages[1], (e) => hasClass(e, "okf-thread-text"))!), "a reply");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S2
 test("a THREAD comment with CRLF line ends and trailing spaces renders the same", async () => {
   const { doc } = await render(`${THREAD.replace(/\n/gu, "  \r\n")}\r\n`);
   const block = findElement(doc, (e) => hasClass(e, "okf-comment"));
@@ -307,13 +318,13 @@ test("a THREAD comment with CRLF line ends and trailing spaces renders the same"
   assert.equal(findElements(doc, (e) => hasClass(e, "okf-thread-message")).length, 2);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S1
 test("a single-message thread chip shows only the author", async () => {
   const { doc } = await render("<!-- THREAD\nAda (2026-10-16 10:47):\n  one\n-->\n");
   assert.equal(textContent(chips(doc)[0]), "Ada");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S5
 test("a THREAD without a valid message, or inside a paragraph, stays an ordinary comment", async () => {
   const bad = await render("<!-- THREAD\nno header\n-->\n");
   assert.equal(attribute(findElement(bad.doc, (e) => hasClass(e, "okf-comment"))!, "data-okf-comment-kind"), "comment");

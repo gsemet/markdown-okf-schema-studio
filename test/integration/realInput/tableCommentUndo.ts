@@ -79,6 +79,7 @@ async function markedThreads(page: Page): Promise<string[]> {
  * so that thread is orphaned with its reason, never attached elsewhere, and the thread of the
  * comments file that quotes the row is orphaned too. The undo brings the buffer back byte for byte
  * and both marks with it, and the comments file is untouched.
+ * @accepts_req StRS-MDOKFSTUDIO-REVIEW-001#S2
  * @tests_req SwRS-MDOKFSTUDIO-REVIEW-039#S1
  * @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S2
  */

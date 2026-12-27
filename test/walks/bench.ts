@@ -13,14 +13,15 @@
  *   editor, which the side preview follows;
  * - an edit of a document is a round trip to the window, as in VS Code: what the page posted before
  *   the edit is done reaches the host first;
- * - the rest of VS Code a writer acts on outside the page, only when a walk asks: the undo of the
- *   text editor beside the preview, a setting they change, the file dialog they pick a file in, and
+ * - the rest of VS Code a writer acts on outside the page, only when a walk asks: the undo and the
+ *   save of the text editor beside the preview, a setting they change, the file dialog they pick a file in, and
  *   the preview they close to open the document in a new one.
  *
- * A walk acts only as the user does: it opens a document, clicks, presses a key or types in the text
- * editor. It posts no page message, calls no controller and fakes no answer of the host. What happens
- * around the preview is an input too: a file another program writes (`changeFile`), a setting the user
- * changes (`changeSettings`), and an installation that lacks a file of the extension (`withheld`).
+ * A walk acts only as the user does: it opens a document, clicks, presses a key, or types, undoes
+ * and saves in the text editor. It posts no page message, calls no controller and fakes no answer of
+ * the host. What happens around the preview is an input too: a file another program writes
+ * (`changeFile`), a setting the user changes (`changeSettings`), and an installation that lacks a
+ * file of the extension (`withheld`).
  *
  * A walk fails when its host logged an error: the check is made as the walk closes, at the end of the
  * test at the latest. A walk that expects an error takes it out of `host.errors`.
@@ -173,8 +174,11 @@ export interface Walk {
   documentText(): string;
   /** How many times the opened document changed since the walk opened it: one per applied edit. */
   documentChanges(): number;
-  /** The user types `text` at the end of the document in the text editor beside the preview. */
-  typeInEditor(text: string): Promise<void>;
+  /**
+   * The user types `text` in the text editor beside the preview: before line `line` (from 1) of the
+   * document, else at its end.
+   */
+  typeInEditor(text: string, line?: number): Promise<void>;
   /** The user replaces every `find` of the document by `replacement` in the text editor. */
   replaceInEditor(find: string, replacement: string): Promise<void>;
   /** Another program creates or changes a file named relative to the workspace folder. */
@@ -189,6 +193,8 @@ export interface Walk {
    * editor session).
    */
   undoInEditor(): Promise<void>;
+  /** The user saves in the text editor. */
+  saveInEditor(): Promise<void>;
   /** Resolves with the file dialog once the host has opened it. */
   fileDialog(): Promise<FileDialog>;
   /** The user closes the preview and opens the document in a new one, in the same window. */
@@ -711,9 +717,10 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
       bytesOf: (file) => files.readFile(pathOf(file)),
       documentText: () => document.getText(),
       documentChanges: () => changeCount,
-      typeInEditor: async (text) => {
-        const end = document.getText().length;
-        await documents.applyEdits(document, [{ start: end, end, text }]);
+      typeInEditor: async (text, line) => {
+        const at = line === undefined ? document.getText().length
+          : document.getText().split("\n").slice(0, line - 1).reduce((offset, before) => offset + before.length + 1, 0);
+        await documents.applyEdits(document, [{ start: at, end: at, text }]);
       },
       replaceInEditor: async (find, replacement) => {
         const text = document.getText();
@@ -752,6 +759,7 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
         undoing = false;
         await applied;
       },
+      saveInEditor: async () => assert.equal(await documents.save(document), true, "the text editor saves"),
       fileDialog: async () => {
         await until("the file dialog", () => dialog !== undefined);
         return dialog as FileDialog;

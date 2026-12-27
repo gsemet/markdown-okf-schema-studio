@@ -8,7 +8,6 @@ import { COMMENT_CSS } from "../../../src/core/preview/styles/commentStyles";
 // orphaned comments box, hiding rules, image fit). Joining them must not change one byte by accident:
 // a deliberate change of the stylesheet, comments included, updates the length and digest below.
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-026#S4
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-026#S6
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-011#S2
 test("the comment stylesheet joined from its parts equals the pinned text", () => {
   assert.equal(Buffer.byteLength(COMMENT_CSS, "utf8"), 39148);

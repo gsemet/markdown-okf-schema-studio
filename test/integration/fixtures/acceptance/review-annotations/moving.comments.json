@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "document": "moving.md",
+  "threads": [
+    {
+      "id": "t_retry",
+      "anchor": {
+        "line": 3,
+        "endLine": 3,
+        "quote": "retry budget",
+        "prefix": "The ",
+        "suffix": " is exceeded"
+      },
+      "resolved": false,
+      "createdAt": "2026-10-21T10:00:00Z",
+      "comments": [
+        {
+          "id": "c_retry",
+          "author": "Grace",
+          "createdAt": "2026-10-21T10:00:00Z",
+          "body": "How many calls?"
+        }
+      ]
+    }
+  ]
+}

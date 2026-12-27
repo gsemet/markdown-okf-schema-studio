@@ -142,8 +142,6 @@ test("a broken thread names its place and what is wrong, and keeps the document 
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-004#S6
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-004#S7
 test("a valid sidecar returns its document name and every thread", () => {
   const parsed = parseSidecar(file([thread({ id: "a" }), thread({ id: "b", resolved: true })]));
   assert.deepEqual(parsed.errors, []);

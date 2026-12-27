@@ -42,6 +42,7 @@ implemented_in_files:
 tested_in_files:
 - test/integration/realInput/blockKeys.ts
 - test/page/modules/editActions.test.ts
+- test/page/modules/slashMenu.test.ts
 - test/page/runtimeEditPalette.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -113,7 +114,7 @@ non-blank touched line is already wrapped.
 - Method: test/page/modules/editActions.test.ts (the table cases generated as `editActions todo ` plus the input: caret in a line, selection, wrapped inputs, the mixed input, the input "[a\n]b", the inputs "|", "  |" and an empty TODO comment with the caret; `the todo toggle is its own inverse`; `a line containing --> is never wrapped in a TODO comment`; `the registry lists the actions with metadata and indexes them by id` (the TODO action has no shortcut, and the slash menu entry)).
 - Method: test/page/modules/editActions.test.ts (marker file of the tile).
 - Method: test/page/runtimeEditPalette.test.ts (T21: the TODO button tooltip has no shortcut).
-- Criteria: The produced text equals the expected wrapped text for each case, the caret offset equals the end of the opening marker on a blank line, a line with --> is returned unchanged, the TODO action has no shortcut, its tooltip has none, and the registry entry todo has the title and the three aliases and the block scope. The aliases are not asserted by name.
+- Criteria: The produced text equals the expected wrapped text for each case, the caret offset equals the end of the opening marker on a blank line, a line with --> is returned unchanged, the TODO action has no shortcut, its tooltip has none, and the registry entry todo has the title and the three aliases and the block scope. The three aliases todo, fixme and task are asserted by test/page/modules/slashMenu.test.ts `P11: the registry's aliases find the expected command first`.
 - Detail: The touched lines are those of the caret or the selection.
 
 ### Related requirements

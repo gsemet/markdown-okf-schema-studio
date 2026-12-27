@@ -62,7 +62,7 @@ test("a rename without overwrite refuses an existing target and moves onto a fre
   assert.equal(fs.existsSync(source), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-079#S3
 test("rewriting a review comments file through the VS Code host never leaves it missing", async (t) => {
   const folder = temporaryFolder(t);
   const sidecar = path.join(folder, "moved.comments.json");

@@ -53,6 +53,7 @@ tested_in_files:
 - test/host-vscode/headBaseline.test.ts
 - test/integration/incomingChanges.test.ts
 - test/session/reviewReqIncoming.requirements.test.ts
+- test/session/toolbarReq.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -153,8 +154,8 @@ from the file at HEAD, and otherwise post an empty list only to take back the ma
 
 ### Verification notes
 
-- Method: test/session/reviewReqIncoming.requirements.test.ts (unit tests: a render schedules the marks after 300 ms and a second render replaces the pending one; a new HEAD commit, trust and a settings change post the marks again without delay; nothing is posted for a page without marks and an unchanged enabled value, marks are taken back: scenarios when the marks are posted, nothing to say and marks to take back). The page-load trigger is untested (it needs the Git extension, which the host harness does not provide); the change of the Diff choice is covered by SwRS-MDOKFSTUDIO-REVIEW-035.
-- Method: test/integration/incomingChanges.test.ts (an untracked file gets no incoming-change message: scenario an untracked file, another scheme, an untrusted workspace or an off choice); the other gates and the take-back are untested at host level.
+- Method: test/session/reviewReqIncoming.requirements.test.ts (unit tests: a render schedules the marks after 300 ms and a second render replaces the pending one; a new HEAD commit, trust and a settings change post the marks again without delay; nothing is posted for a page without marks and an unchanged enabled value, marks are taken back: scenarios when the marks are posted, nothing to say and marks to take back). The page-load trigger is asserted by `a page that has just loaded gets the incoming-change marks at once`; the change of the Diff choice is covered by SwRS-MDOKFSTUDIO-REVIEW-035.
+- Method: test/integration/incomingChanges.test.ts (an untracked file gets no incoming-change message: scenario an untracked file, another scheme, an untrusted workspace or an off choice); the other gates are asserted by test/session/reviewReqIncoming.requirements.test.ts `another scheme, an untrusted workspace or the choice off with no mark showing posts nothing`, and the take-back by `nothing is posted for a page without marks and an unchanged enabled value, marks are taken back`.
 - Method: test/page/modules/incomingChanges.test.ts (page side only); real window review-annotations/r03-incoming-change-bars shows the bars. The host-side positive path (IncomingChangesController.post) has no integration test, so the scenario changed lines and unsaved edits is checked only through the real window.
 - Criteria: The posted ranges equal changedLineRanges(text at HEAD, shown text); the posted-message count stays 0 for the untracked file without marks and an empty list is posted when marks are showing; schedule() clears the pending timer and starts a new one of 300 ms, and each immediate trigger calls schedule with a delay of 0; the post count does not grow in the no-message case and an empty list follows in the take-back cases.
 - Method: test/core/mapping/lineDiff.test.ts (unit tests `T16: identical text has no changed range`, `T16: added lines are reported in current line numbers`, `T16: a modified line is one range and two separate edits are two ranges`: scenario added, modified and separate edits; `T16: line endings do not count as changes`, `T16: a base without a trailing newline matches one with it`, `T16: deleted-only lines give no range`: scenario differences that do not count; `T16: above the size cap the whole middle counts as changed`, `T16: many differences beyond the edit budget fall back to the whole middle`: scenario range size limits).

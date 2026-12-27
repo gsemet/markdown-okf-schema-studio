@@ -23,7 +23,6 @@ const BODY = [
 ].join("\n");
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S5
 test("a thread body is read as messages with author, date and text", () => {
   assert.deepEqual(parseThreadBody(BODY), [
     { author: "User 1", date: "2026-10-16 10:47", text: "this comment is a text\nthat can span across several lines" },
@@ -31,16 +30,19 @@ test("a thread body is read as messages with author, date and text", () => {
   ]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S2
 test("CRLF line ends and trailing spaces or tabs do not change the messages", () => {
   const crlf = BODY.replace(/\n/gu, " \t\r\n");
   assert.deepEqual(parseThreadBody(crlf), parseThreadBody(BODY));
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S4
 test("blank lines inside a message are kept, and a tab indent is accepted", () => {
   const messages = parseThreadBody("THREAD\nAda (2026-01-02 03:04):\n\tfirst\n\n  second\n");
   assert.equal(messages?.[0].text, "first\n\nsecond");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-029#S5
 test("what is not a thread is refused", () => {
   assert.equal(parseThreadBody("THREADS\nA (2026-01-02 03:04):\n  x"), undefined);
   assert.equal(parseThreadBody("TODO THREAD"), undefined);
@@ -71,16 +73,20 @@ test("a reply goes above the closing marker and nothing else changes", () => {
   });
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-031#S2
 test("a reply keeps the indentation and the text after the closing marker", () => {
   const edit = threadReplyEdit(["  <!-- THREAD", "Ada (2026-10-16 10:47):", "  hello", "  --> "], "Bob", "2026-10-17 08:00", "x");
   assert.deepEqual(edit?.lines, ["Bob (2026-10-17 08:00):", "  x", "  --> "]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-031#S4
 test("a thread closed on the last message line is split before the reply", () => {
   const edit = threadReplyEdit(["<!-- THREAD", "Ada (2026-10-16 10:47):", "  hello -->"], "Bob", "2026-10-17 08:00", "x");
   assert.deepEqual(edit?.lines, ["  hello", "Bob (2026-10-17 08:00):", "  x", "-->"]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-031#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-031#S5
 test("a reply cannot close the comment early, and an empty reply or a non-thread is refused", () => {
   const edit = threadReplyEdit(LINES, "Bob", "2026-10-17 08:00", "a --> b");
   assert.deepEqual(edit?.lines.slice(0, 2), ["Bob (2026-10-17 08:00):", "  a -- > b"]);
@@ -91,12 +97,14 @@ test("a reply cannot close the comment early, and an empty reply or a non-thread
   assert.equal(isThreadSource([...LINES, "<!-- other -->"]), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-031#S3
 test("an author is written on one line", () => {
   const edit = threadReplyEdit(LINES, "Ada\nLovelace\t", "2026-10-17 08:00", "x");
   assert.equal(edit?.lines[0], "Ada Lovelace (2026-10-17 08:00):");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-032#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-032#S2
 test("deleting takes one surrounding blank line when both neighbours are blank", () => {
   assert.deepEqual(threadDeleteRange(4, "", ""), { fromOffset: 0, count: 5 });
   assert.deepEqual(threadDeleteRange(4, "text", ""), { fromOffset: 0, count: 4 });

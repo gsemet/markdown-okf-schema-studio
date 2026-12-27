@@ -98,7 +98,9 @@ async function withThreadPreview(
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-031#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-031#S3
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-031#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-032#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-032#S3
 /**
  * Inline comment threads: a reply appends one message above the closing marker with the configured

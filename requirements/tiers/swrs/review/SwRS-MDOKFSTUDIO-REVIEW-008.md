@@ -52,9 +52,9 @@ implemented_in_files:
 - src/session/features/rendering.ts
 tested_in_files:
 - test/host/coreReq.requirements.test.ts
-- test/integration/commentAnchors.test.ts
 - test/integration/commentWrite.test.ts
 - test/integration/reviewComments.test.ts
+- test/page/modules/commentThreads.test.ts
 - test/session/documentComments.requirements.test.ts
 - test/session/reviewReqComments.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -167,7 +167,7 @@ The page accepts the message only when it is addressed to its render, see SwRS-M
 
 ### Verification notes
 
-- Method: test/integration/reviewComments.test.ts (valid file, document without a comments file, change of the file outside the Studio: follow change, creation, deletion; a saved file posts its threads). The non-file case (post returns early) and the 150 ms value (COMMENTS_DEBOUNCE_MS) are untested.
+- Method: test/integration/reviewComments.test.ts (valid file, document without a comments file, change of the file outside the Studio: follow change, creation, deletion; a saved file posts its threads). The non-file case is asserted by test/session/reviewReqComments.requirements.test.ts `a preview of a document that is not a file posts nothing, a saved one posts its threads`; the 150 ms value (COMMENTS_DEBOUNCE_MS) is untested.
 - Method: test/integration/commentAnchors.test.ts (orphan verdict: orphaned flags posted).
 - Method: test/integration/commentWrite.test.ts (the echo of our own write is skipped; the last posted threads have two entries after two creates and zero after the last delete). The unchanged-threads render and the refusal case of a write are untested.
 - Method: test/session/reviewReqComments.requirements.test.ts: a read of the comments file that a newer read overtook posts nothing (read overtaken by a newer read); `a post overtaken while it checks the anchors leaves the newer post free to show the new thread` (read overtaken by a newer read, same text).

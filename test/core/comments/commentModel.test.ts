@@ -33,6 +33,7 @@ test("T42: sidecarNameFor puts .comments.json next to the document", () => {
   assert.equal(sidecarNameFor("a.b.md"), "a.b.comments.json");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-001#S2
 test("T42: a valid file parses into threads", () => {
   const parsed = parseSidecar(file());
   assert.deepEqual(parsed.errors, []);
@@ -40,6 +41,7 @@ test("T42: a valid file parses into threads", () => {
   assert.equal(parsed.threads.length, 1);
   assert.equal(parsed.threads[0].anchor.quote, "hello");
   assert.equal(parsed.threads[0].comments[0].author, "Ada");
+  assert.equal(parsed.threads[0].comments[0].body, "Why?");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-004#S1
@@ -85,11 +87,14 @@ test("T42: limits on size, threads, comments and string length", () => {
   assert.ok(parseSidecar(file([], { padding: "x".repeat(MAX_SIDECAR_BYTES) })).errors.length > 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-001#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-001#S4
 test("T42: hostile strings stay plain data and unknown fields are dropped", () => {
   const hostile = "<img src=x onerror=alert(1)>\u0000 ${process.exit()} `x`";
   const raw = JSON.parse(file([thread({
     comments: [comment({ body: hostile, author: "<b>x</b>", extra: "dropped" })],
     anchor: { line: 1, endLine: 1, quote: hostile, prefix: "", suffix: "", extra: 1 },
+    extra: "dropped",
   })]));
   raw.__proto__ = { polluted: true };
   const parsed = parseSidecar(`{"__proto__":{"polluted":true},"constructor":{"x":1},${JSON.stringify(raw).slice(1)}`);
@@ -98,9 +103,12 @@ test("T42: hostile strings stay plain data and unknown fields are dropped", () =
   assert.equal(parsed.threads[0].comments[0].author, "<b>x</b>");
   assert.equal("extra" in parsed.threads[0].comments[0], false);
   assert.equal("extra" in parsed.threads[0].anchor, false);
+  assert.equal("extra" in parsed.threads[0], false);
+  assert.deepEqual(Object.keys(parsed).sort(), ["document", "errors", "threads"], "no unknown top-level field is kept");
   assert.equal(({} as Record<string, unknown>).polluted, undefined);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-001#S5
 test("T42: serialization is stable: fixed key order, 2 spaces, trailing newline", () => {
   const parsed = parseSidecar(file());
   const text = serializeSidecar({ document: parsed.document, threads: parsed.threads });

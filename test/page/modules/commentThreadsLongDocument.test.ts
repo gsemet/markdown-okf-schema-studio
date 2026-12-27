@@ -222,8 +222,7 @@ test("CR266: the highlight of a quote over a line break keeps the text of the pa
   assert.equal(innerBlock(marks[0]), one);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S2
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S9
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-009#S11
 test("CR266: a quote with a word the wrapped text does not hold stays a badge", () => {
   const document = new FakeDocument();
   provideGlobalElement(FakeElement);

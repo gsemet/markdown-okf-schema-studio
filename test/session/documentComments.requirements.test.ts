@@ -107,7 +107,6 @@ test("a new comment goes into the document and leaves a comments file as it was,
   s.controller.clear(preview);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-079#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S5
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-048#S5
 test("a comment the document cannot take is refused with its reason and changes nothing", async () => {
@@ -371,6 +370,7 @@ test("when the removal from the comments file fails the thread stays in both and
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-049#S6
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S7
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S8
 test("a move that cannot be made leaves the document and the comments file unchanged", async () => {
   interface Case {
     reason: RegExp;
@@ -600,4 +600,40 @@ test("a document an earlier version damaged takes reply, resolve and delete on b
     assert.equal(document.getText(), `Intro first words.\n\n> Quoted words.\n\nTail.\n`.replace(/\n/gu, eol));
     s.controller.clear(preview);
   }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-004#S5
+test("the same invalid comments file warns once, changed invalid content warns again", async () => {
+  const s = setup();
+  s.openDocument(SOURCE);
+  s.files.set(SIDECAR, "{not json");
+  const preview = s.preview();
+  await postNow(s, preview);
+  await postNow(s, preview);
+  const warning = "The review comments file a.comments.json is not valid and is ignored: the sidecar is not valid JSON.";
+  assert.deepEqual(s.warnings, [warning]);
+  s.files.set(SIDECAR, "[]");
+  await postNow(s, preview);
+  assert.equal(s.warnings.length, 2, s.warnings.join("\n"));
+  assert.match(s.warnings[1]!, /ignored: the sidecar must be a JSON object\.$/u);
+  assert.deepEqual(s.posted.filter((message) => message.type === "previewComments"), [], "no thread is posted");
+  s.controller.clear(preview);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S9
+test("a blank or too long comment or reply is answered as empty and nothing is written", async () => {
+  const s = setup();
+  const source = `${SOURCE}\n${block("t_0")}`;
+  const document = s.openDocument(source);
+  const preview = s.preview();
+  for (const body of ["   ", "x".repeat(10001)]) {
+    await s.send("previewCommentCreate", createBeta(document, { body }), preview);
+    await s.send("previewCommentReply", { threadId: "t_0", body }, preview);
+  }
+  const create = [false, "the comment is empty or too long."];
+  const reply = [false, "the reply is empty or too long."];
+  assert.deepEqual(results(s), [create, reply, create, reply]);
+  assert.equal(document.getText(), source);
+  assert.deepEqual(s.writes, []);
+  s.controller.clear(preview);
 });

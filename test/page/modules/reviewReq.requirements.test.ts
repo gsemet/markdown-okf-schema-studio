@@ -77,6 +77,7 @@ function openAt(window: { innerWidth: number; innerHeight: number }, left: numbe
   return { width: styles.get("width"), left: styles.get("left") };
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-010#S5
 test("the popover is at most 360 px wide and stays 8 px inside the pane edges", () => {
   assert.deepEqual(openAt({ innerWidth: 800, innerHeight: 600 }, 100), { width: "360px", left: "100px" });
   assert.deepEqual(openAt({ innerWidth: 800, innerHeight: 600 }, 700), { width: "360px", left: "432px" },

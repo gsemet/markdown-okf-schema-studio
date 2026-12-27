@@ -957,6 +957,20 @@ test("CR 155: with source mapping every field row carries the source lines of it
   assert.doesNotMatch(renderPropertiesTable(result, true), /data-okf-line/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-036#S3
+test("a properties table switched off, or of a document with no front matter, has no row to mark", () => {
+  const mapping = { documentId: "file:///workspace/doc.md", activeSourceFile: "/workspace/doc.md" };
+  const render = (sourceText: string, shown: boolean): string => renderPropertiesTable(analyzeFrontmatter({
+    schemaFiles: nodeSchemaFiles,
+    sourceText,
+    filePath: "/workspace/doc.md",
+    strictAdditionalProperties: false,
+  }), shown, mapping);
+  assert.match(render("---\ntitle: Example\n---\n\n# Body\n", true), /data-okf-line="2"/u);
+  assert.equal(render("---\ntitle: Example\n---\n\n# Body\n", false), "");
+  assert.equal(render("# Body\n", true), "");
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-WORK-033#S1
 test("with source mapping the properties section carries the closing fence line, in LF and CRLF text", () => {
   const endLineOf = (sourceText: string, mapped = true): string | undefined => {

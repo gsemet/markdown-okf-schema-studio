@@ -206,7 +206,7 @@ test("copy as Markdown gives the same text around a picture with frames", async 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-066#S1
 test("the pictures that stand before a marker inside one HTML block are counted", async () => {
   const source = `<img src="z.png">\n${START}\n<img src="a.png">\n${END}\n\n${threadBlock(target())}\n`;
   const thread = await only(source);

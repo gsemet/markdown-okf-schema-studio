@@ -90,8 +90,8 @@ overwriting one, when the move is not safe.
 
 ### Verification notes
 
-- Method: test/integration/commentAnchors.test.ts (rename moves the comments file and keeps thread m1; target exists: both files kept). The move to another folder, the invalid and unsaved cases and the warning texts are untested.
-- Method: test/session/reviewReqComments.requirements.test.ts: `a comments file that names another document stays where it is, without a warning` (names another document; the own document case is untested); `a folder, a comments file itself and a file that is not local move no comments file` (renames that move nothing).
+- Method: test/integration/commentAnchors.test.ts (rename moves the comments file and keeps thread m1; target exists: both files kept). The invalid and unsaved cases and the warning texts are untested.
+- Method: test/session/reviewReqComments.requirements.test.ts: `a comments file that names another document stays where it is, without a warning` (names another document, and its own document); `a document moved to another folder takes its comments file there` (move to another folder); `a folder, a comments file itself and a file that is not local move no comments file` (renames that move nothing).
 - Criteria: The new file names the new document and the old file does not exist; no comments file is overwritten and the old file stays under its name; moveSidecars continues silently when a valid file names another document, and continues without a rename for a folder, a comments file and a non-local file.
 
 <!-- okf:links:start -->

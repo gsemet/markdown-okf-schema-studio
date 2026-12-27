@@ -65,7 +65,6 @@ tested_in_files:
 - test/core/comments/inFilePlacement.test.ts
 - test/core/comments/reviewReq.requirements.test.ts
 - test/core/protocol/pageToHost.test.ts
-- test/host-vscode/fileRename.test.ts
 - test/integration/commentWrite.test.ts
 - test/session/codeTargetComments.test.ts
 - test/session/documentComments.requirements.test.ts

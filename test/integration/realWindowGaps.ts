@@ -181,6 +181,48 @@ async function sideBySideSteps(
   assert.equal(fs.readFileSync(INCOMING_FIXTURE, "utf8"), committed, "the source file is never rewritten");
 }
 
+// @accepts_req StRS-MDOKFSTUDIO-REVIEW-006#S1
+/**
+ * The edited and the added paragraph carry a green bar, the others none; the Diff button hides the
+ * bars without moving a text. The choice is stored for the workspace: a second click brings them back.
+ */
+async function seesTheChangesSinceTheLastCommit(page: Page, evidence: Evidence): Promise<void> {
+  await waitFor("the change bars in the page", () => withCurrentFrame(page, async (frame) =>
+    await frame.locator("[data-sphinx-preview-changed]").count() >= 2
+    && await frame.locator("[data-sphinx-preview-change-layer] > *").count() >= 2));
+  await withCurrentFrame(page, async (frame) => {
+    const marked = await frame.locator("[data-sphinx-preview-changed]").allTextContents();
+    assert.ok(marked.some((text) => text.includes("changed in the buffer")), `edited paragraph marked: ${JSON.stringify(marked)}`);
+    assert.ok(marked.some((text) => text.includes("added after the commit")), `added paragraph marked: ${JSON.stringify(marked)}`);
+    assert.ok(!marked.some((text) => text.includes("stays as committed")), "an unchanged paragraph carries no mark");
+  });
+  await captureNow(evidence, page, "review-annotations/r03-incoming-change-bars",
+    "Reading mode; the buffer of a tracked fixture differs from Git HEAD (one paragraph edited, one "
+    + "added, not saved). Both blocks carry the green change bar; the unchanged blocks do not.");
+
+  const button = "[data-sphinx-preview-diff-toggle]";
+  const paragraphs = (): Promise<Array<{ x: number; y: number }>> => withCurrentFrame(page, (frame) =>
+    frame.locator("#sphinx-myst-preview-content p").evaluateAll((all) => all.map((paragraph) => {
+      const box = paragraph.getBoundingClientRect();
+      return { x: box.x, y: box.y };
+    })));
+  const visibleBars = (): Promise<number> => withCurrentFrame(page, async (frame) =>
+    (await Promise.all((await frame.locator("[data-sphinx-preview-change-layer] > *").all()).map((bar) => bar.isVisible())))
+      .filter(Boolean).length);
+  const before = await paragraphs();
+  await withCurrentFrame(page, (frame) => frame.locator(button).click());
+  try {
+    await waitFor("no bar visible", async () => await visibleBars() === 0);
+    await withCurrentFrame(page, async (frame) => {
+      assert.equal(await frame.locator(button).getAttribute("aria-label"), "Show changes since last commit");
+    });
+    assert.deepEqual(await paragraphs(), before, "the bars take no room");
+  } finally {
+    await withCurrentFrame(page, (frame) => frame.locator(button).click());
+    await waitFor("the bars back", async () => await visibleBars() >= 2);
+  }
+}
+
 /**
  * review-annotations/r03: a tracked file whose buffer differs from Git HEAD. The buffer is edited,
  * never saved, and reverted at the end, so the working tree does not change.
@@ -206,18 +248,7 @@ export async function scenarioIncomingChanges(page: Page, evidence: Evidence): P
       const last = getActivePreviewForTests()?.incomingChanges.last;
       return last?.enabled === true && last.ranges.length >= 2;
     }, 20_000);
-    await waitFor("the change bars in the page", () => withCurrentFrame(page, async (frame) =>
-      await frame.locator("[data-sphinx-preview-changed]").count() >= 2
-      && await frame.locator("[data-sphinx-preview-change-layer] > *").count() >= 2));
-    await withCurrentFrame(page, async (frame) => {
-      const marked = await frame.locator("[data-sphinx-preview-changed]").allTextContents();
-      assert.ok(marked.some((text) => text.includes("changed in the buffer")), `edited paragraph marked: ${JSON.stringify(marked)}`);
-      assert.ok(marked.some((text) => text.includes("added after the commit")), `added paragraph marked: ${JSON.stringify(marked)}`);
-      assert.ok(!marked.some((text) => text.includes("stays as committed")), "an unchanged paragraph carries no mark");
-    });
-    await captureNow(evidence, page, "review-annotations/r03-incoming-change-bars",
-      "Reading mode; the buffer of a tracked fixture differs from Git HEAD (one paragraph edited, one "
-      + "added, not saved). Both blocks carry the green change bar; the unchanged blocks do not.");
+    await seesTheChangesSinceTheLastCommit(page, evidence);
     await sideBySideSteps(page, evidence, document, committed);
   } finally {
     disposeActivePreviewForTests();
@@ -257,7 +288,8 @@ async function revertBuffer(document: vscode.TextDocument, committed: string): P
  * CR 579: the Side-by-side mode stays on while the reader moves between documents of the panel. With
  * the mode on, a link to a second tracked document shows that document's cards and not the first's,
  * Back shows the first's again, and a link to a document Git does not know keeps the mode on, shows
- * the message and no card. Both tracked buffers differ from HEAD and are never saved.
+ * the message and no card; the mode turned off in the second document stays off in the first. Both
+ * tracked buffers differ from HEAD and are never saved.
  */
 async function sideBySideNavigationSteps(page: Page): Promise<void> {
   const committedA = fs.readFileSync(NAV_A, "utf8");
@@ -323,6 +355,21 @@ async function sideBySideNavigationSteps(page: Page): Promise<void> {
     await waitForCardOf("Alpha", "Bravo");
     await withCurrentFrame(page, async (frame) => {
       assert.equal(await frame.locator("[data-okf-sbs-unavailable]").count(), 0, "the message went with the page");
+    });
+
+    // Off in the second document, and Back: the first document shows no card either.
+    await follow("the second note");
+    await waitForPreviewReady(documentB);
+    await waitForCardOf("Bravo", "Alpha");
+    await withCurrentFrame(page, (frame) => frame.locator("[data-sphinx-preview-sbs-toggle]").click());
+    await waitFor("no card in the second document", async () => (await cardTexts()).length === 0);
+    await withCurrentFrame(page, (frame) => frame.locator("[data-sphinx-preview-back]").click());
+    await waitForPreviewReady(documentA);
+    await waitFor("the changed block of the first document", () => withCurrentFrame(page, async (frame) =>
+      await frame.locator("[data-sphinx-preview-changed]", { hasText: "Alpha paragraph changed" }).count() === 1), 20_000);
+    await withCurrentFrame(page, async (frame) => {
+      assert.equal(await frame.locator("[data-okf-sbs-card]").count(), 0, "no card in the first document");
+      assert.equal(await frame.locator("html").getAttribute("data-sphinx-preview-sbs"), "off");
     });
   } finally {
     disposeActivePreviewForTests();
@@ -563,6 +610,134 @@ async function reachThreadState(
   }
 }
 
+/** The comment box lies next to `word` (40 px at most each way) and inside the window. */
+async function assertBoxNextToTheWordInTheWindow(page: Page, word: string): Promise<void> {
+  const shown = await withCurrentFrame(page, (frame) => frame.evaluate((needle) => {
+    const paragraph = Array.from(window.document.querySelectorAll("p")).find((element) => element.textContent?.includes(needle))!;
+    const walker = window.document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+    let node = walker.nextNode();
+    while (node && !node.nodeValue!.includes(needle)) node = walker.nextNode();
+    const range = window.document.createRange();
+    range.setStart(node!, node!.nodeValue!.indexOf(needle));
+    range.setEnd(node!, node!.nodeValue!.indexOf(needle) + needle.length);
+    const rect = (of: { left: number; top: number; right: number; bottom: number }) =>
+      ({ left: of.left, top: of.top, right: of.right, bottom: of.bottom });
+    return {
+      word: rect(range.getBoundingClientRect()),
+      box: rect(window.document.querySelector("[data-okf-comment-compose]")!.getBoundingClientRect()),
+      view: { width: window.innerWidth, height: window.innerHeight },
+    };
+  }, word));
+  const { box, view } = shown;
+  const across = Math.max(0, shown.word.left - box.right, box.left - shown.word.right);
+  const down = Math.max(0, shown.word.top - box.bottom, box.top - shown.word.bottom);
+  assert.ok(across <= 40 && down <= 40, `the comment box is next to the selected word: ${JSON.stringify(shown)}`);
+  assert.ok(box.left >= 0 && box.top >= 0 && box.right <= view.width && box.bottom <= view.height,
+    `the comment box lies inside the window: ${JSON.stringify(shown)}`);
+}
+
+// @accepts_req StRS-MDOKFSTUDIO-REVIEW-002#S1
+/** review-annotations/r04: comment a selected word; its thread is written and its popover opened. */
+async function addsACommentOnASelectedWord(
+  page: Page,
+  evidence: Evidence,
+  document: vscode.TextDocument,
+  directory: string,
+  text: string,
+): Promise<void> {
+  const paragraph = "p:has-text('quotable phrase')";
+  // Create: a double-click selects the word, the Comment button opens the box, Mod+Enter saves.
+  const position = await wordPosition(page, "quotable");
+  await withCurrentFrame(page, (frame) => frame.locator(paragraph).first().dblclick({ position }));
+  await waitFor("the Comment button of the selection", () => withCurrentFrame(page, async (frame) =>
+    await frame.locator("[data-okf-comment-create]").count() === 1
+    && await frame.locator("[data-okf-comment-create]").isVisible()));
+  await withCurrentFrame(page, (frame) => frame.locator("[data-okf-comment-create]").click());
+  await waitFor("the comment box with the focus", () => withCurrentFrame(page, (frame) => frame.evaluate(() =>
+    window.document.activeElement?.matches("[data-okf-comment-compose-input]") === true)));
+  await assertBoxNextToTheWordInTheWindow(page, "quotable");
+  await typeText(page, "Please cite a source.");
+  await press(page, `${MOD}+Enter`);
+  await waitFor("the thread in the document", () => readThreads(bufferText(document)).length === 1);
+  assert.match(bufferText(document), /<!-- COMMENT:([^:]+):start -->quotable<!-- COMMENT:\1:end -->/u);
+  assert.deepEqual(readThreads(bufferText(document))[0]!.comments,
+    [{ author: "Ada Reviewer", body: "Please cite a source." }]);
+  assert.equal(fs.readFileSync(document.uri.fsPath, "utf8"), text, "the file on disk waits for a save");
+  assert.equal(fs.existsSync(path.join(directory, "notes.comments.json")), false, "no comments file is created");
+  await waitFor("the highlighted quote and the closed box", () => withCurrentFrame(page, async (frame) =>
+    await frame.locator("mark[data-okf-comment-thread]").count() === 1
+    && await frame.locator("[data-okf-comment-compose]").count() === 0));
+  await withCurrentFrame(page, (frame) => frame.locator("mark[data-okf-comment-thread]").click());
+  await waitFor("the thread popover", () => withCurrentFrame(page, async (frame) =>
+    await frame.locator("[data-okf-comment-popover] [data-okf-comment-entry]").count() === 1));
+  await captureNow(evidence, page, "review-annotations/r04-thread-created",
+    "Reading mode; `quotable` was selected with a double-click, commented through the Comment button "
+    + "and saved with Mod+Enter. The quote is highlighted and its popover shows the comment by Ada Reviewer.");
+}
+
+// @accepts_req StRS-MDOKFSTUDIO-REVIEW-002#S2
+/** review-annotations/r05-r06: reply to the thread of the open popover, then resolve it. */
+async function repliesToAThreadAndResolvesIt(page: Page, evidence: Evidence, document: vscode.TextDocument): Promise<void> {
+  // Reply from the popover. Each click is made on a state the page reported; a step whose state
+  // does not come is redone only when the page and the host prove an outside interruption.
+  const started: StepStart[] = [];
+  try {
+    const reply = "Added in the next revision.";
+    const beforeReply = threadCounters();
+    const dumpReply = (start: StepStart, verdict?: StepVerdict): Promise<string> =>
+      reviewThreadState(page, document, beforeReply, start, verdict);
+    const replyStart = await stepStart(page, started);
+    await withCurrentFrame(page, (frame) => frame.locator("[data-okf-comment-reply-input]").click());
+    await typeText(page, reply);
+    await reachThreadState(page, "the typed reply in the open popover", replyStart, async () => {
+      const shown = await threadPopover(page);
+      return shown?.entries === 1 && shown.reply === reply;
+    }, async () => {
+      // The page never focuses the reply box itself: the click gives it the caret.
+      await reopenThreadPopover(page);
+      await withCurrentFrame(page, (frame) => frame.locator("[data-okf-comment-reply-input]").click());
+      await selectAllInControl(page, "[data-okf-comment-reply-input]", "the reply box");
+      await typeText(page, reply);
+    }, dumpReply);
+    const sendStart = await stepStart(page, started);
+    await withCurrentFrame(page, (frame) => frame.locator("[data-okf-comment-reply-send]").click());
+    await explained(page, () => waitFor("the reply in the document",
+      () => readThreads(bufferText(document))[0]?.comments.length === 2))
+      .catch(async (error: unknown) => { throw new Error(`${String(error)} ${await dumpReply(sendStart)}`); });
+    assert.equal(readThreads(bufferText(document))[0]!.comments[1]!.body, reply);
+    await reachThreadState(page, "the reply in the popover", sendStart,
+      async () => (await threadPopover(page))?.entries === 2, () => reopenThreadPopover(page), dumpReply);
+    await captureNow(evidence, page, "review-annotations/r05-thread-reply",
+      "The reply typed in the popover and sent with Reply is written in the thread block of the document "
+      + "and listed after the first comment.");
+
+    // Resolve from the popover, once the page shows it with both comments and Resolve enabled
+    // (no answer pending). CR 174: a failure says what the page and the host held (the page
+    // trace names what closed a popover).
+    const beforeResolve = threadCounters();
+    const dumpResolve = (start: StepStart, verdict?: StepVerdict): Promise<string> =>
+      reviewThreadState(page, document, beforeResolve, start, verdict);
+    const readyStart = await stepStart(page, started);
+    await reachThreadState(page, "the popover with both comments and Resolve enabled", readyStart, async () => {
+      const shown = await threadPopover(page);
+      return shown?.entries === 2 && shown.action === "Resolve" && shown.actionEnabled;
+    }, () => reopenThreadPopover(page), dumpResolve);
+    const resolveStart = await stepStart(page, started);
+    await withCurrentFrame(page, (frame) => frame.locator("[data-okf-comment-popover] [data-okf-comment-resolve]").click());
+    await explained(page, () => waitFor("the resolved thread in the document",
+      () => readThreads(bufferText(document))[0]?.resolved === true))
+      .catch(async (error: unknown) => { throw new Error(`${String(error)} ${await dumpResolve(resolveStart)}`); });
+    await reachThreadState(page, "the resolved state in the popover", resolveStart,
+      async () => (await threadPopover(page))?.action === "Reopen", () => reopenThreadPopover(page), dumpResolve);
+  } finally {
+    started.forEach((start) => start.dispose());
+  }
+  await captureNow(evidence, page, "review-annotations/r06-thread-resolved",
+    "Resolve was clicked: the thread block of the document says resolved and the popover offers Reopen.");
+  await document.save();
+  assert.equal(fs.readFileSync(document.uri.fsPath, "utf8"), bufferText(document), "the save writes the thread");
+}
+
 /** review-annotations/r04-r06: create, reply and resolve a review thread with the mouse and keyboard. */
 export async function scenarioReviewThreads(page: Page, evidence: Evidence): Promise<void> {
   const settings = vscode.workspace.getConfiguration("markdownOkfSchemaStudio.comments");
@@ -574,92 +749,8 @@ export async function scenarioReviewThreads(page: Page, evidence: Evidence): Pro
       await openSidePreview(document);
       await waitForPreviewReady(document);
       await setEditMode(page, false);
-      const paragraph = "p:has-text('quotable phrase')";
-      // Create: a double-click selects the word, the Comment button opens the box, Mod+Enter saves.
-      const position = await wordPosition(page, "quotable");
-      await withCurrentFrame(page, (frame) => frame.locator(paragraph).first().dblclick({ position }));
-      await waitFor("the Comment button of the selection", () => withCurrentFrame(page, async (frame) =>
-        await frame.locator("[data-okf-comment-create]").count() === 1
-        && await frame.locator("[data-okf-comment-create]").isVisible()));
-      await withCurrentFrame(page, (frame) => frame.locator("[data-okf-comment-create]").click());
-      await waitFor("the comment box with the focus", () => withCurrentFrame(page, (frame) => frame.evaluate(() =>
-        window.document.activeElement?.matches("[data-okf-comment-compose-input]") === true)));
-      await typeText(page, "Please cite a source.");
-      await press(page, `${MOD}+Enter`);
-      await waitFor("the thread in the document", () => readThreads(bufferText(document)).length === 1);
-      assert.match(bufferText(document), /<!-- COMMENT:([^:]+):start -->quotable<!-- COMMENT:\1:end -->/u);
-      assert.deepEqual(readThreads(bufferText(document))[0]!.comments,
-        [{ author: "Ada Reviewer", body: "Please cite a source." }]);
-      assert.equal(fs.readFileSync(document.uri.fsPath, "utf8"), text, "the file on disk waits for a save");
-      assert.equal(fs.existsSync(path.join(directory, "notes.comments.json")), false, "no comments file is created");
-      await waitFor("the highlighted quote and the closed box", () => withCurrentFrame(page, async (frame) =>
-        await frame.locator("mark[data-okf-comment-thread]").count() === 1
-        && await frame.locator("[data-okf-comment-compose]").count() === 0));
-      await withCurrentFrame(page, (frame) => frame.locator("mark[data-okf-comment-thread]").click());
-      await waitFor("the thread popover", () => withCurrentFrame(page, async (frame) =>
-        await frame.locator("[data-okf-comment-popover] [data-okf-comment-entry]").count() === 1));
-      await captureNow(evidence, page, "review-annotations/r04-thread-created",
-        "Reading mode; `quotable` was selected with a double-click, commented through the Comment button "
-        + "and saved with Mod+Enter. The quote is highlighted and its popover shows the comment by Ada Reviewer.");
-
-      // Reply from the popover. Each click is made on a state the page reported; a step whose state
-      // does not come is redone only when the page and the host prove an outside interruption.
-      const started: StepStart[] = [];
-      try {
-        const reply = "Added in the next revision.";
-        const beforeReply = threadCounters();
-        const dumpReply = (start: StepStart, verdict?: StepVerdict): Promise<string> =>
-          reviewThreadState(page, document, beforeReply, start, verdict);
-        const replyStart = await stepStart(page, started);
-        await withCurrentFrame(page, (frame) => frame.locator("[data-okf-comment-reply-input]").click());
-        await typeText(page, reply);
-        await reachThreadState(page, "the typed reply in the open popover", replyStart, async () => {
-          const shown = await threadPopover(page);
-          return shown?.entries === 1 && shown.reply === reply;
-        }, async () => {
-          // The page never focuses the reply box itself: the click gives it the caret.
-          await reopenThreadPopover(page);
-          await withCurrentFrame(page, (frame) => frame.locator("[data-okf-comment-reply-input]").click());
-          await selectAllInControl(page, "[data-okf-comment-reply-input]", "the reply box");
-          await typeText(page, reply);
-        }, dumpReply);
-        const sendStart = await stepStart(page, started);
-        await withCurrentFrame(page, (frame) => frame.locator("[data-okf-comment-reply-send]").click());
-        await explained(page, () => waitFor("the reply in the document",
-          () => readThreads(bufferText(document))[0]?.comments.length === 2))
-          .catch(async (error: unknown) => { throw new Error(`${String(error)} ${await dumpReply(sendStart)}`); });
-        assert.equal(readThreads(bufferText(document))[0]!.comments[1]!.body, reply);
-        await reachThreadState(page, "the reply in the popover", sendStart,
-          async () => (await threadPopover(page))?.entries === 2, () => reopenThreadPopover(page), dumpReply);
-        await captureNow(evidence, page, "review-annotations/r05-thread-reply",
-          "The reply typed in the popover and sent with Reply is written in the thread block of the document "
-          + "and listed after the first comment.");
-
-        // Resolve from the popover, once the page shows it with both comments and Resolve enabled
-        // (no answer pending). CR 174: a failure says what the page and the host held (the page
-        // trace names what closed a popover).
-        const beforeResolve = threadCounters();
-        const dumpResolve = (start: StepStart, verdict?: StepVerdict): Promise<string> =>
-          reviewThreadState(page, document, beforeResolve, start, verdict);
-        const readyStart = await stepStart(page, started);
-        await reachThreadState(page, "the popover with both comments and Resolve enabled", readyStart, async () => {
-          const shown = await threadPopover(page);
-          return shown?.entries === 2 && shown.action === "Resolve" && shown.actionEnabled;
-        }, () => reopenThreadPopover(page), dumpResolve);
-        const resolveStart = await stepStart(page, started);
-        await withCurrentFrame(page, (frame) => frame.locator("[data-okf-comment-popover] [data-okf-comment-resolve]").click());
-        await explained(page, () => waitFor("the resolved thread in the document",
-          () => readThreads(bufferText(document))[0]?.resolved === true))
-          .catch(async (error: unknown) => { throw new Error(`${String(error)} ${await dumpResolve(resolveStart)}`); });
-        await reachThreadState(page, "the resolved state in the popover", resolveStart,
-          async () => (await threadPopover(page))?.action === "Reopen", () => reopenThreadPopover(page), dumpResolve);
-      } finally {
-        started.forEach((start) => start.dispose());
-      }
-      await captureNow(evidence, page, "review-annotations/r06-thread-resolved",
-        "Resolve was clicked: the thread block of the document says resolved and the popover offers Reopen.");
-      await document.save();
-      assert.equal(fs.readFileSync(document.uri.fsPath, "utf8"), bufferText(document), "the save writes the thread");
+      await addsACommentOnASelectedWord(page, evidence, document, directory, text);
+      await repliesToAThreadAndResolvesIt(page, evidence, document);
     });
   } finally {
     await settings.update("authorName", originalAuthor, vscode.ConfigurationTarget.Global);

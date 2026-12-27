@@ -30,7 +30,6 @@ implemented_in_files:
 - src/core/mapping/lineDiff.ts
 tested_in_files:
 - test/core/mapping/lineHunks.test.ts
-- test/core/protocol/hostToPage.holes.test.ts
 - test/page/sideBySideCards.test.ts
 default_owner_email: gaetan@xeberon.net
 ---

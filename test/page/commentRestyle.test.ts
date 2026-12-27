@@ -451,7 +451,7 @@ test("saving one comment on a large git-tracked document restyles at most 100 el
   await saveOneComment(t, true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-043#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-043#S2
 test("replying to a thread of a large document restyles at most 100 elements and renumbers the lines below", { timeout: 180_000 }, async (t) => {
   const opened = await openPage(withThread);
   if (!opened) {

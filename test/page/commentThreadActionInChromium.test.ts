@@ -11,7 +11,7 @@ import type { Page } from "playwright-core";
 import type { CommentSelection } from "../../src/core/comments/inFileFormat";
 import { planNewThread } from "../../src/core/comments/inFilePlacement";
 import { applyTextEdits } from "../../src/core/edits/textEdit";
-import { buildPage, launch, openPage, TIMEOUT_MS } from "./chromiumPage";
+import { buildPage, drawn, launch, openPage, TIMEOUT_MS } from "./chromiumPage";
 
 const THREAD = {
   id: "t_1",
@@ -123,6 +123,46 @@ test("Thread in the editor of a labelled heading takes the message in the box an
       assert.ok("edits" in placed);
       const written = applyTextEdits(source, placed.edits);
       assert.match(written, /<!-- COMMENT:t_1:start -->\n\(lab\)=\n# Title\n<!-- COMMENT:t_1:end -->/u);
+    } finally {
+      await browser.close();
+    }
+  });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-026#S7
+test("opening and closing a comment box above the text being read does not move that text",
+  { timeout: 120_000 }, async (t) => {
+    const paragraphs = Array.from({ length: 40 }, (_, index) => `Paragraph ${index + 1} of the page.`);
+    paragraphs.splice(5, 0, "<!--\nfirst line of the note\nsecond line\nthird line\n-->");
+    const pagePath = await buildPage(`# Title\n\n${paragraphs.join("\n\n")}\n`);
+    const browser = await launch(t);
+    if (!browser) return;
+    try {
+      const page = await openPage(browser, pagePath);
+      const read = page.locator("#sphinx-myst-preview-content p", { hasText: "Paragraph 20 of" });
+      await read.evaluate((element) => window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - 150));
+      await drawn(page);
+      const place = () => page.evaluate(() => ({
+        top: [...document.querySelectorAll("#sphinx-myst-preview-content p")]
+          .find((element) => element.textContent!.startsWith("Paragraph 20 of"))!.getBoundingClientRect().top,
+        height: document.documentElement.scrollHeight,
+        open: document.querySelector(".okf-comment > .okf-chip")!.getAttribute("aria-expanded"),
+      }));
+      // The chip is above the window: the click is sent to it without scrolling there.
+      const press = async () => {
+        await page.evaluate(() => (document.querySelector(".okf-comment > .okf-chip") as HTMLElement).click());
+        await drawn(page);
+      };
+      const closed = await place();
+      await press();
+      const opened = await place();
+      assert.equal(opened.open, "true");
+      assert.ok(opened.height > closed.height + 20, "the open box makes the page taller");
+      assert.ok(Math.abs(opened.top - closed.top) <= 1, `the text moved on open: ${closed.top} to ${opened.top}`);
+      await press();
+      const after = await place();
+      assert.equal(after.open, "false");
+      assert.equal(after.height, closed.height);
+      assert.ok(Math.abs(after.top - closed.top) <= 1, `the text moved on close: ${closed.top} to ${after.top}`);
     } finally {
       await browser.close();
     }

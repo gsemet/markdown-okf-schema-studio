@@ -209,6 +209,9 @@ manifest of the built VSIX.
 The walk of PlantUML with the JAR, in the diagrams scope, runs a real `plantuml.jar` with a real
 Java: the one `STUDIO_PLANTUML_JAR` names, else the one of Ubuntu's `plantuml` package. No walk
 downloads one; where there is none, that walk is skipped and says why.
+Path `S1` of StRS-MDOKFSTUDIO-REVIEW-008, where a coding agent answers a
+comment, is walked at the unit level instead: `test/core/comments/reviewSkillReply.test.ts` plays the
+agent with the commands of the review skill on a real file.
 `npm run test:walks` runs them after the bundle build, in `just ci-visual 3`, where Chromium
 is required; a report goes to `out/reports/walks/`.
 
@@ -304,8 +307,11 @@ line and a block moved with an arrow, then the paths of the palette, the slash m
 that no integration test accepts.
 `table-editing` accepts path `S1` of StRS-MDOKFSTUDIO-TABLE-005 in a trusted window: a pipe table is
 converted to a list-table and back from its raw text box, and the document ends byte for byte as it began.
+`review-annotations` accepts, in a trusted window, path `S1` of StRS-MDOKFSTUDIO-REVIEW-001, paths `S1`
+to `S3` of StRS-MDOKFSTUDIO-REVIEW-005 and path `S1` of StRS-MDOKFSTUDIO-REVIEW-008; the other review
+paths are accepted by real-window suites of `integration`.
 
-Groups with acceptance files: `rendering-core`, `code-blocks`, `gfm`, `diagrams`, `block-editing`, `palette-slash`, `table-editing`, `lifecycle-sync`, `trust-security`.
+Groups with acceptance files: `rendering-core`, `code-blocks`, `gfm`, `diagrams`, `block-editing`, `palette-slash`, `table-editing`, `review-annotations`, `lifecycle-sync`, `trust-security`.
 The other groups have no acceptance file yet.
 
 - Command: `just ci-acceptance [GROUP]`; with no group, it runs every group that has a file.

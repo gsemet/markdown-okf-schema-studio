@@ -44,7 +44,6 @@ function setup(options: {
   return { root, button, toggle, messages, layout, state: () => state };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S3
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S5
 test("comments are shown by default and the button says how to hide them", () => {
   const { root, button, toggle } = setup();
@@ -54,6 +53,7 @@ test("comments are shown by default and the button says how to hide them", () =>
   assert.equal(button.getAttribute("data-tooltip"), "Hide comments");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S5
 test("a click hides the comment chips, posts the preference, keeps the state and re-lays out", () => {
   const { root, button, toggle, messages, layout, state } = setup({ state: { expandedChips: ["3:0"] } });
   button.click();

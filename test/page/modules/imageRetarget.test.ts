@@ -194,7 +194,7 @@ test("a dragged frame stays inside its picture and a side keeps the shortest len
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-072#S3
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-067#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-067#S1
 test("a frame at the edge of a picture whose size has more than two decimals stays inside it", () => {
   const native = { width: 1600.456, height: 900.456 };
   const shortest = { width: 16, height: 16 };

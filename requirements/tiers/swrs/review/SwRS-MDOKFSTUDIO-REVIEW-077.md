@@ -28,7 +28,6 @@ derived_by: []
 implemented_in_files:
 - src/core/mapping/wordDiff.ts
 tested_in_files:
-- test/core/mapping/lineHunks.test.ts
 - test/core/mapping/wordDiff.test.ts
 - test/integration/realWindowGaps.ts
 - test/page/sideBySideCards.test.ts

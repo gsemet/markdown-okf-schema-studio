@@ -43,6 +43,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/preview/commentStyles.test.ts
 - test/core/preview/previewStylesGutter.test.ts
+- test/page/commentThreadActionInChromium.test.ts
 - test/page/modules/chipToggle.test.ts
 - test/page/modules/reviewReq.requirements.test.ts
 - test/page/modules/stateByPosition.test.ts
