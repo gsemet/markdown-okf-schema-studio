@@ -14,8 +14,15 @@ const TABLE = "#sphinx-myst-preview-content table";
 const CELL = "[data-sphinx-preview-table-cell-editor] textarea";
 
 const LONG = "The brake pedal travels further than the drawing allows when the booster is cold ".repeat(3).trim();
-const WORD = "x".repeat(160);
-const SOURCE = `# Long cells\n\n| Part | Note | Code |\n| --- | --- | --- |\n| brake | ${LONG} | a |\n| word | ${WORD} | b |\n`;
+// The two cells edited show one short word, so their row is one line high before the editor opens, and hold a
+// long text the reading view does not show: a link title, and a link address without a space. The wrap and the
+// taller row do not depend on the fonts of the platform.
+const SENTENCE = `[pedal](#pedal "${LONG}")`;
+const WORD = `[pad](#${"x".repeat(600)})`;
+// A word the reading view shows whole: it keeps the column of the notes wider than 300 px, so that the editor
+// does not widen it, and much narrower than the two texts above.
+const WIDE = "x".repeat(90);
+const SOURCE = `# Long cells\n\n| Part | Note | Code |\n| --- | --- | --- |\n| brake | ${SENTENCE} | a |\n| word | ${WORD} | b |\n| wide | ${WIDE} | c |\n`;
 
 const columnWidths = (page: Page): Promise<number[]> => page.locator(`${TABLE} th`).evaluateAll((cells) =>
   cells.map((cell) => cell.getBoundingClientRect().width));
@@ -40,7 +47,7 @@ test("the open cell wraps a long text, also one without a space, and the other c
 
   for (const width of [900, 460]) {
     await page.setViewportSize({ width, height: 700 });
-    for (const [row, text] of [[1, LONG], [2, WORD]] as const) {
+    for (const [row, text] of [[1, SENTENCE], [2, WORD]] as const) {
       const where = `${text === WORD ? "the word" : "the sentence"} at ${width} px`;
       const before = await columnWidths(page);
       const height = await rowHeight(page, row);

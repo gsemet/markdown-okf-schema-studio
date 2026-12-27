@@ -882,7 +882,6 @@ test("a table cell arrow moves to a rendered cell only when the model has it", (
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S4
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S6
 test("the table cell field is re-fitted when the preview is resized", () => {
   const harness = createRuntimeHarness();
   const { input } = openTableCellEditorForTab(harness);
@@ -897,6 +896,7 @@ test("the table cell field is re-fitted when the preview is resized", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S7
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S6
 test("the table cell editor has Done and Cancel but no status hint", () => {
   const harness = createRuntimeHarness();
   const { cells, input } = openTableCellEditorForTab(harness);

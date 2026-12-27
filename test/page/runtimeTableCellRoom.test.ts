@@ -39,8 +39,7 @@ function openInColumn(layout: Layout, start?: [number, number]) {
   return { harness, roomOf, withRoom, column: opened.cells[0][0].closest("table")!.parentElement!, ...opened };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S6
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S8
 test("a cell opened in a 200 px column gets the room of the column less 16 px margins and its own padding and borders", () => {
   const { cells, roomOf, withRoom } = openInColumn({ column: 200 });
   // 200 - 2 x 16 - 2 x 10 - 2 x 1.
@@ -61,8 +60,7 @@ test("in a wide column the room is 300 px or more, so the cell keeps its 300 px 
   assert.ok(Number.parseFloat(roomOf(cells[1][0])) >= 300);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S6
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S8
 test("Tab to the next cell moves the room property to it", () => {
   const { cells, roomOf, input, withRoom } = openInColumn({ column: 200 });
   input().dispatch("keydown", { key: "Tab", preventDefault: () => undefined });
@@ -72,7 +70,6 @@ test("Tab to the next cell moves the room property to it", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S4
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S5
 test("a window resize under the open editor measures the room again", () => {
   const { harness, cells, roomOf, column } = openInColumn({ column: 200 });
   assert.equal(roomOf(cells[1][0]), "146px");
@@ -82,13 +79,25 @@ test("a window resize under the open editor measures the room again", () => {
   assert.equal(roomOf(cells[1][0]), "206px");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S1
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-003#S5
-test("closing the cell editor with Escape or Done leaves no cell with the room property", () => {
+test("closing the cell editor with Escape or Done leaves no cell with the room property, and a resize touches nothing", () => {
+  // The height of the text box after a window resize: its content is 77 px high.
+  const resized = (opened: ReturnType<typeof openInColumn>, field: RuntimeElement): string => {
+    Object.defineProperty(field, "scrollHeight", { get: () => 77, configurable: true });
+    field.style.height = "5px";
+    opened.harness.dispatchWindow("resize");
+    opened.harness.flushFrames();
+    return String(field.style.height);
+  };
+
   const escaped = openInColumn({ column: 200 });
+  const field = escaped.input();
   assert.equal(escaped.withRoom().length, 1);
-  escaped.input().dispatch("keydown", { key: "Escape", preventDefault: () => undefined });
+  assert.equal(resized(escaped, field), "77px", "with the editor open, a resize fits its text box");
+  field.dispatch("keydown", { key: "Escape", preventDefault: () => undefined });
   assert.deepEqual(escaped.withRoom(), []);
+  assert.equal(resized(escaped, field), "5px", "with no editor open, a resize leaves the text box alone");
+  assert.deepEqual(escaped.withRoom(), [], "and measures no cell");
 
   // Done on an unchanged cell closes the editor at once.
   const done = openInColumn({ column: 200 });
@@ -97,5 +106,7 @@ test("closing the cell editor with Escape or Done leaves no cell with the room p
   assert.equal(done.withRoom().length, 1);
   buttons[0].dispatch("click");
   done.harness.flushTimers();
+  assert.deepEqual(done.withRoom(), []);
+  assert.equal(resized(done, done.input()), "5px");
   assert.deepEqual(done.withRoom(), []);
 });
