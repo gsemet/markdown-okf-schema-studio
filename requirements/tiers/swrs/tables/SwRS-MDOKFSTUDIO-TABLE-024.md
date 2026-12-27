@@ -33,9 +33,11 @@ implemented_in_files:
 - src/page/features/tableCellEditor.ts
 - src/page/modules/tableTabRow.ts
 tested_in_files:
+- test/integration/realInput/tableInContainer.ts
 - test/integration/realInput/tableTabRow.ts
+- test/page/runtimeTableCellEditor.test.ts
 - test/page/runtimeTableCellTabRow.test.ts
-- test/visual/tableTabHintScenarios.ts
+- test/page/runtimeTableInContainer.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -65,9 +67,10 @@ When a writer presses Tab in the last cell of the last row of a pipe table, Mark
 
 ### Verification notes
 
-- Method: test/page/runtimeTableCellEditor.test.ts (Tab in the last cell adds a row; the pending navigation cleared when the final save cannot be posted).
-- Method: test/integration/realInput/markers.ts and real-window scenario scenarioTableTab (id table-editing/r05-tab-adds-row) in test/integration/realInput/editorWidgets.ts (Tab along a row, Tab in the last cell, the first cell of the new row shows the text typed after Tab).
-- Criteria: One extra row in editedText and the editor reopened in column 0 of the new row. The cleared pending navigation is read from tabThroughTableCells and has no dedicated test.
+- Method: test/page/runtimeTableCellEditor.test.ts (Tab in the last cell adds a row).
+- Method: real-window scenario scenarioTableTab (id table-editing/r05-tab-adds-row) in test/integration/realInput/editorWidgets.ts (Tab along a row, Tab in the last cell, the first cell of the new row shows the text typed after Tab).
+- Method: test/page/runtimeTableCellTabRow.test.ts (a save that cannot be posted forgets where to reopen the editor) and test/page/runtimeTableInContainer.test.ts (a table in a quote, a GFM alert or a MyST admonition).
+- Criteria: One extra row in editedText and the editor reopened in column 0 of the new row.
 
 ### Related requirements
 

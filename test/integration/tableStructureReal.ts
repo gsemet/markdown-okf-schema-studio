@@ -8,6 +8,7 @@ import * as assert from "node:assert/strict";
 import type { Page } from "playwright-core";
 import * as vscode from "vscode";
 
+import { waitForNoBlockEditor, withDocument } from "./realInput/common";
 import {
   bufferText,
   closeAllEditors,
@@ -50,9 +51,75 @@ function listRows(text: string): string[][] {
   return rows;
 }
 
+const ROWS_DOCUMENT = [
+  "# Rows", "", "| Name | Value |", "| --- | --- |", "| one | 1 |", "| two | 2 |", "| three | 3 |", "",
+].join("\n");
+
+/** The texts of the cells of the rendered table, row by row. */
+const shownRows = (page: Page): Promise<string[][]> => withCurrentFrame(page, (frame) =>
+  frame.locator("#sphinx-myst-preview-content table tr").evaluateAll((rows) =>
+    rows.map((row) => Array.from(row.querySelectorAll("th, td"), (cell) => (cell.textContent ?? "").trim()))));
+
+/** Opens `ROWS_DOCUMENT` in edit mode, its cell editor in the cell that shows `text`. */
+async function withCellOpen(
+  page: Page, prefix: string, text: string, run: (document: vscode.TextDocument) => Promise<void>,
+): Promise<void> {
+  await withDocument(prefix, ROWS_DOCUMENT, async (document) => {
+    await openSidePreview(document);
+    await waitForRender(document);
+    await setEditMode(page, true);
+    await withCurrentFrame(page, (frame) => frame.locator("td").filter({ hasText: new RegExp(`^${text}$`, "u") }).click());
+    await waitForEditor(page, CELL);
+    await run(document);
+  });
+}
+
+/** Waits for the row button to reach the buffer and the page, then closes the reopened cell editor. */
+async function savedRows(
+  page: Page, document: vscode.TextDocument, expected: string, rows: readonly string[][],
+): Promise<void> {
+  await waitFor("the row change to reach the source buffer", () => bufferText(document) === expected);
+  await waitForRender(document);
+  await waitForEditor(page, CELL);
+  await press(page, "Escape");
+  await waitForNoBlockEditor(page, "the cell editor to close");
+  await waitFor(`the page to show the rows ${JSON.stringify(rows)}`, async () =>
+    JSON.stringify(await shownRows(page)) === JSON.stringify(rows));
+}
+
+/** Path "add a row below": the bar of the first body row, its name, place and position, and Row below. */
+// @accepts_req StRS-MDOKFSTUDIO-TABLE-004#S1
+async function addsARowBelow(page: Page): Promise<void> {
+  await withCellOpen(page, "realinput-t114-add", "one", async (document) => {
+    const bar = await withCurrentFrame(page, async (frame) => {
+      const toolbar = frame.getByRole("toolbar", { name: "Table row and column actions" });
+      await toolbar.getByText("Row 1 of 3 · column 1 of 2").waitFor();
+      return { box: await toolbar.boundingBox(), table: await frame.locator("#sphinx-myst-preview-content table").boundingBox() };
+    });
+    assert.ok(bar.box && bar.table, "the bar and the table have a box");
+    const gap = bar.table.y - (bar.box.y + bar.box.height);
+    assert.ok(gap >= -1 && gap < 40, `the bar is directly above the table: ${JSON.stringify(bar)}`);
+    await withCurrentFrame(page, (frame) => frame.getByRole("button", { name: "Insert row after selected row" }).click());
+    await savedRows(page, document, ROWS_DOCUMENT.replace("| one | 1 |\n", "| one | 1 |\n|     |   |\n"),
+      [["Name", "Value"], ["one", "1"], ["", ""], ["two", "2"], ["three", "3"]]);
+  });
+}
+
+/** Path "delete a row": the bar on a row that holds text, and Row −. */
+// @accepts_req StRS-MDOKFSTUDIO-TABLE-004#S2
+async function deletesARow(page: Page): Promise<void> {
+  await withCellOpen(page, "realinput-t114-delete", "two", async (document) => {
+    await withCurrentFrame(page, (frame) => frame.getByRole("button", { name: "Delete selected row" }).click());
+    await savedRows(page, document, ROWS_DOCUMENT.replace("| two | 2 |\n", ""),
+      [["Name", "Value"], ["one", "1"], ["three", "3"]]);
+  });
+}
+
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-011#S1
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-011#S2
 export async function scenarioTableStructure(page: Page): Promise<void> {
+  await addsARowBelow(page);
+  await deletesARow(page);
   const fixture = createFixture("realinput-t114", { "structure.md": SOURCE });
   try {
     const document = await vscode.workspace.openTextDocument(vscode.Uri.file(fixture.path("structure.md")));

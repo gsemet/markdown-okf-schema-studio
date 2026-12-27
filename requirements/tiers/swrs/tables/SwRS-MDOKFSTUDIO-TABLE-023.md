@@ -41,7 +41,9 @@ tested_in_files:
 - test/integration/realInput/editorWidgets.ts
 - test/page/runtimeBlockEditor.test.ts
 - test/page/runtimeTableCellEditor.test.ts
+- test/page/runtimeTableCellSession.test.ts
 - test/visual/capture_cell_editor_checks.py
+- test/walks/tableCellLayout.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -112,7 +114,8 @@ Home moves the caret to the start of the text, and Shift extends the selection.
 - Method: test/page/runtimeTableCellEditor.test.ts (Tab and Shift+Tab, Tab in the last cell, Shift+Tab in the first header cell, arrow keys in every direction, native arrows with a selection, modifiers, IME or a caret inside a multi-line cell, arrow without a matching model cell, block navigation fallback for ArrowUp, Home and End, the table box scrolled to a cell right of it, left of it across the wrap and with Shift+Tab, a visible cell, a target wider than the box, a click on a partly hidden cell, a layout pass that resizes the box under an open editor; scenarios Tab along a row, Shift+Tab, ArrowLeft and ArrowRight, ArrowUp and ArrowDown, keys that stay native, no cell in the arrow direction, Home and End).
 - Method: test/page/runtimeBlockEditor.test.ts (a table cell arrow inside a wrapped cell does not move to another cell; keys that stay native, wrapped cell row).
 - Method: test/page/runtimeEditorFlush.test.ts (Ctrl+Tab pass-through; Shift+Tab and held modifiers, Ctrl+Tab row).
-- Method: visual scenario table-editing/v02 (step arrowdown, ArrowDown only) and check_cell_end_key in test/visual/capture_edit_checks.py on scenario table-editing/v01 (Home and End); the scroll assertions bite on macOS only, because headless Chromium on Linux moves the caret natively.
+- Method: visual scenario table-editing/v02 (step arrowdown, ArrowDown only) and check_cell_end_key in test/visual/capture_cell_editor_checks.py on scenario table-editing/v01 (Home and End); the scroll assertions bite on macOS only, because headless Chromium on Linux moves the caret natively.
+- Method: test/page/runtimeTableCellSession.test.ts (ArrowDown and ArrowUp between cells with the place of the caret; an arrow past the first or the last cell of a table) and test/walks/tableCellLayout.test.ts (Chromium: ArrowUp and ArrowDown between the wrapped lines of a long cell before they leave it).
 - Criteria: The text box parent, value and selection range after each key, one previewEditOpen only for the moves inside the table; not prevented and no message posted for every native case. Shift+Ctrl+Tab has no test; the other block-navigation directions follow the same branch and are not asserted separately.
 
 ### Related requirements

@@ -49,6 +49,7 @@ tested_in_files:
 - test/visual/capture_cell_editor_checks.py
 - test/visual/capture_table_cell_room.py
 - test/visual/tableCellRoomScenarios.ts
+- test/walks/tableCellLayout.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -110,13 +111,14 @@ When a writer opens a cell editor in a pipe table, Markdown OKF Studio SHALL sho
 - THEN the buttons wrap within their column and do not widen it
 
 ### Verification notes
-- Method: visual check check_cell_editor_chrome in test/visual/capture_edit_checks.py, run on scenarios table-editing/v02 to v05 (900 and 460 px, light and dark): font equality, wrapping, column widths; scenarios table-editing/v01 (sixteen columns) and v02 to v05 (buttons).
+- Method: visual check check_cell_editor_chrome in test/visual/capture_cell_editor_checks.py, run on scenarios table-editing/v02 to v05 (900 and 460 px, light and dark): font equality, wrapping, column widths; scenarios table-editing/v01 (sixteen columns) and v02 to v05 (buttons).
 - Method: test/core/preview/previewStyles.test.ts (the shared textarea rule with contain: inline-size in src/core/preview/styles/tableEditStyles.ts).
 - Method: test/page/runtimeTableCellEditor.test.ts ("the table cell field is re-fitted when the preview is resized" for the window resize; "the table cell editor has Done and Cancel but no status hint" for the buttons).
 - Method: test/core/preview/previewStyles.test.ts ("in edit mode table cells keep a minimum width and the edited cell is wider": the 8em and 300 px rules are scoped to edit mode); visual check check_cell_editor_chrome asserts the edited cell is at least min(300 px, room) wide and the other columns keep their width.
 - Method: test/page/runtimeTableCellRoom.test.ts (the room property written on the edited cell: a 200 px column, the row-handle shift, a wide column, Tab to the next cell, a window resize, Escape and Done); visual scenario table-editing/v29-cell-editor-clamped-light-280 (check_cell_clamped_to_pane in test/visual/capture_table_cell_room.py: the cell, text box and both buttons inside the table's box and the viewport, the cell at least 8em and under 300 px).
 - Method: real-window test test/integration/tableEmptyColumn.test.ts (cream preview theme on a dark VS Code theme): a column is added with the toolbar Col +, saved with Done, its empty header is opened; the empty column cells are measured at least 8em wide, the edited cell at least 300 px wide and the editor inside it (it fails on the old CSS: the column was 23 px wide).
-- Criteria: The computed font family, size and line height of the cell text box equal those of the block editor rule; the style comes from the shared textarea rule. The visual check fails when the selected cell is more than 1 px wider or narrower than before the editor opened (a cell that was narrower than min(300 px, room) must be min(300 px, room) wide, an exception to the 1 px rule), or when the cell is shorter than before. The wrapping rule (pre-wrap, overflow-wrap anywhere, overflow hidden, height from scrollHeight) is read from the style and the field's resize function; no scenario asserts the absence of a scrollbar or the unbreakable-text boundary. The resizeTextarea hook of the active edit is called by the layout stabiliser and sets the height; the no-editor boundary is not tested. Both buttons are descendants of the cell editor region and below the text box. Wide tables themselves are specified in layout-width.
+- Method: test/walks/tableCellLayout.test.ts (Chromium, 900 and 460 px: a long sentence and a long word without a space wrap in the open cell, the row grows, the field has no scrollbar and the other columns keep their width).
+- Criteria: The computed font family, size and line height of the cell text box equal those of the block editor rule; the style comes from the shared textarea rule. The visual check fails when the selected cell is more than 1 px wider or narrower than before the editor opened (a cell that was narrower than min(300 px, room) must be min(300 px, room) wide, an exception to the 1 px rule), or when the cell is shorter than before. The wrapping rule (pre-wrap, overflow-wrap anywhere, overflow hidden, height from scrollHeight) is read from the style and the field's resize function; the walk in tableCellLayout.test.ts asserts the absence of a scrollbar and the unbreakable-text boundary. The resizeTextarea hook of the active edit is called by the layout stabiliser and sets the height; the no-editor boundary is not tested. Both buttons are descendants of the cell editor region and below the text box. Wide tables themselves are specified in layout-width.
 
 <!-- okf:links:start -->
 ### Links

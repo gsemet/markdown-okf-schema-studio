@@ -51,7 +51,7 @@ When the cell editor opens or moves in a table, in any table form, that scrolls 
 ### Verification notes
 
 - Method: test/page/runtimeTableCellEditor.test.ts (the table box scrolled to a cell right of it, left of it across the wrap and with Shift+Tab, a visible cell, a target wider than the box, a click on a partly hidden cell, a layout pass that resizes the box under an open editor).
-- Method: test/integration/realInput/markers.ts and real-window scenario scenarioWideTableTab in test/integration/realInput/wideTableTab.ts, assertion only (Tab in a table wider than the pane: real Tab and Shift+Tab presses through the row and across the wrap, and from the last cell of a table scrolled to its end, in Margin and Auto width).
+- Method: real-window scenario scenarioWideTableTab in test/integration/realInput/wideTableTab.ts, assertion only (Tab in a table wider than the pane: real Tab and Shift+Tab presses through the row and across the wrap, and from the last cell of a table scrolled to its end, in Margin and Auto width).
 - Criteria: the table scrollLeft after each move (unit) and, in the real window, the editor rect inside the webview viewport and no horizontal page scroll after every key; the reveal runs at the end of renderTableCellEditor and again after every Auto width layout pass; the reopen after a re-render (Tab in the last cell, a structural button of the table bar) goes through the same source-reply open path and has no dedicated test; the scroll assertions bite on macOS only, because headless Chromium on Linux moves the caret natively.
 
 ### Related requirements

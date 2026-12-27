@@ -1,7 +1,7 @@
 import * as assert from "node:assert/strict";
 import { type Page } from "playwright-core";
 
-import { withDocument } from "./common";
+import { waitForNoBlockEditor, withDocument } from "./common";
 import {
   bufferText,
   openSidePreview,
@@ -55,8 +55,10 @@ async function openCell(page: Page, text: string): Promise<void> {
  * cell editor and the table bar on a click, not the raw block editor. A typed letter and Enter
  * change only that cell, the quote prefixes, the alert marker line and the directive fence and
  * option line stay as written, and Tab in the last cell adds a row that carries the prefix.
+ * @accepts_req StRS-MDOKFSTUDIO-TABLE-001#S2
  * @tests_req SwRS-MDOKFSTUDIO-TABLE-021#S1
  * @tests_req SwRS-MDOKFSTUDIO-TABLE-021#S3
+ * @tests_req SwRS-MDOKFSTUDIO-TABLE-024#S4
  */
 export async function scenarioTableInContainer(page: Page): Promise<void> {
   await withDocument("realinput-table-in-container", DOCUMENT, async (document) => {
@@ -93,5 +95,19 @@ export async function scenarioTableInContainer(page: Page): Promise<void> {
     const text = bufferText(document).split("\n");
     assert.equal(text[text.indexOf("> [!NOTE]") + 1], "> | N1 | N2 |");
     await waitForEditor(page, CELL);
+
+    // The alert again, with a typed letter and Enter: only that cell changes, the prefix stays.
+    await press(page, "Escape");
+    await waitForNoBlockEditor(page, "the cell editor of the new row to close");
+    await waitForRender(document);
+    const before = bufferText(document);
+    await openCell(page, "na");
+    await press(page, "End");
+    await typeText(page, "Z");
+    await press(page, "Enter");
+    await waitFor("the edited cell of the alert in the buffer", () => bufferText(document).includes("> | naZ | nb |"));
+    assert.equal(bufferText(document), before.replace("> | na | nb |", "> | naZ | nb |"));
+    await waitForRender(document);
+    await waitForNoBlockEditor(page, "the cell editor of the alert to close");
   });
 }

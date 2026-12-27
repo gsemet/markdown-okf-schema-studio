@@ -150,6 +150,7 @@ test("Tab and the arrow keys move between the cells of a quoted table and keep t
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-021#S2
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-024#S4
 test("Tab in the last cell of a quoted table adds a prefixed row and the editor reopens in that table", () => {
   const harness = createRuntimeHarness();
   const { cells, table } = buildQuote(harness);
@@ -233,6 +234,7 @@ test("the second of two tables in a quote is edited by its rank and reopens by i
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-021#S1
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-021#S3
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S11
 test("a quoted table's bar disables Convert to list-table and says why", () => {
   const harness = createRuntimeHarness();
   const { cells } = buildQuote(harness);
@@ -243,6 +245,20 @@ test("a quoted table's bar disables Convert to list-table and says why", () => {
   const before = harness.messages.length;
   convert.dispatch("click");
   assert.equal(messagesAfter(harness, before).some((message) => message.type === "previewEditSave"), false);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-024#S4
+test("Tab in the last cell of a table inside a GFM alert or a MyST admonition adds a row in the container", () => {
+  const addedBy = (source: string): unknown => {
+    const harness = createRuntimeHarness();
+    const { cells } = buildQuote(harness);
+    open(harness, cells, 2, 1, source);
+    input(harness).dispatch("keydown", { key: "Tab", preventDefault: () => undefined });
+    return finalSaves(harness).at(-1)?.editedText;
+  };
+  const table = "| Q1 | Q2 |\n| --- | --- |\n| qa | qb |\n| qc | qd |\n";
+  assert.equal(addedBy(`> [!NOTE]\n${QUOTE}`), `> [!NOTE]\n${QUOTE}> |    |    |\n`);
+  assert.equal(addedBy(`:::{note}\n${table}:::\n`), `:::{note}\n${table}|    |    |\n:::\n`);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-021#S3

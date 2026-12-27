@@ -42,6 +42,7 @@ tested_in_files:
 - test/core/preview/previewStyles.test.ts
 - test/integration/realInput/editorWidgets.ts
 - test/page/runtimeTableCellEditor.test.ts
+- test/page/runtimeTableCellSession.test.ts
 - test/visual/capture_edit_checks.py
 - test/visual/scenarioDefinitions3.ts
 default_owner_email: gaetan@xeberon.net
@@ -64,7 +65,7 @@ When a cell editor opens in a pipe table or a list-table, Markdown OKF Studio SH
 | Input | Outcome |
 | --- | --- |
 | A table that is the only child of a div wrapper that has no source-line attribute, a cell editor opens | The bar is placed before the wrapper |
-| A table without a parent | The bar falls back to the body (read from the code, untested) |
+| A table without a parent | The bar falls back to the body |
 | The editor moves to the next cell with Tab | The same bar element is still in place and only its status changes |
 | The editor is closed by Escape or by a save | No table bar is left |
 
@@ -116,12 +117,13 @@ When a cell editor opens in a pipe table or a list-table, Markdown OKF Studio SH
 | Input | Outcome |
 | --- | --- |
 | Cell editor open in a 460 px pane | The bar and its cell formatting group wrap onto several lines: no button of the cell group lies outside the bar and the bar is not wider than the viewport |
-| Cell editor open in a 360 px pane | The bar and its group wrap inside the pane without overlap, which follows from the wrapping style and is not covered by any scenario |
+| Cell editor open in a 360 px pane | The bar and its group wrap inside the pane without overlap, which follows from the wrapping style |
 
 ### Verification notes
 
 - Method: test/page/runtimeTableCellEditor.test.ts (table toolbar sits in the flow above the table with text labels and a position status; table editing switches cells without losing changes and finalizes before leaving the table; table cell editing exposes row and column operations and saves the edited table; scenarios bar above the table, placement and lifetime, seven buttons, groups (group attributes), status).
-- Method: test/integration/realInput/markers.ts and real-window scenario scenarioTableToolbar (id table-editing/r06-cell-bar-in-flow) in test/integration/realInput/editorWidgets.ts (bar above the table); visual scenarios table-editing/v02 to v05 (a bar directly above the table that covers no cell) and table-editing/v24 and v25 (360 px: one rule per group, the rule of the cell group level with the group's first line).
+- Method: real-window scenario scenarioTableToolbar (id table-editing/r06-cell-bar-in-flow) in test/integration/realInput/editorWidgets.ts (bar above the table); visual scenarios table-editing/v02 to v05 (a bar directly above the table that covers no cell) and table-editing/v24 and v25 (360 px: one rule per group, the rule of the cell group level with the group's first line).
+- Method: test/page/runtimeTableCellSession.test.ts (the bar before an anonymous wrapper, else in the body, and removed with the editor; its seven labelled operations, then the cell formatting group).
 - Method: test/visual/capture_edit_checks.py: check_cell_bar_formatting (seven operations; narrow pane at 460 px on table-editing/v03 and v05) and check_cell_editor_chrome (status centring, on table-editing/v01 to v05).
 - Method: test/core/preview/previewStyles.test.ts (status centring style) and test/core/preview/fmtableReq.requirements.test.ts (the table bar status takes no room when it is empty).
 - Criteria: The toolbar role and name, its position before the table, and in the visual check a bottom edge not below the table top; seven elements with data-sphinx-table-operation, each with an icon and a title; the exact status strings, T being the number of body rows of the model; a centre difference of at most 2 px, or a status below the button row; no cell group button outside the bar and no horizontal overflow at 460 px. The tooltip display and position are not asserted for this bar. The rule style is a style rule in src/core/preview/styles/tableEditStyles.ts selecting the first button of the column group and of the table group (adjacent-sibling selectors); the style test in previewStyles.test.ts reads that selector and the flex rule of the wrapper that holds the cell group's separator (editPaletteStyles.ts); the wrapping itself is shown by the visual scenarios. Scenarios table-editing/v24 and v25 (360 px) reach the branch of the check that expects wrapping at 400 px or less; the check also reads the computed rule of each operation button and the position of the cell group's separator against its first button. The descriptions of visual scenarios table-editing/v02 to v05 in test/visual/scenarioIds.ts still say "four-action row and column bar", which is stale: the bar has seven operations and the check asserts seven.

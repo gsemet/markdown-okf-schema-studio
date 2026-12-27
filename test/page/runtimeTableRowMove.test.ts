@@ -172,6 +172,7 @@ test("a row of a table inside a quote moves with the quote prefix kept on every 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-021#S3
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-004#S8
 test("a column of a table inside a quote moves with the quote prefix kept on every line", () => {
   const quoted = "> | H1 | H2 |\n> | --- | --- |\n> | a | 1 |\n> | b | 2 |\n> | c | 3 |\n";
   const harness = createRuntimeHarness();
@@ -182,6 +183,21 @@ test("a column of a table inside a quote moves with the quote prefix kept on eve
   const [save] = messagesOf(harness, "previewEditSave");
   assert.ok(save, "the move of a column of a quoted table is saved");
   assert.equal(save.editedText, "> | H2 | H1 |\n> | --- | --- |\n> | 1 | a |\n> | 2 | b |\n> | 3 | c |\n");
+
+  const sourceMovedBy = (source: string): unknown[] => {
+    const next = createRuntimeHarness();
+    pipeTable(next);
+    next.editModeButton.dispatch("click");
+    columnHandle(0)!.dispatch("keydown", altKey("ArrowRight"));
+    sourceReply(next, source);
+    return messagesOf(next, "previewEditSave").map((message) => message.editedText);
+  };
+  assert.deepEqual(sourceMovedBy("> [!NOTE]\n> | H1 | H2 |\n> | --- | --- |\n> | a | 1 |\n"),
+    ["> [!NOTE]\n> | H2 | H1 |\n> | --- | --- |\n> | 1 | a |\n"], "a GFM alert keeps its marker and prefix");
+  assert.deepEqual(sourceMovedBy(":::{note}\n| H1 | H2 |\n| --- | --- |\n| a | 1 |\n:::\n"),
+    [":::{note}\n| H2 | H1 |\n| --- | --- |\n| 1 | a |\n:::\n"], "a MyST admonition keeps its fence");
+  assert.deepEqual(sourceMovedBy("> only words\n"), [], "no pipe table");
+  assert.deepEqual(sourceMovedBy(`${quoted}>\n> between\n>\n${quoted}`), [], "two pipe tables");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-002#S5

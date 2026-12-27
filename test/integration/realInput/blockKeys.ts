@@ -650,6 +650,66 @@ export async function scenarioArrowNavigation(page: Page, evidence: Evidence): P
   });
 }
 
+/** A table whose cells the writer edits one after the other; `**y**` shows as bold. */
+const THREE_CELLS = [
+  "# Edit one cell", "", "| Name | Note |", "| --- | --- |", "| one | **y** |", "| two | x |", "| three | z |", "",
+].join("\n");
+
+/**
+ * The cell editor of a cell showing bold text holds its raw text, the text is saved before Enter,
+ * and Done and leaving the cell save and close it too.
+ */
+async function savesACellByEnterDoneAndLeaving(page: Page): Promise<void> {
+  const CELL = "[data-sphinx-preview-table-cell-editor] textarea";
+  await withDocument("realinput-s4-done", THREE_CELLS, async (document) => {
+    const closedShowing = async (description: string, expected: string, shown: string): Promise<void> => {
+      await waitFor(`${description} to reach the source buffer`, () => bufferText(document) === expected);
+      await waitForRender(document);
+      await waitForNoBlockEditor(page, `the cell editor to close after ${description}`);
+      await waitFor(`the cell to show ${shown}`, async () => await withCurrentFrame(page, (frame) =>
+        frame.locator("td").filter({ hasText: new RegExp(`^${shown}$`, "u") }).count()) === 1);
+    };
+    await openSidePreview(document);
+    await waitForRender(document);
+    await setEditMode(page, true);
+
+    await withCurrentFrame(page, (frame) =>
+      frame.locator("td").filter({ has: frame.locator("strong", { hasText: /^y$/u }) }).click());
+    await waitForEditor(page, "td [aria-label='Markdown table cell editor'] textarea");
+    assert.equal(await withCurrentFrame(page, (frame) => frame.locator(CELL).inputValue()), "**y**",
+      "the cell editor holds the raw text");
+    await press(page, "End");
+    await typeText(page, "es");
+    const typed = THREE_CELLS.replace("| one | **y** |", "| one | **y**es |");
+    await waitFor("the typed text to be saved before Enter", () => bufferText(document) === typed);
+    assert.equal(await withCurrentFrame(page, (frame) => frame.locator(CELL).count()), 1,
+      "the cell editor is still open after the save");
+    await press(page, "Enter");
+    await closedShowing("Enter", typed, "yes");
+
+    await withCurrentFrame(page, (frame) => frame.locator("td").filter({ hasText: /^x$/u }).click());
+    await waitForEditor(page, CELL);
+    await press(page, "End");
+    await typeText(page, "1");
+    await withCurrentFrame(page, (frame) => frame.getByRole("button", { name: "Done editing" }).click());
+    const done = typed.replace("| two | x |", "| two | x1 |");
+    await closedShowing("Done", done, "x1");
+
+    await withCurrentFrame(page, (frame) => frame.locator("td").filter({ hasText: /^z$/u }).click());
+    await waitForEditor(page, CELL);
+    // Focus loss within 500 ms of a pointer press is treated as part of the click.
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    await press(page, "End");
+    await typeText(page, "9");
+    // The writer leaves the cell: a click on the empty room below the table.
+    const table = await withCurrentFrame(page, (frame) => frame.locator("#sphinx-myst-preview-content table").boundingBox());
+    assert.ok(table, "the table has a box");
+    await page.mouse.click(table.x + 5, table.y + table.height + 80);
+    await closedShowing("leaving the cell", done.replace("| three | z |", "| three | z9 |"), "z9");
+  });
+}
+
+// @accepts_req StRS-MDOKFSTUDIO-TABLE-001#S1
 export async function scenarioTableCellEnter(page: Page, evidence: Evidence): Promise<void> {
   await withSmokeDocument("realinput-s4", async (document) => {
     await openSidePreview(document);
@@ -677,10 +737,13 @@ export async function scenarioTableCellEnter(page: Page, evidence: Evidence): Pr
       "Edit mode on; the cell `one` was edited with End, `1` and Enter. The buffer contains "
       + "`| alpha | one1 |` and the table still has four lines.");
   });
+  await savesACellByEnterDoneAndLeaving(page);
 }
 
 /**
- * RI-T35: Cmd/Ctrl+B in a table cell bolds the selection and Enter saves the cell.
+ * RI-T35: Cmd/Ctrl+B in a table cell bolds the selection and Enter saves the cell; then the Bold
+ * button of the table bar does the same on the other cell.
+ * @accepts_req StRS-MDOKFSTUDIO-TABLE-007#S1
  * @tests_req SwRS-MDOKFSTUDIO-TABLE-012#S1
  * @tests_req SwRS-MDOKFSTUDIO-TABLE-012#S2
  */
@@ -710,6 +773,24 @@ export async function scenarioTableCellBold(page: Page, evidence: Evidence): Pro
     await captureAfter(evidence, page, "table-editing/r08-cell-bold-shortcut",
       "Edit mode on; the cell `one` was selected, bolded with Cmd/Ctrl+B and saved with Enter. The "
       + "buffer contains `| alpha | **one** |`.");
+
+    // The other cell, with a real click on the Bold button instead of the shortcut.
+    await waitForRender(document);
+    await withCurrentFrame(page, (frame) => frame.locator("td").filter({ hasText: /^two$/u }).click());
+    await waitForEditor(page, "[data-sphinx-preview-table-cell-editor] textarea");
+    await press(page, "End");
+    await press(page, "Shift+Home");
+    await withCurrentFrame(page, (frame) =>
+      frame.getByRole("group", { name: "Cell formatting" }).getByRole("button", { name: "Bold" }).click());
+    await waitFor("the Bold button to format the table cell", async () => await withCurrentFrame(page, (frame) =>
+      frame.locator("[data-sphinx-preview-table-cell-editor] textarea").inputValue()) === "**two**");
+    await press(page, "Enter");
+    await waitFor("the second bold cell to reach the source buffer", () =>
+      bufferText(document).includes("| beta | **two** |"));
+    await waitForRender(document);
+    await waitForNoBlockEditor(page, "the table cell editor to close after the Bold button round");
+    await waitFor("the cell to show the bold text", async () => await withCurrentFrame(page, (frame) =>
+      frame.locator("td strong").filter({ hasText: /^two$/u }).count()) === 1);
   });
 }
 

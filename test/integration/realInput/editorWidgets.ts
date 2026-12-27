@@ -931,6 +931,17 @@ export async function scenarioTableTab(page: Page, evidence: Evidence): Promise<
     await typeText(page, "X");
     await press(page, "Tab");
     await waitFor("Tab to open the cell `two`", async () => await cellValue() === "two");
+    // Back with Shift+Tab, and right again with ArrowRight at the end of the text.
+    await waitForTextInput(page, CELL, "Tab to `two`");
+    await press(page, "Shift+Tab");
+    await waitFor("Shift+Tab to open the cell `betaX` with the typed text", async () => await cellValue() === "betaX");
+    await waitForTextInput(page, CELL, "Shift+Tab");
+    await caretToEnd(page);
+    await press(page, "ArrowRight");
+    await waitFor("ArrowRight at the end to open the cell on the right", async () => await cellValue() === "two");
+    await waitFor("the cell left to show `betaX`", async () => await withCurrentFrame(page, (frame) =>
+      frame.locator("td").filter({ hasText: /^betaX$/u }).count()) === 1);
+    await waitForTextInput(page, CELL, "ArrowRight");
     await press(page, "Tab");
     await waitFor("the editor to be open in a new third body row", async () => {
       const current = await findCurrentFrame(page);

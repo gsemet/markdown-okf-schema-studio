@@ -171,6 +171,8 @@ export interface Walk {
   bytesOf(file: string): Promise<Uint8Array>;
   /** The text of the opened document, saved or not. */
   documentText(): string;
+  /** How many times the opened document changed since the walk opened it: one per applied edit. */
+  documentChanges(): number;
   /** The user types `text` at the end of the document in the text editor beside the preview. */
   typeInEditor(text: string): Promise<void>;
   /** The user replaces every `find` of the document by `replacement` in the text editor. */
@@ -568,8 +570,11 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
   const manager = new PreviewManager(host, { lockNewPanelGroup: () => Promise.resolve(false), release: () => undefined });
   manager.choices.load(preferences());
   manager.choices.refreshThreadAuthor(folder.id);
-  const changes = store.onDidChange((event: DocumentChange) =>
-    manager.events.onDocumentChanged(undoing ? { ...event, reason: "undo" } : event));
+  let changeCount = 0;
+  const changes = store.onDidChange((event: DocumentChange) => {
+    if (event.changes.length > 0 && event.document.id === idOf(pathOf(setup.open))) changeCount += 1;
+    manager.events.onDocumentChanged(undoing ? { ...event, reason: "undo" } : event);
+  });
   const configured = settingsChanged.event((event) => manager.events.onSettingsChanged(event));
   const participant = store.onWillSave((document) => manager.events.onDocumentWillSave(document));
 
@@ -705,6 +710,7 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
       textOf: async (file) => new TextDecoder().decode(await files.readFile(pathOf(file))),
       bytesOf: (file) => files.readFile(pathOf(file)),
       documentText: () => document.getText(),
+      documentChanges: () => changeCount,
       typeInEditor: async (text) => {
         const end = document.getText().length;
         await documents.applyEdits(document, [{ start: end, end, text }]);

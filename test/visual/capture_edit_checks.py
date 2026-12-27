@@ -503,6 +503,7 @@ def check_edit_palette(page: Page, scenario: dict, failures: list[Failure]) -> N
 
 # @tests_req SwRS-MDOKFSTUDIO-TABLE-009#S1
 # @tests_req SwRS-MDOKFSTUDIO-TABLE-009#S5
+# @tests_req SwRS-MDOKFSTUDIO-TABLE-009#S7
 # @tests_req SwRS-MDOKFSTUDIO-TABLE-012#S1
 # @tests_req SwRS-MDOKFSTUDIO-TABLE-012#S2
 def check_cell_bar_formatting(page: Page, page_name: str, scenario: dict, toolbar, failures: list[Failure]) -> None:

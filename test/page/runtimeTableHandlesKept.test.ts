@@ -219,3 +219,31 @@ test("a kept handle that holds the focus lets it go on a patch, and the handle o
   assert.equal(next.focusOptions?.preventScroll, true);
   assert.ok(first.table.getAttribute("data-okf-row-handles") === "true");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-027#S6
+test("a kept table gets new handles when its header cells change, loses them when it can no longer move", () => {
+  const { harness, first, second } = twoTables();
+  const inLayer = (): Array<string | null> => layerOf(harness)!.childElements.filter((handle) => !handle.removed)
+    .map((handle) => handle.getAttribute("data-okf-row-table") ?? handle.getAttribute("data-okf-col-table"));
+  const tables = (lines: Array<string | null>): string => lines.filter((line, at) => line !== lines[at - 1]).join();
+  assert.equal(handlesOf(harness, 20).length, 5, "turning edit mode on builds every handle");
+
+  const old = handlesOf(harness, 20);
+  const header = new RuntimeElement({}, harness.windowState, first.rows[0]!.top, 30, "th");
+  header.cellIndex = 0;
+  first.rows[0]!.cells = [header, first.rows[0]!.cells![1]!];
+  first.rows[0]!.appendChild(header);
+  patch(harness);
+  assert.ok(old.every((handle) => handle.removed), "another header cell: new handles");
+  assert.equal(handlesOf(harness, 20).length, 5);
+  assert.equal(tables(inLayer()), "20,40", "the handles stay in the order of the tables of the page");
+
+  // A table captioned by a {table} directive sits in a figure and cannot move.
+  const figure = new RuntimeElement({}, harness.windowState, second.table.top, 100, "figure");
+  harness.body.appendChild(figure);
+  figure.appendChild(second.table);
+  const moving = handlesOf(harness, 40);
+  patch(harness);
+  assert.ok(moving.every((handle) => handle.removed), "a table that can no longer move loses its handles");
+  assert.equal(handlesOf(harness, 40).length, 0);
+});

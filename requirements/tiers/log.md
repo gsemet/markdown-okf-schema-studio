@@ -63,6 +63,16 @@ Reason: CR-705. The use cases of the editing area had no walk of their paths, or
 - SwRS-MDOKFSTUDIO-EDIT-002 and EDIT-036: the verification notes follow the new walks and checks.
 - Verification: test/walks/editing.test.ts, test/walks/editing-palette.test.ts, test/integration/acceptance/block-editing.acceptance.ts, test/integration/acceptance/palette-slash.acceptance.ts, the checks added to the tests under test/integration/, test/session/blockReq.requirements.test.ts and test/host-vscode/documents.test.ts.
 
+### Use case walks of the tables area, tested and accepted: SwRS-MDOKFSTUDIO-TABLE scenarios marked, verification notes and markers corrected
+
+Reason: CR-706. The use cases of the tables area had no walk of their paths, and 70 scenarios of their SwRS had no test marker. No approved requirement changes; the walks found no product defect.
+
+- StRS-MDOKFSTUDIO-TABLE-001 to TABLE-008: walks on the walk bench test each path, and tests in a real VS Code accept each use case, in test/walks/tables.test.ts, test/integration/ and test/integration/acceptance/table-editing.acceptance.ts.
+- SwRS-MDOKFSTUDIO-TABLE: every scenario is now marked by a test; new tests in test/page/runtimeTableCellSession.test.ts and test/walks/tableCellLayout.test.ts.
+- SwRS-MDOKFSTUDIO-TABLE-006 S6 (proposed): the host file dialog case is removed, as no action of the cell formatting group opens one.
+- SwRS-MDOKFSTUDIO-TABLE-010 S4, TABLE-013 S4 and TABLE-015 S7 (proposed): the rows marked untested are now tested; the colour inserted from the bar escapes its pipes.
+- SwRS-MDOKFSTUDIO-TABLE: verification notes that named a missing file or said untested where a test exists are corrected, and markers that named another scenario are moved or removed.
+
 ### Wiki links and citations of a long line are read in linear time: SwRS-MDOKFSTUDIO-PREVIEW-004 S4 and PREVIEW-011 S4 new
 
 Reason: CR-701. A very long line of brackets, or a long citation key followed by a line break, held the preview for seconds. Both requirements stay proposed; no rendering changes.

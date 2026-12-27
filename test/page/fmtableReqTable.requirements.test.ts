@@ -125,7 +125,6 @@ test("the cell editor shows a loading status until the host sends the table sour
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S8
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S9
 test("a table with a two-dash delimiter opens the cell editor, not the raw Markdown editor", () => {
   const harness = createRuntimeHarness();
   const { request } = openCellWithoutSource(harness);
@@ -138,6 +137,7 @@ test("a table with a two-dash delimiter opens the cell editor, not the raw Markd
   assert.ok(tableBar(harness));
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S9
 test("a source that is no pipe table, or has no cell at the clicked position, opens the raw Markdown editor", () => {
   const list = createRuntimeHarness();
   const { cell, request } = openCellWithoutSource(list);
@@ -211,6 +211,7 @@ test("turning edit mode off saves a changed open cell and closes an unchanged or
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-008#S1
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-008#S2
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-008#S4
 test("a host refusal of a cell save shows in the table bar; a refused open replaces the loading status", () => {
   const harness = createRuntimeHarness();
   const opened = openTableCellEditorForTab(harness);
@@ -223,6 +224,11 @@ test("a host refusal of a cell save shows in the table bar; a refused open repla
     element.getAttribute("data-sphinx-preview-edit-status") !== null);
   assert.ok(status);
   assert.equal(status.textContent, "Cannot save the table right now.");
+  const refused = saves(harness).length;
+  opened.input().dispatch("keydown", { key: "Enter", preventDefault: () => undefined });
+  assert.equal(saves(harness).length, refused + 1, "Enter after the refusal saves again");
+  assert.equal(saves(harness).at(-1)!.final, true);
+  assert.match(String(saves(harness).at(-1)!.editedText), /\| edited \| y \|/u);
 
   const refusedOpen = createRuntimeHarness();
   const { request } = openCellWithoutSource(refusedOpen);
@@ -339,7 +345,6 @@ test("a cell change after a refused conversion drops the prepared list-table and
   assert.equal(saves(plain).at(-1)!.editedText, next.editedText);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S9
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S10
 test("the List table button converts the table after a line break was pasted into the cell", () => {
   const harness = createRuntimeHarness();
@@ -366,7 +371,8 @@ test("a line break pasted into the cell text box becomes a space in the source r
   assert.equal(last.editedText, "| A | B |\n| --- | --- |\n| a b c | y |\n| p | q |\n");
 });
 
-test("a click outside any editable block saves the open cell once", () => {
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-006#S8
+test("a click outside any editable block or on a link saves the open cell once", () => {
   const harness = createRuntimeHarness();
   const opened = openTableCellEditorForTab(harness);
   opened.input().value = "edited";
@@ -378,6 +384,14 @@ test("a click outside any editable block saves the open cell once", () => {
   assert.match(String(finals[0]!.editedText), /\| edited \| y \|/u);
   harness.dispatchDocument("click", { target: outside, ...clickEvent() });
   assert.equal(saves(harness).filter((message) => message.final === true).length, 1, "no second save");
+
+  const linked = createRuntimeHarness();
+  const second = openTableCellEditorForTab(linked);
+  second.input().value = "linked";
+  second.input().dispatch("input");
+  const link = new RuntimeElement({ href: "https://example.org/" }, linked.windowState, 900, 20, "a");
+  linked.dispatchDocument("click", { target: link, ...clickEvent() });
+  assert.equal(saves(linked).filter((message) => message.final === true).length, 1, "a link click saves");
 });
 
 test("a table bar taller than 40 percent of the viewport keeps its place above the table", () => {

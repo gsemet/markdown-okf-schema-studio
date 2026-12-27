@@ -888,7 +888,6 @@ test("ArrowUp/ArrowDown leave the block only on the first/last visual line", () 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-023#S4
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-023#S6
 test("a table cell arrow inside a wrapped cell does not move to another cell", () => {
   const harness = createRuntimeHarness();
   const { cells, input } = openTableCellEditorForTab(harness);

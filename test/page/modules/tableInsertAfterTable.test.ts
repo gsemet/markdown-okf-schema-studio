@@ -29,8 +29,7 @@ test("Table with the caret in a pipe table, a list-table or an HTML table goes a
   assert.equal(applyTo("table", atEnd, atEnd.length, "1x1"), atEnd + "\n\n| Column 1 |\n| --- |");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-017#S1
-// @tests_req SwRS-MDOKFSTUDIO-TABLE-017#S2
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-017#S4
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S6
 test("HTML table and Table with caption in a list-table or HTML table insert after it", () => {
   for (const table of [LIST_TABLE, HTML_TABLE]) {

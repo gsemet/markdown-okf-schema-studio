@@ -141,6 +141,7 @@ for (const entry of corpus) {
 // empty, plain and pipe-containing values) must reparse to the edited model and touch one line.
 for (const entry of corpus) {
   // @tests_req SwRS-MDOKFSTUDIO-TABLE-013#S5
+  // @tests_req SwRS-MDOKFSTUDIO-TABLE-013#S1
   test(`every single-cell edit reparses and changes at most one line: ${entry.name}`, () => {
     const tools = createMarkdownTableTools();
     const original = tools.parse(entry.source);
