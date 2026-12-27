@@ -43,6 +43,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/comments/mergeEdit.test.ts
 - test/embed/copilotCanvas.test.ts
+- test/embed/copilotCanvasWalks.test.ts
 - test/node-services/copilotCanvas.test.ts
 ---
 
@@ -89,6 +90,7 @@ When a canvas edit is saved, Markdown OKF Studio SHALL preserve the previous fil
 - Method: test
 - Criteria: unit and browser tests verify revision-checked writes, recovery copies, edits applied again (at most three attempts per save, sixteen remembered texts per canvas), external document and diagram refreshes, conflict draft preservation, and explicit reload
 - Method: test/node-services/copilotCanvas.test.ts, test/embed/copilotCanvas.test.ts (a browser) and test/core/comments/mergeEdit.test.ts (when an edit applies again).
+- The walks of test/embed/copilotCanvasWalks.test.ts run the built plugin in Chromium: "the writer edits a block, then other programs save the document and its diagram: the file, its recovery copy and the page follow" marks S1, and "another editor saves the line the writer is editing: both versions are kept and Reload shows the one on disk" marks S2.
 
 <!-- okf:links:start -->
 ### Links

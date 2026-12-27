@@ -651,7 +651,10 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: reports-embed-attempt-${{ github.run_attempt }}
-          path: out/reports/
+          # The plugin folder the canvas walks install is about 32 MB of build output, not a report.
+          path: |
+            out/reports/
+            !out/reports/package/copilot-plugin/**
           if-no-files-found: warn
 
   # Does this push to main change the package version? The same test as tag-release (scripts/
@@ -755,7 +758,7 @@ jobs:
       fail-fast: false
       matrix:
         # Every group with an acceptance file, in the order of test/shared/e2eGroups.ts.
-        group: [trust-security]
+        group: [rendering-core, trust-security]
     outputs:
       artifact: e2e-acceptance-*-attempt-*
     steps:

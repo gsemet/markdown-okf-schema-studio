@@ -1,5 +1,17 @@
 # Update Log
 
+## 2026-12-27
+
+### Use case walks of the delivery area, tested and accepted: SwRS-MDOKFSTUDIO-DELIV verification notes and markers corrected
+
+Reason: CR-700. The use cases of the delivery area had no walk of their paths, or a walk on part of the product. No rule, scenario or approved requirement changes.
+
+- StRS-MDOKFSTUDIO-DELIV-001 to DELIV-007: walks test and accept their paths, except path S2 of DELIV-007, walked without a marker while the reply to a closed thread is an open question; DELIV-005 to 007 are walked on the built plugin, in test/embed/copilotCanvasWalks.test.ts.
+- SwRS-MDOKFSTUDIO-DELIV-001 S2, DELIV-004 S2, DELIV-009 S2, DELIV-012 S7, DELIV-030 S3 and S4: the scenarios that no test marked now have one.
+- SwRS-MDOKFSTUDIO-DELIV-013 and DELIV-015: markers that named another scenario are moved or removed.
+- SwRS-MDOKFSTUDIO-DELIV-042 to DELIV-045 (proposed): the verification notes name the plugin walks.
+- Verification: test/walks/delivery.test.ts, test/integration/acceptance/rendering-core.acceptance.ts, test/build/test_release_walk.py, test/site/siteLayout.browser.test.ts, test/site/cfmSpec.browser.test.ts and test/embed/copilotCanvasWalks.test.ts.
+
 ## 2026-12-26
 
 ### The audit covers every shipped npm package: SwRS-MDOKFSTUDIO-DELIV-052 new

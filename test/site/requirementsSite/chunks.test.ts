@@ -138,7 +138,7 @@ test("the stylesheet of the chunks has no dark mode and no theme switch", (t) =>
 });
 
 test("the stylesheet the pages load has the cream tokens of the site and each settings rule of the chunks is overridden by the site's", (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-DELIV-013#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-013#S2
   const held = site(t);
   if (!held) return;
   const css = fs.readFileSync(path.join(held.site, "requirements", "site.css"), "utf8");

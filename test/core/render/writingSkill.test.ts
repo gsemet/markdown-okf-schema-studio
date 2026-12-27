@@ -8,6 +8,7 @@ import { readThreadSource } from "../../../src/core/comments/inFileSource";
 import { renderPreviewDocument } from "../../../src/core/render/renderPipeline";
 import { findElements, hasClass, parseHtml, textContent } from "./dom";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
+import { examplesOf, referencedFiles, skillSources, stubContent } from "../../shared/writingSkillExamples";
 
 /** The writing skill is installed on machines without this repository: it is checked as a folder. */
 const skillDirectory = path.resolve(__dirname, "../../../../skills/writing-for-markdown-okf-schema-studio");
@@ -15,46 +16,6 @@ const skillFile = path.join(skillDirectory, "SKILL.md");
 const referencesDirectory = path.join(skillDirectory, "references");
 
 const MAX_SKILL_LINES = 180;
-
-function skillSources(): string[] {
-  const files = [skillFile];
-  if (fs.existsSync(referencesDirectory)) {
-    for (const name of fs.readdirSync(referencesDirectory).sort()) {
-      if (name.endsWith(".md")) {
-        files.push(path.join(referencesDirectory, name));
-      }
-    }
-  }
-  return files;
-}
-
-/** The `markdown` blocks fenced with four or more backticks: each one is a complete example document. */
-function examplesOf(file: string): string[] {
-  const text = fs.readFileSync(file, "utf8");
-  return [...text.matchAll(/^(`{4,})markdown\n([\s\S]*?)\n\1$/gmu)].map((match) => match[2]!);
-}
-
-/** Relative files an example names (figure, uml, image): created as stubs so only the syntax is judged. */
-function referencedFiles(example: string): string[] {
-  const names = [
-    ...[...example.matchAll(/^`{3,}\{(?:figure|uml|plantuml|image|excalidraw|drawio|mermaid|vega-lite|vega)\}\s+(\S+)/gmu)].map((match) => match[1]!),
-    ...[...example.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/gu)].map((match) => match[1]!),
-  ];
-  return names.filter((name) => !/^[a-z][a-z0-9+.-]*:/iu.test(name) && !path.isAbsolute(name));
-}
-
-function stubContent(name: string): string {
-  if (name.endsWith(".svg")) {
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>';
-  }
-  if (name.endsWith(".drawio")) return '<mxfile><diagram name="Review" id="r"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram></mxfile>';
-  if (name.endsWith(".excalidraw")) return '{"type":"excalidraw","version":2,"elements":[]}';
-  if (name.endsWith(".mmd")) return "graph TD\n  A --> B\n";
-  if (name.endsWith(".vl.json")) {
-    return '{"data":{"values":[{"m":"Jan","v":3}]},"mark":"bar","encoding":{"x":{"field":"m","type":"nominal"},"y":{"field":"v","type":"quantitative"}}}';
-  }
-  return name.endsWith(".puml") ?"@startuml\nA -> B\n@enduml\n" : "stub";
-}
 
 async function renderExample(example: string) {
   const workspaceRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "writing-skill-")));
@@ -133,7 +94,7 @@ test("the writing skill is a self-contained folder of the expected shape", () =>
   assert.match(description, /\bwrite\b/iu);
   assert.match(description, /Markdown OKF Schema Studio/u);
   assert.ok(text.split("\n").length <= MAX_SKILL_LINES, `SKILL.md has more than ${MAX_SKILL_LINES} lines: move detail to references/`);
-  for (const file of skillSources()) {
+  for (const file of skillSources(skillDirectory)) {
     const content = fs.readFileSync(file, "utf8");
     // Links of the prose only (no code spans, no examples): the examples are documents of their own and name files that do not exist here.
     const prose = content.replace(/^(`{3,}).*\n[\s\S]*?^\1$/gmu, "").replace(/`[^`\n]*`/gu, "");
@@ -172,7 +133,7 @@ test("the canvas reference of the writing skill limits what the content of the d
 
 // @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S1
 test("every example of the writing skill renders without a diagnostic or an unresolved directive", async () => {
-  const examples = skillSources().flatMap((file) => examplesOf(file).map((example) => ({ file: path.basename(file), example })));
+  const examples = skillSources(skillDirectory).flatMap((file) => examplesOf(file).map((example) => ({ file: path.basename(file), example })));
   assert.ok(examples.length >= 6, `the skill holds ${examples.length} examples, expected at least 6`);
   for (const { file, example } of examples) {
     const label = `${file}: ${example.split("\n")[0]}`;
@@ -186,7 +147,7 @@ test("every example of the writing skill renders without a diagnostic or an unre
 
 // @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S1
 test("the examples of the writing skill cover every syntax family it lists, each rendered as its own element", async () => {
-  const examples = skillSources().flatMap((file) => examplesOf(file));
+  const examples = skillSources(skillDirectory).flatMap((file) => examplesOf(file));
   assert.ok(examples.length > 0, "the skill holds examples");
   const rendered = await Promise.all(examples.map(async (example) => ({ example, html: (await renderExample(example)).html })));
   for (const family of FAMILIES) {
@@ -198,7 +159,7 @@ test("the examples of the writing skill cover every syntax family it lists, each
 
 // @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S1
 test("the review thread example of the writing skill shows its passage with hidden markers and no chip", async () => {
-  const example = skillSources().flatMap((file) => examplesOf(file)).find((text) => /^<!-- COMMENT:t_[0-9a-f]{8}:thread$/mu.test(text));
+  const example = skillSources(skillDirectory).flatMap((file) => examplesOf(file)).find((text) => /^<!-- COMMENT:t_[0-9a-f]{8}:thread$/mu.test(text));
   assert.ok(example, "no example of the skill shows a review thread");
   const { threads } = await readThreadSource(example);
   assert.deepEqual(threads.map((thread) => [thread.reason, thread.comments.map((comment) => comment.body)]), [[undefined, ["Is week 3 realistic?", "Yes, the parser is done.", "Agreed, keep week 3."]]],
@@ -211,7 +172,7 @@ test("the review thread example of the writing skill shows its passage with hidd
 
 // @tests_req SwRS-MDOKFSTUDIO-DELIV-002#S1
 test("every review thread example of the writing skill reads back anchored and shows no marker, in a table and a list too", async () => {
-  const examples = skillSources().flatMap((file) => examplesOf(file)).filter((text) => /^<!-- COMMENT:t_[0-9a-f]{8}:thread$/mu.test(text));
+  const examples = skillSources(skillDirectory).flatMap((file) => examplesOf(file)).filter((text) => /^<!-- COMMENT:t_[0-9a-f]{8}:thread$/mu.test(text));
   assert.ok(examples.length >= 3, "SKILL.md, the rules and the table and list example each show a thread");
   for (const example of examples) {
     const { threads } = await readThreadSource(example);
@@ -415,7 +376,7 @@ test("an example with an unknown directive is caught by the same check", async (
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-014#S5
 test("the way the skill shows the front matter form itself renders plain code, with no value and no warning", async () => {
   const marker = "The form itself, shown as code:";
-  const example = skillSources().flatMap((file) => examplesOf(file)).find((text) => text.includes(marker));
+  const example = skillSources(skillDirectory).flatMap((file) => examplesOf(file)).find((text) => text.includes(marker));
   assert.ok(example, `no example of the skill shows the form itself ("${marker}")`);
   const { html, diagnostics } = await renderExample(example);
   assert.deepEqual(diagnostics, []);

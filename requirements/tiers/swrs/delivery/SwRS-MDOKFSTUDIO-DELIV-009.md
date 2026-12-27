@@ -83,18 +83,20 @@ implement and test it, listing the tests of each scenario and marking an unteste
 
 - Method: the tests that carry the markers of the scenarios, by scenario. S1: "every active requirement has
   its page, a retired one has none, and the home, the areas and the pages are all written" in
-  test/site/requirementsSite/chunks.test.ts. S3: "no scenario card of the requirements is empty and a table
-  card holds its table with its headers" in test/site/requirementsSite/chunks.test.ts; "a scenario written as
-  a table shows its table with its own headers and no Given, When, Then columns; steps, a note and a table
-  keep their source order" in test/site/requirementsSite/okfreqChunks.test.ts. S4: "a scenario written as a
-  table shows its table with its own headers and no Given, When, Then columns; steps, a note and a table keep
-  their source order" in test/site/requirementsSite/okfreqChunks.test.ts. S5: "a behaviour page: the Tested by
-  list has the side margin of the scenario columns" in test/site/siteLayout.browser.test.ts; "a behaviour
-  lists the test files under the scenario a marker names, marks the other scenario missing, and marks every
-  scenario missing when no marker names one" in test/site/requirementsSite/okfreqChunks.test.ts. Where they
-  run: the job `viewer-graph` (`just ci-viewer-graph`) runs chunks.test.ts on the real chunks,
-  okfreqChunks.test.ts on scratch bundles and siteLayout.browser.test.ts, none of them skipped; `just check`
-  skips chunks.test.ts, where no chunks are written.
+  test/site/requirementsSite/chunks.test.ts. S2: "the page of an exempt behaviour says it is exempt, with the
+  reason, and lists no file" in test/site/requirementsSite/okfreqChunks.test.ts. S3: "no scenario card of the
+  requirements is empty and a table card holds its table with its headers" in
+  test/site/requirementsSite/chunks.test.ts; "a scenario written as a table shows its table with its own
+  headers and no Given, When, Then columns; steps, a note and a table keep their source order" in
+  test/site/requirementsSite/okfreqChunks.test.ts. S4: "a scenario written as a table shows its table with its
+  own headers and no Given, When, Then columns; steps, a note and a table keep their source order" in
+  test/site/requirementsSite/okfreqChunks.test.ts. S5: "a behaviour page: the Tested by list has the side
+  margin of the scenario columns" in test/site/siteLayout.browser.test.ts; "a behaviour lists the test files
+  under the scenario a marker names, marks the other scenario missing, and marks every scenario missing when
+  no marker names one" in test/site/requirementsSite/okfreqChunks.test.ts. Where they run: the job
+  `viewer-graph` (`just ci-viewer-graph`) runs chunks.test.ts on the real chunks, okfreqChunks.test.ts on
+  scratch bundles and siteLayout.browser.test.ts, none of them skipped; `just check` skips chunks.test.ts,
+  where no chunks are written.
 - Criteria: The links, the kinds and the scenarios match the fixture; no scenario card is empty; a table
   scenario shows its table and no Given, When, Then columns; steps, a note and a table keep their source
   order; each scenario lists the files of the markers that name it and a scenario no marker names is marked

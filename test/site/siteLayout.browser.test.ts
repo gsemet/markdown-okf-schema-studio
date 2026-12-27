@@ -7,9 +7,10 @@
  * left headers, short first-column labels do not wrap and long ones do, a wide table scrolls in its own
  * box, the Tested by list has the side margin of the scenario columns, the ten figures of the requirements
  * home sit in two rows of five, the map of a use case is drawn and played, History shows the retired
- * requirements and the search finds a requirement by its ID. Requests to any other origin are aborted,
- * so the test never waits on a host outside the machine. Skipped, with a message, when no Chromium can
- * start, unless STUDIO_REQUIRE_CHROMIUM=1.
+ * requirements and the search finds a requirement by its ID. The last test is the walk of the use case
+ * "a reviewer reads the published site and its requirements": after its first page it only clicks and
+ * types. Requests to any other origin are aborted, so the test never waits on a host outside the
+ * machine. Skipped, with a message, when no Chromium can start, unless STUDIO_REQUIRE_CHROMIUM=1.
  */
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
@@ -688,6 +689,76 @@ test("the search lists the requirements numbered like the typed short ID or bare
       assert.ok(bare.slice(prefix.length).every((id) => id?.number !== 14), `${typed}: a requirement numbered 14 is never listed after a text hit`);
       assert.ok(bare.length <= 30, `${typed}: the list stops at 30 entries`);
     }
+    await page.close();
+  }, "requirements");
+});
+
+/** The text of one requirement file of the delivery area. */
+function requirementText(tier: "strs" | "swrs", id: string): string {
+  return fs.readFileSync(path.join(EXTENSION_ROOT, "requirements", "tiers", tier, "delivery", `${id}.md`), "utf8");
+}
+
+test("a reviewer opens the site, finds a use case of the delivery area and reads it down to the tests of one behaviour", async (t) => {
+  // @tests_req StRS-MDOKFSTUDIO-DELIV-003#S1
+  // @accepts_req StRS-MDOKFSTUDIO-DELIV-003#S1
+  const useCase = "StRS-MDOKFSTUDIO-DELIV-003";
+  const behaviour = "SwRS-MDOKFSTUDIO-DELIV-009";
+  const delivery = fs.readdirSync(path.join(EXTENSION_ROOT, "requirements", "tiers", "strs", "delivery")).filter((name) => /^StRS-.*\.md$/u.test(name)).map((name) => name.slice(0, -3)).sort();
+  const written = requirementText("strs", useCase);
+  const steps = [...written.slice(written.indexOf("### Main paths")).matchAll(/^\d+\. (.+)$/gmu)].map((step) => (step[1] as string).trim());
+  const scenarios = requirementText("swrs", behaviour).match(/^### Scenario /gmu)?.length ?? 0;
+
+  await withSite(t, async (open) => {
+    // After this first page, the reviewer only clicks and types.
+    const page = await open("index.html", 1280);
+
+    // Step 1, the reviewer opens the site: the requirements home draws the chain and shows the report figures.
+    await page.locator("header nav").getByRole("link", { name: "Requirements" }).click();
+    await page.waitForURL(/\/requirements\/$/u);
+    assert.ok(await page.locator(".req-diagram svg").isVisible(), "the chain from use case to test is drawn");
+    const figures = await page.locator(".req-stats .req-stat").evaluateAll((cards) => cards.map((card) => ({ value: card.querySelector("strong")?.textContent ?? "", label: card.querySelector("span")?.textContent ?? "" })));
+    for (const label of ["StRS use cases", "SwRS behaviours", "StRS paths tested", "StRS paths accepted"]) {
+      assert.match(figures.find((figure) => figure.label === label)?.value ?? "", /^\d+(\/\d+)?$/u, `the figure "${label}" is shown: ${JSON.stringify(figures)}`);
+    }
+
+    // Step 2, the reviewer picks an area: its use cases are listed, and the search finds one of them.
+    await page.locator(".areas").getByRole("link", { name: "Delivery" }).click();
+    await page.waitForURL(/\/requirements\/delivery\/$/u);
+    const listed = await page.locator("main a.stop").evaluateAll((links) => links.map((link) => (link.getAttribute("href") ?? "").replace(/\/$/u, "")));
+    assert.deepEqual([...listed].sort(), delivery, "the area page lists the use cases of the area");
+    await page.locator("#search-open").click();
+    await page.locator("#q").fill(useCase);
+    const hit = page.locator("#results a").first();
+    assert.match((await hit.getAttribute("href")) ?? "", new RegExp(`/delivery/${useCase}/$`, "u"), "the search finds the use case");
+
+    // Step 3, the reviewer reads a use case: its map is drawn with the states of its path.
+    await hit.click();
+    await page.waitForURL(new RegExp(`/requirements/delivery/${useCase}/$`, "u"));
+    assert.ok(await page.locator(".map svg.metro").isVisible(), "the map of the use case is drawn");
+    assert.ok(steps.length > 0, "the use case declares the steps of its path");
+    assert.deepEqual(await page.locator("svg.metro g.st").evaluateAll((states) => states.map((state) => state.getAttribute("data-state"))), steps);
+
+    // Step 4, the reviewer reads a behaviour: its rule, its scenarios and their tests.
+    await page.locator("a.brow", { hasText: behaviour }).click();
+    await page.waitForURL(new RegExp(`/requirements/delivery/${behaviour}/$`, "u"));
+    assert.equal(await page.locator("main .eyebrow").innerText(), `Behaviour ${behaviour}`);
+    assert.match(await page.locator("main p.rule").innerText(), /\bSHALL\b/u, "the page shows the rule");
+    assert.equal(await page.locator("details.scn").count(), scenarios, "the page shows every scenario of the behaviour");
+    const scenario = page.locator("details.scn").first();
+    await scenario.locator("summary").click();
+    assert.ok(await scenario.locator(".gwt").isVisible(), "the scenario opens");
+    assert.ok(await scenario.locator(".scn-tests .files a").first().isVisible(), "the scenario names a test");
+
+    // Retired requirements stay behind History: the delivery area has none, so the reviewer goes to one that does.
+    await page.keyboard.press("/");
+    await page.locator("#q").fill("StRS-MDOKFSTUDIO-GFM-001");
+    await page.keyboard.press("Enter");
+    await page.waitForURL(/\/requirements\/gfm\/StRS-MDOKFSTUDIO-GFM-001\/$/u);
+    const retired = page.locator(".brow.retired", { hasText: "SwRS-MDOKFSTUDIO-GFM-012" });
+    assert.equal(await retired.count(), 1, "the page holds a retired behaviour");
+    assert.ok(!(await retired.isVisible()), "History off hides it");
+    await page.locator("label.hist-label").click();
+    assert.ok(await retired.isVisible(), "History on shows it");
     await page.close();
   }, "requirements");
 });

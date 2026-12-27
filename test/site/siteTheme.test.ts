@@ -84,7 +84,7 @@ test("a main page and a viewer page carry the same brand and the nine links, onl
 });
 
 test("the main page stylesheet uses the site tokens and the viewer's typography", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-DELIV-013#S3
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-013#S1
   const html = pageDocument("Studio", "index.html", "<h1>x</h1>");
   assert.ok(html.includes("--bg:#f5f1e8") && html.includes("--ink:#2b2a27") && html.includes("--link:#a14e32"));
   assert.ok(html.includes("main h1, main h2, main h3 { font-family: var(--serif);"));

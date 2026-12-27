@@ -53,9 +53,9 @@ One example, from the `trust-security` area:
 | Unit | `just unit` | `static-unit`, `static-windows-unit`; every pull request | SwRS scenario | `@tests_req <SwRS-ID>#S<n>` |
 | Contract | `just contracts`, `just sphinx-check` | `static`, `static-windows`; every pull request | SwRS scenario (no contract test carries a marker today) | `@tests_req <SwRS-ID>#S<n>` |
 | Security | `just security`, `just audit`, `just ci-security` | `static`, `static-windows`, `security`; every pull request | SwRS scenario; may accept a TRUST-006 path; tests TRUST-006 and TRUST-005 paths | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-006 |
-| Release and tooling | `just release-tests` | `static`, `static-windows`; every pull request | SwRS scenario; may accept a DELIV-002 path | `@tests_req <SwRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for DELIV-002 |
-| Simulated VS Code host | `just ci-visual`, `just ci-equality [SHARD]`, `just ci-viewer-graph` | `visual-scope`, `visual`, `visual-2`, `visual-3`, `visual-4`, `equality`, `viewer-graph`; pull request in the visual scope (`viewer-graph`: every pull request; `equality`: also a change to a shipped document it edits), push to `main`, dispatch | SwRS scenario; StRS path **tested** | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>` |
-| Embedded in a web page | `just ci-embed` | `embed`; every pull request, push to `main`, dispatch | the packed Studio sample and the Copilot canvas workspace host in Chromium (EMBED-001 and DELIV-005..007 paths, their SwRS) | `@accepts_req <StRS-ID>#S<n>` (EMBED-001 and DELIV-005..007); `@tests_req <SwRS-ID>#S<n>` |
+| Release and tooling | `just release-tests` | `static`, `static-windows`; every pull request | SwRS scenario; tests and accepts the DELIV-002 path | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for DELIV-002 |
+| Simulated VS Code host | `just ci-visual`, `just ci-equality [SHARD]`, `just ci-viewer-graph` | `visual-scope`, `visual`, `visual-2`, `visual-3`, `visual-4`, `equality`, `viewer-graph`; pull request in the visual scope (`viewer-graph`: every pull request; `equality`: also a change to a shipped document it edits), push to `main`, dispatch | SwRS scenario; StRS path **tested**; `viewer-graph` also accepts the DELIV-003 and DELIV-004 paths | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for DELIV-003 and DELIV-004 |
+| Embedded in a web page | `just ci-embed` | `embed`; every pull request, push to `main`, dispatch | the packed Studio sample and the built Copilot canvas plugin in Chromium (EMBED-001 and DELIV-005..007 paths, their SwRS) | `@accepts_req <StRS-ID>#S<n>` (EMBED-001 and DELIV-005..007); `@tests_req <StRS-ID>#S<n>` (DELIV-005..007); `@tests_req <SwRS-ID>#S<n>` |
 | Real VS Code integration | `just ci-integration [PART]` | `integration` (three parts, `integration (1)`, `integration (2)` and `integration (3)`); push to `main`, heavy dispatch | SwRS scenario; StRS path **accepted** (suites that walk one) | `@tests_req <SwRS-ID>#S<n>`, `@accepts_req <StRS-ID>#S<n>` |
 | Acceptance | `just ci-acceptance [GROUP]` | `acceptance` (one shard per group with a file); push to `main`, heavy dispatch | StRS path **accepted** | `@accepts_req <StRS-ID>#S<n>` |
 | Stress | `just ci-stress [REPEAT] [SHARD]` | `stress` (two shards, `stress (1)` and `stress (2)`); push to `main`, heavy dispatch; the reverse-migration launch is repeated on demand only (`stress (1)`) | that a passing test passes every time | none |
@@ -79,9 +79,14 @@ The rules of the markers, which `just check-markers` holds:
   Chromium, over `http://127.0.0.1`, under `test/host-web`, and again on the packed package in the
   sample application, under `test/embed`: its product is the browser host, not the editor.
   StRS-MDOKFSTUDIO-DELIV-005, StRS-MDOKFSTUDIO-DELIV-006 and StRS-MDOKFSTUDIO-DELIV-007 (the Copilot canvas)
-  use the real Studio and Copilot canvas file host in `test/embed/copilotCanvas.test.ts`, with an additional
+  are walked on the built plugin in `test/embed/copilotCanvasWalks.test.ts`, with an additional
   SDK/app walkthrough for plugin integration.
-- Where the product is the built VSIX, one test may carry both markers: path `S1` of TRUST-006, walked
+- Where the test runs on the product itself, it carries both markers: the paths of
+  StRS-MDOKFSTUDIO-DELIV-002 to StRS-MDOKFSTUDIO-DELIV-007. Substitutes stand for what a test cannot
+  run, on the paths named here only: the test supplies the results of the GitHub jobs, and a bare repository on
+  disk the remote, for DELIV-002; copying the plugin's files stands for the install, and a stand-in
+  replaces Copilot's SDK, for DELIV-001 and DELIV-005 to 007.
+- Where the product is the built VSIX, one test may also carry both markers: path `S1` of TRUST-006, walked
   in `test/security`. Path `S2` of TRUST-005 is the one exception to the rule of the walks: its
   `@tests_req` sits on a test of `test/security` that reads the built VSIX.
 - `@accepts_req` never targets a SwRS. No new `@tests_req <StRS-ID>` goes under
@@ -186,7 +191,8 @@ Their bench, `test/walks/bench.ts`, shows in Chromium a page driven by the real 
 render, sanitizer, page builder, policy and built page, over files in memory, with the capabilities of
 VS Code. A walk acts only as the user does: it opens a document, clicks, presses a key or types. The
 documents of the walks are in `test/integration/fixtures/acceptance/`, shared with the walks in real
-VS Code. `npm run test:walks` runs them after the bundle build, in `just ci-visual 3`, where Chromium
+VS Code. The walk of the delivery scope shows every complete example of the writing skill instead.
+`npm run test:walks` runs them after the bundle build, in `just ci-visual 3`, where Chromium
 is required; a report goes to `out/reports/walks/`.
 
 - Command: `just ci-visual` (visual scenarios and those page tests); `just ci-viewer-graph` (requirements
@@ -215,13 +221,17 @@ cover loading and the chunks requested, rendering, editing, the modes, links, pr
 the Vite development server. The reports (sizes, one screenshot per step, console and network logs)
 go under `out/reports/embed/`.
 
-The same job builds the [Copilot canvas](copilot-canvas.md) and runs
-`test/embed/copilotCanvas.test.ts` against its real loopback workspace host. It checks read-only
-enablement, a block edit saved on disk, a selection comment and same-thread attributed reply,
-external Markdown/diagram refresh, and draft retention after a competing save. Its markers accept the paths of StRS-MDOKFSTUDIO-DELIV-005, StRS-MDOKFSTUDIO-DELIV-006 and
-StRS-MDOKFSTUDIO-DELIV-007; a capture is written to `out/reports/canvas/studio.png`. This browser bench does not prove Copilot App UI rendering or
-native platform parity: runtime plugin discovery, open, action routing and cleanup need an SDK/app
-walkthrough too.
+The same job packages the [Copilot canvas](copilot-canvas.md) plugin. The walks of
+`test/embed/copilotCanvasWalks.test.ts` copy it to a folder of its own, load its `extension.mjs` with a
+stand-in for Copilot's SDK and drive its page in Chromium: opening a document and the refusals of an
+open, a block edit saved on disk with external Markdown and diagram refresh, draft retention after a
+competing save, and a selection comment with its same-thread attributed reply. They test and accept the
+paths of StRS-MDOKFSTUDIO-DELIV-005, StRS-MDOKFSTUDIO-DELIV-006 and StRS-MDOKFSTUDIO-DELIV-007, except
+path `S2` of DELIV-007, which carries no marker while the reply to a closed thread is an open question;
+a capture is written to `out/reports/canvas/studio.png`. `test/embed/copilotCanvas.test.ts` keeps the
+SwRS tests of the canvas, in Chromium and WebKit. These browser benches do not prove Copilot App UI
+rendering or native platform parity: runtime plugin discovery, open, action routing and cleanup need an
+SDK/app walkthrough too.
 
 - Command: `just ci-embed` (builds the package and the sample first).
 - CI job: `embed`, on every pull request, every push to `main` and every dispatch; it is one of the
@@ -258,9 +268,10 @@ extensions folder, then starts VS Code with an empty development extension
 one. `trust-security` accepts the paths of StRS-MDOKFSTUDIO-TRUST-001 to 004 in its trusted and
 Restricted Mode windows, and those of TRUST-005 and TRUST-007 in the installed VSIX window: the texts
 and the entry of the Extensions view under the product name and icon, and no connection of the Studio
-while a document is shown.
+while a document is shown. `rendering-core` accepts path `S1` of StRS-MDOKFSTUDIO-DELIV-001 in a trusted
+window: every complete example of the installed writing skill is shown with no failure and no problem.
 
-Groups with acceptance files: `trust-security`.
+Groups with acceptance files: `rendering-core`, `trust-security`.
 The other groups have no acceptance file yet.
 
 - Command: `just ci-acceptance [GROUP]`; with no group, it runs every group that has a file.

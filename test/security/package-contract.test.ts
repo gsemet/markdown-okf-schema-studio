@@ -25,6 +25,17 @@ function assertIconContract(manifest: { icon: string }, icon: Buffer): void {
   assert.equal(icon.readUInt32BE(20), 256);
 }
 
+/** The Node.js pin contract: .nvmrc holds 24. */
+function assertNodePin(nvmrc: string): void {
+  assert.equal(nvmrc.trim(), "24");
+}
+
+/** The engine pin contract: one exact version, 1.2026.6 or later because earlier versions are licensed under the GPL. */
+function assertEnginePin(version: string): void {
+  assert.match(version, /^\d+\.\d+\.\d+$/u);
+  assert.ok(version.localeCompare("1.2026.6", undefined, { numeric: true }) >= 0, `@plantuml/core ${version} is older than 1.2026.6`);
+}
+
 // @tests_req SwRS-MDOKFSTUDIO-DELIV-029#S1
 // @tests_req SwRS-MDOKFSTUDIO-DELIV-029#S2
 test("extension icon is a 256 pixel PNG and the Sphinx favicon matches the shared logo", () => {
@@ -258,7 +269,7 @@ test("contributes only opt-in Markdown OKF-Schema Studio commands", () => {
 // @tests_req SwRS-MDOKFSTUDIO-DELIV-030#S1
 // @tests_req SwRS-MDOKFSTUDIO-DELIV-030#S2
 test("pins Node 24 and keeps the lockfile on the official npm registry", () => {
-  assert.equal(fs.readFileSync(path.join(extensionRoot, ".nvmrc"), "utf8").trim(), "24");
+  assertNodePin(fs.readFileSync(path.join(extensionRoot, ".nvmrc"), "utf8"));
   const lockfile = fs.readFileSync(path.join(extensionRoot, "package-lock.json"), "utf8");
   const packages = JSON.parse(lockfile).packages as Record<string, { resolved?: string }>;
   const resolved = Object.values(packages).flatMap((entry) => entry.resolved ? [entry.resolved] : []);
@@ -271,6 +282,12 @@ test("pins Node 24 and keeps the lockfile on the official npm registry", () => {
     assert.equal(url.password, "");
   }
   assert.doesNotMatch(lockfile, /_authToken|password\s*:/iu);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-030#S4
+test("the pin contract fails for an .nvmrc that holds 22, a caret on the engine and an engine older than 1.2026.6", () => {
+  assert.throws(() => assertNodePin("22\n"), assert.AssertionError);
+  for (const version of ["^1.2026.10", "1.2026.5"]) assert.throws(() => assertEnginePin(version), assert.AssertionError, version);
 });
 
 test("every contributed setting is explained with a markdownDescription and a unique order", () => {
@@ -315,6 +332,7 @@ test("the settings that start a program or widen the link roots are machine scop
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-030#S3
 test("the built-in PlantUML engine ships pinned and the JAR is an explicit opt-in setting", () => {
   const packageJson = JSON.parse(fs.readFileSync(path.join(extensionRoot, "package.json"), "utf8")) as {
     dependencies: Record<string, string>;
@@ -322,8 +340,8 @@ test("the built-in PlantUML engine ships pinned and the JAR is an explicit opt-i
     contributes: { configuration: ConfigurationCategory[] };
   };
   const properties = contributedSettings(packageJson.contributes.configuration);
-  // An exact pin: versions before 1.2026.6 are GPL, and the engine internals still move between releases.
-  assert.match(packageJson.dependencies["@plantuml/core"] ?? "", /^\d+\.\d+\.\d+$/u);
+  // An exact pin: the engine internals still move between releases.
+  assertEnginePin(packageJson.dependencies["@plantuml/core"] ?? "");
   const useJar = properties["markdownOkfSchemaStudio.plantuml.useJar"] as {
     type: string; default: boolean; order: number; markdownDescription: string; scope?: string;
   };

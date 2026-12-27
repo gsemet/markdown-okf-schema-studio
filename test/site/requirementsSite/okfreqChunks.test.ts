@@ -304,6 +304,17 @@ test("in the validation-test coverage mode okfreq ignores the exemption: no waiv
   }
 });
 
+test("the page of an exempt behaviour says it is exempt, with the reason, and lists no file", (t) => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-009#S2
+  const bare = run(t, "bare");
+  if (!bare) return;
+  const page = chunkBody(bare, "SwRS-X-X-001");
+  assert.ok(page.includes('<p class="exempt">Exempt from code and test markers: Nothing to mark.</p>'), page);
+  const files = page.slice(page.indexOf('<div class="cols">'));
+  for (const list of ["Implemented in", "Tested by"]) assert.ok(files.includes(`<h2>${list} <small>0</small></h2>`), `${list}: no file`);
+  assert.ok(!files.slice(0, files.indexOf("</div>")).includes("<li>"), "no file is listed");
+});
+
 test("a behaviour lists the test files under the scenario a marker names, marks the other scenario missing, and marks every scenario missing when no marker names one", (t) => {
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-009#S5
   const marked = run(t, "marked");

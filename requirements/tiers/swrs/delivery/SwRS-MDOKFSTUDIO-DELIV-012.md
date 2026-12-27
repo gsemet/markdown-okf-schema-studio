@@ -113,7 +113,8 @@ point to the picture of its category, with its own share title and description.
   keeps a short text whole and cuts a long one at a word" in test/site/requirementsSite/shareText.test.ts; "no
   real requirement loses a word in its share text" in test/site/requirementsSite/shareText.test.ts. S6:
   "requirements.html redirects to requirements/ with a link, the canonical address and the tags of the home"
-  in test/site/requirementsSite/write.test.ts.
+  in test/site/requirementsSite/write.test.ts. S7: "without Chromium the pages are written and the build
+  stops, saying that Chromium does not start" in test/site/requirementsSite/write.test.ts.
 - Criteria: The tags and texts match the fixture; the pictures are 1200 x 630 PNG files; the longest category
   title stays above the brand bar.
 - Statement before the rewrite, kept for its details: When a maintainer builds the Pages site, the build SHALL write one social picture for the index of the viewer and one for each feature category, give each page of the viewer the Open Graph and Twitter tags that point to the picture of its category (the index's own picture on the index), with its own share title and a description without inline-code backticks or link syntax, and give the requirements.html page the tags of the index.

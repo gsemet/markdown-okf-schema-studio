@@ -36,6 +36,7 @@ implemented_in_files:
 - src/node-services/copilotCanvas/document.ts
 tested_in_files:
 - test/embed/copilotCanvas.test.ts
+- test/embed/copilotCanvasWalks.test.ts
 - test/node-services/copilotCanvas.test.ts
 ---
 
@@ -73,6 +74,7 @@ While annotation notifications are enabled, Markdown OKF Studio SHALL persist co
 
 - Method: test
 - Criteria: backend unit tests and browser acceptance tests verify default-off notifications, persisted anti-replay admission, identifier-only payloads, attributed idempotent replies, and closed or missing thread refusal
+- The walk "the writer saves a comment with notifications on: the agent is told once and its reply shows in the same thread" in test/embed/copilotCanvasWalks.test.ts runs the built plugin in Chromium, with a stand-in for Copilot's SDK, and marks S1 and S2.
 - The two agent texts are checked by their key words in `test/node-services/copilotCanvas.test.ts`: the `prompt` sent for a new comment, and the description of the `comments` action read from the shipped `com.github.copilot/extensions/markdown-studio/extension.json`. That file is JSON and cannot carry a marker. Both texts are guidance that the agent reads, not a restriction that the host enforces.
 
 <!-- okf:links:start -->

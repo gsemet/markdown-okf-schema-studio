@@ -1,15 +1,18 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+
+import { chromium } from "playwright-core";
 
 import { SITE_URL } from "../socialCard";
 import { requirementCards } from "./cards";
 import { BEHAVIOUR_ID, USE_CASE_ID, sampleManifest, writeSampleChunks } from "./fixture";
 import { shareCard } from "./frame";
 import { AREA_COLOURS } from "./theme";
-import { redirectDocument, writeRequirementsPages } from "./write";
+import { redirectDocument, writeRequirementsPages, writeRequirementsSite } from "./write";
 
 function withSample(check: (site: string, chunks: string) => void, manifest = sampleManifest()): void {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "requirements-write-"));
@@ -40,7 +43,34 @@ test("a page is written at the folder of its address, the retired requirement ha
   });
 });
 
+test("without Chromium the pages are written and the build stops, saying that Chromium does not start", async (t) => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-012#S7
+  t.mock.method(chromium, "launch", () => Promise.reject(new Error("Executable doesn't exist")));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "requirements-no-browser-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const chunks = path.join(root, "chunks");
+  writeSampleChunks(chunks, sampleManifest());
+  const site = path.join(root, "site");
+  await assert.rejects(writeRequirementsSite(site, chunks, process.cwd()), /Chromium does not start/);
+  for (const page of [["requirements.html"], ["requirements", "index.html"], ["requirements", "area", BEHAVIOUR_ID, "index.html"]]) {
+    assert.ok(fs.existsSync(path.join(site, ...page)), `${page.join("/")} is written before the pictures`);
+  }
+
+  // The unit test of the pictures, in a process of its own where Playwright finds no browser, is skipped.
+  const noBrowsers = path.join(root, "no-browsers");
+  fs.mkdirSync(noBrowsers);
+  // Node's runner sets NODE_TEST_CONTEXT for its own children: with it, the run would report to this one.
+  const env: NodeJS.ProcessEnv = { ...process.env, PLAYWRIGHT_BROWSERS_PATH: noBrowsers };
+  delete env.NODE_TEST_CONTEXT;
+  const run = spawnSync(process.execPath,
+    ["--import", "./scripts/register-myst-patches.mjs", "--test-reporter=tap", path.join(__dirname, "..", "socialCard.test.js")],
+    { env, encoding: "utf8" });
+  assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
+  assert.match(run.stdout, /^ok \d+ - writeCardPictures draws a 1200 x 630 png for each card # SKIP no Chromium can start here/mu);
+});
+
 test("requirements.html redirects to requirements/ with a link, the canonical address and the tags of the home", () => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S2
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-012#S6
   withSample((site, chunks) => {
     const manifest = writeRequirementsPages(site, chunks, process.cwd());
