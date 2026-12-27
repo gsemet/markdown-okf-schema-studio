@@ -4,9 +4,10 @@
 
 ### Use case walks of the delivery area, tested and accepted: SwRS-MDOKFSTUDIO-DELIV verification notes and markers corrected
 
-Reason: CR-700. The use cases of the delivery area had no walk of their paths, or a walk on part of the product. No rule, scenario or approved requirement changes.
+Reason: CR-700. The use cases of the delivery area had no walk of their paths, or a walk on part of the product. No rule, scenario or approved requirement changes; the walks found one defect of the Copilot canvas, fixed here.
 
-- StRS-MDOKFSTUDIO-DELIV-001 to DELIV-007: walks test and accept their paths, except path S2 of DELIV-007, walked without a marker while the reply to a closed thread is an open question; DELIV-005 to 007 are walked on the built plugin, in test/embed/copilotCanvasWalks.test.ts.
+- StRS-MDOKFSTUDIO-DELIV-001 to DELIV-007: walks test and accept their paths; DELIV-005 to 007 are walked on the built plugin, in test/embed/copilotCanvasWalks.test.ts.
+- SwRS-MDOKFSTUDIO-DELIV-045 S3 (proposed, text unchanged): the canvas accepted a reply to a resolved thread, and now refuses it; a test in test/node-services/copilotCanvas.test.ts checks it, and a repeat of a reply saved before the thread was closed still returns that reply and writes nothing.
 - SwRS-MDOKFSTUDIO-DELIV-001 S2, DELIV-004 S2, DELIV-009 S2, DELIV-012 S7, DELIV-030 S3 and S4: the scenarios that no test marked now have one.
 - SwRS-MDOKFSTUDIO-DELIV-013 and DELIV-015: markers that named another scenario are moved or removed.
 - SwRS-MDOKFSTUDIO-DELIV-042 to DELIV-045 (proposed): the verification notes name the plugin walks.

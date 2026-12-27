@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: the Copilot canvas no longer lets Copilot add a reply to a comment thread you have resolved; the reply is refused with a message and the file is left as it was (CR-700 walks-delivery)
 - feat: the preview shows a review thread on one box, arrow or subgraph of a Mermaid flowchart, highlighted in the drawing and found again when the diagram changes, else marked "Target not found"; version 0.2 of Collaborative Flavored Markdown (CFM) defines this form (CR-696 comments-on-an-element-of-a-diagram)
 - Test-only: `just perf-campaign` also times a keystroke on a generated document of about 400 render chunks, so that a return of the slowdown on very large documents is seen in a real VS Code window (CR-694 campaign-400)
 - perf: some steps that read a very long line or a long run of labels no longer take a time that grows with the square of its length: in a 514-line document (8,514 lines with the labels), the cut of the document for a line of 100 KB went from about 4 s for unclosed footnote openings (`[^`), 7 to 8 s for spaces after `:name:` and 16 to 17 s for `[` beside a link definition to 2 ms or less, and placing the anchor icons of 8,000 consecutive labels went from 0.2 s to 10 ms or less before a paragraph and from 1 s to 13 ms or less before a heading (one machine); pages are unchanged, and a long line of `[^` or of `[` still takes seconds to render in other steps (CR-693 long-line-scans)

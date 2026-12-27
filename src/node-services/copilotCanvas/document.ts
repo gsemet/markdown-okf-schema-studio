@@ -233,6 +233,7 @@ export class CanvasDocument {
     }
   }
 
+  // @implements_req SwRS-MDOKFSTUDIO-DELIV-045
   public async reply(threadId: string, commentId: string, body: string): Promise<{ commentId: string }> {
     if (typeof body !== "string" || !body.trim() || body.length > 10_000) throw new CanvasFileError(400, "A reply needs 1 to 10000 characters.");
     const bytes = await this.files.read(this.files.document, MAX_DOCUMENT_BYTES);
@@ -245,6 +246,8 @@ export class CanvasDocument {
     if (!target) throw new CanvasFileError(404, "The target message does not exist.");
     const replyId = `copilot_${versionOf(`${this.files.root}/${this.files.document}/${threadId}/${commentId}`).slice(0, 40)}`;
     if (thread.comments.some((comment) => comment.id === replyId)) return { commentId: replyId };
+    // After the repeat above: a reply saved before the thread was closed is still named.
+    if (thread.resolved) throw new CanvasFileError(409, "The thread is resolved. Copilot replies only to an open thread.");
     const edits = planReply(text, thread, { id: replyId, author: "Copilot", createdAt: new Date().toISOString(), body: body.trim() });
     if ("refused" in edits) throw new CanvasFileError(409, edits.refused);
     await this.save(versionOf(bytes), applyTextEdits(text, edits), false);

@@ -195,6 +195,26 @@ test("a rejected notification is visible, not replayed; missing comments and inv
   assert.equal((await resumed.state()).hasDraft, false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DELIV-045#S3
+test("a resolved thread takes no new reply and the file is left as it was; a repeat of a saved reply still names it", async (t) => {
+  const { document, sent, file } = await setup(t);
+  const resolved = serializeThreadBlock("t_closed", true, [COMMENT], "\n");
+  await fs.writeFile(file, `${threadText()}\n${resolved}\n`);
+  const before = await fs.readFile(file, "utf8");
+  await assert.rejects(document.serial(() => document.reply("t_closed", COMMENT.id, "Too late.")), /thread is resolved/u);
+  assert.equal(await fs.readFile(file, "utf8"), before);
+
+  // The writer closes the thread after Copilot answered it.
+  const answered = await document.serial(() => document.reply("t_review", COMMENT.id, "An answer."));
+  const closed = (await fs.readFile(file, "utf8")).replace("COMMENT:t_review:thread", "COMMENT:t_review:thread resolved");
+  await fs.writeFile(file, closed);
+  assert.equal((await document.threads())[0]!.resolved, true);
+  assert.deepEqual(await document.serial(() => document.reply("t_review", COMMENT.id, "An answer.")), answered);
+  await assert.rejects(document.serial(() => document.reply("t_review", answered.commentId, "One more.")), /thread is resolved/u);
+  assert.equal(await fs.readFile(file, "utf8"), closed);
+  assert.equal(sent.length, 0);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-DELIV-043#S3
 test("the loopback server rejects malformed messages, cross-origin writes and host assets outside its allowlist", async (t) => {
   const { root, workspace, document, file } = await setup(t);
