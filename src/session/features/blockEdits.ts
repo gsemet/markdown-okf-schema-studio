@@ -382,7 +382,11 @@ export class BlockEditController {
     // @implements_req SwRS-MDOKFSTUDIO-EDIT-132
     // CR 134: the text editor scrolls to the edit; the page must not follow that echo.
     preview.scroll.ownEditUntil = Infinity;
-    const write = (): PromiseLike<boolean> => applyWrittenEdits(this.manager.host.documents, source.document, [textEdit]);
+    // One undo reverts the session's writes. A cancel's restore, and a write after someone else changed
+    // the document, start their own step.
+    const write = (): PromiseLike<boolean> => applyWrittenEdits(this.manager.host.documents, source.document, [textEdit], {
+      undoGroup: !edit.cancelRequested && edit.writtenRevision === source.document.revision ? "join" : "start",
+    });
     const held = preview.edits.heldApplies;
     fireAndForget(this.manager.host.logger, (held ? new Promise<void>((resolve) => held.push(resolve)).then(write) : write()).then((applied) => {
       preview.scroll.ownEditUntil = Date.now() + OWN_EDIT_ECHO_MS;
@@ -397,6 +401,7 @@ export class BlockEditController {
       }
       edit.lastSavedText = editedText;
       edit.hasAppliedEdit = true;
+      edit.writtenRevision = source.document.revision;
       preview.edits.pastedImages = undefined;
       this.drainActiveBlockEdit(preview, edit);
     }, (error: unknown) => {

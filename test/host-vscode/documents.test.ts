@@ -87,6 +87,23 @@ test("an own undo step without a visible editor, and a plain edit, go through a 
   ]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-013#S1
+test("the writes of one undo step open it once through the visible editor, then join it", async () => {
+  const { store, document, window, editor, workspaceEdits, editorEdits } = setup();
+  const view = store.of(document as never);
+  // No visible editor: a plain edit.
+  assert.equal(await store.applyEdits(view, [{ start: 0, end: 3, text: "ONE" }], { undoGroup: "start" }), true);
+  assert.equal(workspaceEdits.length, 1);
+  window.visibleTextEditors = [editor];
+  assert.equal(await store.applyEdits(view, [{ start: 4, end: 7, text: "TWO" }], { undoGroup: "start" }), true);
+  assert.equal(await store.applyEdits(view, [{ start: 4, end: 7, text: "Two" }], { undoGroup: "join" }), true);
+  assert.equal(workspaceEdits.length, 1);
+  assert.deepEqual(editorEdits.map((edit) => edit.options), [
+    { undoStopBefore: true, undoStopAfter: false },
+    { undoStopBefore: false, undoStopAfter: false },
+  ]);
+});
+
 test("a document has an edit in flight until every edit on it settled, rejected ones included", async () => {
   const { store, document, workspace } = setup();
   const view = store.of(document as never);

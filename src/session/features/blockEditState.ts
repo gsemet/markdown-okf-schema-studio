@@ -37,6 +37,8 @@ export interface ActiveBlockEdit {
   detached?: boolean;
   applying: boolean;
   hasAppliedEdit: boolean;
+  /** The document's revision after the session's last write: while it holds, the next write joins that undo step. */
+  writtenRevision?: Revision;
   lastMessage: BlockEditMessage;
 }
 

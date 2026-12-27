@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: after you type in a block in the preview, one Undo now takes back everything typed in that editing session, not only the part saved last; this needs a text editor that shows the document, and with none beside the preview Undo still takes back one automatic save at a time, as before (CR-705 strs-walks-editing)
 - fix: with your own PlantUML JAR, diagrams are now drawn on a Linux machine whose display Java cannot open (a virtual, forwarded or other user's display): each showed "PlantUML exited with code 1 … Can't connect to X11 window server" instead of its picture; Java is now started without a display (CR-704 use-case-walks-diagrams)
 - fix: with animations on (the default), PlantUML, Excalidraw and draw.io diagrams now follow the theme button of the toolbar, and Mermaid edge labels and the series colours of charts no longer keep those of the theme before (CR-704 use-case-walks-diagrams)
 - fix: after a window reload, the side preview comes back where you were reading, instead of a few lines earlier when the editor's sticky scroll is on (CR-703 walks-workspace)

@@ -3,9 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-013
 uuid: 61723f67-df7b-45b5-a403-80d1dfe74820
 title: A source edit made for the preview is one undo step and renders once
-description: When an edit of the source document is written for the preview, the
-  host SHALL make the edit one undo step, refresh the preview once for it, and
-  report an edit that VS Code does not apply or rejects with its reason.
+description: When a source edit is written for the preview, the host SHALL make
+  it one undo step, except that with no text editor showing the document each
+  write of a block editor session is its own step, refresh the preview once for
+  it, and report an edit that VS Code does not apply or rejects with its reason.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -56,15 +57,15 @@ supersedes: []
 
 ### Normative behavior
 
-When an edit of the source document is written for the preview, the host SHALL make the edit one undo
-step, refresh the preview once for it, and report an edit that VS Code does not apply or rejects
-with its reason.
+When a source edit is written for the preview, the host SHALL make it one undo step, except that with
+no text editor showing the document each write of a block editor session is its own step, refresh the
+preview once for it, and report an edit that VS Code does not apply or rejects with its reason.
 
 ### Scenario S1 (nominal): One undo step per edit kind
 
 | Edit kind | How it is written | One Undo restores |
 | --- | --- | --- |
-| Text of a block editor session (several autosaves and the final save) | Plain document edits without undo stops of their own, merged by VS Code | The block as it was before the session |
+| Text of a block editor session (several autosaves and the final save) | Edits in the text editor that shows the document, with an undo stop before the first and none between them | The block as it was before the session |
 | Block move | Own undo stops in the text editor that shows the document | The previous order of the blocks |
 | Block cut | Own undo stops in the text editor that shows the document | The blocks that were cut |
 | Block paste | Own undo stops in the text editor that shows the document | The document before the paste |
@@ -85,6 +86,7 @@ with its reason.
 - GIVEN a document shown only in the preview, with no text editor showing it
 - WHEN a move, a cut, a paste or a checkbox toggle is applied
 - THEN the edit is applied as a workspace edit, one undoable step, with no undo stops of its own
+- AND each autosave and the final save of a block editor session is a workspace edit too, so each is an undo step of its own
 
 ### Scenario S4 (nominal): One render after the final save
 
@@ -126,7 +128,7 @@ with its reason.
 
 ### Verification notes
 
-- Method: test/integration/realInput/textEditing.ts, scenario scenarioTypingUndoGrouping (screenshot block-editing/r06; checks the typed session row, one undo restored), run with the document shown in a text editor next to the preview; the single step relies on VS Code merging the successive plain edits, and no test covers a document with no visible text editor, such as the Open With editor
+- Method: test/integration/realInput/textEditing.ts, scenario scenarioTypingUndoGrouping (screenshot block-editing/r06; checks the typed session row, one undo restored, also after two autosaves of a CRLF document), run with the document shown in a text editor next to the preview. With no text editor showing the document, such as in the Open With editor, each write is a plain edit that VS Code keeps as a step of its own: test/host-vscode/documents.test.ts checks that such a write goes through a workspace edit, and no test in a real window checks the steps VS Code keeps
 - Method: test/integration/previewEditing.test.ts (a save during an edit does not render until the edit ends; checks the autosaved-then-Done render once; the "Nothing applied" boundary is not asserted)
 - Method: test/integration/blockMove.test.ts (move row: one swap, down then up, one undo) and test/integration/blockClipboard.test.ts (cut and paste rows: runUndo, one cut and one paste are one step each); both need an unlocked screen
 - Method: test/integration/checkboxToggle.test.ts (checkbox row, one undo restores the source, real window; the no-editor path is untested)
@@ -136,7 +138,8 @@ with its reason.
 - Method: test/session/blockReq.requirements.test.ts (failure table rows for block save, move, cut, paste and copy: `an edit that VS Code does not apply or rejects is reported and the final request is reset`, `a move that VS Code does not apply or rejects is answered with ok false`, `a cut or paste that VS Code does not apply, and a failing clipboard, are answered with ok false`; the block that changed under the host: `a block that changed in the document under the host is reported and the lock is released`)
 - Method: test/session/blockReq.requirements.test.ts (`a cancelled session that autosaved restores the original text as an ordinary edit`: Cancelled session) and test/host-vscode/documents.test.ts (`an own undo step without a visible editor, and a plain edit, go through a workspace edit`: No visible text editor).
 - Method: the checkbox failure, label rename failure and label rename undo cases are untested
-- Criteria: applyEdits is called without ownUndoStep for block text edits and with ownUndoStep true for a move, a cut, a paste, a checkbox toggle, a label rename and a thread change (editor.edit with undo stops before and after); completeActiveBlockEdit refreshes only when hasAppliedEdit is true and the document revision differs from the stage; every failure branch posts the reason of the table, finalRequested is false after a failed block save and releaseHostEditKeepingEditor runs after the changed-under-host error
+- Method: test/session/blockReq.requirements.test.ts (`the writes of one block editor session ask for one undo step, which a cancel or another edit ends`) and test/host-vscode/documents.test.ts (`the writes of one undo step open it once through the visible editor, then join it`)
+- Criteria: applyEdits is called for block text edits with undoGroup "start" on the first write of a session, on a cancel's restore and on a write after another change of the document, and "join" otherwise (editor.edit with an undo stop before a "start" only and none after), and with ownUndoStep true for a move, a cut, a paste, a checkbox toggle, a label rename and a thread change (editor.edit with undo stops before and after); completeActiveBlockEdit refreshes only when hasAppliedEdit is true and the document revision differs from the stage; every failure branch posts the reason of the table, finalRequested is false after a failed block save and releaseHostEditKeepingEditor runs after the changed-under-host error
 
 ### Related requirements
 
