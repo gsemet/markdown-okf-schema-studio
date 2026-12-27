@@ -2,10 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-011
 uuid: 286ca83a-9254-4659-83d8-a75f973da50b
-title: Parsing many directives stays fast and keeps their blank lines
+title: Parsing many directives and long lines stays fast with the same result
 description: When a document is parsed, Markdown OKF Studio SHALL take a time
-  that does not grow with the number of directives times the size of the
-  document, with the blank lines before and after each directive (its tightness)
+  for its directives that does not grow with their number times the size of the
+  document, and for its citations a time that grows in proportion to the length
+  of a long line, with the blank lines around each directive and the citations
   unchanged.
 project: markdown-okf-schema-studio
 scope: preview
@@ -22,6 +23,8 @@ scenarios:
   title: The packages on disk stay untouched
 - id: S3
   title: An unknown package version
+- id: S4
+  title: A long line read by the citations rule
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -29,16 +32,19 @@ implemented_in_files:
 - scripts/myst-patches.mjs
 tested_in_files:
 - test/build/mystSourcePatches.test.ts
+- test/core/render/scanEquivalence.test.ts
+- test/core/render/wikiCitationCost.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Parsing many directives stays fast and keeps their blank lines
+## Parsing many directives and long lines stays fast with the same result
 
 ### Normative behavior
 
-When a document is parsed, Markdown OKF Studio SHALL take a time that does not grow with the number
-of directives times the size of the document, with the blank lines before and after each directive
-(its tightness) unchanged.
+When a document is parsed, Markdown OKF Studio SHALL take a time for its directives that does not
+grow with their number times the size of the document, and for its citations a time that grows in
+proportion to the length of a long line, with the blank lines around each directive and the citations
+unchanged.
 
 ### Scenario S1 (nominal): The parse time does not grow with the directives
 
@@ -59,14 +65,22 @@ of directives times the size of the document, with the blank lines before and af
 - WHEN the bundle is built or the package is loaded
 - THEN it fails with a message asking for a review of the patch, instead of patching blindly
 
+### Scenario S4 (boundary): A long line read by the citations rule
+
+- GIVEN a very long line of `[^` or of `[`, or a long citation key followed by a line break between brackets
+- WHEN the document is parsed with markdown-it-myst patched in memory
+- THEN the work of the citations rule grows in proportion to the line
+- AND the citations are those of the unpatched package
+
 ### Verification notes
 
 - Method: Unit tests in test/build/mystSourcePatches.test.ts build a scratch install under os.tmpdir() with pristine copies of the three patched packages, bundle a probe with the esbuild plugin and run it with the Node load hook, then count the line splits of a parse; a changed version or content must fail the build.
+- Method: Unit tests in test/core/render/wikiCitationCost.test.ts count, without a clock, the characters that the address check and the citation expression read, at two sizes of line, and the count for each character stays the same when the line doubles; a comparison test in test/core/render/scanEquivalence.test.ts gives the tokens of the unpatched package file on generated texts (S4).
 - Criteria: Without the plugin the package splits the source once per directive fence (5) and cannot resolve markdown-it/lib/common/utils.js; with it the source is split once, the tightness values are identical, the imports resolve to utils.mjs, and neither the scratch copy nor the real node_modules is written. The parse time at 55k lines (bench-render.mjs) fell from 2.5 s to 0.46 s.
 
 ### Known issues
 
-- Known issue: the in-memory patch (scripts/myst-patches.mjs) is needed until the upstream package splits the source once per parse; the pull request text is prepared and not yet sent.
+- Known issue: the in-memory patches of markdown-it-myst (scripts/myst-patches.mjs) are needed until the upstream package splits the source once per parse (directives), reads each word once and no longer reads the rest of a citation again (citations). The pull request text for the split is prepared and not yet sent.
 
 <!-- okf:links:start -->
 ### Links

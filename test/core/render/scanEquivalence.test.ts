@@ -3,8 +3,11 @@
  * they stand for, kept as references, on short texts joined in a fixed pseudo-random order.
  */
 import * as assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { test } from "node:test";
 
+import MarkdownIt from "markdown-it";
 import { stringify } from "yaml";
 
 import { parseDelimited } from "../../../src/core/render/chartInline";
@@ -18,7 +21,7 @@ import {
 } from "../../../src/core/render/incrementalRender";
 import { detailsCloses, normalizeRawDetailsAndKbd, rawDetailsBody } from "../../../src/core/render/mystBlockTransforms";
 import { normalizeContextTagContainers } from "../../../src/core/render/mystContextTags";
-import { normalizeAnchors, resolveAnchorIds } from "../../../src/core/render/mystInlineTransforms";
+import { expandWikiLinks, normalizeAnchors, resolveAnchorIds } from "../../../src/core/render/mystInlineTransforms";
 import { type MystNode, setHast } from "../../../src/core/render/mystNode";
 import { detectMystSyntax } from "../../../src/core/render/mystSyntaxDetect";
 import { atxHeading, cleanHeading, explicitTitle } from "../../../src/core/render/toctreeText";
@@ -753,4 +756,108 @@ test("a run of labels gives the tree that placing each label alone gave", (t) =>
   t.diagnostic(`${runs} trees, ${labelled} with labels, ${rows} with a row of their own`);
   assert.ok(labelled > runs / 2 && labelled < runs, `${labelled} of ${runs} have labels`);
   assert.ok(rows > runs / 4, `${rows} of ${runs} have a row`);
+});
+
+// The wiki links with the closing `]]` in the expression, which read a long line again from each `[[`.
+function referenceWikiLinks(node: MystNode): void {
+  if (["link", "image", "code", "inlineCode", "math", "inlineMath", "html"].includes(node.type)) return;
+  node.children = node.children?.flatMap((child): MystNode[] => {
+    if (child.type !== "text" || !child.value) {
+      referenceWikiLinks(child);
+      return [child];
+    }
+    const fragments: MystNode[] = [];
+    let offset = 0;
+    for (const match of child.value.matchAll(/(?<!!)\[\[([^\]\n]+)\]\]/gu)) {
+      const [target, ...alias] = match[1].split("|");
+      if (!target.trim()) continue;
+      if (match.index > offset) fragments.push({ type: "text", value: child.value.slice(offset, match.index) });
+      const fragmentIndex = target.indexOf("#");
+      const note = (fragmentIndex < 0 ? target : target.slice(0, fragmentIndex)).trim();
+      const heading = fragmentIndex < 0 ? "" : target.slice(fragmentIndex + 1).trim();
+      const fragment = heading ? `#${encodeURIComponent(heading)}` : "";
+      fragments.push({
+        type: "link",
+        url: note ? `wiki:${note.split("/").map((segment) => encodeURIComponent(segment)).join("/")}${fragment}` : `#${heading.toLowerCase().replace(/\s+/gu, "-")}`,
+        children: [{ type: "text", value: alias.length ? alias.join("|").trim() : target.trim() }],
+      });
+      offset = match.index + match[0].length;
+    }
+    if (!fragments.length) return [child];
+    if (offset < child.value.length) fragments.push({ type: "text", value: child.value.slice(offset) });
+    return fragments;
+  });
+}
+
+/** A paragraph holding `value`, after the wiki links of `expand`; the error when it throws one. */
+function expanded(expand: (node: MystNode) => void, value: string): MystNode | string {
+  const node: MystNode = { type: "paragraph", children: [{ type: "text", value }] };
+  try {
+    expand(node);
+  } catch (error) {
+    // `encodeURIComponent` refuses a lone surrogate, in both.
+    return String(error);
+  }
+  return node;
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-004#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-004#S4
+test("the wiki links of a text are those of the former expression", (t) => {
+  const pieces = [
+    "[[", "[[", "[[", "[", "]", "]]", "]]", "]]", "!", "|", "#", "\n", "\r", "\u2028", "a", "Note", " ", "/",
+    "\u{1F600}", "\ud800", "\udc00",
+  ];
+  let linked = 0;
+  let refused = 0;
+  const runs = 40_000;
+  for (let seed = 1; seed <= runs; seed += 1) {
+    const value = random(seed).joined(pieces, 14);
+    const expected = expanded(referenceWikiLinks, value);
+    assert.deepStrictEqual(expanded(expandWikiLinks, value), expected, JSON.stringify(value));
+    if (typeof expected === "string") refused += 1;
+    else if (expected.children!.some((child) => child.type === "link")) linked += 1;
+  }
+  t.diagnostic(`${runs} texts, ${linked} with a link, ${refused} with an address that cannot be written`);
+  assert.ok(linked > runs / 20 && linked < runs, `${linked} of ${runs} have a link`);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-011#S4
+test("the citations of a text are those of the unpatched package", async (t) => {
+  // The test run patches the package as it loads it. The file read from node_modules and loaded from a
+  // `data:` address is not patched: it imports nothing, so it can be loaded that way.
+  const file = path.resolve(__dirname, "../../../../node_modules/markdown-it-myst/dist/citations.js");
+  const address = `data:text/javascript;base64,${fs.readFileSync(file).toString("base64")}`;
+  const unpatched = (await import(address)) as typeof import("markdown-it-myst");
+  const patched = await import("markdown-it-myst");
+  assert.notEqual(String(patched.citationsPlugin), String(unpatched.citationsPlugin), "the package under test is patched");
+  const parsers = [unpatched.citationsPlugin, patched.citationsPlugin].map((plugin) => new MarkdownIt().use(plugin));
+  /** The tokens of the inline rules, which keep the `\r` that the parser would turn into `\n`. */
+  const tokensOf = (parser: MarkdownIt, source: string): string => {
+    const tokens: ReturnType<MarkdownIt["parseInline"]> = [];
+    parser.inline.parse(source, parser, {}, tokens);
+    return JSON.stringify(tokens);
+  };
+  const pieces = [
+    "@", "@", "@", "@a", "@b.c", "-@key", "@{k}", "[", "[", "[", "]", "]", "]", ";", "; ", "{", "}", "a", "b", "see ",
+    "1", "_", ".", ",", ":", "-", "^", "/", "(", ")", "<", ">", "`", "*", "https://", "http:", "//", "www.", "WWW.",
+    "hackmd.com/", "foo.co.uk", "<https://x.org>", "me@example.org", " ", " ", " ", "\t", "\u000b", "\f", "\u00a0",
+    "\u1680", "\u2003", "\u3000", "\ufeff", "\n", "\r", "\u2028", "\u2029", "\u{1F600}", "\ud800", "\udc00",
+  ];
+  let cited = 0;
+  let nested = 0;
+  const runs = 40_000;
+  for (let seed = 1; seed <= runs; seed += 1) {
+    const { below, joined } = random(seed);
+    // Now and then, more nested brackets than the parser reads.
+    const opening = below(50) === 0 ? "[".repeat(90 + below(30)) : "";
+    if (opening) nested += 1;
+    const source = `${opening}${joined(pieces, 16)}`;
+    const expected = tokensOf(parsers[0]!, source);
+    assert.equal(tokensOf(parsers[1]!, source), expected, JSON.stringify(source));
+    if (expected.includes('"type":"cite"')) cited += 1;
+  }
+  t.diagnostic(`${runs} texts, ${cited} with a citation, ${nested} after more than 89 \`[\``);
+  assert.ok(cited > runs / 4 && cited < runs, `${cited} of ${runs} have a citation`);
+  assert.ok(nested > runs / 100, `${nested} of ${runs} start with many brackets`);
 });

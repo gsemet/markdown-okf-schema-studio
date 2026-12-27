@@ -146,7 +146,11 @@ export function expandWikiLinks(node: MystNode): void {
     }
     const fragments: MystNode[] = [];
     let offset = 0;
-    for (const match of child.value.matchAll(/(?<!!)\[\[([^\]\n]+)\]\]/gu)) {
+    // The closing `]]` is tested apart: as part of the expression, each `[[` of a long line without one
+    // read to the end of the line. The other starts inside a text read in vain stop at the same place.
+    for (const match of child.value.matchAll(/(?<!!)\[\[([^\]\n]+)/gu)) {
+      const closing = match.index + match[0].length;
+      if (!child.value.startsWith("]]", closing)) continue;
       const [target, ...alias] = match[1].split("|");
       if (!target.trim()) continue;
       if (match.index > offset) fragments.push({ type: "text", value: child.value.slice(offset, match.index) });
@@ -159,7 +163,7 @@ export function expandWikiLinks(node: MystNode): void {
         url: note ? `wiki:${note.split("/").map((segment) => encodeURIComponent(segment)).join("/")}${fragment}` : `#${heading.toLowerCase().replace(/\s+/gu, "-")}`,
         children: [{ type: "text", value: alias.length ? alias.join("|").trim() : target.trim() }],
       });
-      offset = match.index + match[0].length;
+      offset = closing + 2;
     }
     if (!fragments.length) return [child];
     if (offset < child.value.length) fragments.push({ type: "text", value: child.value.slice(offset) });
