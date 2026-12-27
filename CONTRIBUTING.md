@@ -646,6 +646,13 @@ fresh extensions folder, beside an empty development extension). `npm run test:a
 `test/shared/e2eGroups.ts`), and each group writes
 `out/reports/acceptance/<group>/acceptance-manifest.json`. `just ci-acceptance [GROUP]` starts the
 stage over: it first removes the earlier acceptance manifests, those of the other groups too.
+The walks of PlantUML with the JAR (`test/walks/diagrams.test.ts` and
+`test/integration/acceptance/diagrams.acceptance.ts`) run the `plantuml.jar` that
+`STUDIO_PLANTUML_JAR` names, else the one of Ubuntu's `plantuml` package
+(`/usr/share/plantuml/plantuml.jar`), with the Java of `JAVA_HOME`, else `java` of the PATH. They
+download nothing. Where there is no JAR they are skipped, saying why, except in CI (`CI` set), where
+they fail. In CI the `diagrams` shard of `acceptance` installs the package with
+`just dev-ci plantuml`; the visual jobs have it already.
 A flake that only shows in the real window can be hunted with the `toc-loop` job, a repro tool that
 never gates a merge and never runs on its own:
 `gh workflow run ci.yml --ref <branch> -f toc_loop=30 [-f toc_delay_ms=300]` repeats the `toc`
@@ -1185,7 +1192,7 @@ a trusted part is stopped by `LAUNCH TIMEOUT` or `LAUNCH HANG`, that line names 
 folder is `<time>-trusted-part-<n>-<step>/`):
 `ps` output, the tails of the VS Code logs, the window state and tabs, the heartbeat and screenshots
 (through CDP, and of the X display when `import` or `xwd` exists). In CI the integration step stops
-at 20 minutes, the test step of each acceptance shard at 3 (the `toc-loop` step at 35, the
+at 20 minutes, the test step of each acceptance shard at 20 (the `toc-loop` step at 35, the
 `perf` step at 11), and
 `just ci-hang-dump` adds the processes and logs left behind (`post-step/`). The acceptance step and
 the `perf` step end before the step budget and the launch deadline can expire: a hang there that

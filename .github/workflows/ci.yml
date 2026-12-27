@@ -297,7 +297,8 @@ jobs:
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.58.0
-      # Only the jobs "visual", "visual-2", "visual-3", "visual-4", "equality", "viewer-graph", "embed" and "gallery" install Ubuntu packages (just dev-ci visual);
+      # Only the jobs "visual", "visual-2", "visual-3", "visual-4", "equality", "viewer-graph", "embed" and "gallery" (just dev-ci visual)
+      # and the diagrams shard of "acceptance" (just dev-ci plantuml) install Ubuntu packages;
       # "visual" keeps their archives in a cache (the others only restore it) so a slow mirror cannot
       # stall them. The key changes only when the package set changes.
       # The key names the runner image (ImageOS, for example ubuntu24), so a new image release
@@ -752,13 +753,15 @@ jobs:
     permissions:
       contents: read
     # About twice the slowest shard's measured healthy duration (run 52125631064, trust-security:
-    # job 134 s, test step 89 s); never above 30 for the job and 20 for the test step.
-    timeout-minutes: 5
+    # job 134 s, test step 89 s). The diagrams shard has its own limits: the most the rule allows,
+    # for its first heavy run; then about twice its measured healthy duration. Never above 30 for
+    # the job and 20 for the test step.
+    timeout-minutes: ${{ matrix.group == 'diagrams' && 30 || 5 }}
     strategy:
       fail-fast: false
       matrix:
         # Every group with an acceptance file, in the order of test/shared/e2eGroups.ts.
-        group: [rendering-core, code-blocks, gfm, lifecycle-sync, trust-security]
+        group: [rendering-core, code-blocks, gfm, diagrams, lifecycle-sync, trust-security]
     outputs:
       artifact: e2e-acceptance-*-attempt-*
     steps:
@@ -779,10 +782,25 @@ jobs:
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: 1.58.0
+      # The diagrams shard also installs plantuml and graphviz, whose JAR its walks run: from the
+      # archives "visual" keeps, which this job only restores.
+      - name: Name the runner image for the package cache
+        if: matrix.group == 'diagrams'
+        run: echo "RUNNER_IMAGE_OS=${ImageOS:-unknown}" >> "$GITHUB_ENV"
+      - name: Restore Ubuntu package archives
+        if: matrix.group == 'diagrams'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .cache/apt-archives
+          key: apt-archives-visual-${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-${{ runner.arch }}
+          restore-keys: apt-archives-visual-${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-${{ runner.arch }}-
       - run: just dev-ci
-      # Below the job's 5 minutes, with the screen of the integration job (CR 326).
+        if: matrix.group != 'diagrams'
+      - run: just dev-ci plantuml
+        if: matrix.group == 'diagrams'
+      # Below the job's limit, with the screen of the integration job (CR 326).
       - run: xvfb-run --auto-servernum -s "-screen 0 2600x1440x24" just ci-acceptance "${{ matrix.group }}"
-        timeout-minutes: 3
+        timeout-minutes: ${{ matrix.group == 'diagrams' && 20 || 3 }}
         env:
           STUDIO_VIEWPORT_GUARD: strict
       - name: Collect hang diagnostics

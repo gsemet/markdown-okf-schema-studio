@@ -58,13 +58,15 @@ dev: _git-long-paths
 
 # Set up a CI machine (CI only: npm ci replaces node_modules) from the lock files; the runner provides Node.js.
 # `just dev-ci visual` also installs what only the visual stage uses: Chromium with its system
-# libraries and fonts, plantuml and graphviz. `just dev-ci security` installs only what the security
-# stage uses: its two environments, the pinned gitleaks and the npm dependencies that package the VSIX.
+# libraries and fonts, plantuml and graphviz. `just dev-ci plantuml` also installs plantuml and
+# graphviz, with no Chromium (the diagrams shard of the job "acceptance", Linux only).
+# `just dev-ci security` installs only what the security stage uses: its two environments, the pinned
+# gitleaks and the npm dependencies that package the VSIX.
 dev-ci STAGE="":
     #!/usr/bin/env bash
     set -euo pipefail
     case "{{ STAGE }}" in
-        "" | visual) ;;
+        "" | visual | plantuml) ;;
         security)
             {{ npm }} ci
             # The main environment first: the package step and the install script run in it, and a
@@ -77,15 +79,23 @@ dev-ci STAGE="":
             exit 0
             ;;
         *)
-            echo "dev-ci: unknown stage '{{ STAGE }}' (expected nothing, 'visual' or 'security')" >&2
+            echo "dev-ci: unknown stage '{{ STAGE }}' (expected nothing, 'visual', 'plantuml' or 'security')" >&2
             exit 1
             ;;
     esac
     {{ npm }} ci
     {{ npm }} --prefix examples/embed-vite ci --ignore-scripts
     uv sync --group docs --group release --group requirements
-    [[ "{{ STAGE }}" == "visual" ]] || exit 0
+    [[ "{{ STAGE }}" == "visual" || "{{ STAGE }}" == "plantuml" ]] || exit 0
+    # Both stages install the same Ubuntu packages; only "visual" has a browser.
+    with_chromium() { [[ "{{ STAGE }}" == "visual" ]]; }
+    chromium_starts() {
+        with_chromium || return 0
+        uv run --no-sync --group docs playwright install chromium \
+            && uv run --no-sync --group docs python -c 'from playwright.sync_api import sync_playwright as s; p = s().start(); p.chromium.launch().close(); p.stop()'
+    }
     if [[ "$(uname -s)" != "Linux" ]]; then
+        with_chromium || { echo "dev-ci: the plantuml stage installs Ubuntu packages, on Linux only" >&2; exit 1; }
         uv run --no-sync --group docs playwright install --with-deps chromium
         exit 0
     fi
@@ -103,7 +113,7 @@ dev-ci STAGE="":
     apt_options=(-o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o Acquire::ForceIPv4=true)
     # Fast path: the cached archives are every package the last run installed (plantuml, graphviz,
     # Chromium's libraries), so install them from the files with no mirror contacted, then
-    # Chromium without --with-deps (that would run apt-get update), and prove it starts. An
+    # Chromium ("visual") without --with-deps (that would run apt-get update), and prove it starts. An
     # unreachable mirror otherwise costs minutes of apt-get update timeouts. Any failure (a new
     # runner image, a new package) takes the full path below.
     installed_from_cache=false
@@ -112,8 +122,7 @@ dev-ci STAGE="":
         for archive in "${cached[@]}"; do files+=("$PWD/$archive"); done
         if sudo -n apt-get "${apt_options[@]}" install --yes --no-install-recommends --no-download "${files[@]}" \
             && command -v plantuml >/dev/null && command -v dot >/dev/null \
-            && uv run --no-sync --group docs playwright install chromium \
-            && uv run --no-sync --group docs python -c 'from playwright.sync_api import sync_playwright as s; p = s().start(); p.chromium.launch().close(); p.stop()'; then
+            && chromium_starts; then
             installed_from_cache=true
             echo "dev-ci: system packages installed from $archives, no mirror contacted"
         else
@@ -126,7 +135,12 @@ dev-ci STAGE="":
             sudo -n apt-get "${apt_options[@]}" install --yes --no-install-recommends plantuml graphviz
         fi
         # Playwright runs its own apt-get install, which uses the same archive folder.
-        uv run --no-sync --group docs playwright install --with-deps chromium
+        if with_chromium; then uv run --no-sync --group docs playwright install --with-deps chromium; fi
+    fi
+    # The version and the JAR the walks of "PlantUML with the JAR" run, for the job's log.
+    if ! with_chromium; then
+        dpkg-query -W -f='dev-ci: Ubuntu package plantuml ${Version}\n' plantuml
+        dpkg -L plantuml | grep '\.jar$'
     fi
     # Keep only the archives of the current package versions for the next run.
     sudo -n apt-get autoclean

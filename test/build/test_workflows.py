@@ -932,6 +932,41 @@ def _steps_before_the_window(job: dict) -> list[dict]:
     return steps[:next(i for i, s in enumerate(steps) if "xvfb-run" in str(s.get("run", "")))]
 
 
+DIAGRAMS_ONLY = "matrix.group == 'diagrams'"
+OTHER_GROUPS = "matrix.group != 'diagrams'"
+
+
+def _set_up_without_plantuml(job: dict) -> list[dict]:
+    """The steps before the window, without what only the diagrams shard adds (PlantUML)."""
+    steps = [step for step in _steps_before_the_window(job) if step.get("if") != DIAGRAMS_ONLY]
+    return [{key: value for key, value in step.items() if (key, value) != ("if", OTHER_GROUPS)} for step in steps]
+
+
+def _shard_minutes(limit: int | str, group: str) -> int:
+    """A `timeout-minutes` of the acceptance job for one shard: one number, or the diagrams shard's own."""
+    if isinstance(limit, int):
+        return limit
+    own = re.fullmatch(r"\$\{\{ matrix\.group == 'diagrams' && (\d+) \|\| (\d+) \}\}", limit)
+    assert own, limit
+    return int(own[1] if group == "diagrams" else own[2])
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S1
+def test_only_the_diagrams_shard_installs_plantuml_from_the_archives_visual_keeps() -> None:
+    jobs = _ci_jobs()
+    job = jobs["acceptance"]
+    conditional = [step for step in job["steps"] if str(step.get("if", "")).startswith("matrix.")]
+    assert [(step["if"], step.get("run", step.get("uses", "").split("@")[0])) for step in conditional] == [
+        (DIAGRAMS_ONLY, 'echo "RUNNER_IMAGE_OS=${ImageOS:-unknown}" >> "$GITHUB_ENV"'),
+        (DIAGRAMS_ONLY, "actions/cache/restore"),
+        (OTHER_GROUPS, "just dev-ci"),
+        (DIAGRAMS_ONLY, "just dev-ci plantuml"),
+    ]
+    assert conditional[1]["with"] == next(s for s in jobs["visual"]["steps"] if s.get("id") == "apt-archives")["with"]
+    assert not any("actions/cache/save" in str(step.get("uses", "")) for step in job["steps"])
+    assert "diagrams" in job["strategy"]["matrix"]["group"]
+
+
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S1
 def test_the_acceptance_job_runs_one_window_job_per_group_within_its_own_budget() -> None:
     jobs = _ci_jobs()
@@ -940,12 +975,14 @@ def test_the_acceptance_job_runs_one_window_job_per_group_within_its_own_budget(
     assert job["runs-on"] == "ubuntu-latest" and job["permissions"] == {"contents": "read"}
     assert job["strategy"]["fail-fast"] is False
     assert "continue-on-error" not in job
-    # The same checkout and set-up as the integration job.
-    assert _steps_before_the_window(job) == _steps_before_the_window(integration)
+    # The same checkout and set-up as the integration job, apart from PlantUML in the diagrams shard.
+    assert _set_up_without_plantuml(job) == _steps_before_the_window(integration)
     test = next(s for s in job["steps"] if "ci-acceptance" in str(s.get("run", "")))
     assert test["run"] == f'xvfb-run --auto-servernum -s "-screen 0 {XVFB_SCREEN}" just ci-acceptance "${{{{ matrix.group }}}}"'
     assert test["env"] == {"STUDIO_VIEWPORT_GUARD": "strict"}
-    assert 0 < test["timeout-minutes"] < job["timeout-minutes"] <= 30 and test["timeout-minutes"] <= 20
+    for group in job["strategy"]["matrix"]["group"]:
+        budget, step_budget = (_shard_minutes(each["timeout-minutes"], group) for each in (job, test))
+        assert 0 < step_budget < budget <= 30 and step_budget <= 20, group
     after = job["steps"][job["steps"].index(test) + 1:]
     assert after[0]["run"] == "just ci-hang-dump" and after[0]["if"] == "always()"
     upload = after[1]

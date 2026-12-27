@@ -24,7 +24,9 @@ The CI only runs what a developer can run locally. All logic lives in the task r
    from the lock files (one named exception: `just dev-ci security` also installs the gitleaks
    binary pinned in `vendor/gitleaks/SOURCE.json`, constitution section 5). `just dev` stays the
    developer entry point and may do more. A job sets up
-   only what its target uses (`just dev-ci visual` adds Chromium, plantuml and graphviz). System
+   only what its target uses (`just dev-ci visual` adds Chromium, plantuml and graphviz;
+   `just dev-ci plantuml` adds plantuml and graphviz alone, for the `diagrams` shard of
+   `acceptance`). System
    packages come from a cache of their archives, never from a live mirror on every run: a mirror
    that serves one runner at 50 kB/s must not decide whether a job passes. When the cache holds
    every archive, the job installs from it without refreshing the package lists, so an
@@ -57,7 +59,7 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     internal ids in the text (see
     [pull-request.guidelines.md](pull-request.guidelines.md)).
 11. **Every job has a `timeout-minutes`** (about twice its healthy duration: 30 for each leg of the VS Code
-    integration and stress jobs, 5 for each `acceptance` shard, 8 for `static`, 10 for
+    integration and stress jobs, 30 for each `acceptance` shard, 8 for `static`, 10 for
     `static-unit`, 11 for `static-windows`, 15 for `static-windows-unit`, 14 for each `equality` shard, 12 for
     each of the four `visual` jobs, 15 for the others, 10 for the report job; the limits of the static,
     equality and visual jobs come from the five attempts of CI run 51417121416, median / maximum minutes:
@@ -65,11 +67,11 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     four `equality` shards medians 5.0 to 6.8 and maximum 7.8, the four `visual` jobs medians 4.6 to 5.6 and
     maximum 7.0; `static`, which now also builds and audits what ships, took 3.1 in CI run 51996360944,
     about 8 s of it in the audit step; the `perf` job has 13 and its step 11, from the slowest healthy job and step of the three calibration runs (6m05s and 5m20s); the `acceptance` job and step timeouts come from the slowest shard's measured healthy
-    duration and are never above 30 and 20). A hung job must fail fast and name
+    duration and are never above 30 and 20, and stand at that maximum until a heavy run has measured the `diagrams` shard). A hung job must fail fast and name
     where it stopped, never run to the platform default of six hours. Never raise a timeout to
     make a slow or flaky run pass: find what waits.
     - **A hang names its step and leaves a dump.** The step that runs the tests has its own
-      `timeout-minutes` below the job's (20 for each `integration` part, 3 for each `acceptance` shard, 25 for each `stress` shard, under
+      `timeout-minutes` below the job's (20 for each `integration` part, 20 for each `acceptance` shard, 25 for each `stress` shard, under
       the job's 30), so a hang cancels that step and the `if: always()` steps still collect diagnostics
       (`just ci-hang-dump`) and upload the reports. These three jobs, `integration`, `acceptance` and
       `stress`, are the ones with a third target, and it only collects files.

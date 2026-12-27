@@ -205,6 +205,9 @@ on a window in memory, `test/walks/vscodeWindow.ts`, around the real activation 
 the built page in Chromium. Its rules are in the "Benches" section of the requirements guidelines. Path
 `S1` of StRS-MDOKFSTUDIO-WORK-007, the settings, has no such walk: a test of `test/security` reads the
 manifest of the built VSIX.
+The walk of PlantUML with the JAR, in the diagrams scope, runs a real `plantuml.jar` with a real
+Java: the one `STUDIO_PLANTUML_JAR` names, else the one of Ubuntu's `plantuml` package. No walk
+downloads one; where there is none, that walk is skipped and says why.
 `npm run test:walks` runs them after the bundle build, in `just ci-visual 3`, where Chromium
 is required; a report goes to `out/reports/walks/`.
 
@@ -291,13 +294,18 @@ window: every complete example of the installed writing skill is shown with no f
 and a diff, as the reader sees them. `gfm` accepts, in a trusted window, the paths of
 StRS-MDOKFSTUDIO-GFM-003: a pasted address with struck text, a footnote and a table, then an alert
 and a raw HTML table.
+`diagrams` accepts the paths of StRS-MDOKFSTUDIO-DIAG-001 to 008 in a trusted window, PlantUML with
+the real JAR included, with two exceptions: path `S3` of DIAG-006 and of DIAG-008 (an engine that is
+not there) in the installed VSIX window, where the walk deletes the engine's file from the installed
+copy; and path `S1` of DIAG-005, walked by the live chart scenario of the integration run.
 
-Groups with acceptance files: `rendering-core`, `code-blocks`, `gfm`, `lifecycle-sync`, `trust-security`.
+Groups with acceptance files: `rendering-core`, `code-blocks`, `gfm`, `diagrams`, `lifecycle-sync`, `trust-security`.
 The other groups have no acceptance file yet.
 
 - Command: `just ci-acceptance [GROUP]`; with no group, it runs every group that has a file.
 - CI job: `acceptance`, one shard per group that has an acceptance file, on every push to `main` and
-  every heavy dispatch.
+  every heavy dispatch. The `diagrams` shard also installs `plantuml` and `graphviz`
+  (`just dev-ci plantuml`).
 - Marker: `@accepts_req <StRS-ID>#S<n>`, on each test that walks a path.
 
 ### Stress
