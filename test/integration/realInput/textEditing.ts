@@ -806,6 +806,10 @@ export async function scenarioPalette(page: Page, evidence: Evidence): Promise<v
       step("tall editor");
       await press(page, process.platform === "darwin" ? "Meta+ArrowDown" : "Control+End");
       for (let line = 0; line < 45; line += 1) await typeText(page, "\nx", 0);
+      // The layout pass of the last height change runs in the next frame and puts the editor back where
+      // it was: a key pressed before it would see its scroll taken back (SwRS-MDOKFSTUDIO-WORK-020).
+      await withCurrentFrame(page, (frame) => frame.evaluate(() =>
+        new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))));
       await press(page, process.platform === "darwin" ? "Meta+ArrowUp" : "Control+Home");
       await waitFor("the top of the editor in view", async () => (await places()).text.top > 0);
       const box = await (await findCurrentFrame(page))?.locator("[data-sphinx-preview-block-editor] textarea").boundingBox();

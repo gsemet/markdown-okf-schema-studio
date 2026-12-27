@@ -6,7 +6,7 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { hintOver } from "../page/chromiumPage";
+import { drawn, hintOver } from "../page/chromiumPage";
 import { fixtures, openWalk, TIMEOUT_MS, until, type Walk } from "./bench";
 import {
   clickEdit, CONTENT, done, DONE, EDITOR, editMode, editorOpen, editToggle, END, expectDocument, gone, lines, MOD,
@@ -462,6 +462,10 @@ test("cut blocks leave one separator, and paste puts them in their new place", a
 /** The writer drags the mouse from before `first` (`skip` characters in) to after the end of `last`. */
 async function select(walk: Walk, first: string, last: string, skip = 0): Promise<void> {
   const root = walk.page.locator(CONTENT);
+  // The load hint of the toolbar moves the content while it unrolls: points measured before it is over
+  // are not those of the drag. It starts two frames after the load, so those are drawn first.
+  await drawn(walk.page);
+  await hintOver(walk.page);
   // Where those characters are drawn, from the corner of the content: the drag starts and ends there.
   const ends = await root.evaluate((element, { from, to, skipped }) => {
     const origin = element.getBoundingClientRect();
