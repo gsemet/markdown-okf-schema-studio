@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 import zipfile
@@ -79,3 +80,13 @@ def test_an_input_the_check_cannot_read_exits_2(tmp_path: Path) -> None:
     ):
         assert result.returncode == 2, result.stdout + result.stderr
         assert result.stderr.startswith("package content check: cannot read ")
+
+
+def test_the_system_package_cache_of_dev_ci_is_left_out_of_the_vsix() -> None:
+    """`just dev-ci plantuml` keeps apt archives in the checkout, where vsce would package them."""
+    justfile = (ROOT / "justfile").read_text(encoding="utf-8")
+    folders = re.findall(r"^\s*archives=([^\s/]+)/\S*$", justfile, re.MULTILINE)
+    assert folders, "the justfile no longer keeps package archives in the checkout"
+    ignored = (ROOT / ".vscodeignore").read_text(encoding="utf-8").splitlines()
+    for folder in folders:
+        assert f"{folder}/**" in ignored, f".vscodeignore does not leave {folder}/ out of the VSIX"
