@@ -72,6 +72,8 @@ Reason: CR-706. The use cases of the tables area had no walk of their paths, and
 - SwRS-MDOKFSTUDIO-TABLE-006 S6 (proposed): the host file dialog case is removed, as no action of the cell formatting group opens one.
 - SwRS-MDOKFSTUDIO-TABLE-010 S4, TABLE-013 S4 and TABLE-015 S7 (proposed): the rows marked untested are now tested; the colour inserted from the bar escapes its pipes.
 - SwRS-MDOKFSTUDIO-TABLE: verification notes that named a missing file or said untested where a test exists are corrected, and markers that named another scenario are moved or removed.
+- SwRS-MDOKFSTUDIO-TABLE-014 S3 (proposed), corrected to the product: an emptied cell of a compact table keeps its width, and a filled one gets one space before the value and spaces up to that width, not single spaces; test/page/modules/markdownTable.test.ts checks both.
+- SwRS-MDOKFSTUDIO-TABLE-003 S2 (proposed), corrected to the product: the row is not always taller with the cell editor, and can be shorter when the edited column grows wider; test/walks/tableCellLayout.test.ts checks it. The criterion on a shorter cell names only a cell that did not grow wider, as the visual check does.
 
 ### Wiki links and citations of a long line are read in linear time: SwRS-MDOKFSTUDIO-PREVIEW-004 S4 and PREVIEW-011 S4 new
 

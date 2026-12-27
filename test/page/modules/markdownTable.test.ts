@@ -292,6 +292,11 @@ test("filling an empty cell keeps the table's padding", () => {
   assert.equal(edited(wide, 0, ""), "|          | second   |", "an emptied cell keeps the padding");
   const compact = "| a | b |\n| --- | --- |\n| c | d |";
   assert.equal(edited(compact, 1, "a longer value"), "| c | a longer value |", "single spaces in a compact table");
+  assert.equal(edited(compact, 1, ""), "| c |   |", "an emptied cell of a compact table keeps its width");
+  const emptied = "| a | b |\n| --- | --- |\n| c |   |";
+  assert.equal(edited(emptied, 1, "x"), "| c | x |", "one space on each side of the value");
+  const wideEmpty = "| a | b |\n| --- | --- |\n| c |      |";
+  assert.equal(edited(wideEmpty, 1, "x"), "| c | x    |", "a filled cell keeps the width of the empty one");
   const padded = "| A        | B        |\n|----------|----------|\n| first    |          |";
   const paddedTable = tools.parse(padded);
   assert.ok(paddedTable);
