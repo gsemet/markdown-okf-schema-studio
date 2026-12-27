@@ -69,6 +69,38 @@ async function selectBetween(page: Page, from: string, to: string, skip = 0): Pr
   }, { first: from, last: to, skipped: skip }));
 }
 
+/** The writer drags the mouse from before `from` (`skip` characters in) to after the end of `to`. */
+async function dragBetween(page: Page, from: string, to: string, skip = 0): Promise<void> {
+  const { ends, corner } = await withCurrentFrame(page, async (frame) => {
+    const root = frame.locator("#sphinx-myst-preview-content");
+    // Where those characters are drawn, from the corner of the content: the drag starts and ends there.
+    const ends = await root.evaluate((element, { first, last, skipped }) => {
+      const origin = element.getBoundingClientRect();
+      const at = (text: string, offset: number, side: "left" | "right"): { x: number; y: number } => {
+        const walker = window.document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const node = walker.currentNode as Text;
+          const index = node.data.indexOf(text);
+          if (index < 0) continue;
+          const character = window.document.createRange();
+          character.setStart(node, index + offset);
+          character.setEnd(node, index + offset + 1);
+          const box = character.getBoundingClientRect();
+          return { x: (side === "left" ? box.left + 1 : box.right - 1) - origin.left, y: box.top + box.height / 2 - origin.top };
+        }
+        throw new Error(`no text ${text}`);
+      };
+      return { start: at(first, skipped, "left"), end: at(last, last.length - 1, "right") };
+    }, { first: from, last: to, skipped: skip });
+    return { ends, corner: await root.boundingBox() };
+  });
+  assert.ok(corner, "the content has a box");
+  await page.mouse.move(corner.x + ends.start.x, corner.y + ends.start.y);
+  await page.mouse.down();
+  await page.mouse.move(corner.x + ends.end.x, corner.y + ends.end.y, { steps: 10 });
+  await page.mouse.up();
+}
+
 /**
  * Presses the platform copy chord, with a sentinel on the clipboard, until the clipboard holds `expected` (the host sends
  * the source text of the shown render after the render is ready, so the first copies may be the browser's own).
@@ -85,8 +117,17 @@ async function copyUntil(page: Page, label: string, expected: string): Promise<v
   });
 }
 
+/** The HTML the clipboard holds, read by the preview page itself. */
+async function clipboardHtml(page: Page): Promise<string> {
+  return withCurrentFrame(page, (frame) => frame.evaluate(async () => {
+    const items = await navigator.clipboard.read();
+    const item = items.find((entry) => entry.types.includes("text/html"));
+    return item === undefined ? "" : (await item.getType("text/html")).text();
+  }));
+}
+
 /** Runs `body` with preview.rawCopy.balanceEdges set in the workspace, then restores the setting. */
-async function withRawCopyBalanceEdges(enabled: boolean, body: () => Promise<void>): Promise<void> {
+export async function withRawCopyBalanceEdges(enabled: boolean, body: () => Promise<void>): Promise<void> {
   const configuration = vscode.workspace.getConfiguration("markdownOkfSchemaStudio.preview");
   const original = configuration.inspect<boolean>("rawCopy.balanceEdges")?.workspaceValue;
   await configuration.update("rawCopy.balanceEdges", enabled, vscode.ConfigurationTarget.Workspace);
@@ -113,8 +154,13 @@ export async function scenarioRawCopy(page: Page): Promise<void> {
     const saved = await vscode.env.clipboard.readText();
     try {
       // Reading mode: from the paragraph before a table inside an admonition to the end of the table's row.
-      await selectBetween(page, "Paragraph before", "first");
+      await dragBetween(page, "Paragraph before", "first");
       await copyUntil(page, "the page to copy the Markdown under the selection", SELECTED);
+      // @accepts_req StRS-MDOKFSTUDIO-EDIT-010#S1
+      const html = await clipboardHtml(page);
+      assert.ok(html.includes("Paragraph before the table.") && /<table[\s>]/u.test(html),
+        `the clipboard also holds the rendered selection as HTML: ${JSON.stringify(html.slice(0, 200))}`);
+      assert.doesNotMatch(html, /<button[\s>]/u, "the HTML holds no Studio button");
       assert.equal(document.getText(), DOCUMENT, "copying changes nothing in the document");
 
       // Select all: the whole document, final line break and trailing definition included.
@@ -157,8 +203,12 @@ export async function scenarioRawCopy(page: Page): Promise<void> {
         // From inside a bold word of an admonition's paragraph to the middle of a table row after the admonition:
         // the admonition's opening line and the bold's delimiters are added; the row is whole.
         // @tests_req SwRS-MDOKFSTUDIO-EDIT-061#S1
-        await selectBetween(page, "bold", "first", 1);
+        await dragBetween(page, "bold", "first", 1);
         await copyUntil(page, "the balanced copy of a selection from a bold word to a table row", BALANCED_SELECTED);
+        // @accepts_req StRS-MDOKFSTUDIO-EDIT-010#S2
+        const html = await clipboardHtml(page);
+        assert.ok(html.includes("first") && /<table[\s>]/u.test(html),
+          `the clipboard also holds the rendered selection as HTML: ${JSON.stringify(html.slice(0, 200))}`);
         assert.equal(document.getText(), BALANCED_DOCUMENT, "a balanced copy changes nothing in the document");
       });
     } finally {

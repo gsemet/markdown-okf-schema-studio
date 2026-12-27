@@ -73,7 +73,7 @@ the saved state of that same document holds edit mode.
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derives from:
-  - [StRS-MDOKFSTUDIO-EDIT-002](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-002.md): A writer switches edit mode and finds it as left
+  - [StRS-MDOKFSTUDIO-EDIT-002](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-002.md): A writer switches edit mode and keeps it through a reload
 - Relates to:
   - [SwRS-MDOKFSTUDIO-WORK-062](SwRS-MDOKFSTUDIO-WORK-062.md): Markdown OKF Studio switches to edit mode when E is pressed
 <!-- okf:links:end -->

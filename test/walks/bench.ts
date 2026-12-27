@@ -6,8 +6,16 @@
  *   served only when it lies in a folder the session allowed (`setResourceRoots`);
  * - `acquireVsCodeApi` hands the page's messages to the panel's `onDidReceiveMessage`, and
  *   `postMessage` reaches the page as a window `message` event;
- * - the workbench's part of the save key binding, read from `package.json`: it hears the key and
- *   runs the save command, which the page never posts.
+ * - the workbench's part of the key bindings, read from `package.json`: it hears the save key and
+ *   runs the save command, which the page never posts, and, while the host says a text box of the
+ *   preview is edited, it runs the edit command bound to the key;
+ * - a Markdown document the host shows, or the writer shows in a text editor, becomes the active text
+ *   editor, which the side preview follows;
+ * - an edit of a document is a round trip to the window, as in VS Code: what the page posted before
+ *   the edit is done reaches the host first;
+ * - the rest of VS Code a writer acts on outside the page, only when a walk asks: the undo of the
+ *   text editor beside the preview, a setting they change, the file dialog they pick a file in, and
+ *   the preview they close to open the document in a new one.
  *
  * A walk acts only as the user does: it opens a document, clicks, presses a key or types in the text
  * editor. It posts no page message, calls no controller and fakes no answer of the host. What happens
@@ -30,16 +38,19 @@ import { BuildQueue } from "../../src/core/render/buildQueue";
 import { globMatcher } from "../../src/core/render/documentGlob";
 import type { AssetResolver } from "../../src/host-api/assetResolver";
 import type { DiagnosticEntry } from "../../src/host-api/diagnostics";
-import type { DocumentStore, HostDocument } from "../../src/host-api/documentStore";
+import type { DocumentChange, DocumentStore, HostDocument } from "../../src/host-api/documentStore";
 import { EventSource } from "../../src/host-api/events";
 import type { FileStat } from "../../src/host-api/fileSystem";
 import type { HostServices } from "../../src/host-api/index";
 import type { KeyValueStore } from "../../src/host-api/keyValueStore";
+import type { PickedFile, PickFileOptions } from "../../src/host-api/hostUi";
 import type { PreviewPanel } from "../../src/host-api/previewPanel";
 import type { ProcessResult, ProcessRunner } from "../../src/host-api/processRunner";
 import type { SettingsChange } from "../../src/host-api/settings";
+import type { PreviewEditCommandName } from "../../src/core/protocol/hostToPage";
 import { createMemoryDocumentStore } from "../../src/host-memory/memoryDocumentStore";
 import { createMemoryHostPorts } from "../../src/host-memory/memoryHostPorts";
+import { replacementEdit } from "../../src/host-web/textChanges";
 import { createNodeProcessRunner } from "../../src/node-services/processRunner";
 import { PreviewManager } from "../../src/session/previewManager";
 import type { PreviewSession } from "../../src/session/previewSession";
@@ -55,6 +66,9 @@ const BUNDLE = path.join(repository, "out", "bundle");
 const WORKSPACE = path.resolve("/studio-walk/workspace");
 const PREVIEW_VIEW = "markdown-okf-schema-studio.preview";
 const SAVE_COMMAND = "markdown-okf-schema-studio.saveDocument";
+const EDIT_COMMAND_PREFIX = "markdown-okf-schema-studio.edit";
+/** The context VS Code's edit key bindings wait for: `setPreviewEditing` of the host. */
+const EDITING_CONTEXT = "markdownOkfSchemaStudio.previewEditing";
 
 /** The shut-down of every walk the running test opened; each answers the errors its host logged. */
 const running: Array<() => Promise<readonly string[]>> = [];
@@ -117,6 +131,14 @@ export interface HostRecord {
   readonly problems: Map<string, readonly DiagnosticEntry[]>;
 }
 
+/** The file dialog VS Code shows, until the writer picks a file in it. */
+export interface FileDialog {
+  /** What the host asked the dialog for. */
+  readonly options: PickFileOptions;
+  /** The writer picks a file of the workspace, named relative to its folder. */
+  choose(file: string): void;
+}
+
 /** An opened document with its page shown and ready. */
 export interface Walk {
   /** The Playwright page that shows the preview. */
@@ -141,8 +163,12 @@ export interface Walk {
   restrictedReads(): boolean;
   /** The page as the host last assigned it. */
   pageHtml(): string;
+  /** How many times the preview's content was built since the preview opened: the page assigned or patched. */
+  renders(): number;
   /** The text of a file in memory. */
   textOf(file: string): Promise<string>;
+  /** The bytes of a file in memory. */
+  bytesOf(file: string): Promise<Uint8Array>;
   /** The text of the opened document, saved or not. */
   documentText(): string;
   /** The user types `text` at the end of the document in the text editor beside the preview. */
@@ -151,20 +177,46 @@ export interface Walk {
   replaceInEditor(find: string, replacement: string): Promise<void>;
   /** Another program creates or changes a file named relative to the workspace folder. */
   changeFile(file: string, content: string): Promise<void>;
-  /** The user changes settings, by full name, with the preview open. */
+  /** The user changes settings of VS Code, named by their full keys, with the preview open. */
   changeSettings(values: Readonly<Record<string, unknown>>): void;
+  /** The user shows another Markdown file in a text editor, which becomes the active one. */
+  showInEditor(file: string): Promise<void>;
+  /**
+   * The user asks undo in the text editor beside the preview: the last undo step of the document is
+   * undone. Each edit is one step, unless it joins the step before it (the writes of one block
+   * editor session).
+   */
+  undoInEditor(): Promise<void>;
+  /** Resolves with the file dialog once the host has opened it. */
+  fileDialog(): Promise<FileDialog>;
+  /** The user closes the preview and opens the document in a new one, in the same window. */
+  reopen(): Promise<Walk>;
   /** Closes the preview before the test ends; fails when the host logged an error. */
   close(): Promise<void>;
 }
 
-/** The save key binding of the preview, as `package.json` declares it for this platform. */
-function saveChord(): { key: string; ctrl: boolean; meta: boolean; shift: boolean; alt: boolean } {
-  const manifest = JSON.parse(fs.readFileSync(path.join(repository, "package.json"), "utf8")) as {
-    contributes: { keybindings: Array<{ command: string; key: string; mac?: string; when?: string }> };
-  };
-  const binding = manifest.contributes.keybindings.find((entry) =>
-    entry.command === SAVE_COMMAND && entry.when?.includes(`activeWebviewPanelId == '${PREVIEW_VIEW}'`) === true);
-  if (!binding) throw new Error(`package.json binds no key to ${SAVE_COMMAND} on the preview panel.`);
+interface Chord {
+  key: string;
+  ctrl: boolean;
+  meta: boolean;
+  shift: boolean;
+  alt: boolean;
+}
+
+interface KeyBinding {
+  command: string;
+  key: string;
+  mac?: string;
+  when?: string;
+}
+
+/** The key bindings `package.json` declares. */
+const keyBindings = (): KeyBinding[] => (JSON.parse(fs.readFileSync(path.join(repository, "package.json"), "utf8")) as {
+  contributes: { keybindings: KeyBinding[] };
+}).contributes.keybindings;
+
+/** The keys of a binding on this platform. */
+function chordOf(binding: KeyBinding): Chord {
   const parts = ((process.platform === "darwin" ? binding.mac : undefined) ?? binding.key).toLowerCase().split("+");
   return {
     key: parts.at(-1) ?? "",
@@ -173,6 +225,27 @@ function saveChord(): { key: string; ctrl: boolean; meta: boolean; shift: boolea
     shift: parts.includes("shift"),
     alt: parts.includes("alt"),
   };
+}
+
+const sameChord = (left: Chord, right: Chord): boolean => left.key === right.key && left.ctrl === right.ctrl
+  && left.meta === right.meta && left.shift === right.shift && left.alt === right.alt;
+
+/** The save key binding of the preview, as `package.json` declares it for this platform. */
+function saveChord(): Chord {
+  const binding = keyBindings().find((entry) =>
+    entry.command === SAVE_COMMAND && entry.when?.includes(`activeWebviewPanelId == '${PREVIEW_VIEW}'`) === true);
+  if (!binding) throw new Error(`package.json binds no key to ${SAVE_COMMAND} on the preview panel.`);
+  return chordOf(binding);
+}
+
+/** The key bindings of the edit commands of a text box of the preview. */
+function editChords(): Array<{ command: PreviewEditCommandName; chord: Chord }> {
+  const bound = keyBindings().filter((entry) => entry.when === EDITING_CONTEXT);
+  if (bound.length === 0) throw new Error(`package.json binds no key under ${EDITING_CONTEXT}.`);
+  return bound.map((binding) => {
+    const name = binding.command.slice(EDIT_COMMAND_PREFIX.length);
+    return { command: `${name.charAt(0).toLowerCase()}${name.slice(1)}` as PreviewEditCommandName, chord: chordOf(binding) };
+  });
 }
 
 /** The reader's choices, kept for the walk. */
@@ -266,24 +339,10 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
   const context = await browser.newContext({ viewport: { width: 1000, height: 700 } });
   const requests: string[] = [];
   context.on("request", (request) => requests.push(request.url()));
-  const page = await context.newPage();
   const violations: string[] = [];
   const workers: string[] = [];
-  page.on("worker", (worker) => workers.push(worker.url()));
-  const received = new EventSource<unknown>();
-  const disposed = new EventSource<void>();
   const never = new EventSource<void>();
   let closed = false;
-
-  // What the panel does to the page happens one step at a time, in the order asked.
-  let tail: Promise<unknown> = Promise.resolve();
-  const queue = <T>(step: () => Promise<T>): Promise<T> => {
-    const done = tail.then(step);
-    tail = done.catch((error: unknown) => {
-      if (!closed) record.errors.push(`bench: ${error instanceof Error ? error.message : String(error)}`);
-    });
-    return done;
-  };
 
   // The store of the documents, with the URIs of real files (memory paths are the platform's).
   const store = createMemoryDocumentStore({
@@ -294,9 +353,29 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     },
   });
   const idOf = (file: string): string => pathToFileURL(file).href;
+  // The undo history of the text editor, by document: the text before each step.
+  const undoSteps = new Map<string, string[]>();
+  let undoing = false;
+  /** Resolves once the host has every message the page posted so far. */
+  let roundTrip = (): Promise<unknown> => Promise.resolve();
   const documents: DocumentStore = {
     ...store,
     idOf,
+    applyEdits: async (document, edits, options) => {
+      await roundTrip();
+      const before = document.getText();
+      const applied = store.applyEdits(document, edits, options);
+      if (document.getText() !== before) {
+        const steps = undoSteps.get(document.id) ?? [];
+        // As in VS Code: each edit is a step of its own (a `WorkspaceEdit` cannot be joined, so
+        // consecutive plain edits are not merged), unless it joins the step before it.
+        if (options?.undoGroup !== "join" || steps.length === 0) steps.push(before);
+        undoSteps.set(document.id, steps);
+      }
+      return applied;
+    },
+    // An undo is the text editor's change, never an edit of the preview in flight.
+    isApplying: (id) => !undoing && store.isApplying(id),
     pathOf: (id) => (id.startsWith("file:") ? fileURLToPath(id) : id),
     open: async (id) => {
       const open = store.get(id);
@@ -316,6 +395,7 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
   const folder = { id: idOf(workspace), path: workspace, name: "workspace" };
   const folderOf = (file: string) => (file === workspace || liesIn([workspace], file) ? folder : undefined);
 
+  // The settings the user changed; every other one has its default.
   const settings = new Map<string, unknown>();
   const settingsChanged = new EventSource<SettingsChange>();
   const watches = new Set<Watched>();
@@ -349,6 +429,21 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     record.notices.push(`${level}: ${message}`);
     return Promise.resolve(undefined);
   };
+  let editing = false;
+  let dialog: FileDialog | undefined;
+  const pickFile = (options: PickFileOptions): Promise<PickedFile | undefined> => new Promise((resolve) => {
+    dialog = {
+      options,
+      choose: (file) => {
+        const extension = path.extname(file).slice(1).toLowerCase();
+        assert.ok(inMemory(pathOf(file)), `the file dialog lists no ${file}`);
+        assert.ok(Object.values(options.filters).some((extensions) => extensions.includes(extension)),
+          `the file dialog's filter hides ${file}`);
+        dialog = undefined;
+        resolve({ path: pathOf(file), local: true });
+      },
+    };
+  });
   const host: HostServices = {
     // As VS Code.
     capabilities: { undo: true, save: true, processes: true, watch: true, editorPairing: true, trust: true },
@@ -396,11 +491,11 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
       showInformation: notice("information"),
       showWarning: notice("warning"),
       showError: notice("error"),
-      pickFile: () => Promise.resolve(undefined),
+      pickFile,
       pickSaveFile: () => Promise.resolve(undefined),
       confirm: () => Promise.resolve(false),
       showProblems: () => Promise.resolve(),
-      setPreviewEditing: () => undefined,
+      setPreviewEditing: (value) => { editing = value; },
       readClipboard: () => Promise.resolve(record.clipboard.at(-1) ?? ""),
       writeClipboard: (text) => {
         record.clipboard.push(text);
@@ -447,9 +542,11 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     },
     processes,
     navigation: {
-      showDocument: (documentId) => {
+      showDocument: async (documentId) => {
         record.openedLinks.push(documentId);
-        return Promise.resolve("other" as const);
+        // As VS Code: its editor opens and becomes the active one, so the side preview follows it.
+        if (documentId.toLowerCase().endsWith(".md")) manager.events.onActiveDocumentChanged(await documents.open(documentId));
+        return "other" as const;
       },
       openExternal: (url) => {
         record.openedLinks.push(url);
@@ -465,79 +562,20 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     resourceUri: addressOfPath,
     bundleUri: (...segments) => addressOfPath(path.join(BUNDLE, ...segments)),
   };
-  let html = "";
-  const panel: PreviewPanel = {
-    get html() {
-      return html;
-    },
-    set html(value: string) {
-      // As VS Code: the same string loads nothing.
-      if (closed || value === html) return;
-      html = value;
-      const address = server.addPage(value);
-      void queue(() => page.goto(address));
-    },
-    cspSource: origin,
-    assets,
-    bundleRoot: BUNDLE,
-    setResourceRoots: (next) => { roots = [...next]; },
-    title: "",
-    visible: true,
-    active: true,
-    column: 1,
-    postMessage: (message) => {
-      const data = JSON.parse(JSON.stringify(message)) as object;
-      return queue(() => page.evaluate((sent) => window.postMessage(sent, "*"), data)).then(() => true, () => false);
-    },
-    reveal: () => undefined,
-    dispose: () => {
-      disposed.fire();
-    },
-    onDidReceiveMessage: received.event,
-    onDidChangeViewState: never.event,
-    onDidChangeLayout: never.event,
-    onDidDispose: disposed.event,
-  };
-
-  // The webview's `acquireVsCodeApi`, and the key events the workbench hears.
-  await page.exposeFunction("__walkPost", (message: unknown) => received.fire(message));
   const chord = saveChord();
-  await page.exposeFunction("__walkKey", (pressed: ReturnType<typeof saveChord>) => {
-    if (pressed.key === chord.key && pressed.ctrl === chord.ctrl && pressed.meta === chord.meta
-      && pressed.shift === chord.shift && pressed.alt === chord.alt) manager.runSaveCommand();
-  });
-  await page.exposeFunction("__walkViolation", (violation: string) => void violations.push(violation));
-  await page.addInitScript(() => {
-    const bench = window as unknown as {
-      __walkPost(message: unknown): void;
-      __walkKey(key: unknown): void;
-      __walkViolation(violation: string): void;
-    };
-    window.document.addEventListener("securitypolicyviolation", (event) => {
-      bench.__walkViolation(`${event.violatedDirective} ${event.blockedURI}`);
-    });
-    Object.assign(window, {
-      acquireVsCodeApi: () => ({
-        postMessage: (message: unknown) => { bench.__walkPost(message); },
-        // Kept across the pages of this tab, as a webview keeps its state across a new `html`.
-        getState: () => JSON.parse(sessionStorage.getItem("walk-state") ?? "null") ?? undefined,
-        setState: (state: unknown) => { sessionStorage.setItem("walk-state", JSON.stringify(state)); return state; },
-      }),
-    });
-    window.addEventListener("keydown", (event) => {
-      if (!event.ctrlKey && !event.metaKey) return;
-      bench.__walkKey({ key: event.key.toLowerCase(), ctrl: event.ctrlKey, meta: event.metaKey, shift: event.shiftKey, alt: event.altKey });
-    }, true);
-  });
+  const commands = editChords();
 
   const manager = new PreviewManager(host, { lockNewPanelGroup: () => Promise.resolve(false), release: () => undefined });
   manager.choices.load(preferences());
   manager.choices.refreshThreadAuthor(folder.id);
-  const changes = store.onDidChange((event) => manager.events.onDocumentChanged(event));
+  const changes = store.onDidChange((event: DocumentChange) =>
+    manager.events.onDocumentChanged(undoing ? { ...event, reason: "undo" } : event));
   const configured = settingsChanged.event((event) => manager.events.onSettingsChanged(event));
   const participant = store.onWillSave((document) => manager.events.onDocumentWillSave(document));
 
+  /** The preview open now, and what waits for every page step asked of any preview of the walk. */
   let session: PreviewSession | undefined;
+  const tails: Array<() => Promise<unknown>> = [];
   const shutDown = async (): Promise<readonly string[]> => {
     if (closed) return [];
     closed = true;
@@ -545,7 +583,7 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     configured.dispose();
     participant.dispose();
     if (session) manager.disposeSession(session, true);
-    await tail;
+    for (const settled of tails) await settled();
     await closePages(browser);
     await server.close();
     if (setup.realPrograms) fs.rmSync(workspace, { recursive: true, force: true, maxRetries: 5 });
@@ -554,60 +592,175 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
   running.push(shutDown);
 
   const opened = pathOf(setup.open);
-  const document = await documents.open(idOf(opened));
-  const preview = manager.createSession(panel, document, folderOf(opened));
-  session = preview;
-  await manager.requestDocument(preview, document);
-  await until("the page to show the document and be ready", () =>
-    preview.stage !== undefined && preview.page.readyRequestId === preview.stage.requestId);
-  await page.locator("#sphinx-myst-preview-content").waitFor({ timeout: TIMEOUT_MS });
+  /** A new side preview of the opened document, in a page of its own: it starts with no saved state. */
+  const openPreview = async (): Promise<Walk> => {
+    const page = await context.newPage();
+    // A page that is loading or closed has nothing more to post.
+    roundTrip = () => page.evaluate(() => 0).catch(() => undefined);
+    const received = new EventSource<unknown>();
+    const disposed = new EventSource<void>();
+    page.on("worker", (worker) => workers.push(worker.url()));
+    let gone = false;
 
-  return {
-    page,
-    context,
-    origin,
-    host: record,
-    requests,
-    violations,
-    workers,
-    addressOf: (file) => addressOfPath(pathOf(file)),
-    pathOf,
-    allowedFolders: () => roots,
-    restrictedReads: () => preview.restrictedReads,
-    pageHtml: () => html,
-    textOf: async (file) => new TextDecoder().decode(await files.readFile(pathOf(file))),
-    documentText: () => document.getText(),
-    typeInEditor: async (text) => {
-      const end = document.getText().length;
-      await documents.applyEdits(document, [{ start: end, end, text }]);
-    },
-    replaceInEditor: async (find, replacement) => {
-      const text = document.getText();
-      const edits: Array<{ start: number; end: number; text: string }> = [];
-      for (let at = text.indexOf(find); at >= 0; at = text.indexOf(find, at + find.length)) {
-        edits.push({ start: at, end: at + find.length, text: replacement });
-      }
-      assert.ok(edits.length > 0, `the document does not hold ${find}`);
-      await documents.applyEdits(document, edits);
-    },
-    changeFile: async (name, content) => {
-      const file = pathOf(name);
-      const known = inMemory(file);
-      files.addFile(file, content);
-      for (const watched of [...watches]) {
-        const relative = path.relative(watched.base ?? workspace, file).split(path.sep).join("/");
-        if (!watched.matches(relative) || relative.startsWith("../")) continue;
-        (known ? watched.changed : watched.created).fire(file);
-      }
-    },
-    changeSettings: (values) => {
-      for (const [name, value] of Object.entries(values)) settings.set(name, value);
-      settingsChanged.fire({
-        affects: (section) => Object.keys(values).some((name) => name === section || name.startsWith(`${section}.`)),
+    // What the panel does to the page happens one step at a time, in the order asked.
+    let tail: Promise<unknown> = Promise.resolve();
+    const queue = <T>(step: () => Promise<T>): Promise<T> => {
+      const done = tail.then(step);
+      tail = done.catch((error: unknown) => {
+        if (!closed && !gone) record.errors.push(`bench: ${error instanceof Error ? error.message : String(error)}`);
       });
-    },
-    close: async () => assertNoHostError(await shutDown()),
+      return done;
+    };
+    tails.push(() => tail);
+
+    let html = "";
+    const panel: PreviewPanel = {
+      get html() {
+        return html;
+      },
+      set html(value: string) {
+        // As VS Code: the same string loads nothing.
+        if (closed || gone || value === html) return;
+        html = value;
+        const address = server.addPage(value);
+        void queue(() => page.goto(address));
+      },
+      cspSource: origin,
+      assets,
+      bundleRoot: BUNDLE,
+      setResourceRoots: (next) => { roots = [...next]; },
+      title: "",
+      visible: true,
+      active: true,
+      column: 1,
+      postMessage: (message) => {
+        const data = JSON.parse(JSON.stringify(message)) as object;
+        return queue(() => page.evaluate((sent) => window.postMessage(sent, "*"), data)).then(() => true, () => false);
+      },
+      reveal: () => undefined,
+      dispose: () => {
+        disposed.fire();
+      },
+      onDidReceiveMessage: received.event,
+      onDidChangeViewState: never.event,
+      onDidChangeLayout: never.event,
+      onDidDispose: disposed.event,
+    };
+
+    // The webview's `acquireVsCodeApi`, and the key events the workbench hears.
+    await page.exposeFunction("__walkPost", (message: unknown) => received.fire(message));
+    await page.exposeFunction("__walkKey", (pressed: Chord) => {
+      if (sameChord(pressed, chord)) manager.runSaveCommand();
+      else if (editing) {
+        const bound = commands.find((entry) => sameChord(pressed, entry.chord));
+        if (bound) manager.runEditCommand(bound.command);
+      }
+    });
+    await page.exposeFunction("__walkViolation", (violation: string) => void violations.push(violation));
+    await page.addInitScript(() => {
+      const bench = window as unknown as {
+        __walkPost(message: unknown): void;
+        __walkKey(key: unknown): void;
+        __walkViolation(violation: string): void;
+      };
+      window.document.addEventListener("securitypolicyviolation", (event) => {
+        bench.__walkViolation(`${event.violatedDirective} ${event.blockedURI}`);
+      });
+      Object.assign(window, {
+        acquireVsCodeApi: () => ({
+          postMessage: (message: unknown) => { bench.__walkPost(message); },
+          // Kept across the pages of this tab, as a webview keeps its state across a new `html`.
+          getState: () => JSON.parse(sessionStorage.getItem("walk-state") ?? "null") ?? undefined,
+          setState: (state: unknown) => { sessionStorage.setItem("walk-state", JSON.stringify(state)); return state; },
+        }),
+      });
+      window.addEventListener("keydown", (event) => {
+        if (!event.ctrlKey && !event.metaKey) return;
+        bench.__walkKey({ key: event.key.toLowerCase(), ctrl: event.ctrlKey, meta: event.metaKey, shift: event.shiftKey, alt: event.altKey });
+      }, true);
+    });
+
+    const document = await documents.open(idOf(opened));
+    const preview = manager.createSession(panel, document, folderOf(opened));
+    session = preview;
+    await manager.requestDocument(preview, document);
+    await until("the page to show the document and be ready", () =>
+      preview.stage !== undefined && preview.page.readyRequestId === preview.stage.requestId);
+    await page.locator("#sphinx-myst-preview-content").waitFor({ timeout: TIMEOUT_MS });
+
+    return {
+      page,
+      context,
+      origin,
+      host: record,
+      requests,
+      violations,
+      workers,
+      addressOf: (file) => addressOfPath(pathOf(file)),
+      pathOf,
+      allowedFolders: () => roots,
+      restrictedReads: () => preview.restrictedReads,
+      pageHtml: () => html,
+      renders: () => preview.probe.htmlAssignments + preview.probe.contentPatches,
+      textOf: async (file) => new TextDecoder().decode(await files.readFile(pathOf(file))),
+      bytesOf: (file) => files.readFile(pathOf(file)),
+      documentText: () => document.getText(),
+      typeInEditor: async (text) => {
+        const end = document.getText().length;
+        await documents.applyEdits(document, [{ start: end, end, text }]);
+      },
+      replaceInEditor: async (find, replacement) => {
+        const text = document.getText();
+        const edits: Array<{ start: number; end: number; text: string }> = [];
+        for (let at = text.indexOf(find); at >= 0; at = text.indexOf(find, at + find.length)) {
+          edits.push({ start: at, end: at + find.length, text: replacement });
+        }
+        assert.ok(edits.length > 0, `the document does not hold ${find}`);
+        await documents.applyEdits(document, edits);
+      },
+      changeFile: async (name, content) => {
+        const file = pathOf(name);
+        const known = inMemory(file);
+        files.addFile(file, content);
+        for (const watched of [...watches]) {
+          const relative = path.relative(watched.base ?? workspace, file).split(path.sep).join("/");
+          if (!watched.matches(relative) || relative.startsWith("../")) continue;
+          (known ? watched.changed : watched.created).fire(file);
+        }
+      },
+      changeSettings: (values) => {
+        for (const [name, value] of Object.entries(values)) settings.set(name, value);
+        settingsChanged.fire({
+          affects: (section) => Object.keys(values).some((name) => name === section || name.startsWith(`${section}.`)),
+        });
+      },
+      showInEditor: async (file) => manager.events.onActiveDocumentChanged(await documents.open(idOf(pathOf(file)))),
+      undoInEditor: async () => {
+        const step = undoSteps.get(document.id)?.pop();
+        assert.ok(step !== undefined, "the text editor has nothing to undo");
+        const edit = replacementEdit(document.getText(), step);
+        if (!edit) return;
+        undoing = true;
+        // The store announces the change before its call returns: the flag covers that call alone.
+        const applied = store.applyEdits(document, [edit]);
+        undoing = false;
+        await applied;
+      },
+      fileDialog: async () => {
+        await until("the file dialog", () => dialog !== undefined);
+        return dialog as FileDialog;
+      },
+      reopen: async () => {
+        panel.dispose();
+        gone = true;
+        await tail;
+        await page.close();
+        return openPreview();
+      },
+      close: async () => assertNoHostError(await shutDown()),
+    };
   };
+  return openPreview();
 }
 
 /** The walk fixtures of a scope, by name, from the folder the walk in VS Code opens them from. */

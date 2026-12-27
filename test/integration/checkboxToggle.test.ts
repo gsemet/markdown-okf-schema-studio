@@ -16,7 +16,7 @@ import { setViewport } from "./realWindowViewport";
 import { traceDocumentChanges, waitForActiveSourceEditor, windowFocusReport } from "./windowFocus";
 import { markProgress } from "../shared/hangWatchdog";
 import { bounded } from "./stepWatchdog";
-import { currentPreviewFrame, waitFor } from "./realInput/harness";
+import { currentPreviewFrame, settledRenders, waitFor } from "./realInput/harness";
 
 /** The first render of the step loads the webview itself, which the later ones find already there. */
 const FIRST_RENDER_TIMEOUT_MS = 30_000;
@@ -88,6 +88,7 @@ async function capture(
   console.log(`PASS checkbox screenshot: ${id}`);
 }
 
+// @accepts_req StRS-MDOKFSTUDIO-EDIT-001#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-013#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-013#S4
 export async function run(): Promise<void> {
@@ -146,6 +147,7 @@ export async function run(): Promise<void> {
       "Reading mode before any click: the first task and the Unit tests cell are unchecked.");
 
     // Reading mode: a click checks the task and edits exactly one character of the source.
+    const rendersBefore = await settledRenders();
     await checkboxAtLine(frame, 3).click();
     const checkedSource = source.replace("- [ ] Write", "- [x] Write");
     await waitFor("the task checkbox to reach the source buffer", () => document.getText() === checkedSource);
@@ -154,6 +156,7 @@ export async function run(): Promise<void> {
     frame = await currentPreviewFrame(page);
     assert.equal(await checkboxAtLine(frame, 3).isChecked(), true);
     assert.equal(await frame.locator("[data-sphinx-preview-block-editor]").count(), 0);
+    assert.equal(await settledRenders(), rendersBefore + 1, "the click refreshes the preview once");
     await capture(evidence, page, frame, "gfm/r02-task-reading-checked",
       "Reading mode after clicking the first task: it is checked in the preview and `- [x]` in the source.");
 

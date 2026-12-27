@@ -194,12 +194,13 @@ built at the head, over files in memory. The reader acts in the frame of the Stu
 and keys, and the test plays the application through the public API. They run in Chromium with the
 page tests of `just ci-visual` (job `visual`, `test:breakout`), not in `test:walks`.
 
-The walks of the use case paths are in `test/walks`, one file per scope (`test/walks/trust.test.ts`).
+The walks of the use case paths are in `test/walks`, one file per scope (`test/walks/trust.test.ts`),
+or two for a long one (`test/walks/editing.test.ts` and `test/walks/editing-palette.test.ts`).
 Their bench, `test/walks/bench.ts`, shows in Chromium a page driven by the real preview session,
 render, sanitizer, page builder, policy and built page, over files in memory, with the capabilities of
-VS Code. A walk acts only as the user does: it opens a document, clicks, presses a key or types. The
-documents of the walks are in `test/integration/fixtures/acceptance/`, shared with the walks in real
-VS Code. The walk of the delivery scope shows every complete example of the writing skill instead.
+VS Code. A walk acts only as the user does: it opens a document, clicks, presses a key or types. A
+document a walk shares with a walk in real VS Code is in `test/integration/fixtures/acceptance/`. The
+walk of the delivery scope shows every complete example of the writing skill instead.
 The walks of the workspace scope need editor groups, tabs, text editors and a window reload: they run
 on a window in memory, `test/walks/vscodeWindow.ts`, around the real activation of the extension, with
 the built page in Chromium. Its rules are in the "Benches" section of the requirements guidelines. Path
@@ -298,8 +299,11 @@ and a raw HTML table.
 the real JAR included, with two exceptions: path `S3` of DIAG-006 and of DIAG-008 (an engine that is
 not there) in the installed VSIX window, where the walk deletes the engine's file from the installed
 copy; and path `S1` of DIAG-005, walked by the live chart scenario of the integration run.
+`block-editing` and `palette-slash` accept editing paths in a trusted window: text written on a blank
+line and a block moved with an arrow, then the paths of the palette, the slash menu and the clipboard
+that no integration test accepts.
 
-Groups with acceptance files: `rendering-core`, `code-blocks`, `gfm`, `diagrams`, `lifecycle-sync`, `trust-security`.
+Groups with acceptance files: `rendering-core`, `code-blocks`, `gfm`, `diagrams`, `block-editing`, `palette-slash`, `lifecycle-sync`, `trust-security`.
 The other groups have no acceptance file yet.
 
 - Command: `just ci-acceptance [GROUP]`; with no group, it runs every group that has a file.

@@ -181,7 +181,7 @@ A preview whose folder is removed gets restricted reads on the same panel: see S
 
 - Derives from:
   - [StRS-MDOKFSTUDIO-TRUST-001](../../strs/trust/StRS-MDOKFSTUDIO-TRUST-001.md): A writer edits a document in any workspace, trusted or not
-  - [StRS-MDOKFSTUDIO-EDIT-002](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-002.md): A writer switches edit mode and finds it as left
+  - [StRS-MDOKFSTUDIO-EDIT-002](../../strs/editing/StRS-MDOKFSTUDIO-EDIT-002.md): A writer switches edit mode and keeps it through a reload
 - Depends on:
   - [SwRS-MDOKFSTUDIO-TRUST-003](SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-WORK-028](../workspace/SwRS-MDOKFSTUDIO-WORK-028.md): A new page starts each view choice from its saved or default value

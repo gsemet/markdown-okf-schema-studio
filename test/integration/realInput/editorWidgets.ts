@@ -39,6 +39,7 @@ import {
 import { captureAfter, escapeBlockEditor, leaveEditModeOff, waitForNoBlockEditor, withDocument, withSmokeDocument } from "./common";
 import { LIST_DOCUMENT } from "./frontmatterFields";
 import { explained, waitForPageSettled, waitForTextInput } from "./flushBeforeNavigate";
+import { withRawCopyBalanceEdges } from "./rawCopy";
 
 const FIGURE_DOCUMENT = [
   "# Figure document",
@@ -745,6 +746,19 @@ export async function scenarioEditAffordances(page: Page, evidence: Evidence): P
 
     await withCurrentFrame(page, (frame) => frame.locator("p", { hasText: "Alpha paragraph." }).click());
     await waitForEditor(page, "[data-sphinx-preview-block-editor] textarea");
+    // The frame stands in place of the block with its raw Markdown, its lines, its keys, Done and Cancel.
+    const framed = await withCurrentFrame(page, async (frame) => ({
+      block: await frame.locator("p", { hasText: "Alpha paragraph." }).first().isVisible(),
+      source: await frame.locator("[data-sphinx-preview-block-editor] textarea").inputValue(),
+      status: await frame.locator("[data-sphinx-preview-block-editor] [data-sphinx-preview-edit-status]").textContent(),
+      done: await frame.locator(DONE).isVisible(),
+      cancel: await frame.locator(CANCEL).isVisible(),
+    }));
+    assert.equal(framed.block, false, "the editor stands in place of the block");
+    assert.equal(framed.source, "Alpha paragraph.");
+    // @accepts_req StRS-MDOKFSTUDIO-EDIT-003#S1
+    assert.match(framed.status ?? "", /^Line 8 · Enter: new line · Tab: indent · Esc: cancel · (?:Ctrl\+Enter|⌘↩): done$/u);
+    assert.deepEqual([framed.done, framed.cancel], [true, true], "Done and Cancel are at hand");
     await typeText(page, " R");
     await new Promise((resolve) => setTimeout(resolve, 600));
     await captureAfter(evidence, page, "block-editing/r13-editor-frame-and-buttons",
@@ -813,6 +827,9 @@ export async function scenarioEditModeNoReflow(page: Page, evidence: Evidence): 
       "scrollHeight changed from " + before.height + " to " + after.height);
     assert.ok(Math.abs(after.top - before.top) <= 2,
       "third paragraph top moved from " + before.top + " to " + after.top);
+    const pressed = (): Promise<string | null> => withCurrentFrame(page, (frame) =>
+      frame.locator("[data-sphinx-preview-edit-toggle]").getAttribute("aria-pressed"));
+    assert.equal(await pressed(), "true", "the button shows edit mode");
     // Hover and click do not reflow: the other paragraphs keep their height, only the clicked block becomes an editor.
     // The block editor keeps the clicked paragraph in the DOM, hidden (data-sphinx-preview-editing, display: none),
     // so only the paragraphs not being edited are measured.
@@ -835,13 +852,55 @@ export async function scenarioEditModeNoReflow(page: Page, evidence: Evidence): 
       `only the clicked block (line ${firstLine}) became an editor; reading lines ${JSON.stringify(Object.keys(reading))}, `
       + `visible after the click ${JSON.stringify(Object.keys(clicked))}`);
     await escapeBlockEditor(page, "the block editor to close after Escape");
-    // Reopen: a fresh panel starts in preview mode, whatever edit mode was last chosen (LIFE-172).
-    await closeAllEditors();
-    await openSidePreview(source);
+
+    // Edit mode goes off over a changed editor: the text is saved and the editor closes.
+    await withCurrentFrame(page, (frame) => frame.locator("p[data-sphinx-source-line]").nth(0).click());
+    await waitForEditor(page, "[data-sphinx-preview-block-editor] textarea");
+    await caretToEnd(page);
+    await typeText(page, " Typed before leaving.");
+    await setEditMode(page, false);
+    await waitFor("the typed text to be saved", () => bufferText(source).includes("Typed before leaving."));
+    await waitForNoBlockEditor(page, "the block editor to close as edit mode goes off");
+    assert.equal(await pressed(), "false", "the button shows reading mode");
     await waitForRender(source);
-    const reopened = await withCurrentFrame(page, (frame) =>
-      frame.locator("html").getAttribute("data-sphinx-preview-edit-mode"));
-    assert.equal(reopened, "off", "a fresh preview starts in preview mode (SwRS-MDOKFSTUDIO-WORK-029)");
+
+    // Edit mode goes off over a selection and a hovered block: both are cleared.
+    const count = (selector: string): Promise<number> => withCurrentFrame(page, (frame) => frame.locator(selector).count());
+    await setEditMode(page, true);
+    await withCurrentFrame(page, async (frame) => {
+      const paragraphs = frame.locator("p[data-sphinx-source-line]");
+      await paragraphs.nth(0).click({ modifiers: ["Shift"] });
+      await paragraphs.nth(1).click({ modifiers: ["Shift"] });
+      await paragraphs.nth(2).hover();
+    });
+    await waitFor("two selected blocks and a hover outline", async () =>
+      await count("[data-sphinx-preview-block-selected]") === 2 && await count("[data-sphinx-preview-edit-hover]") === 1);
+    await setEditMode(page, false);
+    // @accepts_req StRS-MDOKFSTUDIO-EDIT-002#S1
+    await waitFor("the selection and the hover outline to be cleared", async () =>
+      await count("[data-sphinx-preview-block-selected]") === 0 && await count("[data-sphinx-preview-edit-hover]") === 0);
+
+    // A page that reloads keeps edit mode: a setting the page reads once, at start, loads it again.
+    await setEditMode(page, true);
+    await withCurrentFrame(page, (frame) => frame.evaluate(() => {
+      (window as unknown as { beforeReload?: boolean }).beforeReload = true;
+    }));
+    await withRawCopyBalanceEdges(true, async () => {
+      await waitFor("the page to reload in edit mode", async () => {
+        const frame = await findCurrentFrame(page);
+        return frame !== undefined && await frame.evaluate(() =>
+          !(window as unknown as { beforeReload?: boolean }).beforeReload
+          && document.documentElement.getAttribute("data-sphinx-preview-edit-mode") === "on");
+      });
+      // Reopen: a fresh panel starts in preview mode, whatever edit mode was last chosen (LIFE-172).
+      await closeAllEditors();
+      await openSidePreview(source);
+      await waitForRender(source);
+      const reopened = await withCurrentFrame(page, (frame) =>
+        frame.locator("html").getAttribute("data-sphinx-preview-edit-mode"));
+      // @accepts_req StRS-MDOKFSTUDIO-EDIT-002#S2
+      assert.equal(reopened, "off", "a fresh preview starts in preview mode (SwRS-MDOKFSTUDIO-WORK-029)");
+    });
   });
 }
 

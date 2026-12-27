@@ -30,7 +30,7 @@ import {
   windowFocusReport,
 } from "../windowFocus";
 import { type WindowState } from "../../shared/stepInterruption";
-import { captureAfter, escapeBlockEditor, realInputId, SMOKE, waitForCaretAtEnd, waitForNoBlockEditor, withDocument, withSmokeDocument } from "./common";
+import { captureAfter, escapeBlockEditor, pressInTextEditor, realInputId, SMOKE, waitForCaretAtEnd, waitForNoBlockEditor, withDocument, withSmokeDocument } from "./common";
 import { explained, selectAllInControl, waitForPageSettled, waitForTextInput } from "./flushBeforeNavigate";
 
 export const REQ_SCHEMA = [
@@ -376,6 +376,33 @@ export async function scenarioTypingUndoGrouping(page: Page, evidence: Evidence)
       subscription.dispose();
     }
   });
+  await crlfTypingUndo(page);
+}
+
+/** Typing saved twice on a CRLF document: one undo, pressed in the text editor, gives back the CRLF bytes. */
+async function crlfTypingUndo(page: Page): Promise<void> {
+  const original = SMOKE.replace(/\n/g, "\r\n");
+  await withDocument("realinput-t09-crlf", original, async (document) => {
+    assert.equal(document.eol, vscode.EndOfLine.CRLF, "the fixture is a CRLF document");
+    await openSidePreview(document);
+    await waitForRender(document);
+    await setEditMode(page, true);
+    await withCurrentFrame(page, (frame) => frame.locator("p", { hasText: "Second paragraph." }).click());
+    await waitForEditor(page, "[data-sphinx-preview-block-editor] textarea");
+    await press(page, "End");
+    await typeText(page, " Typed");
+    await waitFor("the autosave of the first words", () =>
+      bufferText(document) === original.replace("Second paragraph.", "Second paragraph. Typed"));
+    await typeText(page, " twice.");
+    await press(page, `${MOD}+Enter`);
+    await waitFor("the typed paragraph in the CRLF source buffer", () =>
+      bufferText(document) === original.replace("Second paragraph.", "Second paragraph. Typed twice."));
+    await waitForRender(document);
+    await waitForNoBlockEditor(page, "the block editor to close after Ctrl or Cmd+Enter");
+    await pressInTextEditor(page, document, "undo");
+    // @accepts_req StRS-MDOKFSTUDIO-EDIT-009#S1
+    await waitFor("one undo to restore the CRLF document", () => bufferText(document) === original);
+  });
 }
 
 /** RI-T10: Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z undo typing inside the open inline editor. */
@@ -569,6 +596,18 @@ export async function scenarioSlashMenu(page: Page, evidence: Evidence): Promise
     await waitMenu(true, "the slash menu to open after a line break");
     await captureAfter(evidence, page, "palette-slash/r02-slash-open",
       "Edit mode on; typing / on a new line of the paragraph editor opened the command menu under the caret.");
+    // Before any query: the commands of the mode, the ones the palette's buttons show, and no other.
+    const commands = await (await findCurrentFrame(page))?.evaluate(() => {
+      const names = (selector: string, attribute: string): string[] => [...new Set(Array
+        .from(document.querySelectorAll(selector), (element) => String(element.getAttribute(attribute)).split(":")[0]))].sort();
+      return {
+        buttons: names("[data-sphinx-edit-palette] [data-edit-action]:not([hidden])", "data-edit-action"),
+        listed: names("[data-slash-id]", "data-slash-id"),
+      };
+    });
+    assert.ok(commands !== undefined && commands.listed.includes("heading"), "the menu lists commands");
+    // @accepts_req StRS-MDOKFSTUDIO-EDIT-015#S1
+    assert.deepEqual(commands.listed, commands.buttons, "the menu lists the commands of the mode");
     await typeText(page, "h2");
     await waitFor("the menu to list Heading 2 first", async () => {
       const current = await findCurrentFrame(page);
@@ -590,6 +629,7 @@ export async function scenarioSlashMenu(page: Page, evidence: Evidence): Promise
     for (let step = 0; step < 12; step += 1) {
       const value = await undoOneStep(undoKeys, previous);
       if (previous === original + "\n## ") {
+        // @accepts_req StRS-MDOKFSTUDIO-EDIT-015#S1
         assert.equal(value, original + "\n/h2", "one undo brings the /h2 back");
         reachedPrefix = true;
         break;
@@ -709,6 +749,24 @@ export async function scenarioPalette(page: Page, evidence: Evidence): Promise<v
       await waitForEditor(page, "[data-sphinx-preview-block-editor] textarea");
       await waitForTextInput(page, "[data-sphinx-preview-block-editor] textarea", "palette");
       await press(page, "End");
+      // The top and bottom of the palette and of the text box, and the height of the preview.
+      const places = async (): Promise<{ palette: DOMRect; text: DOMRect; height: number }> => {
+        const found = await (await findCurrentFrame(page))?.evaluate(() => {
+          const rect = (selector: string): DOMRect | undefined =>
+            document.querySelector(selector)?.getBoundingClientRect().toJSON() as DOMRect | undefined;
+          return {
+            palette: rect("[role='toolbar'][aria-label='Edition palette']"),
+            text: rect("[data-sphinx-preview-block-editor] textarea"),
+            height: window.innerHeight,
+          };
+        });
+        assert.ok(found?.palette && found.text, "the palette and the text box are shown");
+        return found as { palette: DOMRect; text: DOMRect; height: number };
+      };
+      const opened = await places();
+      // @accepts_req StRS-MDOKFSTUDIO-EDIT-012#S1
+      assert.ok(opened.palette.bottom <= opened.text.top + 1,
+        "the palette is a toolbar named Edition palette on top of the editor: " + JSON.stringify(opened));
 
       // Click Bold, then type: the text lands between the markers and the focus never left.
       step("bold");
@@ -743,7 +801,34 @@ export async function scenarioPalette(page: Page, evidence: Evidence): Promise<v
       await press(page, "Escape");
       await waitFor("Escape to close the list", async () => await count(".sphinx-preview-edit-palette-menu") === 0);
       assert.equal(await count("[data-sphinx-preview-block-editor] textarea"), 1, "the editor stayed open");
-      await escapeBlockEditor(page, "the block editor to close after the second Escape");
+
+      // Lines enough to make the editor taller than the pane, then the wheel: the palette stays in view.
+      step("tall editor");
+      await press(page, process.platform === "darwin" ? "Meta+ArrowDown" : "Control+End");
+      for (let line = 0; line < 45; line += 1) await typeText(page, "\nx", 0);
+      await press(page, process.platform === "darwin" ? "Meta+ArrowUp" : "Control+Home");
+      await waitFor("the top of the editor in view", async () => (await places()).text.top > 0);
+      const box = await (await findCurrentFrame(page))?.locator("[data-sphinx-preview-block-editor] textarea").boundingBox();
+      assert.ok(box, "the text box is shown");
+      await page.mouse.move(box.x + 40, box.y + 40);
+      await page.mouse.wheel(0, 600);
+      await waitFor("the top of the editor scrolled out of view", async () => (await places()).text.top < -100);
+      const scrolled = await places();
+      // @accepts_req StRS-MDOKFSTUDIO-EDIT-012#S1
+      assert.ok(scrolled.palette.top >= 0 && scrolled.palette.bottom <= scrolled.height,
+        "the palette is still in view over a tall editor: " + JSON.stringify(scrolled));
+      step("bold over a tall editor");
+      const unbolded = String((await readEditor()).value);
+      await withCurrentFrame(page, (frame) => frame.locator("[data-edit-action='bold']").click());
+      await waitFor("Bold to act", async () => (await readEditor()).value !== unbolded);
+      // @accepts_req StRS-MDOKFSTUDIO-EDIT-012#S1
+      assert.equal((await readEditor()).tag, "TEXTAREA", "the focus stays in the text box");
+      step("done");
+      await withCurrentFrame(page, (frame) => frame.locator("button[aria-label='Done editing']").click());
+      await waitForNoBlockEditor(page, "Done to close the block editor");
+      // @accepts_req StRS-MDOKFSTUDIO-EDIT-012#S1
+      await waitFor("Done to save the edit", () => source.getText().includes("Second paragraph.**xy**")
+        && source.getText().includes("x\nx\nx"));
     } finally {
       windowWatch.dispose();
     }

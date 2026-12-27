@@ -5,12 +5,14 @@ import { type Page } from "playwright-core";
 
 import { captureByLegacy } from "../../shared/captureRegistry";
 import { withFocusDumpOnFailure } from "../../shared/workbenchFocusDump";
+import { waitForActiveSourceEditor } from "../windowFocus";
 import {
   closeAllEditors,
   createFixture,
   type Evidence,
   findCurrentFrame,
   focusedCaret,
+  MOD,
   press,
   setEditMode,
   waitFor,
@@ -44,6 +46,17 @@ export async function waitForCaretAtEnd(page: Page): Promise<void> {
     const caret = await focusedCaret(current);
     return caret !== undefined && caret.start === caret.length && caret.end === caret.length;
   });
+}
+
+/**
+ * A writer's undo or redo: shows the text editor of `document` in the first column, clicks its text and
+ * presses the real keys there.
+ */
+export async function pressInTextEditor(page: Page, document: vscode.TextDocument, chord: "undo" | "redo"): Promise<void> {
+  await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.One, preserveFocus: false, preview: false });
+  await waitForActiveSourceEditor(document);
+  await page.locator(".monaco-editor:visible .view-lines").first().click();
+  await page.keyboard.press(chord === "undo" ? `${MOD}+z` : `${MOD}+Shift+Z`);
 }
 
 /** Waits until no raw-Markdown editor is open in the current webview. */

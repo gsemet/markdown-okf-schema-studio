@@ -53,6 +53,16 @@ Reason: CR-704. The use cases of the diagrams area had no walk of their paths, a
 - SwRS-MDOKFSTUDIO-DIAG-012 and DIAG-036 (proposed): the verification notes name the session test of a message held while an editor is open, whose known issue is removed, and the click walked in a real window.
 - Verification: test/walks/diagrams.test.ts, test/integration/acceptance/diagrams.acceptance.ts, test/integration/acceptance/diagrams.vsix.acceptance.ts and test/integration/realInput/liveChart.ts.
 
+### Use case walks of the editing area, tested and accepted: StRS-MDOKFSTUDIO-EDIT-002 corrected, one Undo restores a whole editor session
+
+Reason: CR-705. The use cases of the editing area had no walk of their paths, or a walk on part of the product. The walks found one defect, fixed here: each autosave of a block editor session was an undo step of its own, so one Undo gave back only the text of the last autosave.
+
+- StRS-MDOKFSTUDIO-EDIT-001 to EDIT-019: walks test and accept their paths.
+- StRS-MDOKFSTUDIO-EDIT-002 (proposed): the text said a reopened preview starts in the edit mode last chosen; a new preview starts in reading mode and only a reload of the same document keeps edit mode. Title, statement, user need, rationale and path S2 follow the product. This answers the owner question on the edit mode at reopen that this log left open; the owner answered it on 2026-12-26.
+- SwRS-MDOKFSTUDIO-EDIT-013 (proposed): the writes of one block editor session ask for one undo step in the text editor that shows the document; the statement and S3 say that with no text editor showing the document each write is a step of its own.
+- SwRS-MDOKFSTUDIO-EDIT-002 and EDIT-036: the verification notes follow the new walks and checks.
+- Verification: test/walks/editing.test.ts, test/walks/editing-palette.test.ts, test/integration/acceptance/block-editing.acceptance.ts, test/integration/acceptance/palette-slash.acceptance.ts, the checks added to the tests under test/integration/, test/session/blockReq.requirements.test.ts and test/host-vscode/documents.test.ts.
+
 ### Wiki links and citations of a long line are read in linear time: SwRS-MDOKFSTUDIO-PREVIEW-004 S4 and PREVIEW-011 S4 new
 
 Reason: CR-701. A very long line of brackets, or a long citation key followed by a line break, held the preview for seconds. Both requirements stay proposed; no rendering changes.
