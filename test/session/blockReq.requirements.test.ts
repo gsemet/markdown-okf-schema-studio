@@ -481,6 +481,21 @@ test("a cancelled session that autosaved restores the original text as an ordina
   assert.equal(run.applyCalls.length, before + 1, "the restore is one ordinary edit");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-013#S1
+test("the writes of one block editor session ask for one undo step, which a cancel or another edit ends", async () => {
+  const run = fixture();
+  await run.send("previewEditOpen", { editId: "e1", line: 5, endLine: 5 });
+  await run.send("previewEditSave", { ...SECOND, editedText: "One.\n", final: false });
+  await run.send("previewEditSave", { ...SECOND, editedText: "Two.\n", final: false });
+  // Someone else changes another line: the session's next write must not join that change's step.
+  const end = run.document.getText().length;
+  await run.store.applyEdits(run.document, [{ start: end, end, text: "<!-- note -->\n" }]);
+  await run.send("previewEditSave", { ...SECOND, editedText: "Three.\n", final: false });
+  await run.send("previewEditSave", { ...SECOND, editedText: "Four.\n", final: false });
+  await run.send("previewEditCancel", { editId: "e1", line: 5, endLine: 5 });
+  assert.deepEqual(run.applyCallOptions, ["start", "join", "start", "join", "start"].map((undoGroup) => ({ undoGroup })));
+});
+
 /** The autosave of the second paragraph, then the final save of the same text (nothing more to write). */
 async function autosaveThenFinal(
   edit: ReturnType<typeof fixture>,

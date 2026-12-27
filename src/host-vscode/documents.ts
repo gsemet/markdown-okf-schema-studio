@@ -140,13 +140,13 @@ export function createVscodeDocumentStore(): VscodeDocumentStore {
         range: new vscode.Range(textDocument.positionAt(edit.start), textDocument.positionAt(edit.end)),
         text: edit.text,
       }));
-      const editor = options?.ownUndoStep === true
+      const editor = options?.ownUndoStep === true || options?.undoGroup !== undefined
         ? vscode.window.visibleTextEditors.find((candidate) => candidate.document.uri.toString() === id)
         : undefined;
       if (editor) {
         return track(id, () => editor.edit((builder) => {
           for (const replacement of replacements) builder.replace(replacement.range, replacement.text);
-        }, { undoStopBefore: true, undoStopAfter: true }));
+        }, { undoStopBefore: options?.undoGroup !== "join", undoStopAfter: options?.undoGroup === undefined }));
       }
       const workspaceEdit = new vscode.WorkspaceEdit();
       for (const replacement of replacements) workspaceEdit.replace(textDocument.uri, replacement.range, replacement.text);

@@ -40,6 +40,8 @@ export function fixture(options: FixtureOptions = {}) {
   const store = createMemoryDocumentStore();
   const document = store.add("file:///w/a.md", options.text ?? MARKDOWN, "/w/a.md");
   const applyCalls: Array<readonly TextEdit[]> = [];
+  /** The options of each of those calls, in the same order. */
+  const applyCallOptions: unknown[] = [];
   const hooks = {
     gate: undefined as Promise<void> | undefined,
     rejectWith: undefined as Error | undefined,
@@ -55,6 +57,7 @@ export function fixture(options: FixtureOptions = {}) {
   const documents = Object.assign(Object.create(store) as object, {
     applyEdits: (target: typeof document, edits: readonly TextEdit[], applyOptions?: never) => {
       applyCalls.push(edits);
+      applyCallOptions.push(applyOptions);
       if (hooks.rejectWith) return Promise.reject(hooks.rejectWith);
       if (hooks.refuse) return Promise.resolve(false);
       if (hooks.readOnly) return Promise.resolve(true);
@@ -116,5 +119,5 @@ export function fixture(options: FixtureOptions = {}) {
     await settle();
   };
   const of = (type: string): Array<Record<string, unknown>> => posted.filter((entry) => entry.type === type);
-  return { store, document, applyCalls, hooks, manager, preview, posted, warnings, deleted, send, of, message };
+  return { store, document, applyCalls, applyCallOptions, hooks, manager, preview, posted, warnings, deleted, send, of, message };
 }

@@ -59,6 +59,13 @@ export interface ApplyEditOptions {
    * edit of the document, merged into undo steps as the host decides.
    */
   ownUndoStep?: boolean;
+  /**
+   * For the several writes of one block editor session, which one undo step must revert: `start`
+   * opens an undo step later writes can join, `join` adds the write to that step. It holds in the
+   * editor that shows the document, when the host has one (VS Code: `TextEditor.edit` with an undo
+   * stop before a `start` only and none after); without one the edit is a plain edit.
+   */
+  undoGroup?: "start" | "join";
 }
 
 /** One change of a document's text, in the coordinates of the text before it. */
