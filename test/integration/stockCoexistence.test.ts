@@ -177,13 +177,8 @@ export async function run(): Promise<void> {
       () => getActivePreviewForTests()?.phase === "ready"
         && customEditorTabs("vscode.markdown.preview.editor").length >= stockTabCountBeforeMySt,
     );
-    // @tests_req SwRS-MDOKFSTUDIO-WORK-024#S1
     assert.ok(getActivePreviewForTests());
     assert.ok(customEditorTabs("vscode.markdown.preview.editor").length >= 1);
-    const commandsBeside = new Set(await vscode.commands.getCommands(true));
-    for (const command of requiredCommands) {
-      assert.equal(commandsBeside.has(command), true, `stock command ${command} beside the Studio preview`);
-    }
     // @tests_req SwRS-MDOKFSTUDIO-WORK-024#S2
     assert.equal(snapshotStockSettings(), settingsBefore);
     const sidePreviewPanel = getActivePreviewPanelForTests();
@@ -268,6 +263,15 @@ export async function run(): Promise<void> {
     );
     assert.equal(delayedPreview.status, "success");
     assert.match(delayedPreview.html, /Second Preview Fixture/u);
+
+    // Read last, so that this call does not move the timing of the steps above.
+    // @tests_req SwRS-MDOKFSTUDIO-WORK-024#S1
+    assert.equal(sidePreviewDisposed, false, "the Studio side preview closed");
+    assert.ok(customEditorTabs("vscode.markdown.preview.editor").length >= 1);
+    const commandsBeside = new Set(await vscode.commands.getCommands(true));
+    for (const command of requiredCommands) {
+      assert.equal(commandsBeside.has(command), true, `stock command ${command} beside the Studio preview`);
+    }
 
     markProgress("coexistence checks passed; closing the tabs");
     console.log(JSON.stringify({
