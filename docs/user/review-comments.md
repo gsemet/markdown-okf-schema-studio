@@ -65,7 +65,8 @@ place is certain.
 When the passage itself changed, or its place cannot be told for sure (identical table rows with a
 row added, for example), nothing is written. The box keeps your text, says why, and offers **Select
 again** and **Cancel**. Press **Select again**, select the passage and open a comment box as usual
-(the button, the shortcut, **Thread** or frames on a picture): your text is in it.
+(the button, the shortcut, **Thread**, frames on a picture or a picked element of a
+flowchart): your text is in it.
 
 ### What happens to text you typed
 
@@ -121,8 +122,9 @@ Elsewhere (inside a link address, a fenced code block, a figure, a `csv-table` o
 range widens to the whole block, with each marker on its own line.
 
 The Comment button is not shown while a block editor is open, or over diagrams, display math or the
-properties table; inside a code block it comments on the selected passage, see
-[Comment on a passage of code](#comment-on-a-passage-of-code). The markers are part of the source, so a block editor shows them in its
+properties table. Two places are different: inside a code block it comments on the selected passage
+(see [Comment on a passage of code](#comment-on-a-passage-of-code)), and in a Mermaid flowchart it
+comments on the element you click (see [Pick an element](#pick-an-element-and-comment-it)). The markers are part of the source, so a block editor shows them in its
 text. Keep both when you rewrite the passage. Edit mode never offers a marker, a thread block or a
 blank line inside one as a block of its own.
 
@@ -348,7 +350,8 @@ as for **Resolve**.
 
 A passage of more than 10 000 characters shows no **Comment** button. Code shown by
 `{literalinclude}`, included content, a diagram, math and a code block written as HTML
-(`<pre><code>`) take no comment on a passage. A version of the Studio that does not know `<target>`
+(`<pre><code>`) take no comment on a passage (a Mermaid flowchart takes one on each of its
+[elements](#pick-an-element-and-comment-it)). A version of the Studio that does not know `<target>`
 lists such a thread as orphaned ("the thread block is not valid") and does not rewrite it.
 
 ## Comment on frames of an image
@@ -433,6 +436,42 @@ open it and draw a frame on any picture between its markers.
 A thread can be about one box, arrow or subgraph of a Mermaid flowchart (a `mermaid` fence or a
 `{mermaid}` directive that holds its source). The preview highlights that element in the drawing, in
 preview and in edit mode, and a click on the highlight opens the thread.
+
+### Pick an element and comment it
+
+In reading mode, point at a box, an arrow or a subgraph of the drawing: a dotted outline shows which
+element a click would take. An arrow is taken within 6 pixels of its line, or on its label. Where
+elements overlap, a box comes before an arrow, an arrow before a subgraph, and the innermost subgraph
+before the one around it. Click the element: a **Comment** button appears beside it (or press
+Cmd+Alt+M on macOS, Ctrl+Alt+M elsewhere). The box quotes the element as the source writes it; write
+the comment and press **Save**. Escape, a click elsewhere or a text selection drops the outline and
+the button. The click still shows the source line in the text editor.
+
+A click on an element that already has a thread opens that thread, and offers nothing else. A thread
+on the whole diagram does not stop you from picking its elements. A click on an element without a
+thread picks it even where the highlight of another thread lies over it.
+
+When the document changes while the box is open, the comment follows the text of its element. When
+that text, the id of the element or an end of the arrow changed, nothing is written and the box keeps
+your text, with **Select again**: click the element again and open the box.
+
+Nothing is offered in edit mode (a click on a diagram opens its block editor, as before), on another
+Mermaid diagram type or another kind of diagram, on a diagram file, on a diagram that cannot be
+drawn, in included content, on the old side of a comparison, while comments are hidden or turned off,
+while a block editor is open or blocks are selected, or in a preview that cannot write. An element
+whose place in the drawing cannot be tied to one line of the source is not picked either. There is no
+keyboard way to pick an element.
+
+### Move the comment to another element
+
+Open a thread on an element, then click another element that has no thread: **Set target** appears
+next to **Comment**. Press it, and the thread moves to that element, in one undo step; a reply you
+typed is kept. It is also offered for a thread on a whole diagram, when its two markers surround that
+diagram and nothing else, and for a thread whose element is not found. A thread on a passage of code
+or on frames of a picture takes no element, and a thread on an element takes no passage and no frame.
+A change that cannot be applied is refused with the reason, beside the button.
+
+### What the file holds
 
 The diagram is never changed. The two markers stand around the whole block, each on its own line, and
 the thread block holds a `<target>` element that names the element:

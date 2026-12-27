@@ -35,13 +35,17 @@ scenarios:
   title: The threads are posted again while a popover is open
 - id: S8
   title: A selection in the code of an open thread
+- id: S9
+  title: A click on a flowchart goes to the element under the pointer
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/page/modules/commentThreads.ts
+- src/page/modules/diagramPick.ts
 tested_in_files:
 - test/page/commentHighlightBlocksInChromium.test.ts
+- test/page/diagramPickInChromium.test.ts
 - test/page/imageFramesShownInChromium.test.ts
 - test/page/modules/commentDocumentThreads.test.ts
 - test/page/modules/commentThreads.test.ts
@@ -130,14 +134,33 @@ popover of that thread, which lists every comment as plain text and stays inside
 | the popover of a thread on a whole code block is open | the reader drags a selection in the code, and the click that ends it reaches the block | the popover stays open and Set target is offered (SwRS-MDOKFSTUDIO-REVIEW-062) |
 | the popover of that thread is open, nothing is selected in the block | the reader clicks the block | the popover closes |
 
+### Scenario S9 (boundary): A click on a flowchart goes to the element under the pointer
+
+In reading mode, the element under the pointer (SwRS-MDOKFSTUDIO-REVIEW-091) decides a click on a drawn flowchart, on a highlight too.
+
+| Under the pointer | Outcome of the click |
+| --- | --- |
+| an element with a thread, open or resolved, also while another popover is open | the popover of its thread opens, and no **Comment** and no **Set target** shows |
+| the highlight of that element | the popover toggles, as in S1 |
+| an element without a thread inside the highlight of a subgraph that has one | the element is picked, and the popover of the subgraph does not open |
+| an element of a diagram that has a thread on the whole diagram | the element is picked; the badge still opens that thread |
+| an element with two threads | the thread of its highlight opens |
+
+In edit mode, and where nothing can be picked, a click on a highlight opens its thread as in S1.
+
 ### Verification notes
 
 - Method: test/page/modules/commentThreads.test.ts (`T42: the popover shows author, date and bodies as text, never as HTML` opens the popover and checks the text entries and the resolved attribute; `T42 r2: Escape stops propagation only when it closed a popover` checks the Escape rows; `T42 r2: an open popover survives a re-apply while its thread exists`, `T43 r2: a reply draft survives the threads being posted again while the thread exists` and `T44: the pending question survives the threads being posted again` check the kept rows; `T44: Escape closes the popover and forgets the question` checks the Escape on a question row); real window review-annotations/r02-review-thread-popover (opening); visual scenarios review-annotations/v17-review-thread-open-light-900 (comment list, position in a 900 px pane) and review-annotations/v18-review-thread-resolved-light-900 (Resolved note).
 - Method: test/page/modules/commentThreads.test.ts (`comments hidden: a click, Enter or Space on a highlight, badge or orphan entry opens nothing and is not swallowed`) and test/page/runtimeCommentsHidden.test.ts (`comments shown: the same click opens the thread popover and reveals nothing`, and the hidden case) check the exception.
 - Method: test/page/modules/reviewReq.requirements.test.ts (Enter and Space on a focused highlight or badge toggle its popover and another key does nothing; the popover is at most 360 px wide and stays 8 px inside the pane edges).
 - Untested: the toggle and replacement as such, the absence of the Resolved note for an open thread, the Thread-no-longer-posted column (popover, reply draft), the question shown for another thread, and the click outside a question.
+- Method: test/page/diagramPickInChromium.test.ts (S9, in Chromium on the real page).
 - Criteria: At most one popover element exists and it names the clicked thread. Each entry holds an author, a date and a body set with textContent. The note and the resolved attribute exist exactly for resolved threads. The keydown handler toggles the thread for Enter and Space only, and stops the event. Left is clamped between 8 px and the window width minus the popover width minus 8 px; width is min(360, max(200, window width - 16)); the vertical position is given by SwRS-MDOKFSTUDIO-REVIEW-037. stopImmediatePropagation is called only when a popover was open. After apply the popover element names the same thread id, the new reply box value equals the old one, and confirming equals the open thread id; confirming is undefined after close().
 - Detail: Exception: while comments are hidden, by the Comments button or by the setting preview.showComments, the marks are plain text and open no popover (SwRS-MDOKFSTUDIO-REVIEW-027).
+
+### Related requirements
+
+- SwRS-MDOKFSTUDIO-REVIEW-091: picking an element of a flowchart.
 
 <!-- okf:links:start -->
 ### Links

@@ -4,6 +4,7 @@
  */
 
 import { type CodeTarget, findCodeTarget } from "../../core/comments/codeTarget";
+import { type DiagramTarget, isTargetElement } from "../../core/comments/diagramTarget";
 import type { ThreadChangeUpdate } from "../../core/comments/threadChangeUpdate";
 import type { PlacedRender } from "../../core/comments/inFilePlacement";
 import { classifyCreate } from "../../core/comments/threadCreateChange";
@@ -14,7 +15,7 @@ import { planRetarget } from "../../core/comments/inFileFormat";
 import { readThreadSource } from "../../core/comments/inFileSource";
 import { type DocumentThread, editableThread } from "../../core/comments/inFileThreads";
 import type { ImageTarget } from "../../core/comments/imageTarget";
-import { codesBeforeMarker } from "../../core/comments/shownCode";
+import { codesBeforeMarker, diagramsBeforeMarker } from "../../core/comments/shownCode";
 import { applyTextEdits, sourceLines, type TextEdit } from "../../core/edits/textEdit";
 import type { PostedCommentThread } from "../../core/protocol/hostToPage";
 import { STALE_REQUEST } from "../../core/protocol/staleRequest";
@@ -126,8 +127,9 @@ export async function postedDocumentThreads(source: string): Promise<PostedComme
       orphaned: thread.reason !== undefined,
       ...(thread.reason ? { reason: thread.reason } : {}),
       ...(target && !thread.reason ? postedTarget(thread, target) : {}),
-      // Only such markers let a thread without a target take frames.
+      // Only such markers let a thread without a target take frames, or an element of a diagram.
       ...(thread.lonePicture ? { wrapsOnePicture: true as const } : {}),
+      ...(thread.loneDiagram ? { wrapsOneDiagram: true as const } : {}),
       // A thread without a target takes one only where its markers wrap a code block.
       ...(retarget && (target || retarget !== "content") ? { retarget } : {}),
     };
@@ -155,6 +157,46 @@ export async function placedTargetBlock(
   const block = target.block - codesBeforeMarker((await renderMyst(written, context)).html, threadId);
   const code = thread.codes?.[block - 1];
   return code !== undefined && findCodeTarget(code, target)?.exact ? block : undefined;
+}
+
+/** Whether the thread `threadId` of `written` names the element of `target`, at its positions, in a flowchart. */
+export async function standsOnElement(written: string, threadId: string, target: DiagramTarget): Promise<boolean> {
+  const thread = (await readThreadSource(written)).threads.find((candidate) => candidate.id === threadId);
+  return isTargetElement(thread?.element, target);
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
+/**
+ * The rank, among the diagrams between the markers of a thread just planned, of the diagram the
+ * page's target names. The page counts the rank in one of its elements: the diagrams that element
+ * holds ahead of the start marker come off.
+ */
+export async function placedDiagramRank(
+  source: string,
+  edits: readonly TextEdit[],
+  threadId: string,
+  target: DiagramTarget,
+  context?: MystRenderContext,
+): Promise<number> {
+  return target.diagram - diagramsBeforeMarker((await renderMyst(applyTextEdits(source, edits), context)).html, threadId);
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-092
+/**
+ * The edit that gives the thread `threadId` the element `target` of a diagram between its markers,
+ * when that element stands there today and the thread may take it: a thread on an element, found or
+ * not, or one without a target whose markers wrap that diagram and nothing else.
+ */
+export async function planDiagramRetarget(source: string, threadId: string, target: DiagramTarget): Promise<PlannedComment> {
+  const thread = editableThread((await readThreadSource(source)).threads, threadId);
+  if (thread === undefined) return { refused: DOCUMENT_CHANGED };
+  if ("refused" in thread) return thread;
+  // A thread on a passage of code or on a picture never takes an element.
+  if (thread.target ? thread.target.kind !== "diagram" : !thread.loneDiagram) return { refused: DOCUMENT_CHANGED };
+  const edits = planRetarget(source, thread.block, target);
+  return await standsOnElement(applyTextEdits(source, edits), threadId, target)
+    ? { edits, change: { thread, kind: "retarget" } }
+    : { refused: DOCUMENT_CHANGED };
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-064

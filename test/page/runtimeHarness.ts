@@ -211,6 +211,11 @@ export class RuntimeElement {
     return null;
   }
 
+  /** No element of this harness is a diagram: `matches` answers that and no more. */
+  public matches(_selector: string): boolean {
+    return false;
+  }
+
   public querySelectorAll(selector: string): RuntimeElement[] {
     const matches = (element: RuntimeElement): boolean => {
       if (selector === "[data-okf-list-item-input]") {

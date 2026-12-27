@@ -12,6 +12,8 @@ import * as path from "node:path";
 import { mock, test, type TestContext } from "node:test";
 
 import { codeTargetAt } from "../../src/core/comments/codeTarget";
+import { diagramTargetOf } from "../../src/core/comments/diagramTarget";
+import { readFlowchart } from "../../src/core/comments/flowchartSource";
 import { serializeSidecar } from "../../src/core/comments/commentModel";
 import { markerText } from "../../src/core/comments/inFileFormat";
 import { planNewThread } from "../../src/core/comments/inFilePlacement";
@@ -225,6 +227,27 @@ test("a new thread on a paragraph renders nothing: the markers go to the shown r
   assert.deepEqual(change!.update.add.map((marker: { side: string }) => marker.side), ["start", "end"]);
   assert.deepEqual(change!.threads.map((thread: { id: string }) => thread.id).sort(), ["t_1", threadId].sort());
   assert.equal(f.preview.stage!.sourceText, f.document.getText(), "the stage holds the new text");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S2
+test("a new thread on an element of a flowchart, and Set target onto another, render nothing", async () => {
+  const flow = "flowchart LR\n  A[Request] --> B[Review]";
+  const element = (text: string) => diagramTargetOf(readFlowchart(flow)!.elements.find((one) => one.text === text)!, 1);
+  const f = fixture({ text: `# Title\n\n\`\`\`mermaid\n${flow}\n\`\`\`\n\nAfter the diagram.\n` });
+  await f.request("previewCommentCreate",
+    { selection: { kind: "block", line: 3, endLine: 6 }, body: "On the box", target: element("[Review]") });
+  await settle();
+  assert.deepEqual(f.results().map((result) => result.ok), [true], JSON.stringify(f.results()));
+  assert.equal(f.renders.length, 0, "the create renders nothing");
+  const [change] = f.changes();
+  await f.answer("previewThreadChangeApplied", change!.newRevision);
+  await settle();
+  await f.request("previewCommentRetarget", { threadId: change!.update.add[0]!.id, target: element("[Request]") });
+  await settle();
+  assert.deepEqual(f.results().map((result) => result.ok), [true, true], JSON.stringify(f.results()));
+  assert.equal(f.renders.length, 0, "Set target renders nothing");
+  assert.equal(f.changes().length, 2, "the page is told of each change");
+  assert.match(f.document.getText(), /element="box" id="A"/u);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S2

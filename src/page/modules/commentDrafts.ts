@@ -9,6 +9,7 @@
  */
 
 import type { CodeTarget } from "../../core/comments/codeTarget";
+import type { DiagramTarget } from "../../core/comments/diagramTarget";
 import type { ImageFrame, ImageTargetRequest } from "../../core/comments/imageTarget";
 import type { CommentSelection } from "../../core/comments/inFileFormat";
 import {
@@ -43,7 +44,7 @@ export interface CommentDraft {
   /** A new comment, as its box was opened. */
   quote?: string;
   selection?: CommentSelection;
-  target?: CodeTarget | ImageTargetRequest;
+  target?: CodeTarget | ImageTargetRequest | DiagramTarget;
   /** The frames on the picture now. */
   frames?: ImageFrame[];
   revision?: number;

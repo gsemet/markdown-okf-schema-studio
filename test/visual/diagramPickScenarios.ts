@@ -1,0 +1,92 @@
+/**
+ * Picking an element of a Mermaid flowchart (CR 698), on the flowchart at the end of `45-review-threads`:
+ * the dotted outline of the box under the pointer, a clicked box with its "Comment" button, and "Set target"
+ * beside it for a click made with the popover of the thread of the flowchart open, in light and dark.
+ */
+
+import { MAIN, POPOVER, WIDE } from "./scenarioAssertions";
+import type { ContentAssertion } from "./scenarios";
+import type { ScenarioDefinition } from "./scenarioAssertions";
+
+const FLOWCHART_THREADS_MESSAGE = {
+  data: {
+    type: "previewComments",
+    threads: [{
+      id: "t_visual11",
+      source: "document",
+      orphaned: false,
+      anchor: { line: 157, endLine: 160, quote: "", prefix: "", suffix: "" },
+      resolved: false,
+      createdAt: "2 days ago",
+      comments: [{ id: "c_visual11", author: "Marie Dubois", createdAt: "2 days ago", body: "Which of these steps needs a second reader?" }],
+      wrapsOneDiagram: true,
+    }],
+  },
+};
+
+const DIAGRAM = `${MAIN} .myst-mermaid-diagram`;
+// The centre of a flowchart of three boxes in a row is its middle box.
+const IMAGE = `${DIAGRAM} img`;
+const OUTLINE = "[data-okf-comment-pick-outline]";
+const COMMENT = 'button[data-okf-comment-create="element"]';
+const SET_TARGET = '[data-okf-comment-retarget="element"]';
+
+/** One outline of a box, over the middle of the flowchart, in the given state. */
+const outlineAssertions = (state: "hover" | "picked"): ContentAssertion[] => [
+  { message: `the ${state} outline is drawn and visible`, selector: `${OUTLINE}[data-okf-comment-pick-state="${state}"]`, count: 1, visible: true },
+  { message: "it is the only outline", selector: OUTLINE, count: 1 },
+  { message: "it is around the box in the middle of the flowchart", selector: MAIN,
+    expr: `(() => { const image = document.querySelector('.myst-mermaid-diagram img').getBoundingClientRect(); const box = document.querySelector('[data-okf-comment-pick-outline]').getBoundingClientRect(); return box.width < image.width / 2 && Math.abs((box.left + box.right) / 2 - (image.left + image.right) / 2) <= 8; })()` },
+];
+
+const PICKED_ASSERTIONS: ContentAssertion[] = [
+  ...outlineAssertions("picked"),
+  { message: "the Comment button is shown", selector: COMMENT, count: 1, visible: true, text: "Comment" },
+  { message: "the button is named for an element", selector: COMMENT,
+    expr: `document.querySelector('${COMMENT}').getAttribute('aria-label') === 'Add a comment on this element'` },
+  { message: "the button stands above the box", selector: MAIN,
+    expr: `document.querySelector('${COMMENT}').getBoundingClientRect().bottom <= document.querySelector('[data-okf-comment-pick-outline]').getBoundingClientRect().top + 4` },
+];
+
+const scenario = (
+  id: string,
+  theme: "light" | "dark",
+  pageActions: NonNullable<ScenarioDefinition["pageActions"]>,
+  contentAssertions: ContentAssertion[],
+  description: string,
+): ScenarioDefinition => ({
+  id,
+  fixture: "45-review-threads",
+  theme,
+  ...WIDE,
+  scroll: { kind: "selector" as const, value: DIAGRAM, offset: 200 },
+  render: { commentsEnabled: true as const, hostMessages: [FLOWCHART_THREADS_MESSAGE] },
+  pageActions,
+  contentAssertions,
+  description: `${description}, ${theme} theme.`,
+});
+
+export const DIAGRAM_PICK_SCENARIOS: ScenarioDefinition[] = (["light", "dark"] as const).flatMap((theme, index) => [
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S1
+  scenario(`review-annotations/v${53 + index}-flowchart-element-hover-${theme}-900`, theme,
+    [{ hover: IMAGE, waitMs: 500 }],
+    [...outlineAssertions("hover"), { message: "a hover offers no button", selector: COMMENT, count: 0 }],
+    "The box of a flowchart under the pointer has a dotted outline"),
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S2
+  scenario(`review-annotations/v${55 + index}-flowchart-element-picked-${theme}-900`, theme,
+    [{ click: IMAGE, waitMs: 500 }],
+    PICKED_ASSERTIONS,
+    "A clicked box of a flowchart keeps its outline and shows the Comment button"),
+  // @tests_req SwRS-MDOKFSTUDIO-REVIEW-092#S1
+  scenario(`review-annotations/v${57 + index}-flowchart-element-set-target-${theme}-900`, theme,
+    [{ click: '[data-okf-comment-badge="t_visual11"]', waitMs: 500 }, { click: IMAGE, waitMs: 500 }],
+    [
+      ...PICKED_ASSERTIONS,
+      // The click on the box closed the popover (its reply box is empty): the offer stays.
+      { message: "the popover of the thread is closed by that click", selector: POPOVER, count: 0 },
+      { message: "Set target is offered", selector: SET_TARGET, visible: true, text: "Set target" },
+      { message: "Set target stands beside Comment", selector: MAIN,
+        expr: `(() => { const set = document.querySelector('${SET_TARGET}').getBoundingClientRect(); const own = document.querySelector('${COMMENT}').getBoundingClientRect(); return set.right <= own.left + 1 && Math.abs(set.top - own.top) <= 4; })()` },
+    ],
+    "A box clicked with the popover of the thread of its flowchart open offers Set target beside Comment"),
+]);

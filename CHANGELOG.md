@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: in reading mode, click a box, an arrow or a subgraph of a Mermaid flowchart to comment on that element (a dotted outline shows it first), and move a thread to another element with **Set target**; the diagram source is not changed (CR-698 pick-an-element-of-a-flowchart)
 - fix: the Copilot canvas no longer lets Copilot add a reply to a comment thread you have resolved; the reply is refused with a message and the file is left as it was (CR-700 walks-delivery)
 - feat: the preview shows a review thread on one box, arrow or subgraph of a Mermaid flowchart, highlighted in the drawing and found again when the diagram changes, else marked "Target not found"; version 0.2 of Collaborative Flavored Markdown (CFM) defines this form (CR-696 comments-on-an-element-of-a-diagram)
 - Test-only: `just perf-campaign` also times a keystroke on a generated document of about 400 render chunks, so that a return of the slowdown on very large documents is seen in a real VS Code window (CR-694 campaign-400)

@@ -65,6 +65,7 @@ import { installCodeCopy } from "./modules/codeCopy";
 import { installCommentCompose } from "./modules/commentCompose";
 import { createCommentDrafts } from "./modules/commentDrafts";
 import { installCommentThreads } from "./modules/commentThreads";
+import { type DiagramPick, installDiagramPick } from "./modules/diagramPick";
 import { installCommentsToggle } from "./modules/commentsToggle";
 import { installImageDrawing, type DrawingHandle } from "./modules/imageDrawing";
 import { installContentMorph, morphKey, planKeyedMorph } from "./modules/contentMorph";
@@ -217,6 +218,27 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
     popoverOpen: () => commentThreads.isOpen(),
     busy: commentingBusy,
   }) : undefined;
+  // Installed before the threads: the element under the pointer decides a click on a flowchart.
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-091
+  const diagramPick: DiagramPick | undefined = commentsEnabled ? installDiagramPick(document, window, {
+    editing: () => state.editMode,
+    // A read-only Studio offers no comment on an element.
+    busy: () => commentingBusy() || !modeAllowsReadingWrites(state.studioMode),
+    revision: () => context.revision,
+    compose: () => commentCompose,
+    threads: () => commentThreads,
+    reveal: (block) => {
+      const mapped = block.closest("[data-sphinx-source-line][data-sphinx-source-file]");
+      if (!mapped) return;
+      postCommentMessage("previewReveal", {
+        activation: "click",
+        blockId: mapped.getAttribute("data-sphinx-preview-block"),
+        sourceFile: mapped.getAttribute("data-sphinx-source-file"),
+        line: Number(mapped.getAttribute("data-sphinx-source-line")),
+      });
+    },
+    send: (threadId, target) => postCommentMessage("previewCommentRetarget", { threadId, target }),
+  }) : undefined;
   const commentThreads = installCommentThreads(document, window, commentsEnabled
     ? {
       reply: (threadId, body, boxId) => postCommentMessage("previewCommentReply", { threadId, body, boxId }),
@@ -226,6 +248,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
       retarget: (threadId, target) => postCommentMessage("previewCommentRetarget", { threadId, target }),
       // A read-only Studio offers no write: a comment on text shows no grip (CR 629).
       readOnly: () => !modeAllowsReadingWrites(state.studioMode),
+      ...(diagramPick ? { elements: diagramPick } : {}),
     }
     : undefined,
   // Diagnostics only: the page trace names what closed an open thread popover.
@@ -233,13 +256,14 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   // @implements_req SwRS-MDOKFSTUDIO-TRUST-001
   // The Comment button of a text selection (writable previews only, T43). Not shown while a block
   // editor is open or blocks are selected; it never changes the selection.
-  const commentCompose = commentsEnabled ? installCommentCompose(document, window, {
+  const commentCompose: ReturnType<typeof installCommentCompose> | undefined = commentsEnabled ? installCommentCompose(document, window, {
     post: postCommentMessage,
     revision: () => context.revision,
     busy: commentingBusy,
     beforeOpen: () => commentThreads.makeWay(),
     drafts: commentDrafts,
     picture: (opened, now, frames) => drawing?.restore(opened, now, frames),
+    ...(diagramPick ? { element: diagramPick.restore } : {}),
     selection: commentThreads.selected,
   }) : undefined;
   bindEditModeCaptureClicks(rt);

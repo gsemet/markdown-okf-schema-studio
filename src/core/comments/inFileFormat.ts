@@ -186,7 +186,7 @@ function serializeTarget(target: CodeTarget | ImageTarget | DiagramTarget, eol: 
  * `target`: its `<target>` element is replaced, else the element goes after the header line, before
  * the first message. The line ending is the block's own.
  */
-export function planRetarget(source: string, block: { start: number; end: number }, target: CodeTarget): TextEdit[] {
+export function planRetarget(source: string, block: { start: number; end: number }, target: CodeTarget | DiagramTarget): TextEdit[] {
   return replaceTarget(source, block, (_, eol) => serializeTarget(target, eol));
 }
 

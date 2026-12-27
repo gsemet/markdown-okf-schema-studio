@@ -1,0 +1,103 @@
+import * as assert from "node:assert/strict";
+import { type Page } from "playwright-core";
+import * as vscode from "vscode";
+
+import { withDocument } from "./common";
+import { bufferText, openSidePreview, waitFor, waitForRender, withCurrentFrame } from "./harness";
+
+const CHART = ["```mermaid", "flowchart LR", "  A[Request] --> B[Review]", "```"].join("\n");
+const DOCUMENT = ["# Pick", "", CHART, ""].join("\n");
+// Where the two boxes of the chart stand, across its drawing.
+const BOX_A = 0.15;
+const BOX_B = 0.85;
+
+const CREATE = 'button[data-okf-comment-create="element"]';
+const SET_TARGET = '[data-okf-comment-retarget="element"] button';
+const HIGHLIGHT = "[data-okf-comment-element]";
+const BADGE = "[data-okf-comment-badge]";
+const POPOVER = "[data-okf-comment-popover]";
+
+/**
+ * A box of a flowchart picked and commented with the mouse: the markers go around the diagram, its
+ * source is untouched and one undo removes all of it. A renamed label keeps the highlight; a deleted
+ * box leaves a badge that says so, and "Set target" on another box ends it.
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S3
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-092#S1
+ */
+export async function scenarioCommentDiagramPick(page: Page): Promise<void> {
+  await withDocument("realinput-comment-diagram-pick", DOCUMENT, async (document) => {
+    const text = (): string => bufferText(document).replace(/\r\n/gu, "\n");
+    const count = (selector: string) => withCurrentFrame(page, (frame) => frame.locator(selector).count());
+    const boxOf = (selector: string) => withCurrentFrame(page, async (frame) => {
+      const box = await frame.locator(selector).first().boundingBox();
+      assert.ok(box, selector);
+      return box;
+    });
+    const clickOn = async (selector: string): Promise<void> => {
+      await waitFor(selector, async () => await count(selector) === 1);
+      const box = await boxOf(selector);
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    };
+    const drawn = () => waitFor("the drawing", () => withCurrentFrame(page, (frame) => frame.evaluate(() => {
+      const image = window.document.querySelector<HTMLImageElement>(".myst-diagram img");
+      return !!image && image.complete && image.naturalWidth > 0;
+    })));
+    const pick = async (across: number): Promise<void> => {
+      const box = await boxOf(".myst-diagram img");
+      await page.mouse.click(box.x + box.width * across, box.y + box.height / 2);
+      await waitFor("the Comment button of the element", async () => await count(CREATE) === 1);
+    };
+    const edit = async (from: string, to: string): Promise<void> => {
+      const change = new vscode.WorkspaceEdit();
+      const at = document.getText().indexOf(from);
+      assert.ok(at >= 0, from);
+      change.replace(document.uri,
+        new vscode.Range(document.positionAt(at), document.positionAt(at + from.length)), to);
+      assert.equal(await vscode.workspace.applyEdit(change), true);
+      await waitForRender(document);
+      await drawn();
+    };
+
+    await openSidePreview(document);
+    await waitForRender(document);
+    await drawn();
+
+    await pick(BOX_B);
+    await clickOn(CREATE);
+    await waitFor("the comment box with the focus", () => withCurrentFrame(page, (frame) => frame.evaluate(() =>
+      window.document.activeElement?.matches("[data-okf-comment-compose-input]") === true)));
+    await page.keyboard.type("Who reviews?");
+    await clickOn("[data-okf-comment-compose-save]");
+    await waitFor("the thread in the document", () => text().includes('element="box" id="B"'));
+    const written = text();
+    assert.ok(written.includes(CHART), "the source of the diagram is unchanged");
+    assert.match(written, /<!-- COMMENT:([^:]+):start -->\n+```mermaid[\s\S]*```\n+<!-- COMMENT:\1:end -->/u);
+    await waitFor("the highlight of the box", async () => await count(HIGHLIGHT) > 0);
+
+    await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+    await vscode.commands.executeCommand("undo");
+    await waitFor("one undo to remove the whole thread", () => text() === DOCUMENT);
+    await vscode.commands.executeCommand("redo");
+    await waitFor("the thread again", () => text() === written);
+    await waitForRender(document);
+    await drawn();
+
+    // A renamed label: the box keeps its id, so the highlight stays.
+    await edit("B[Review]", "B[Second review]");
+    await waitFor("the highlight of the renamed box", async () => await count(HIGHLIGHT) > 0 && await count(BADGE) === 0);
+
+    // The box is gone: a badge below the diagram, and its popover says why.
+    await edit("--> B[Second review]", "--> C[Merge]");
+    await waitFor("the badge of the lost box", async () => await count(BADGE) === 1 && await count(HIGHLIGHT) === 0);
+    await clickOn(BADGE);
+    await waitFor("the line of the lost element", () => withCurrentFrame(page, async (frame) =>
+      (await frame.locator(POPOVER).allTextContents()).join("").includes("no longer in this diagram")));
+
+    await pick(BOX_A);
+    await clickOn(SET_TARGET);
+    await waitFor("the thread to take the other box", () => text().includes('element="box" id="A"'));
+    await waitForRender(document);
+    await waitFor("the highlight of the new target and no badge", async () => await count(HIGHLIGHT) > 0
+      && await count(BADGE) === 0);
+  });
+}

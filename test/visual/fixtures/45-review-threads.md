@@ -149,3 +149,20 @@ The first depot was renamed.
 This button moved.
 </comment>
 -->
+
+## Written on a flowchart
+
+<!-- COMMENT:t_visual11:start -->
+
+```mermaid
+flowchart LR
+  A[Request] --> B[Review] --> C[Merge]
+```
+
+<!-- COMMENT:t_visual11:end -->
+
+<!-- COMMENT:t_visual11:thread
+<comment id="c_visual11" name="Marie Dubois" date="2026-10-20T19:00:00.000Z">
+Which of these steps needs a second reader?
+</comment>
+-->

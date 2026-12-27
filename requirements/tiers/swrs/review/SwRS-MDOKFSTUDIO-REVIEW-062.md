@@ -32,6 +32,8 @@ scenarios:
   title: A deleted passage is replaced in a real window
 - id: S8
   title: A refusal after the selection collapsed
+- id: S9
+  title: A picked element of a flowchart takes Set target
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -40,6 +42,7 @@ implemented_in_files:
 - src/page/modules/codeSelection.ts
 tested_in_files:
 - test/integration/realInput/codeRetarget.ts
+- test/page/diagramPickInChromium.test.ts
 - test/page/modules/codeRetarget.test.ts
 - test/session/retargetComments.test.ts
 - test/visual/scenarioDefinitions2.ts
@@ -110,9 +113,17 @@ passage, and send the thread id and the target when it is pressed.
 - THEN the alert shows the reason beside the disabled button, also when the threads are posted again
 - AND it goes at the next press elsewhere or when the popover closes
 
+### Scenario S9 (boundary): A picked element of a flowchart takes Set target
+
+| Thread | Passage of code | Picked element of a flowchart |
+| --- | --- | --- |
+| a diagram target around a note that also holds code | **Set target** is not offered | offered (SwRS-MDOKFSTUDIO-REVIEW-092) |
+| a code, picture or text thread | as in S3 | not offered |
+
 ### Verification notes
 
 - Method: test. `test/page/modules/codeRetarget.test.ts` (S1 to S6 and S8), `test/session/retargetComments.test.ts` (S3, what the host posts), `test/integration/realInput/codeRetarget.ts` (S7) and the visual scenario `review-annotations/v44-set-target-light-900` (the button beside Comment).
+- Method: test/page/diagramPickInChromium.test.ts (S9).
 - Criteria: The button exists exactly in the offered cases, and one message per accepted press names the thread and the selected passage.
 - Detail: A thread can take a passage when its markers stand on lines of their own, the code block of the selection is between them, and the thread has a code target, found or not, or its markers wrap that code block itself.
 - Detail: The passage holds 1 to 10 000 UTF-16 code units, both its ends in one code block.
@@ -122,6 +133,7 @@ passage, and send the thread id and the target when it is pressed.
 
 - SwRS-MDOKFSTUDIO-REVIEW-061: the grips move a found target.
 - SwRS-MDOKFSTUDIO-REVIEW-064: what the host writes and refuses.
+- SwRS-MDOKFSTUDIO-REVIEW-092: Set target on an element of a flowchart.
 
 <!-- okf:links:start -->
 ### Links

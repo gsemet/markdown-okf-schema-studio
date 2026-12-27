@@ -44,16 +44,20 @@ scenarios:
   title: A code block rank counted over several blocks
 - id: S13
   title: A retarget message carries a target under the same rules
+- id: S14
+  title: A diagram target in a message
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/comments/commentStore.ts
+- src/core/comments/diagramTarget.ts
 - src/core/comments/inFilePlacement.ts
 - src/core/comments/shownCode.ts
 - src/core/protocol/commentMessages.ts
 - src/core/protocol/pageToHost.ts
 - src/host-vscode/vscodeHost.ts
+- src/session/features/commentPassage.ts
 - src/session/features/comments.ts
 - src/session/features/documentComments.ts
 tested_in_files:
@@ -107,6 +111,7 @@ When the host refuses a comment change, it answers the page ok false with the re
 | The passage of a new comment changed, is in doubt, or the document changes at every attempt to write | a conflict with its alert (SwRS-MDOKFSTUDIO-REVIEW-084, S3) |
 | The file is read-only in VS Code | "This file is read-only in VS Code." |
 | The passage of a code target is not at its positions in the named code block | a conflict, "The document changed and this passage can no longer be found for sure. Your text is kept." |
+| The element of a diagram target is not at its positions in a flowchart of the block | a conflict, "The document changed and this passage can no longer be found for sure. Your text is kept." |
 | No place keeps the page as it was with the markers | "The comment cannot be placed here.", as a conflict |
 | A change of the comments file while it is open in an editor with unsaved changes | "{name} has unsaved changes in an editor; save or close it first." |
 | A change that makes the serialized comments file larger than 2 MiB (the UTF-8 length above MAX_SIDECAR_BYTES) | "the comments file would become too large." |
@@ -170,6 +175,13 @@ When the host refuses a comment change, it answers the page ok false with the re
 - WHEN it is validated
 - THEN a code target is held to the rules of the target of a create message and a picture target to those of SwRS-MDOKFSTUDIO-REVIEW-063, and a target that a thread block cannot hold drops the message without an answer
 
+### Scenario S14 (boundary): A diagram target in a message
+
+| Diagram target of a create, a retarget, a box locate or the place a box locate answers | Outcome |
+| --- | --- |
+| a box, an arrow or a subgraph, with or without an id where the source writes none, that a thread block can hold (SwRS-MDOKFSTUDIO-REVIEW-087) | accepted |
+| a target that a thread block cannot hold | the message is dropped |
+
 ### Verification notes
 
 - Method: test/integration/commentWrite.test.ts (First comment on a text in a real window).
@@ -182,6 +194,7 @@ When the host refuses a comment change, it answers the page ok false with the re
 - Method: test/core/protocol/pageToHost.test.ts (unit test `T43: previewCommentCreate and previewCommentReply validate selection, id and body limits`: valid create message, invalid create messages, accepted limits).
 - Method: test/core/protocol/pageToHost.test.ts (`CR 589: previewCommentRetarget validates the thread id and the code target`: the retarget message).
 - Method: real window review-annotations/r04-thread-created (First comment on a text).
+- Method: test/core/protocol/pageToHost.test.ts (a diagram target in a message) and test/session/diagramCreate.test.ts (a comment on an element and its refusals).
 - Criteria: The ids match the stated forms; the text outside the markers and the thread block is unchanged; a refused change leaves the document text and the comments file byte for byte; the validator accepts the boundary values and refuses one more.
 - Detail: The create message is dropped without an answer unless its selection is two ends, each with valid source lines, a rendered text of at most 200 000 characters and an offset inside that text, or a range of valid source lines, and its body has 1 to 10 000 characters.
 - Detail: Any code target it carries must be one a thread block can hold (SwRS-MDOKFSTUDIO-REVIEW-057) and any picture target must be complete and within its limits (SwRS-MDOKFSTUDIO-REVIEW-069).
@@ -197,6 +210,7 @@ When the host refuses a comment change, it answers the page ok false with the re
 - SwRS-MDOKFSTUDIO-REVIEW-050: the setting off refuses every change.
 - SwRS-MDOKFSTUDIO-REVIEW-084: the passage is followed when the document changed.
 - SwRS-MDOKFSTUDIO-REVIEW-063: the validation of a retarget message.
+- SwRS-MDOKFSTUDIO-REVIEW-091: the comment on an element of a flowchart.
 
 <!-- okf:links:start -->
 ### Links

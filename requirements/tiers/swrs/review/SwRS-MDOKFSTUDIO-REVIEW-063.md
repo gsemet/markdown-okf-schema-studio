@@ -5,8 +5,8 @@ uuid: e5969560-c71f-4012-a97f-04e006d9b5e7
 title: A retarget message is validated and handled whatever revision it names
 description: When the host receives a retarget message, Markdown OKF Studio
   SHALL drop it unless it holds a thread id and a valid code target, image
-  target or text target, and handle a valid one whatever render revision it
-  names.
+  target, diagram target or text target, and handle a valid one whatever render
+  revision it names.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -43,8 +43,8 @@ default_owner_email: gaetan@xeberon.net
 ### Normative behavior
 
 When the host receives a retarget message, Markdown OKF Studio SHALL drop it unless it holds a
-thread id and a valid code target, image target or text target, and handle a valid one whatever
-render revision it names.
+thread id and a valid code target, image target, diagram target or text target, and handle a valid
+one whatever render revision it names.
 
 ### Scenario S1 (nominal): Valid retarget message
 
@@ -52,13 +52,15 @@ render revision it names.
 - WHEN the message is validated
 - THEN it is accepted, a text of 10 000 characters included
 - AND a message with a target of kind text and a range selection (a start and an end, each with a line, an end line, a text of the edge and an offset, the end not before the start) is accepted as well
+- AND a message with a diagram target that a thread block can hold (SwRS-MDOKFSTUDIO-REVIEW-087) is accepted
 
 ### Scenario S2 (refusal): Malformed retarget messages
 
 | Input | Outcome |
 | --- | --- |
 | no thread ID, an empty one, or one over 10 000 characters | dropped without an answer |
-| no target, or a target that is none of kind code, image or text | dropped without an answer |
+| no target, or a target that is none of kind code, image, diagram or text | dropped without an answer |
+| a diagram target that a thread block cannot hold | dropped without an answer |
 | a target of kind text without a selection, with a selection of whole lines or with an end before the start | dropped without an answer |
 | a block rank, line or column below 1 or not an integer | dropped without an answer |
 | an end before the start | dropped without an answer |
@@ -90,6 +92,7 @@ render revision it names.
 - SwRS-MDOKFSTUDIO-REVIEW-064: what the host writes and refuses for a code target.
 - SwRS-MDOKFSTUDIO-REVIEW-075: the same for an image target.
 - SwRS-MDOKFSTUDIO-REVIEW-083: what the host writes for a text target.
+- SwRS-MDOKFSTUDIO-REVIEW-092: what the host writes for a diagram target.
 
 <!-- okf:links:start -->
 ### Links

@@ -49,20 +49,50 @@ export function shownCode(node: MystNode): string | undefined {
  * Markdown, a `+++` section).
  */
 export function codesBeforeMarker(html: string, threadId: string): number {
+  return countBeforeMarker(html, threadId, NOT_DOCUMENT_CODE_CLASSES, ({ tag, parent }) => parent === "pre" && tag === "code");
+}
+
+/** A diagram stands inside its figure: the figure does not take it out of the document. */
+const NOT_DOCUMENT_DIAGRAM_CLASSES = NOT_DOCUMENT_CODE_CLASSES.filter((name) => !name.startsWith("myst-"));
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
+/** How many diagrams the page counts before the start marker of `threadId`, as `codesBeforeMarker` counts code blocks. */
+export function diagramsBeforeMarker(html: string, threadId: string): number {
+  return countBeforeMarker(html, threadId, NOT_DOCUMENT_DIAGRAM_CLASSES,
+    ({ classes, attributes }) => classes.includes("myst-diagram") && !attributes.has("data-diagram-file"));
+}
+
+interface ShownElement {
+  tag: string;
+  parent: string;
+  classes: readonly string[];
+  attributes: ReadonlyMap<string, string>;
+}
+
+/**
+ * The elements `counts` before the start marker of `threadId`, in the element of the content that
+ * holds it; one inside an element of one of the classes `outside` is not one of the document.
+ */
+function countBeforeMarker(
+  html: string,
+  threadId: string,
+  outside: readonly string[],
+  counts: (element: ShownElement) => boolean,
+): number {
   let count = 0;
-  const reachesMarker = (node: DefaultTreeAdapterMap["node"], inPre: boolean, counted: boolean): boolean => {
+  const reachesMarker = (node: DefaultTreeAdapterMap["node"], parent: string, counted: boolean): boolean => {
     if (!("attrs" in node)) return false;
     const attributes = new Map(node.attrs.map((attribute) => [attribute.name, attribute.value]));
     if (attributes.get("data-okf-comment-start") === threadId) return true;
     const classes = (attributes.get("class") ?? "").split(/\s+/u);
-    const ofDocument = counted && !NOT_DOCUMENT_CODE_CLASSES.some((name) => classes.includes(name))
+    const ofDocument = counted && !outside.some((name) => classes.includes(name))
       && !NOT_DOCUMENT_CODE_ATTRIBUTES.some((name) => attributes.has(name));
-    if (ofDocument && inPre && node.tagName === "code") count += 1;
-    return node.childNodes.some((child) => reachesMarker(child, node.tagName === "pre", ofDocument));
+    if (ofDocument && counts({ tag: node.tagName, parent, classes, attributes })) count += 1;
+    return node.childNodes.some((child) => reachesMarker(child, node.tagName, ofDocument));
   };
   for (const element of parseFragment(html).childNodes) {
     count = 0;
-    if (reachesMarker(element, false, true)) return count;
+    if (reachesMarker(element, "", true)) return count;
   }
   return 0;
 }

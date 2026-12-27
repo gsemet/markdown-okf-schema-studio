@@ -2,6 +2,7 @@ import type { CodeTarget } from "../../core/comments/codeTarget";
 import type { ImageRetarget } from "../../core/comments/imageTarget";
 import type { TextRetarget } from "../../core/comments/textRetarget";
 import { GRIP, installCodeRetarget, RETARGET } from "./codeRetarget";
+import type { DiagramPick } from "./diagramPick";
 import { sanitize, type PageCommentThread } from "./commentThreadData";
 import { ACTIONS, buildThreadPopover, paintThreadActions, positionPopover } from "./commentPopoverView";
 import { type CommentDraft, type CommentDrafts, createCommentDrafts, hasText } from "./commentDrafts";
@@ -99,6 +100,8 @@ export function installCommentThreads(
     resolve?: (threadId: string, resolved: boolean) => void;
     remove?: (threadId: string) => void;
     retarget?: (threadId: string, target: CodeTarget | ImageRetarget | TextRetarget) => void;
+    /** "Set target" on an element of a diagram (diagramPick.ts): what it awaits, and its answers. */
+    elements?: Pick<DiagramPick, "pending" | "result">;
     /** The Studio is read-only now: a comment on text shows no grip. Absent: never. */
     readOnly?: () => boolean;
     /** Told each thread a plan visits: a test counts the threads planned again. The page gives none. */
@@ -121,6 +124,9 @@ export function installCommentThreads(
   /** Whether a thread popover is open. */
   isOpen(): boolean;
   openThread(id: string): boolean;
+  threadOn: ReturnType<typeof createCommentPlacements>["threadOn"];
+  /** The thread of that key; without one, the thread of the open popover. */
+  threadFor(key?: string): PageCommentThread | undefined;
   /**
    * Takes the highlights of the threads `ids` (host IDs) off the content, so a marker can go to a text they wrapped
    * (the move of the edges of a text thread). `restore()` draws them again after a refusal; `setThreads` does after a change.
@@ -272,7 +278,8 @@ export function installCommentThreads(
   const pendingFor = (threadId: string | undefined): boolean =>
     (act !== undefined && act.threadId === threadId && act.timer !== undefined)
     || (threadId !== undefined && replies.pending(hostId(threadId)))
-    || retarget.pending(threadId) || image.pending(threadId) || textGrips.pending(threadId);
+    || retarget.pending(threadId) || image.pending(threadId) || textGrips.pending(threadId)
+    || hooks?.elements?.pending(threadId) === true;
 
   // Resolve / Reopen and Delete, or the Delete question, plus the alert line of a refused action.
   const paintActions = (): void => {
@@ -701,7 +708,9 @@ export function installCommentThreads(
   return {
     selected: retarget.selected,
     result(message) {
-      if (message.kind === "retarget") return retarget.result(message) || image.result(message) || textGrips.result(message);
+      if (message.kind === "retarget") {
+        return hooks?.elements?.result(message) || retarget.result(message) || image.result(message) || textGrips.result(message);
+      }
       if ((message.kind === "resolve" || message.kind === "delete") && act !== undefined) {
         if (!act.waiting || act.kind !== message.kind || message.threadId !== hostId(act.threadId)) return false;
         if (act.timer !== undefined) window.clearTimeout(act.timer);
@@ -753,6 +762,8 @@ export function installCommentThreads(
       image.paint();
     },
     openThread: (id) => openById(id),
+    threadOn: placements.threadOn,
+    threadFor: (key) => threads.find((thread) => thread.id === (key ?? openId)),
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
     makeWay() {
       if (!popover) return true;

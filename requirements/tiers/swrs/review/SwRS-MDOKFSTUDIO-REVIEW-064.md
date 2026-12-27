@@ -35,6 +35,8 @@ scenarios:
   title: The write in a real window
 - id: S9
   title: Many unclosed details elements beside a comment thread
+- id: S10
+  title: A retarget that names a diagram target
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -48,6 +50,7 @@ tested_in_files:
 - test/core/render/linearScans.test.ts
 - test/integration/realInput/codeRetarget.ts
 - test/session/diagramComments.test.ts
+- test/session/diagramCreate.test.ts
 - test/session/imageComments.test.ts
 - test/session/retargetComments.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -102,7 +105,7 @@ Each refusal answers the page ok false with the reason and changes nothing.
 | a retarget that names a code target, and the markers stand inside a line, or the thread is orphaned | "The document changed meanwhile. Try again." |
 | a thread without a target whose markers do not wrap a code block itself | "The document changed meanwhile. Try again." |
 | a thread with a picture target (SwRS-MDOKFSTUDIO-REVIEW-065) | "The document changed meanwhile. Try again." |
-| a thread with a diagram target (SwRS-MDOKFSTUDIO-REVIEW-087), found or not | "The document changed meanwhile. Try again." |
+| a retarget that names a code target, and the thread has a diagram target (SwRS-MDOKFSTUDIO-REVIEW-087), found or not | "The document changed meanwhile. Try again." |
 | a Markdown edit is open in the preview | "Save or cancel the open Markdown edit before changing a thread." |
 | the file is read-only in VS Code | "This file is read-only in VS Code." |
 | preview.showComments is off | "Review comments are turned off (preview.showComments)." |
@@ -125,10 +128,17 @@ Each refusal answers the page ok false with the reason and changes nothing.
 - WHEN the preview renders the document
 - THEN the thread is read in time proportional to the text
 
+### Scenario S10 (boundary): A retarget that names a diagram target
+
+- GIVEN a retarget that names a diagram target
+- WHEN the host handles it
+- THEN it writes the target element of that thread block alone, or refuses with the reasons of S6 and writes nothing, as SwRS-MDOKFSTUDIO-REVIEW-092 states
+
 ### Verification notes
 
 - Method: test. `test/core/comments/retargetPlan.test.ts` (S1, S2), `test/session/retargetComments.test.ts` (S3 to S7), `test/session/imageComments.test.ts` (the picture target row), `test/session/diagramComments.test.ts` (the diagram target row) and `test/integration/realInput/codeRetarget.ts` (S8).
 - Method: test/core/render/linearScans.test.ts (scenario S9)
+- Method: test/session/diagramCreate.test.ts (S10).
 - Criteria: The document differs from the one before only in the target element of the thread block; each refusal leaves it byte for byte.
 
 ### Known issues
@@ -143,6 +153,7 @@ Each refusal answers the page ok false with the reason and changes nothing.
 - SwRS-MDOKFSTUDIO-REVIEW-061 and SwRS-MDOKFSTUDIO-REVIEW-062: what sends a retarget.
 - SwRS-MDOKFSTUDIO-REVIEW-063: the message.
 - SwRS-MDOKFSTUDIO-REVIEW-083: a retarget that names a text target moves the two markers instead, and its thread has markers inside a line.
+- SwRS-MDOKFSTUDIO-REVIEW-092: Set target on an element of a flowchart.
 
 <!-- okf:links:start -->
 ### Links

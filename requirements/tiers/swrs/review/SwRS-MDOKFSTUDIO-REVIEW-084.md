@@ -25,11 +25,15 @@ scenarios:
     is written
 - id: S4
   title: The host holds the text each box was opened on until the box closes
+- id: S5
+  title: A comment on an element of a diagram follows it or is refused
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/comments/diagramPassage.ts
 - src/core/comments/followPassage.ts
+- src/core/comments/inFileSource.ts
 - src/core/comments/sameBlock.ts
 - src/core/protocol/commentMessages.ts
 - src/core/protocol/pageToHost.ts
@@ -43,6 +47,7 @@ tested_in_files:
 - test/host-web/webStudio.test.ts
 - test/integration/commentDraftWindow.ts
 - test/session/concurrentComments.test.ts
+- test/session/diagramCreate.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -106,12 +111,24 @@ When the host refuses a new comment because of the content of the document, it a
 | A box saved, discarded or folded | It closes | Its text is released |
 | A box the host does not know (dropped as the oldest of too many, or after a window reload) | Save | The comment is accepted only by the rule for an older render, else it is a conflict |
 
+### Scenario S5 (boundary): A comment on an element of a diagram follows it or is refused
+
+The source text of the element is followed as a passage of code (S1 to S3), and the element found there must still have the id, or the two ends, it was picked with.
+
+| Change while the box is open | Outcome |
+| --- | --- |
+| lines added above, another line of the diagram changed, a line added in the diagram, a diagram added above in the same block | saved on the same element, at its new place |
+| the text of the element changed, only its id renamed, an end of an arrow with or without a label changed, the diagram removed | a conflict, "This passage changed while you were writing. Your text is kept.", and nothing is written |
+
+Save makes no search by the text of the element elsewhere.
+
 ### Verification notes
 
 - Method: test/core/comments/followPassage.test.ts (the rule of the place, on the pure module).
 - Method: test/session/concurrentComments.test.ts (the host saves, follows or refuses; the text of a box is kept and released).
 - Method: test/core/protocol/pageToHost.test.ts and test/core/protocol/hostToPage.test.ts (the box messages and the conflict field), test/host-web/webStudio.test.ts (a box open while the application calls setText).
 - Method: test/integration/commentDraftWindow.ts (a real window, a file written by another program before Save).
+- Method: test/session/diagramCreate.test.ts (S5).
 - Criteria: after each success one undo removes the comment only; after each refusal the document is unchanged.
 - Detail: a block is edited around its passage when it is the same kind of block between the same lines (or with lines inserted on one side), no reading of the change keeps more words by writing the passage anew, and it keeps other words on their side of the passage: one at least, half of those it had and half of those it has now, or its whole text with two other words or more. Markup is no such word, nor, outside code, is a word of one or two characters or a common English or French one. The sentence that holds the passage, its table cell or its lines of code keep such words too when they changed; in a table row the passage keeps its cell, and the row its first cell; changed lines of code keep their place among the lines. A picture alone needs no other word. Comment markers and thread blocks are not compared (src/core/comments/sameBlock.ts).
 - Detail: the host keeps at most 32 boxes and the texts of the last 4 renders.
@@ -123,6 +140,7 @@ When the host refuses a new comment because of the content of the document, it a
 - SwRS-MDOKFSTUDIO-REVIEW-048: the write of the document, planned again when the text moves.
 - SwRS-MDOKFSTUDIO-REVIEW-085: what the page does with a conflict.
 - SwRS-MDOKFSTUDIO-REVIEW-051: the time budgets of a comment save.
+- SwRS-MDOKFSTUDIO-REVIEW-091: the comment on an element of a flowchart.
 
 <!-- okf:links:start -->
 ### Links

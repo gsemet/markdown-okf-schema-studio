@@ -1309,8 +1309,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     pageActions: [
       { click: '[data-okf-comment-badge="t_visual06"]' },
       // A press and a Shift press select between them; a drag of this page action selects nothing in a code block.
-      { click: '#sphinx-myst-preview-content pre >> nth=-1 >> text="def"', waitMs: 0 },
-      { click: '#sphinx-myst-preview-content pre >> nth=-1 >> text="depth" >> nth=0', modifiers: ["Shift"], waitMs: 800 },
+      { click: '#sphinx-myst-preview-content pre:not(details pre) >> nth=-1 >> text="def"', waitMs: 0 },
+      { click: '#sphinx-myst-preview-content pre:not(details pre) >> nth=-1 >> text="depth" >> nth=0', modifiers: ["Shift"], waitMs: 800 },
     ],
     contentAssertions: SET_TARGET_ASSERTIONS,
     description: "A passage of a code block is selected after the popover of a thread whose passage is gone: Set target is offered beside "

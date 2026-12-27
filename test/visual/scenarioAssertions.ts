@@ -571,7 +571,7 @@ export const CODE_TARGET_ASSERTIONS: ContentAssertion[] = [
     expr: "document.querySelector('#sphinx-myst-preview-content pre').textContent.includes('    return width * height')" },
   { message: "the passage that is not found is not highlighted", selector: `${MAIN} mark[data-okf-comment-thread="t_visual06"]`, count: 0 },
   { message: "it shows one badge, beside its code block", selector: "[data-okf-comment-badge=\"t_visual06\"]", count: 1, visible: true,
-    expr: "(() => { const pre = [...document.querySelectorAll('#sphinx-myst-preview-content pre')].at(-1).getBoundingClientRect(); const badge = document.querySelector('[data-okf-comment-badge=\"t_visual06\"]').getBoundingClientRect(); return badge.top >= pre.top - 40 && badge.top <= pre.bottom + 40; })()" },
+    expr: "(() => { const pre = [...document.querySelectorAll('#sphinx-myst-preview-content pre:not(details pre)')].at(-1).getBoundingClientRect(); const badge = document.querySelector('[data-okf-comment-badge=\"t_visual06\"]').getBoundingClientRect(); return badge.top >= pre.top - 40 && badge.top <= pre.bottom + 40; })()" },
   { message: "it is not listed with the orphaned comments", selector: "[data-okf-orphans]", count: 0 },
   { message: "its popover says that the target is not found", selector: `${POPOVER} [data-okf-comment-target="not-found"]`, count: 1, visible: true, text: "Target not found" },
   { message: "the thread popover stays inside the pane", selector: POPOVER, insidePane: true },

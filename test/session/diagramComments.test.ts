@@ -1,6 +1,6 @@
 /**
  * Review threads on an element of a diagram, on the host side (CR 696): what the page is told about
- * one, and that no message of the page writes, replaces or creates a diagram target.
+ * one, and which messages of the page may carry a diagram target.
  */
 
 import * as assert from "node:assert/strict";
@@ -73,15 +73,19 @@ test("a diagram thread takes no code passage and no frame, found or not, and the
   }
 });
 
+// CR 696 asserted both messages dropped: the page sent no diagram target then. Since CR 698 it picks
+// elements, so a well-formed one is accepted and only a malformed one drops the message.
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-063#S2
-test("a message of the page that carries a diagram target is dropped", () => {
+test("a message of the page that carries a malformed diagram target is dropped", () => {
   const create = {
     type: "previewCommentCreate", documentId: "doc", revision: 1, requestId: 1,
     selection: { kind: "block", line: 3, endLine: 6 }, body: "Q",
   };
   assert.equal(isPageToHostMessage(create), true);
-  assert.equal(isPageToHostMessage({ ...create, target: BOX }), false);
+  assert.equal(isPageToHostMessage({ ...create, target: BOX }), true);
+  assert.equal(isPageToHostMessage({ ...create, target: { ...BOX, id: undefined } }), false);
   const move = { type: "previewCommentRetarget", documentId: "doc", revision: 1, requestId: 1, threadId: "t_1" };
   assert.equal(isPageToHostMessage({ ...move, target: codeTargetAt(CODE, 1, 10, 16) }), true);
-  assert.equal(isPageToHostMessage({ ...move, target: BOX }), false);
+  assert.equal(isPageToHostMessage({ ...move, target: BOX }), true);
+  assert.equal(isPageToHostMessage({ ...move, target: { ...BOX, element: "node" } }), false);
 });

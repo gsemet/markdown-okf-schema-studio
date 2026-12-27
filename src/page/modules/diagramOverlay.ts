@@ -37,8 +37,83 @@ interface Wanted {
   drawing: Drawing;
   found: DrawnElement;
   /** Where the drawing stands in the window; none when it is not shown now. */
-  fit?: { left: number; top: number; scale: number; shown: Area | undefined };
+  fit?: Fit;
   size: number;
+}
+
+/** Where a drawing stands in the window: its corner, the CSS pixels of one of its units, what is in sight. */
+export interface Fit {
+  left: number;
+  top: number;
+  scale: number;
+  shown: Area | undefined;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-089
+/** Where the drawing is fitted into the box of its image, and what of it is in sight. */
+export function fitDrawing(window: Window & typeof globalThis, image: Element, drawing: Drawing): Fit | undefined {
+  if (!isShown(image)) return undefined;
+  const { width, height } = drawing.viewBox;
+  const area = drawnArea(window, image, { width, height });
+  if (!area || area.width <= 0 || area.height <= 0) return undefined;
+  const scale = Math.min(area.width / width, area.height / height);
+  const left = area.left + (area.width - width * scale) / 2;
+  const top = area.top + (area.height - height * scale) / 2;
+  return { left, top, scale, shown: inSight(window, image, area) };
+}
+
+const lineOf = (document: Document, box: HTMLElement): SVGSVGElement => {
+  const svg = document.createElementNS(SVG, "svg") as SVGSVGElement;
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(SVG, "path");
+  path.setAttribute("vector-effect", "non-scaling-stroke");
+  svg.appendChild(path);
+  svg.appendChild(document.createElementNS(SVG, "rect"));
+  box.appendChild(svg);
+  return svg;
+};
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-089
+/**
+ * Puts `box`, in `layer`, over an element of a drawing: its area, or the line and the label of an
+ * arrow, cut to what of the drawing is in sight.
+ */
+export function placeOverElement(
+  document: Document, layer: Element, box: HTMLElement, drawing: Drawing, found: DrawnElement, fit: Fit | undefined,
+): void {
+  const view = drawing.viewBox;
+  const margin = found.line ? HALF_STROKE : 0;
+  const area = fit && {
+    left: fit.left + (found.area.x - view.x) * fit.scale - margin,
+    top: fit.top + (found.area.y - view.y) * fit.scale - margin,
+    width: found.area.width * fit.scale + 2 * margin,
+    height: found.area.height * fit.scale + 2 * margin,
+  };
+  const sight = fit?.shown;
+  const visible = area && sight ? intersect(area, {
+    left: sight.left - margin, top: sight.top - margin, width: sight.width + 2 * margin, height: sight.height + 2 * margin,
+  }) : undefined;
+  if (!visible || visible.width <= 0 || visible.height <= 0) {
+    box.style.setProperty("display", "none");
+    return;
+  }
+  box.style.removeProperty("display");
+  placeIn(layer, box, visible);
+  if (!found.line) return;
+  // The whole drawing, moved so that its line falls on the arrow.
+  const svg = (box.querySelector("svg") as SVGSVGElement | null) ?? lineOf(document, box);
+  setAttribute(svg, "viewBox", `${view.x} ${view.y} ${view.width} ${view.height}`);
+  svg.style.setProperty("left", `${fit!.left - visible.left}px`);
+  svg.style.setProperty("top", `${fit!.top - visible.top}px`);
+  svg.style.setProperty("width", `${view.width * fit!.scale}px`);
+  svg.style.setProperty("height", `${view.height * fit!.scale}px`);
+  const path = svg.querySelector("path")!;
+  setAttribute(path, "d", found.line.path);
+  setAttribute(path, "transform", found.line.transform);
+  const label = found.line.label ?? { x: 0, y: 0, width: 0, height: 0 };
+  const rect = svg.querySelector("rect")!;
+  for (const name of ["x", "y", "width", "height"] as const) setAttribute(rect, name, String(label[name]));
 }
 
 const labelOf = (comments: number): string => `Comment thread, ${comments} comment${comments === 1 ? "" : "s"}`;
@@ -64,6 +139,8 @@ export function createDiagramOverlay(
   badges(): Element[];
   /** Whether the drawing of the thread's diagram gives no element for it. */
   lost(id: string): boolean;
+  /** The thread shown on that element of the diagram, when one is. */
+  threadOn(diagram: Element, element: FlowElementKind, name: string): string | undefined;
 } {
   let shown: readonly DiagramThread[] = [];
   let layer: HTMLElement | undefined;
@@ -81,65 +158,6 @@ export function createDiagramOverlay(
     if (!image) return undefined;
     const drawing = drawings(image.getAttribute("src") ?? "");
     return drawing ? { drawing, image } : "failed";
-  };
-
-  /** Where the drawing is fitted into the box of its image, and what of it is in sight. */
-  const fitted = (image: Element, drawing: Drawing): Wanted["fit"] => {
-    if (!isShown(image)) return undefined;
-    const { width, height } = drawing.viewBox;
-    const area = drawnArea(window, image, { width, height });
-    if (!area || area.width <= 0 || area.height <= 0) return undefined;
-    const scale = Math.min(area.width / width, area.height / height);
-    const left = area.left + (area.width - width * scale) / 2;
-    const top = area.top + (area.height - height * scale) / 2;
-    return { left, top, scale, shown: inSight(window, image, area) };
-  };
-
-  const lineOf = (box: HTMLElement): SVGSVGElement => {
-    const svg = document.createElementNS(SVG, "svg") as SVGSVGElement;
-    svg.setAttribute("preserveAspectRatio", "none");
-    svg.setAttribute("aria-hidden", "true");
-    const path = document.createElementNS(SVG, "path");
-    path.setAttribute("vector-effect", "non-scaling-stroke");
-    svg.appendChild(path);
-    svg.appendChild(document.createElementNS(SVG, "rect"));
-    box.appendChild(svg);
-    return svg;
-  };
-
-  const place = (box: HTMLElement, { drawing, found, fit }: Wanted): void => {
-    const view = drawing.viewBox;
-    const margin = found.line ? HALF_STROKE : 0;
-    const area = fit && {
-      left: fit.left + (found.area.x - view.x) * fit.scale - margin,
-      top: fit.top + (found.area.y - view.y) * fit.scale - margin,
-      width: found.area.width * fit.scale + 2 * margin,
-      height: found.area.height * fit.scale + 2 * margin,
-    };
-    const sight = fit?.shown;
-    const visible = area && sight ? intersect(area, {
-      left: sight.left - margin, top: sight.top - margin, width: sight.width + 2 * margin, height: sight.height + 2 * margin,
-    }) : undefined;
-    if (!visible || visible.width <= 0 || visible.height <= 0) {
-      box.style.setProperty("display", "none");
-      return;
-    }
-    box.style.removeProperty("display");
-    placeIn(layer!, box, visible);
-    if (!found.line) return;
-    // The whole drawing, moved so that its line falls on the arrow.
-    const svg = (box.querySelector("svg") as SVGSVGElement | null) ?? lineOf(box);
-    setAttribute(svg, "viewBox", `${view.x} ${view.y} ${view.width} ${view.height}`);
-    svg.style.setProperty("left", `${fit!.left - visible.left}px`);
-    svg.style.setProperty("top", `${fit!.top - visible.top}px`);
-    svg.style.setProperty("width", `${view.width * fit!.scale}px`);
-    svg.style.setProperty("height", `${view.height * fit!.scale}px`);
-    const path = svg.querySelector("path")!;
-    setAttribute(path, "d", found.line.path);
-    setAttribute(path, "transform", found.line.transform);
-    const label = found.line.label ?? { x: 0, y: 0, width: 0, height: 0 };
-    const rect = svg.querySelector("rect")!;
-    for (const name of ["x", "y", "width", "height"] as const) setAttribute(rect, name, String(label[name]));
   };
 
   const drawBoxes = (wanted: readonly Wanted[]): void => {
@@ -178,7 +196,7 @@ export function createDiagramOverlay(
       paintResolved(box, resolved);
       setAttribute(box, "aria-label", labelOf(comments));
       box.style.setProperty("z-index", String(rank.get(id)));
-      place(box, entry);
+      placeOverElement(document, layer, box, entry.drawing, entry.found, entry.fit);
       paintBox(box);
     }
   };
@@ -235,7 +253,7 @@ export function createDiagramOverlay(
         continue;
       }
       taken.push({ diagram: thread.diagram, key });
-      const fit = fitted(read.image, read.drawing);
+      const fit = fitDrawing(window, read.image, read.drawing);
       const size = found.line ? found.line.length * 2 * HALF_STROKE : found.area.width * found.area.height;
       wanted.push({ thread, drawing: read.drawing, found, ...(fit ? { fit } : {}), size });
     }
@@ -259,5 +277,7 @@ export function createDiagramOverlay(
     boxes: () => [...boxes.values()],
     badges: () => [...badges.values()],
     lost: (id) => lost.has(id),
+    threadOn: (diagram, element, name) => shown.find((thread) => thread.diagram === diagram
+      && thread.element === element && thread.name === name && !lost.has(thread.id))?.id,
   };
 }
