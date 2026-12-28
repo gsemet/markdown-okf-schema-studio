@@ -385,6 +385,8 @@ def test_ci_visual_runs_the_table_breakout_width_tests_with_chromium_required(
                      "flowchartElementsInChromium", "diagramElementsInChromium", "diagramPickInChromium")]
     chromium_files += [f"out/test/host-web/{name}.test.js" for name in ("studioInChromium", "hostBridgeInChromium", "fieldUndoInChromium", "longPageInChromium", "commentThenEditInChromium", "commentEscapeInChromium", "findReplaceInChromium")]
     assert scripts["test:breakout"].endswith(" ".join(chromium_files))
+    # The walks run by `test:walks` alone: no walk file anywhere in `test:breakout`.
+    assert "out/test/walks" not in scripts["test:breakout"]
     assert scripts["test:equality"].startswith("npm run bundle:web-host && ") and "editEquality" not in scripts["test:breakout"]
     assert scripts["test:equality"].endswith(" ".join(f"out/test/{layer}/editEqualityInChromium.test.js" for layer in ("page", "host-web")))
     # The embedded Studio's tests load the web host bundle: it is built before they run.
