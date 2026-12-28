@@ -208,6 +208,9 @@ export function installBlockMoves(rt: PageRuntime): BlockMoves {
       timer: window.setTimeout(() => {
         blockMoveInFlight = undefined;
         setPendingMoveSelection(undefined);
+        // @implements_req SwRS-MDOKFSTUDIO-EDIT-027
+        // A request the host never answered leaves no bar marked for it.
+        rt.insertPoints.points().forEach((point) => point.removeAttribute("data-sphinx-move-pending"));
       }, 5000),
     };
   }
