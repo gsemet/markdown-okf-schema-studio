@@ -33,6 +33,8 @@ scenarios:
   title: Blank lines around thread blocks that hold one another
 - id: S8
   title: Placing the blocks reads the page a fixed number of times
+- id: S9
+  title: Placing the blocks does not search every block for each run
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -58,6 +60,7 @@ tested_in_files:
 - test/core/render/blankRunsInLists.test.ts
 - test/core/render/blankRunsList.test.ts
 - test/integration/blankLines.test.ts
+- test/page/blankRunSearch.test.ts
 - test/page/runtimeBlankLines.test.ts
 - test/page/runtimeBlankLinesContainers.test.ts
 - test/visual/blankLinesBlockScenarios.ts
@@ -122,6 +125,12 @@ in reading mode or in the export.
 - WHEN edit mode is turned on, or the content is rendered again, on each page
 - THEN the number of reads of the page's mapped blocks is the same on both pages, and so is the number of lookups of the front matter section when no block is above the runs, every blank-line block being in its container
 
+### Scenario S9 (boundary): Placing the blocks does not search every block for each run
+
+- GIVEN edit mode off, a page of top-level blocks with one run of blank lines each, after a paragraph or inside a quote, a page with 4 times the blocks and runs, and generated lists of top-level blocks and runs with blocks on one line, overlapping ranges, footnote blocks, the properties section, folded blocks and runs before the first and after the last block
+- WHEN the runs are placed, by turning edit mode on on each page and by searching the blocks of each list for each of its runs
+- THEN the large page makes at most 5 times the reads of the attributes of its top-level blocks that the small page makes, and each run of the lists gets the holder and the neighbour blocks that a search through every block finds
+
 ### Verification notes
 
 - Method: test/core/mapping/blankRuns.test.ts (the blank lines of a message in a thread block are no run; shownBlankLines: N-1 blocks, the end of the body, line 1, a body of only blank lines, quote runs, CR LF, lone CR, no-break space; a line of text then six blank lines), test/core/render/blankRunsList.test.ts (the hidden list of shown lines, the issue's case "2-7"), test/core/export (the attributes are dropped).
@@ -129,6 +138,7 @@ in reading mode or in the export.
 - Method: test/page/runtimeBlankLines.test.ts (one block per line of a range, placement, folded and in-block runs skipped, a refresh after a patch), test/visual/capture_blank_lines_block.py (two blocks for three blank lines, six blocks for six).
 - Method: the list cases of test/page/runtimeBlankLines.test.ts, test/core/render/blankRunsInLists.test.ts (the ranges the page reads), test/visual/capture_blank_lines_block.py (the blocks in their items, none in a fence).
 - Method: test/page/runtimeBlankLinesContainers.test.ts (the reads of the page on a render and when edit mode is turned on, and the lookups of the front matter section, each at two page sizes).
+- Method: test/page/runtimeBlankLinesContainers.test.ts (the attribute reads of the top-level blocks at two page sizes), test/page/blankRunSearch.test.ts (generated lists of blocks and runs from a fixed seed, against a plain copy of the search that goes through every block).
 - Criteria: only spaces and tabs are blank; the label is "Blank line" and no block shows a line count; the page never trusts authored data-okf-blank-lines.
 
 <!-- okf:links:start -->

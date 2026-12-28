@@ -616,6 +616,47 @@ test("page scans when edit mode is turned on with runs in containers", (context)
   });
 });
 
+/** The top-level blocks of the small page of the counted reads; the large one has 4 times as many. */
+const READ_BLOCKS = 40;
+
+/**
+ * The attribute reads of the top-level blocks while edit mode is turned on, on a page of `count`
+ * top-level blocks with one run each: after a paragraph, or inside a quote, in turns.
+ */
+function topLevelReads(count: number): number {
+  const harness = createRuntimeHarness({ savedState: { editMode: false }, emptyBody: true, trackFocus: true });
+  const runs: number[] = [];
+  const blocks = Array.from({ length: count }, (_, index) => {
+    const line = (index + 1) * 10;
+    const quote = index % 2 === 1;
+    runs.push(quote ? line + 3 : line + 2);
+    return addShape(harness, quote ? { tag: "blockquote", line, end: line + 6, children: [p(line), p(line + 5)] } : p(line));
+  });
+  setRuns(harness, runs.map((line) => `${line}-${line}`).join(" "));
+  let reads = 0;
+  for (const block of blocks) {
+    const read = block.getAttribute.bind(block);
+    block.getAttribute = (name: string): string | null => {
+      reads += 1;
+      return read(name);
+    };
+  }
+  harness.editModeButton.dispatch("click");
+  const counted = reads;
+  assert.equal(blankBlocks(harness).length, count, "one block for each run");
+  return counted;
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S9
+test("the attribute reads of the top-level blocks do not grow with the runs times the blocks", (context) => {
+  const [small, large] = [READ_BLOCKS, 4 * READ_BLOCKS].map(topLevelReads);
+  const counts = `attribute reads of the top-level blocks: ${small} with ${READ_BLOCKS} blocks and runs, `
+    + `${large} with ${4 * READ_BLOCKS}`;
+  context.diagnostic(counts);
+  assert.ok(small! >= READ_BLOCKS, "the blocks are read, " + counts);
+  assert.ok(large! <= 5 * small!, "4 times the blocks and runs make at most 5 times the reads, " + counts);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S8
 test("front matter lookups for runs with no block above them", (context) => {
   assertSameCount(context, "lookups of [data-okf-properties]", (groups) => {
