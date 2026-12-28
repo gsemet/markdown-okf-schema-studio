@@ -82,10 +82,18 @@ function isSkipped(element: Element): boolean {
   return isHiddenSourcePanel(element) || element.matches?.(SKIPPED_SELECTOR) === true;
 }
 
+/** True for a shown block element: its text blocks do not depend on what is next to it. */
+export function isOwnBlock(node: Node): boolean {
+  if (node.nodeType !== 1) return false;
+  const element = node as Element;
+  return BLOCK_TAGS.has(element.tagName.toUpperCase()) && !isSkipped(element);
+}
+
 /**
  * Cuts the content under `root` into text blocks. A block with no visible character is left out.
+ * `nodes`: the children of `root` to read, a run of neighbours (absent: all of them).
  */
-export function collectTextBlocks(root: Element): TextBlock[] {
+export function collectTextBlocks(root: Element, nodes?: readonly Node[]): TextBlock[] {
   const blocks: TextBlock[] = [];
   let open: { element: Element; text: string; runs: TextRun[]; pre: boolean; lastSpace: boolean } | undefined;
 
@@ -119,8 +127,8 @@ export function collectTextBlocks(root: Element): TextBlock[] {
     open.text += chunk;
   };
 
-  const walk = (element: Element, pre: boolean): void => {
-    for (const child of Array.from(element.childNodes)) {
+  const walk = (element: Element, pre: boolean, children: readonly Node[] = Array.from(element.childNodes)): void => {
+    for (const child of children) {
       if (child.nodeType === 3) {
         addText(child as Text, element, pre);
       } else if (child.nodeType === 1) {
@@ -134,7 +142,7 @@ export function collectTextBlocks(root: Element): TextBlock[] {
       }
     }
   };
-  walk(root, false);
+  walk(root, false, nodes);
   flush();
   return blocks;
 }
@@ -150,27 +158,32 @@ function locate(block: TextBlock, offset: number): { node: Text; offset: number 
   return { node: found.node, offset: found.rawOffsets[index]! };
 }
 
+/** `match` in the text of `block`, positioned in the page. */
+export function placeMatch(block: TextBlock, match: FindMatch): PageMatch {
+  const start = locate(block, match.start);
+  // The end is the position just after the last matched character.
+  const last = locate(block, match.end - 1);
+  const lastRun = block.runs.find((run) => run.node === last.node)!;
+  const lastIndex = lastRun.rawOffsets.indexOf(last.offset);
+  const endOffset = lastRun.rawOffsets[lastIndex + 1] ?? last.offset + 1;
+  return {
+    block,
+    match,
+    text: block.text.slice(match.start, match.end),
+    startNode: start.node,
+    startOffset: start.offset,
+    endNode: last.node,
+    endOffset,
+  };
+}
+
 /** The matches of `pattern` in every block, in document order. */
 export function findInBlocks(blocks: readonly TextBlock[], pattern: RegExp, limit: number): PageMatch[] {
   const matches: PageMatch[] = [];
   for (const block of blocks) {
     if (matches.length >= limit) break;
     for (const match of findInText(block.text, pattern, limit - matches.length)) {
-      const start = locate(block, match.start);
-      // The end is the position just after the last matched character.
-      const last = locate(block, match.end - 1);
-      const lastRun = block.runs.find((run) => run.node === last.node)!;
-      const lastIndex = lastRun.rawOffsets.indexOf(last.offset);
-      const endOffset = lastRun.rawOffsets[lastIndex + 1] ?? last.offset + 1;
-      matches.push({
-        block,
-        match,
-        text: block.text.slice(match.start, match.end),
-        startNode: start.node,
-        startOffset: start.offset,
-        endNode: last.node,
-        endOffset,
-      });
+      matches.push(placeMatch(block, match));
     }
   }
   return matches;

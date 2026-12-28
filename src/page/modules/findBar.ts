@@ -5,7 +5,8 @@ import {
   occurrenceStarts,
   type FindOptions,
 } from "../../core/find/findMatches";
-import { collectTextBlocks, findInBlocks, type PageMatch, type TextBlock } from "./findIndex";
+import type { PageMatch, TextBlock } from "./findIndex";
+import { createFindText } from "./findCache";
 import { revealRangeInline } from "./revealInline";
 import { undoKeyInField } from "./fieldUndoKey";
 
@@ -21,7 +22,7 @@ export interface FindSourceBlock {
 export interface FindHooks {
   /** The root of the rendered content. */
   content(): Element | null;
-  /** Runs at the start of each search, before the first `sourceBlockOf`. */
+  /** Runs before the first `sourceBlockOf` that follows a change of the page. */
   prepare(): void;
   /** The source block of a rendered element, or undefined when its text cannot be replaced from the preview. */
   sourceBlockOf(element: Element): FindSourceBlock | undefined;
@@ -202,12 +203,12 @@ export function installFindBar(
     return element;
   };
 
-  /** The source block of each text block of the last search (undefined: not replaceable from the preview). */
-  let sourceOf = new Map<TextBlock, FindSourceBlock | undefined>();
-  /** The text blocks of each source block, in document order. */
-  let groups = new Map<Element, TextBlock[]>();
+  /** The text of the page, kept while the bar is open. */
+  const pageText = createFindText(window, hooks);
+  /** The text blocks of the last search. */
+  let blocks: TextBlock[] = [];
 
-  const unreplaceableCount = (): number => matches.filter((match) => sourceOf.get(match.block) === undefined).length;
+  const unreplaceableCount = (): number => matches.filter((match) => !pageText.hasSource(match.block)).length;
 
   const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? "" : "es"}`;
 
@@ -268,7 +269,8 @@ export function installFindBar(
 
   // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-042
   const paint = (): void => {
-    ranges = matches.map((match) => hooks.createRange(match));
+    // Made once per search: Next and Previous only change which one is the current match.
+    if (ranges.length === 0) ranges = matches.map((match) => hooks.createRange(match));
     hooks.paint(ranges, ranges[current]);
   };
 
@@ -289,8 +291,12 @@ export function installFindBar(
     if (range) revealRangeInline(range, target, hooks.content(), window);
   };
 
-  const countCurrent = (): void =>
+  const countCurrent = (): void => {
+    // A comment highlight drawn since the search split a text node: its matches are placed again.
+    const placed = ranges.length > 0 ? pageText.placed(hooks.content(), { blocks, matches }) : undefined;
+    if (placed) ({ blocks, matches, ranges } = { ...placed, ranges: [] });
     setCount(`${current + 1} of ${matches.length >= MAX_FIND_MATCHES ? MAX_FIND_MATCHES + "+" : matches.length}`);
+  };
 
   // `own`: the reader asked for this match, so the page scrolls to it on purpose. A search run again
   // for a content update is not the reader's: its scroll is left to the page's anchor.
@@ -330,20 +336,7 @@ export function installFindBar(
       updateReplaceState();
       return;
     }
-    hooks.prepare();
-    const root = hooks.content();
-    const blocks = root ? collectTextBlocks(root) : [];
-    sourceOf = new Map();
-    groups = new Map();
-    for (const block of blocks) {
-      const source = hooks.sourceBlockOf(block.element);
-      sourceOf.set(block, source);
-      if (!source) continue;
-      const group = groups.get(source.element);
-      if (group) group.push(block);
-      else groups.set(source.element, [block]);
-    }
-    matches = findInBlocks(blocks, compiled.pattern, MAX_FIND_MATCHES);
+    ({ blocks, matches } = pageText.find(hooks.content(), compiled.pattern));
     if (matches.length === 0) {
       hooks.paint([], undefined);
       setCount("No results");
@@ -457,6 +450,19 @@ export function installFindBar(
     const items: Array<Record<string, unknown>> = [];
     const compiled = compileFind(findInput.value, options);
     const regex = options.regex && compiled !== undefined && !("error" in compiled);
+    // Read now: an edit moves the lines of a block without changing its text.
+    hooks.prepare();
+    const sourceOf = new Map<TextBlock, FindSourceBlock | undefined>();
+    /** The text blocks of each source block, in document order. */
+    const groups = new Map<Element, TextBlock[]>();
+    for (const block of blocks) {
+      const source = hooks.sourceBlockOf(block.element);
+      sourceOf.set(block, source);
+      if (!source) continue;
+      const group = groups.get(source.element);
+      if (group) group.push(block);
+      else groups.set(source.element, [block]);
+    }
     for (const match of selected) {
       const source = sourceOf.get(match.block);
       if (!source) continue;
@@ -718,6 +724,8 @@ export function installFindBar(
       cancelDryRun();
       matches = [];
       ranges = [];
+      blocks = [];
+      pageText.close();
       current = -1;
       hooks.paint([], undefined);
       const target = restoreFocus;
