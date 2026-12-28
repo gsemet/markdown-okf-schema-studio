@@ -72,7 +72,7 @@ A source of more than 50,000 characters, or a flowchart of more than 5,000 arrow
 of Mermaid shows in its place. A flowchart of more than 500 arrows is drawn, but its boxes, arrows and
 subgraphs take no comment of their own: comment it as a whole, with a selection that runs over it. In Windows
 high contrast (forced colours), a diagram looks as it does without it: it keeps the colours of the preview
-theme.
+theme and lies on that theme's background, not on the system's.
 
 ## Clicks
 

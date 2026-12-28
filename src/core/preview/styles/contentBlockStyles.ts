@@ -299,6 +299,13 @@ html[data-sphinx-preview-theme-mode="white"] #sphinx-myst-preview-content :not(p
   margin-inline: auto;
 }
 
+@media (forced-colors: active) {
+  #sphinx-myst-preview-content .myst-mermaid-image {
+    forced-color-adjust: none;
+    background: var(--studio-editor-background);
+  }
+}
+
 #sphinx-myst-preview-content details.myst-mermaid-source {
   display: none;
   margin-top: 0.75em;

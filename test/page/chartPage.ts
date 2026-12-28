@@ -170,6 +170,8 @@ export async function openPreviewPage(
     readonly comments?: boolean;
     /** The size of the page viewport (default 900 x 1300): a narrow one scales the charts down. */
     readonly viewport?: { readonly width: number; readonly height: number };
+    /** Theme variables set over those of `themeId`. */
+    readonly variables?: Readonly<Record<string, string>>;
     /** Runs on the page before it loads (spies on `Worker`, `WebAssembly`, requests). */
     readonly beforeLoad?: (page: Page) => Promise<void>;
     /**
@@ -285,7 +287,7 @@ export async function openPreviewPage(
     await page.evaluate(({ variables, themeMode }) => {
       if (themeMode) document.documentElement.setAttribute("data-sphinx-preview-theme-mode", themeMode);
       for (const [name, value] of Object.entries(variables)) document.body.style.setProperty(name, value);
-    }, { variables: theme.variables, themeMode: mode });
+    }, { variables: { ...theme.variables, ...options.variables }, themeMode: mode });
     return {
       browser,
       page,
