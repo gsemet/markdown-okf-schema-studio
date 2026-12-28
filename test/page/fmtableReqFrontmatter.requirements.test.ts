@@ -661,6 +661,12 @@ test("an enum value outside the schema starts on the disabled placeholder, and a
   outside.select.dispatch("keydown", { key: "Enter", preventDefault: () => undefined });
   assert.deepEqual(frontmatterSaves(outside.harness).map((save) => save.fieldValue), ["active"]);
 
+  const left = open("archived");
+  left.select.value = "active";
+  left.select.dispatch("change");
+  left.select.dispatch("blur");
+  assert.deepEqual(frontmatterSaves(left.harness).map((save) => save.fieldValue), ["active"], "a pick saves on blur");
+
   const unchanged = open("draft");
   unchanged.select.value = "draft";
   unchanged.select.dispatch("blur");
