@@ -64,6 +64,8 @@ export function installFrontmatterEditor(rt: PageRuntime): FrontmatterEditor {
     } else {
       main.insertAdjacentHTML("afterbegin", markup);
     }
+    // The delta of the next render counts the content's elements: the new section stands for the old one.
+    rt.parts.contentMorph.swapped(main, existing ?? undefined, main.querySelector?.("[data-okf-properties]") ?? undefined);
     setFrontmatterEditCells(state.editMode);
     rt.input.applyDescriptionVisibility();
     rt.input.applyFrontmatterVisibility();

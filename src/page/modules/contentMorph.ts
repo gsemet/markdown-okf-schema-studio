@@ -139,6 +139,12 @@ export interface ContentMorph {
    */
   invalidate(node: Node): void;
   /**
+   * The page replaced a top-level element of the host without a render (the properties table): `next`
+   * takes the place of `previous`, so the next delta still counts the host's elements. Either is
+   * absent when the element came (first in the content) or went.
+   */
+  swapped(container: Element, previous: Element | undefined, next: Element | undefined): void;
+  /**
    * The page changed its blocks in place for a thread-only change (CR-632): the line attributes and the
    * identifiers made from a line were renumbered by `lineMap`, the elements of `added` (top-level marker
    * elements) came, the ones that left are gone, and the blocks of `touched` got or lost a marker inside.
@@ -395,6 +401,12 @@ export function installContentMorph(
       // A block the page wrote a marker into (or took one out of) is no longer the host's html of it.
       for (const block of touched) if (!marked.has(block)) sources.delete(block);
       hostElements = next;
+    },
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-015
+    swapped(container, previous, next) {
+      const at = previous ? hostElements.indexOf(previous) : 0;
+      if (hostContainer !== container || at < 0) return;
+      hostElements = [...hostElements.slice(0, at), ...(next ? [next] : []), ...hostElements.slice(at + (previous ? 1 : 0))];
     },
     // @implements_req SwRS-MDOKFSTUDIO-WORK-015
     invalidate(node) {

@@ -10,6 +10,9 @@ import type { Browser, Page } from "playwright-core";
 
 import { planContentPatchDelta } from "../../src/core/preview/contentPatchDelta";
 import { planContentPatch } from "../../src/core/preview/contentPatch";
+import { withPropertiesTable } from "../../src/core/preview/pageParts";
+import { fieldsFromYaml } from "../../src/core/frontmatter/frontmatterValidate";
+import type { FrontmatterResult } from "../../src/core/frontmatter/okfFrontmatter";
 import type { ContentPatchDelta } from "../../src/core/protocol/hostToPage";
 import { documentOf, section, sections } from "../core/render/incrementalCorpus";
 import { buildPage, drawn, launch, openPage, recordOfPage, TIMEOUT_MS } from "./chromiumPage";
@@ -113,6 +116,54 @@ test("a delta rebuilds only the changed blocks of its chunk and keeps the other 
     const rebuilt = await page.evaluate(() => (window as unknown as { __added: number[] }).__added.length);
     assert.ok(rebuilt >= 1, "the changed block is rebuilt");
     assert.ok(rebuilt <= 5, `${rebuilt} of the ${inChunk} top-level elements of the chunk are rebuilt, the other ones stay`);
+  } finally {
+    await browser.close();
+  }
+});
+
+const propertiesOf = (owner: string): FrontmatterResult => ({
+  present: true, fields: fieldsFromYaml({ owner }, undefined, false), orderMode: "yaml", schemaFound: false,
+  missingRequiredFields: [], info: [], summary: { errors: 0, warnings: 0, infos: 0 },
+});
+const frontmatterOf = (owner: string): string => `---\nowner: ${owner}\n---\n\n`;
+
+// The host patches the table as soon as the frontmatter is analysed, then renders the document.
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S11
+test("a delta applies after the properties table was replaced in place", { timeout: 180_000 }, async (t) => {
+  const before = baseParts();
+  const oldPath = await buildPage(frontmatterOf("Ada") + documentOf(before), propertiesOf("Ada"));
+  const newPath = await buildPage(
+    frontmatterOf("Grace") + documentOf(EDITS[2]!.apply(before)), propertiesOf("Grace"), oldPath);
+  const next = recordOfPage(newPath);
+  const table = next.propertiesTableHtml;
+  assert.ok(table, "the page has a table");
+  // The host's record of the page once it patched the table.
+  const kept = withPropertiesTable(recordOfPage(oldPath), table);
+  assert.ok(kept, "the page keeps its parts");
+  const patched = { ...kept, propertiesTableHtml: table };
+  const delta = planContentPatchDelta(patched, next);
+  assert.ok(delta, "the edit gives a delta");
+  const browser = await launch(t);
+  if (!browser) return;
+  try {
+    const page = await openPage(browser, oldPath);
+    await page.evaluate((markup) => {
+      const ready = (window as unknown as { __posted: Array<{ type: string; documentId: string; revision: number; requestId: number }> }).__posted
+        .filter((message) => message.type === "previewReady").at(-1)!;
+      window.dispatchEvent(new MessageEvent("message", { data: {
+        type: "previewPropertiesTable", documentId: ready.documentId, revision: ready.revision, requestId: ready.requestId,
+        seq: 1, markup,
+      } }));
+    }, table);
+    await page.waitForFunction(() => document.documentElement.getAttribute("data-okf-properties-seq") === "1",
+      undefined, { timeout: TIMEOUT_MS });
+    await applyPatch(page, { contentHtml: "", delta });
+    await drawn(page);
+    assert.deepEqual(await page.evaluate(() => (window as unknown as { __posted: Array<{ type: string }> }).__posted
+      .filter((message) => message.type === "previewContentPatchFailed")), []);
+    const loaded = await openPage(browser, newPath);
+    await drawn(loaded);
+    assert.equal(await contentOf(page), await contentOf(loaded), "the delta gives the page a load gives");
   } finally {
     await browser.close();
   }
