@@ -82,7 +82,10 @@ export function measureEdgeLabelContrast(src: string): EdgeLabelContrast[] {
     }
 
     return Array.from(svg.querySelectorAll("g.edgeLabel")).flatMap((group): EdgeLabelContrast[] => {
-      const label = group.textContent?.trim() ?? "";
+      // A label wrapped on several lines is one `<tspan>` for each line, with no space between them.
+      const lines = Array.from(group.querySelectorAll("text"))
+        .flatMap((text) => text.children.length > 0 ? Array.from(text.children) : [text]);
+      const label = (lines.length > 0 ? lines : [group]).map((line) => line.textContent?.trim()).join(" ").trim();
       if (!label) return [];
       const walker = document.createTreeWalker(group, NodeFilter.SHOW_TEXT);
       let owner: Element | null = null;

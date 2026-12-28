@@ -141,7 +141,7 @@ test("a Mermaid fence with a mistake shows one message, the parser error folded 
   const details = walk.page.locator(`${CONTENT} details.myst-mermaid-error-details`);
   assert.equal(await details.getAttribute("open"), null, "the parser error is folded");
   assert.equal(await details.locator("summary").textContent(), "Show the parser error");
-  assert.match(failure!.reason, /error on line 2/u);
+  assert.match(failure!.reason, /^Error at line 2, column \d+/u);
   assert.equal(await walk.page.locator(`${CONTENT} details.myst-mermaid-source`).isVisible(), true);
   assert.match(await walk.page.locator(`${CONTENT} details.myst-mermaid-source pre`).textContent() ?? "",
     /A\[Start\] --> \]\[/u);
