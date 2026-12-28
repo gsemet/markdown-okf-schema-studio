@@ -1,14 +1,18 @@
 /**
  * What a page inside an application reports to its host (CR 596): the keys it did not handle, the
- * images that did not load, and the new address the host sends back.
+ * images that did not load, and the new address the host sends back. And the editing keys of a text
+ * box, which such a page applies itself while a VS Code page leaves them to VS Code's key bindings.
  */
 
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { HIDDEN_CONTROLS } from "../../src/core/protocol/studioMode";
 import { installHostHandBack, isEmbeddedPage } from "../../src/page/features/hostHandBack";
 import type { PageRuntime } from "../../src/page/features/pageRuntime";
 import { FakeDocument, type FakeElement } from "./fakeDom";
+import { createRuntimeHarness, type RuntimeElement, type RuntimeHarness } from "./runtimeHarness";
+import { openBlockEditorWithSource, openTableCellEditorForTab, stubExecCommand, typeKey } from "./runtimeTestSupport";
 
 type Handler = (message: unknown) => void;
 
@@ -110,4 +114,59 @@ test("a new address replaces the address of the elements that failed, and of the
   assert.equal(failed.getAttribute("src"), "https://a.test/new.png");
   assert.equal(video.getAttribute("src"), "https://a.test/new.png");
   assert.equal(other.getAttribute("src"), "https://a.test/other.png");
+});
+
+/** Each text box of EDIT-003, how it is opened, and what it holds once the second line is deleted. */
+const TEXT_BOXES: ReadonlyArray<readonly [string, (harness: RuntimeHarness) => RuntimeElement, string]> = [
+  ["block text box", openBlockEditorWithSource, "one\nthree"],
+  // A cell holds one line of Markdown: its editor turns a line break into a space.
+  ["table-cell text box", (harness) => openTableCellEditorForTab(harness).input(), "one three"],
+];
+
+/** A focused text box of three lines, the caret in the second, and the native commands the page runs. */
+function focusedBox(context: Parameters<typeof createRuntimeHarness>[0], open: (harness: RuntimeHarness) => RuntimeElement) {
+  const harness = createRuntimeHarness(context);
+  const box = open(harness);
+  (harness.document as unknown as { activeElement?: unknown }).activeElement = box;
+  const commands: string[] = [];
+  const record = (): void => {
+    harness.document.execCommand = (command: string): boolean => { commands.push(command); return true; };
+  };
+  record();
+  box.value = "one\ntwo\nthree";
+  box.setSelectionRange(5, 5);
+  return { harness, box, commands, record };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-003#S1
+test("in VS Code the editing keys of a text box are only cancelled: VS Code sends the command back", () => {
+  for (const [name, open] of TEXT_BOXES) {
+    const { box, commands } = focusedBox({}, open);
+    for (const [key, init] of [["a", {}], ["K", { shiftKey: true }], ["z", {}], ["Z", { shiftKey: true }], ["y", {}]] as const) {
+      assert.equal(typeKey(box, key, { ctrlKey: true, ...init }), true, `${name}: ${key} is cancelled`);
+    }
+    assert.deepEqual(box.selectionRange, [5, 5], `${name}: the page selects nothing`);
+    assert.equal(box.value, "one\ntwo\nthree", `${name}: the page deletes nothing`);
+    assert.deepEqual(commands, [], `${name}: the page runs no command, or it would run twice`);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-003#S3
+test("inside a web application the editing keys of a text box apply at once", () => {
+  for (const [name, open, deleted] of TEXT_BOXES) {
+    // What the web host gives a read-write page: it hides controls and names no mode.
+    const { harness, box, commands, record } = focusedBox({ hiddenControls: HIDDEN_CONTROLS }, open);
+    assert.equal(typeKey(box, "a", { ctrlKey: true }), true);
+    assert.deepEqual(box.selectionRange, [0, 13], `${name}: select all`);
+
+    box.setSelectionRange(5, 5);
+    stubExecCommand(harness, box);
+    assert.equal(typeKey(box, "K", { ctrlKey: true, shiftKey: true }), true);
+    assert.equal(box.value, deleted, `${name}: delete line`);
+
+    record();
+    assert.equal(typeKey(box, "z", { ctrlKey: true }), true);
+    assert.equal(typeKey(box, "y", { ctrlKey: true }), true);
+    assert.deepEqual(commands, ["undo", "redo"], `${name}: undo and redo`);
+  }
 });

@@ -2,6 +2,16 @@
 
 ## 2026-12-28
 
+### Use case walks of the embed area, tested and accepted: SwRS-MDOKFSTUDIO-EDIT-003 S3 new, SwRS-MDOKFSTUDIO-EMBED markers corrected
+
+Reason: CR-713. The four paths of the embed use case had an "Accepted by" and no "Tested by", and their walks left steps unproven. The walks found one defect, fixed here: in a Studio embedded in a web application, the undo, redo, select all and delete line keys did nothing in a block or table-cell text box. No approved requirement changes.
+
+- StRS-MDOKFSTUDIO-EMBED-001: the four walks of test/host-web/studioInChromium.test.ts now test its paths as well as accept them; they and scenarios 4, 5, 7 and 11 of test/embed/editing.test.ts walk every step by real clicks and keys.
+- SwRS-MDOKFSTUDIO-EDIT-003 (proposed): the statement covers the default keys in an embedded Studio, which has no VS Code to send the command back; S3 new.
+- SwRS-MDOKFSTUDIO-EDIT-015 (proposed): the select-all row says who selects inside a web application.
+- SwRS-MDOKFSTUDIO-EMBED: markers that named another scenario are moved or removed (EMBED-001, 020, 021, 022) and EMBED-011#S4 is marked on the test of an unknown theme.
+- Verification: test/host-web/studioInChromium.test.ts, test/embed/editing.test.ts and test/page/hostHandBack.test.ts.
+
 ### Use case walks of the gfm area: SwRS-MDOKFSTUDIO-GFM scenarios marked, rows and verification notes corrected
 
 Reason: CR-711. The five paths of the gfm use cases had no walk, scenarios had no test, and markers named another scenario. No behaviour of the product changes, and no approved requirement changes.

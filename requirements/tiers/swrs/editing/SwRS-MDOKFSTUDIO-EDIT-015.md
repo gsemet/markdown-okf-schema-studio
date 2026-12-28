@@ -130,7 +130,7 @@ reaching VS Code.
 | --- | --- |
 | A keydown of Enter in an editor whose listener prevented the default (Tab, Escape and the arrow keys likewise) | It stops at the document and the default stays prevented, so VS Code runs no shortcut for it |
 | Cmd+A on macOS or Ctrl+A elsewhere in a frontmatter field | The propagation stops, the default is not prevented and the control selects its own text |
-| Cmd+A on macOS or Ctrl+A elsewhere in a block or table-cell text box | The page cancels the native action, the document does not stop the key and VS Code's key binding selects the text of the text box (SwRS-MDOKFSTUDIO-EDIT-003) |
+| Cmd+A on macOS or Ctrl+A elsewhere in a block or table-cell text box | The page cancels the native action, the document does not stop the key and VS Code's key binding selects the text of the text box, or the page selects it itself inside a web application, which has no VS Code (SwRS-MDOKFSTUDIO-EDIT-003) |
 
 ### Scenario S9 (nominal): Enter in the alt text of an image validates it
 
