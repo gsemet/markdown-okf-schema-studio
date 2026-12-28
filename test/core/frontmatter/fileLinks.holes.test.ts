@@ -40,7 +40,7 @@ async function link(
   return (await inspectFrontmatterLinks({ target }, schemaFor(resolution), { files, filePath, ...options }))[0];
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-FM-012#S3
+// @tests_req SwRS-MDOKFSTUDIO-FM-013#S11
 test("without a workspace folder the navigation root is the folder of the document, and with one it is that folder", async () => {
   const root = makeRoot();
   try {
@@ -118,7 +118,7 @@ test("a document-relative target is resolved from the real folder of the documen
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FM-016#S6
+// @tests_req SwRS-MDOKFSTUDIO-FM-013#S1
 test("bundle-relative and project-relative targets start from their own root, and bundle-relative-stem adds .md", async () => {
   const root = makeRoot();
   try {
@@ -139,11 +139,14 @@ test("bundle-relative and project-relative targets start from their own root, an
     assert.equal(stem.resolvedPath, path.join(bundle, "top.md"));
     assert.equal(stem.normalizedTarget, "top.md");
     assert.equal((await link(filePath, "top.md", "bundle-relative", options)).normalizedTarget, "top.md", "only the stem form is extended");
+    const beside = write(bundle, "deep", "dir", "t.md");
+    assert.equal((await link(filePath, "t.md", "document-relative", options)).resolvedPath, beside);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-013#S5
 test("a missing root is reported by its kind, and a target leaving its root is refused before the disk is read", async () => {
   const root = makeRoot();
   try {
@@ -159,6 +162,53 @@ test("a missing root is reported by its kind, and a target leaving its root is r
     assert.equal((await link(filePath, "../nope.md", "project-relative", options)).message, "target '../nope.md' escapes its project-relative root at 'target'");
     assert.equal((await link(filePath, "../outside.md", "bundle-relative", options)).message, "target '../outside.md' escapes its bundle-relative root at 'target'");
     assert.equal((await link(filePath, "../nope", "bundle-relative-stem", options)).message, "target '../nope' escapes its bundle-relative-stem root at 'target'");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-012#S5
+test("each resolution is accepted with the plain and with the wikilink syntax", async () => {
+  const root = makeRoot();
+  try {
+    const filePath = write(root, "a.md");
+    write(root, "docs", "t.md");
+    const targets = {
+      "document-relative": "docs/t.md",
+      "bundle-relative": "docs/t.md",
+      "bundle-relative-stem": "docs/t",
+      "project-relative": "docs/t.md",
+      "filename-stem": "t",
+    } as const;
+    for (const [resolution, target] of Object.entries(targets)) {
+      for (const syntax of ["plain", "wikilink"]) {
+        const [result] = await inspectFrontmatterLinks(
+          { target: syntax === "wikilink" ? `[[${target}]]` : target },
+          { properties: { target: { "x-okf-link": { resolution, syntax } } } },
+          { files, filePath, workspaceRoots: [root], bundleRoot: root, projectRoot: root },
+        );
+        assert.equal(result.status, "valid", `${resolution} ${syntax}: ${result.message}`);
+      }
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-012#S7
+test("a fragment and a query stay with a link that resolves", async () => {
+  const root = makeRoot();
+  try {
+    const filePath = write(root, "a.md");
+    const target = write(root, "t.md");
+    const options = { workspaceRoots: [root] };
+    for (const [value, query] of [["t.md#h", undefined], ["t.md?x=1#h", "x=1"]] as const) {
+      const result = await link(filePath, value, "document-relative", options);
+      assert.equal(result.status, "valid", result.message);
+      assert.equal(result.resolvedPath, target);
+      assert.equal(result.query, query);
+      assert.equal(result.fragment, "h");
+    }
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

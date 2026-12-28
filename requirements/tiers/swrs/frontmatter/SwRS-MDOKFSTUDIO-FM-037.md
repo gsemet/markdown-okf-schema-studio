@@ -36,6 +36,7 @@ implemented_in_files:
 - src/page/features/frontmatterEditor.ts
 - src/page/features/frontmatterValueEditor.ts
 tested_in_files:
+- test/core/edits/frontmatterEdit.test.ts
 - test/core/frontmatter/okfFrontmatter.test.ts
 - test/page/runtimeFrontmatterEditor.test.ts
 - test/page/runtimeFrontmatterFields.test.ts

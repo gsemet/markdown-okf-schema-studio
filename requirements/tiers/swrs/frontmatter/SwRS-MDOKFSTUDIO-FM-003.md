@@ -41,6 +41,7 @@ tested_in_files:
 - test/core/preview/previewStyles.test.ts
 - test/integration/genericMarkdown.test.ts
 - test/visual/scenarioDefinitions1.ts
+- test/walks/frontmatter.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -63,7 +64,7 @@ When the frontmatter has no string type, or no schema lookup is made for the doc
 | --- | --- |
 | A document whose frontmatter is `type: 5` then `a: 1` | The same generic two-column table lists type then a and no schema lookup message appears |
 | A document whose frontmatter is `type: ''` then `a: 1` | The generic table is shown and no schema lookup is made, so no info row appears |
-| A schema exists for the type and the workspace is in Restricted Mode | The table is generic and no field is editable |
+| A schema exists for the type and the workspace is in Restricted Mode | The table is generic |
 | A Markdown file opened outside every workspace folder with a typed frontmatter | The table is generic |
 
 ### Scenario S3 (refusal): Markup in a name or a value
@@ -92,7 +93,7 @@ When the frontmatter has no string type, or no schema lookup is made for the doc
 ### Verification notes
 
 - Method: `test/core/frontmatter/propertiesTable.test.ts` (no type, plain yaml tables stay two-column, escaped values, source mapping with data-line 1).
-- Method: `test/integration/genericMarkdown.test.ts` (generic table; no test asserts the info row in Restricted Mode).
+- Method: `test/integration/genericMarkdown.test.ts` (generic table) and `test/walks/frontmatter.test.ts` (Restricted Mode with a schema for the type: the generic table, the info row and badge, and a text field that opens its editor).
 - Method: `test/core/frontmatter/okfFrontmatter.test.ts`, markers of the tests in `okfFrontmatter.test.ts` (analysis with schema resolution off).
 - Method: `test/visual/scenarioDefinitions2.ts` (sync to line 1, 460 px scroll check).
 - Criteria: Columns are Names and Values; rows follow the YAML key order. A document with a string type may add an info or warning row to the generic table (see the schema lookup requirement).

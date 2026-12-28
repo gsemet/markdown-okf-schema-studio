@@ -46,6 +46,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/edits/frontmatterEdit.test.ts
 - test/integration/previewEditing.test.ts
+- test/session/frontmatterOnce.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---

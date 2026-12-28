@@ -6,6 +6,7 @@ import { test } from "node:test";
 
 import { checkFrontmatterCandidate, planFrontmatterSave } from "../../src/core/edits/frontmatterEdit";
 import { analyzeFrontmatter } from "../../src/core/frontmatter/okfFrontmatter";
+import { renderPropertiesTable } from "../../src/core/frontmatter/propertiesTable";
 import { nodeSchemaFiles } from "../../src/node-services/schemaFiles";
 import { createRuntimeHarness, RuntimeElement } from "./runtimeHarness";
 import {
@@ -111,6 +112,7 @@ test("turning edit mode off closes a field editor without a save but saves a cha
   assert.equal(saves.length, 1, "the block editor saves its text");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-024#S5
 test("the number input carries no schema limits and a value out of range is refused at save time", () => {
   const harness = createRuntimeHarness({
     mapFrontmatter: true,
@@ -138,6 +140,7 @@ test("the number input carries no schema limits and a value out of range is refu
       "properties:",
       "  type: { const: gauge }",
       "  level: { type: number, minimum: 0, maximum: 10 }",
+      "  code: { type: string, minLength: 2, maxLength: 3, pattern: '^[0-9]+$' }",
       "required: [type]",
     ].join("\n"));
     const source = "---\ntype: gauge\nlevel: 5\n---\nBody\n";
@@ -151,6 +154,15 @@ test("the number input carries no schema limits and a value out of range is refu
     const candidate = analyzeFrontmatter({ ...options, sourceText: plan.candidateSource });
     const refusal = checkFrontmatterCandidate(plan, candidate, before);
     assert.ok(refusal && refusal.error.startsWith("Schema validation failed: "), JSON.stringify(refusal));
+    // Nor do the length and pattern limits of a text field reach the table, or its text box.
+    const coded = analyzeFrontmatter({ ...options, sourceText: "---\ntype: gauge\ncode: '12'\n---\nBody\n" });
+    assert.match(renderPropertiesTable(coded, true), /data-okf-field="code"/u);
+    assert.doesNotMatch(renderPropertiesTable(coded, true), /(?:min|max)length|data-okf-pattern|\spattern=/iu);
+    const text = openTextFieldEditor("12");
+    for (const limit of ["minlength", "maxlength", "pattern"]) assert.equal(text.textarea.getAttribute(limit), null, limit);
+    text.textarea.value = "not a code";
+    text.textarea.dispatch("keydown", { key: "Enter", preventDefault: () => undefined });
+    assert.equal(frontmatterSaves(text.harness).at(-1)?.fieldValue, "not a code", "the page posts it as typed");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -604,4 +616,69 @@ test("a valid field value is saved and the clicked block opens its editor", () =
   harness.dispatchMessage({ type: "previewFrontmatterResult", ...FIELD_IDS, editId, saved: true });
   assert.equal(blockEditorOpens(harness), 1, "the block editor opens once the value is saved");
   assert.equal(frontmatterSaves(harness).length, 1);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-023#S1
+test("a click, Enter or Space on a text value cell opens an editor labelled after the field, inside the cell", () => {
+  for (const key of [undefined, "Enter", " "]) {
+    const harness = createRuntimeHarness({
+      mapFrontmatter: true,
+      frontmatterRowAttributes: {
+        "data-okf-field": "title", "data-okf-type": "text", "data-okf-value": '"Hello"', "data-okf-value-yaml": "Hello\n",
+      },
+    });
+    if (key === undefined) openFrontmatterValueEditor(harness);
+    else {
+      harness.editModeButton.dispatch("click");
+      harness.dispatchDocument("keydown", { key, target: harness.frontmatterValueCell, preventDefault: () => undefined });
+    }
+    const control = harness.createdElements.find((element) => element.getAttribute("aria-label") === "Frontmatter title");
+    assert.ok(control, `opened by ${key ?? "a click"}`);
+    assert.equal(control.parentElement?.parentElement, harness.frontmatterValueCell);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-024#S2
+test("an enum value outside the schema starts on the disabled placeholder, and a pick saves only on Enter or blur", () => {
+  const open = (value: string) => {
+    const harness = createRuntimeHarness({
+      mapFrontmatter: true,
+      frontmatterRowAttributes: { "data-okf-value": JSON.stringify(value), "data-okf-value-yaml": `${value}\n` },
+    });
+    openFrontmatterValueEditor(harness);
+    const select = harness.createdElements.find((element) => element.tagName === "SELECT");
+    assert.ok(select);
+    return { harness, select };
+  };
+  const outside = open("archived");
+  const placeholder = outside.select.childElements[0]!;
+  assert.equal(placeholder.textContent, "Choose a value...");
+  assert.deepEqual([placeholder.disabled, placeholder.selected], [true, true]);
+  assert.equal(outside.select.getAttribute("data-okf-empty-select"), "true");
+  outside.select.value = "active";
+  outside.select.dispatch("change");
+  assert.equal(frontmatterSaves(outside.harness).length, 0, "a pick alone saves nothing");
+  outside.select.dispatch("keydown", { key: "Enter", preventDefault: () => undefined });
+  assert.deepEqual(frontmatterSaves(outside.harness).map((save) => save.fieldValue), ["active"]);
+
+  const unchanged = open("draft");
+  unchanged.select.value = "draft";
+  unchanged.select.dispatch("blur");
+  assert.equal(frontmatterSaves(unchanged.harness).length, 0);
+  assert.equal(unchanged.harness.frontmatterValueDisplay.getAttribute("hidden"), null, "the editor closed");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-025#S7
+test("the YAML box of a field just added starts empty, not with the two quote characters", () => {
+  const harness = createRuntimeHarness({
+    mapFrontmatter: true,
+    savedState: { editMode: true, pendingFrontmatterEdit: { fieldName: "approver", requestId: "old" } },
+    frontmatterRowAttributes: {
+      class: "okf-known", "data-okf-field": "approver", "data-okf-type": "unknown",
+      "data-okf-value": '""', "data-okf-value-yaml": '""\n',
+    },
+  });
+  const textarea = harness.createdElements.find((element) => element.tagName === "TEXTAREA");
+  assert.ok(textarea);
+  assert.equal(textarea.value, "");
 });

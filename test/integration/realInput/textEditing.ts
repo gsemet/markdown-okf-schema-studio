@@ -4,6 +4,7 @@ import { parse as parseYaml } from "yaml";
 import { type Page } from "playwright-core";
 
 import { previewGroupFocusMovesForTests } from "../extensionApi";
+import { IN_PLACE_DOCUMENT, IN_PLACE_SCHEMA, RENAME_DOCUMENT } from "../../shared/frontmatterDocuments";
 import { lineDelta } from "../../shared/lineDelta";
 import { undoOneStep, undoUntil, type UndoStepDriver } from "../../shared/undoSteps";
 import {
@@ -120,9 +121,13 @@ export async function scenarioFrontmatterValueMinimalPatch(page: Page, evidence:
   }, REQ_SCHEMA);
 }
 
-/** RI-T06: renaming and removing a frontmatter field change only that field's lines. */
+/**
+ * RI-T06: renaming and removing a frontmatter field change only that field's lines; a rename keeps the
+ * comment above the key and the comment at the end of its line, and the table shows the new name.
+ */
+// @accepts_req StRS-MDOKFSTUDIO-FM-006#S1
 export async function scenarioFrontmatterStructuralMinimalPatch(page: Page, evidence: Evidence): Promise<void> {
-  await withDocument("realinput-t06", REQ_DOCUMENT, async (document) => {
+  await withDocument("realinput-t06", RENAME_DOCUMENT, async (document) => {
     await openSidePreview(document);
     await waitForRender(document);
     await setEditMode(page, true);
@@ -134,12 +139,12 @@ export async function scenarioFrontmatterStructuralMinimalPatch(page: Page, evid
     await typeText(page, "abstract");
     await press(page, "Enter");
 
-    const renamed = REQ_DOCUMENT.replace("summary: When", "abstract: When");
+    const renamed = RENAME_DOCUMENT.replace("summary: >-", "abstract: >-");
     await waitFor("the key rename to reach the source buffer", () =>
       bufferText(document) === renamed);
-    assert.deepEqual(lineDelta(REQ_DOCUMENT, bufferText(document)), {
-      removed: ["summary: When export is requested, the service SHALL write the report"],
-      added: ["abstract: When export is requested, the service SHALL write the report"],
+    assert.deepEqual(lineDelta(RENAME_DOCUMENT, bufferText(document)), {
+      removed: ["summary: >- # shown in reports"],
+      added: ["abstract: >- # shown in reports"],
     });
     await waitForRender(document);
     await waitFor("the key editor to close after the re-render", async () => {
@@ -147,9 +152,14 @@ export async function scenarioFrontmatterStructuralMinimalPatch(page: Page, evid
       return current !== undefined
         && await current.locator("[data-okf-frontmatter-editor]").count() === 0;
     });
+    await waitFor("the table to show the new name", async () => {
+      const current = await findCurrentFrame(page);
+      return current !== undefined && await current.locator('tr[data-okf-field="abstract"]').count() === 1
+        && await current.locator('tr[data-okf-field="summary"]').count() === 0;
+    });
     await captureAfter(evidence, page, "frontmatter-editing/r02-rename-minimal-patch",
       "Edit mode on; the name cell `summary` was renamed to `abstract` by select-all, typing and Enter. "
-      + "The buffer changed only the line `abstract: When export ...`; the continuation line `  as CSV.` is untouched.");
+      + "The buffer changed only the key: both comments and the lines of the value are untouched.");
 
     await withCurrentFrame(page, (frame) =>
       frame.locator('tr[data-okf-field="tags"] [data-okf-edit-cell="value"]').click());
@@ -183,27 +193,37 @@ function frontmatterOf(text: string): Record<string, unknown> {
 }
 
 /**
- * RI-T07: Enter saves a one-line text field in place (QA 210 ux-17: one line changed); Shift+Enter
- * then Cmd/Ctrl+Enter saves two lines.
+ * RI-T07: Enter saves a one-line text field in place (QA 210 ux-17: one line changed), in a scrolled
+ * page whose table does not move; Shift+Enter then Cmd/Ctrl+Enter saves two lines.
  */
+// @accepts_req StRS-MDOKFSTUDIO-FM-005#S1
 export async function scenarioEnterCommitsTextField(page: Page, evidence: Evidence): Promise<void> {
-  await withDocument("realinput-t07", REQ_DOCUMENT, async (document) => {
+  await withDocument("realinput-t07", IN_PLACE_DOCUMENT, async (document) => {
     await openSidePreview(document);
     await waitForRender(document);
     await setEditMode(page, true);
+    const tableTop = (): Promise<number> => withCurrentFrame(page, (frame) =>
+      frame.locator("table.okf-properties").evaluate((table) => table.getBoundingClientRect().top));
+    const preview = await withCurrentFrame(page, async (frame) => await (await frame.frameElement()).boundingBox());
+    assert.ok(preview);
+    await page.mouse.move(preview.x + preview.width / 2, preview.y + preview.height / 2);
+    await page.mouse.wheel(0, 60);
+    await waitFor("the page to be scrolled", async () =>
+      await withCurrentFrame(page, (frame) => frame.evaluate(() => globalThis.window.scrollY)) >= 60);
     await withCurrentFrame(page, (frame) =>
       frame.locator('tr[data-okf-field="title"] [data-okf-edit-cell="value"]').click());
     await waitForEditor(page, "[data-okf-frontmatter-editor] textarea");
     await selectAllInControl(page, "[data-okf-frontmatter-editor] textarea", "RI-T07 title");
     const title = 'Write CSV output: with quotes "and" colons';
     await typeText(page, title);
+    const topBefore = await tableTop();
     await press(page, "Enter");
 
     await waitFor("the title to reach the source buffer", () =>
       frontmatterOf(bufferText(document)).title === title);
     assert.equal(frontmatterOf(bufferText(document)).title, title);
     // QA 210 ux-17: Enter writes the title in place as one line: no block scalar, no other line.
-    const delta = lineDelta(REQ_DOCUMENT, bufferText(document));
+    const delta = lineDelta(IN_PLACE_DOCUMENT, bufferText(document));
     assert.deepEqual(delta.removed, ["title: Write CSV output"], "only the title line is replaced");
     assert.equal(delta.added.length, 1, `the new title is one line: ${JSON.stringify(delta.added)}`);
     await waitForRender(document);
@@ -212,6 +232,13 @@ export async function scenarioEnterCommitsTextField(page: Page, evidence: Eviden
       return current !== undefined
         && await current.locator("[data-okf-frontmatter-editor]").count() === 0;
     });
+    await waitFor("the cell to show the new title", async () => {
+      const current = await findCurrentFrame(page);
+      return current !== undefined && (await current.locator('tr[data-okf-field="title"] [data-okf-value-display]')
+        .allTextContents()).join("").trim() === title;
+    });
+    const topAfter = await tableTop();
+    assert.ok(Math.abs(topAfter - topBefore) <= 3, `the table moved from ${topBefore} to ${topAfter}`);
     await captureAfter(evidence, page, "frontmatter-editing/r04-title-enter-saves",
       "Edit mode on; the title was replaced and Enter saved it as a one-line scalar.");
 
@@ -234,7 +261,7 @@ export async function scenarioEnterCommitsTextField(page: Page, evidence: Eviden
     });
     await captureAfter(evidence, page, "frontmatter-editing/r05-title-multiline",
       "Edit mode on; Shift+Enter added a line and Cmd/Ctrl+Enter saved a two-line title.");
-  }, REQ_SCHEMA);
+  }, IN_PLACE_SCHEMA);
 }
 
 /**

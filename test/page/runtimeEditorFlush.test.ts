@@ -252,6 +252,7 @@ test("CR 025: a blur save refused before a host flush is saved again as a flush,
   assert.equal(harness.pendingTimerCount(), 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-034#S9
 test("CR 025: a blur save accepted before a host flush is not saved twice", () => {
   const { harness, textarea } = openObjectYamlEditor();
   textarea.value = "a: 2";
@@ -265,6 +266,7 @@ test("CR 025: a blur save accepted before a host flush is not saved twice", () =
   assert.equal(frontmatterSaves(harness).length, 1);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-034#S9
 test("CR 025: a host flush whose pending save gets no result still answers after a bounded wait", () => {
   const { harness, textarea } = openObjectYamlEditor();
   textarea.value = "[unclosed";
@@ -272,10 +274,14 @@ test("CR 025: a host flush whose pending save gets no result still answers after
   const before = harness.messages.length;
   harness.dispatchMessage({ type: "previewFlushEdit", flushId: "flush-11" });
   assert.deepEqual(messageTypesSince(harness, before), []);
-  harness.flushTimers();
+  // The page waits 1 s, below the host's own 1.5 s wait for the answer.
+  harness.advanceTimers(900);
+  assert.deepEqual(messageTypesSince(harness, before), [], "still waiting before the bound");
+  harness.advanceTimers(200);
   assert.deepEqual(messageTypesSince(harness, before), ["previewEditFlushed"]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-034#S8
 test("CR 025: Back right after a refused blur save posts the flush save before previewHistoryGo", () => {
   const { harness, textarea } = openObjectYamlEditor();
   harness.dispatchMessage({ type: "previewHistoryState", ...CR25_IDS, canBack: true, canForward: false });
@@ -285,24 +291,45 @@ test("CR 025: Back right after a refused blur save posts the flush save before p
   const before = harness.messages.length;
   harness.backButton.dispatch("click");
   assert.deepEqual(messageTypesSince(harness, before), []);
+  assert.equal(textarea.disabled, true, "disabled while the save is in flight");
+  // The editor is enabled by the refusal and disabled again by the save that follows at once.
+  const states: boolean[] = [];
+  let disabled: boolean = textarea.disabled;
+  Object.defineProperty(textarea, "disabled", {
+    configurable: true,
+    get: () => disabled,
+    set: (next: boolean) => { disabled = next; states.push(next); },
+  });
   harness.dispatchMessage({
     type: "previewFrontmatterResult",
     ...CR25_IDS,
     editId: plain[0].editId,
     error: "The frontmatter field is stale or its value does not match the schema.",
   });
+  assert.deepEqual(states, [false, true], "enabled again, then saving again");
   assert.deepEqual(messageTypesSince(harness, before), ["previewFrontmatterSave", "previewHistoryGo"]);
   assert.equal(harness.messages[before].fieldValue, "just text");
   assert.equal(harness.messages[before].flush, true);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-034#S7
 test("CR 025: a normal frontmatter save does not carry the flush flag", () => {
   const { harness, textarea } = openTextFieldEditor("Alpha");
   textarea.value = "Beta";
   textarea.dispatch("keydown", { key: "Enter", preventDefault: () => undefined });
   assert.equal(frontmatterSaves(harness)[0].flush, undefined);
+  const left = openTextFieldEditor("Alpha");
+  left.textarea.value = "Beta";
+  left.textarea.dispatch("blur");
+  assert.equal(frontmatterSaves(left.harness)[0].flush, undefined);
+  const navigated = openTextFieldEditor("Alpha");
+  navigated.textarea.value = "Beta";
+  navigated.harness.dispatchMessage({ type: "previewHistoryState", ...CR25_IDS, canBack: true, canForward: false });
+  navigated.harness.backButton.dispatch("click");
+  assert.equal(frontmatterSaves(navigated.harness)[0].flush, true);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-034#S2
 // @tests_req SwRS-MDOKFSTUDIO-FM-024#S3
 // @tests_req SwRS-MDOKFSTUDIO-FM-024#S4
 test("CR 025: a number field with a bad number is refused on Enter but sent as typed on a flush", () => {
@@ -379,6 +406,7 @@ test("CR 025: a flushed block save carries the flush flag, a normal save does no
   assert.equal(other.messages.filter((m) => m.type === "previewEditSave").at(-1)?.flush, undefined);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-034#S2
 // @tests_req SwRS-MDOKFSTUDIO-FM-029#S1
 // @tests_req SwRS-MDOKFSTUDIO-FM-029#S5
 test("CR 025: a key typed with surrounding spaces is trimmed on a flush and refused otherwise", () => {
@@ -407,6 +435,26 @@ test("CR 025: a key typed with surrounding spaces is trimmed on a flush and refu
   assert.equal(saves.length, 1);
   assert.equal(saves[0].newFieldName, "renamed");
   assert.equal(saves[0].flush, true);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-034#S2
+test("CR 025: a key editor emptied before a flush keeps the old key", () => {
+  const harness = createRuntimeHarness();
+  harness.frontmatterRow.setAttribute("data-okf-type", "text");
+  harness.frontmatterRow.setAttribute("data-okf-value", JSON.stringify("v"));
+  harness.editModeButton.dispatch("click");
+  harness.dispatchDocument("click", {
+    target: harness.frontmatterNameCell,
+    preventDefault: () => undefined,
+    stopPropagation: () => undefined,
+  });
+  const input = harness.createdElements.find((element) => element.tagName === "INPUT");
+  assert.ok(input);
+  input.value = "";
+  const before = harness.messages.length;
+  harness.dispatchMessage({ type: "previewFlushEdit", flushId: "flush-12" });
+  assert.equal(frontmatterSaves(harness).length, 0, "no rename is posted");
+  assert.deepEqual(messageTypesSince(harness, before), ["previewEditFlushed"]);
 });
 
 // CR 041: an editor that disappears in CI must say why. The page keeps a small trace of editor

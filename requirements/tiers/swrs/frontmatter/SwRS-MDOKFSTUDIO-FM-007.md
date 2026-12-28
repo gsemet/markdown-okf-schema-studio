@@ -143,8 +143,8 @@ When a schema file is written in YAML, JSON or JSON5, Markdown OKF Studio SHALL 
 
 ### Verification notes
 
-- Method: test/core/frontmatter/okfFrontmatter.test.ts (JSON5 with comments; extension fallback of a relative reference; the other reference forms were probed against the resolver and have no test; the trailing-comma scenario has no test; the reference cycle scenario has no test).
-- Method: test/core/frontmatter/diagReq.frontmatter.requirements.test.ts, test `a JSON5 schema that cannot be parsed gives the generic table and one warning row; a YAML error is not reported as such` (schema that cannot be parsed, YAML syntax error).
+- Method: test/core/frontmatter/okfFrontmatter.test.ts (JSON5 with comments; extension fallback of a relative reference) and test/core/frontmatter/schemaRefBoundary.test.ts (the other forms of a relative reference, a cycle included; the standard JSON pointer fragment).
+- Method: test/core/frontmatter/diagReq.frontmatter.requirements.test.ts, test `a JSON5 schema that cannot be parsed gives the generic table and one warning row; a YAML error is not reported as such` (schema that cannot be parsed, a trailing comma included; YAML syntax error).
 - Method: test/core/frontmatter/diagReq.frontmatter.requirements.test.ts, test `an empty or comment-only YAML schema is reported as empty: generic table, one info note, no throw` (empty YAML schema).
 - Method: test/core/frontmatter/schemaRegistry.test.ts (schema that cannot be compiled: the same error is reported at every analysis).
 - Method: test/visual/scenarioDefinitions2.ts, visual scenario in dark and light, 900 px and 460 px (schema that cannot be compiled, compile failure in a narrow preview).
@@ -152,12 +152,11 @@ When a schema file is written in YAML, JSON or JSON5, Markdown OKF Studio SHALL 
 - Method: test/core/preview/fieldIssueStyles.test.ts, test `in a forced preview mode the whole-document warning row takes its colours from the mode's palette` (warning row in a forced preview mode; the colours are computed from the shipped stylesheet with the tokens of a dark and of a light VS Code theme, not in a browser).
 - Method: test/visual/scenarioDefinitions2.ts, visual scenarios `v34-schema-warning-row-light-900` and `v35-schema-warning-row-dark-900` (how the warning row is shown: schema that cannot be parsed; in a browser, in the Current mode, with the warning colour a light and a dark VS Code theme set).
 - Method: test/core/frontmatter/schemaRefBoundary.test.ts (a reference that leaves the schema folder: climbing, absolute, sibling folder, symbolic links, subfolder, second analysis) and test/node-services/schemaFiles.test.ts (the real path of a file and of a link).
-- Criteria: Only comment stripping is supported: trailing commas, unquoted keys and single-quote conversions are not. Only a node made of a single `$ref` key is inlined; a missing target leaves a reference to the schema root. The summary is 0 errors, 1 warning, 0 infos for a JSON or JSON5 failure, and the fields are listed in source order without documentation. The standard JSON-pointer scenario has no test (probed against the resolver).
+- Criteria: Only comment stripping is supported: trailing commas, unquoted keys and single-quote conversions are not. Only a node made of a single `$ref` key is inlined; a missing target leaves a reference to the schema root. The summary is 0 errors, 1 warning, 0 infos for a JSON or JSON5 failure, and the fields are listed in source order without documentation.
 - Detail: line and block comments outside strings are stripped from JSON and JSON5 files, and relative `$ref` references to other files of the schema folder are inlined (scenarios S1 to S4).
 
 ### Known issues
 
-- Known issue: the reference cycle scenario has no test.
 - Known issue: JSON5 support is minimal: trailing commas and unquoted keys fail as a schema that cannot be parsed.
 - Known issue: a file reference with a standard JSON-pointer fragment such as `base.schema.yaml#/defs/s` leaves the property that holds it without a schema (the pointer is split with an empty first segment, so the lookup returns undefined); the property stays listed, but the validator refuses the whole schema ("schema is invalid: data/properties/a must be object,boolean"), the table shows the red row "Schema validation failed to run: ..." and every validation is lost; a fragment without the leading slash such as `base.schema.yaml#defs` selects the key.
 - Known issue: the set of inlined files is shared by the whole resolution and never emptied, so a second reference to a file that is already inlined (no cycle) becomes a reference to the schema root and the field is validated against the whole schema.

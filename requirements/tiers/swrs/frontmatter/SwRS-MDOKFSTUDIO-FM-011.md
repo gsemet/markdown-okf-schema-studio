@@ -36,6 +36,7 @@ tested_in_files:
 - test/integration/realInput/frontmatterFields.ts
 - test/page/runtimeFrontmatterFields.test.ts
 - test/session/frontmatterOnce.test.ts
+- test/session/linkEnrichment.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -79,7 +80,7 @@ When the frontmatter of the shown document changes, Markdown OKF Studio SHALL re
 ### Verification notes
 
 - Method: test/session/frontmatterOnce.test.ts (one edit and its refresh analyse the frontmatter once: scenario S5).
-- Method: test/integration/realInput/markers.ts (typing in the frontmatter, page not ready; unit test of the frontmatter controller and real-input test).
+- Method: test/session/linkEnrichment.test.ts (the table changes while the page is not ready) and test/integration/realInput/frontmatterFields.ts, scenarioListEditorClickAndKeys (the table follows a saved value in a real window).
 - Method: test/page/runtimeFrontmatterFields.test.ts (new table while a field editor is open, editor closed).
 - Criteria: Each new change restarts the 300 ms timer; unchanged markup posts nothing. Only the latest deferred markup is kept.
 - Detail: the re-analysis runs 300 ms after the last change, and the held markup is applied after the editor closes.

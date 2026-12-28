@@ -489,6 +489,7 @@ test("CR 698: a create, a retarget and a locate take a diagram target, and a mal
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S4
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S5
+// @tests_req SwRS-MDOKFSTUDIO-FM-036#S1
 // @tests_req SwRS-MDOKFSTUDIO-FM-036#S2
 // @tests_req SwRS-MDOKFSTUDIO-FM-036#S4
 test("previewFrontmatterSave is refused without a field name, an edit id, or a value or a removal", () => {
@@ -497,6 +498,7 @@ test("previewFrontmatterSave is refused without a field name, an edit id, or a v
     editId: "e1", fieldName: "status", fieldValue: "ready",
   };
   assert.equal(isRegisteredPreviewMessage(save), true);
+  assert.equal(isRegisteredPreviewMessage({ ...save, frontmatterAction: "add", afterField: "status", newFieldName: "owner" }), true);
   assert.equal(isRegisteredPreviewMessage({ ...save, fieldValue: undefined, frontmatterAction: "remove" }), true);
   for (const patch of [{ fieldName: "" }, { fieldName: 3 }, { editId: "" }, { editId: undefined }]) {
     assert.equal(isRegisteredPreviewMessage({ ...save, ...patch }), false, JSON.stringify(patch));

@@ -119,7 +119,7 @@ Other refusals (stale field, bad key, YAML that cannot be patched) still apply t
 
 | Pending plain save | Outcome |
 | --- | --- |
-| gets no result | the navigation goes on after the bounded wait of about 1.5 seconds |
+| gets no result | the navigation goes on after the page's bounded wait of 1 second, below the host's own wait of 1.5 seconds |
 | was accepted before the flush | it is not saved twice |
 
 ### Verification notes

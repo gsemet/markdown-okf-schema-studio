@@ -1,0 +1,7 @@
+type: object
+properties:
+  attendees:
+    type: integer
+    description: Declared by a schema that this document does not ask for.
+  title:
+    type: string

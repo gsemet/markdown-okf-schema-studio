@@ -7,14 +7,20 @@ import * as path from "node:path";
 
 import { inspectFrontmatterLinks } from "../../../src/core/frontmatter/fileLinks";
 import {
+  analyzeFrontmatter,
   createFrontmatterFieldPatch,
   createFrontmatterFieldRenamePatch,
   extractFrontmatter,
   guardedPatch,
   matchFrontmatterBlock,
 } from "../../../src/core/frontmatter/okfFrontmatter";
+import { renderPropertiesTable } from "../../../src/core/frontmatter/propertiesTable";
 import { renderMyst } from "../../../src/core/render/mystRenderer";
+import { pageText } from "../../../src/core/preview/pageParts";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
+import { nodeSchemaFiles } from "../../../src/node-services/schemaFiles";
+import { buildPreviewWebviewHtml } from "../../../src/session/webview";
+import { fakeAssetResolver } from "../../shared/fakeAssets";
 import { attribute, findElement, parseHtml } from "../render/dom";
 
 // STAB-01: the closing fence must stand on its own line. A value ending in `...` or `---` must
@@ -67,6 +73,23 @@ for (const fixture of fixtures) {
   });
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-001#S1
+test("frontmatter fence: a block closed by three dots is listed in the properties table, and the heading follows", async () => {
+  const source = "---\ntitle: Hello\n...\n# Heading\n";
+  const analysis = analyzeFrontmatter({ schemaFiles: nodeSchemaFiles, filePath: "/nowhere/a.md", sourceText: source, strictAdditionalProperties: false });
+  assert.deepEqual(analysis.fields.map((field) => [field.name, field.value]), [["title", "Hello"]]);
+  assert.match(renderPropertiesTable(analysis, true), /data-okf-field="title"[^]*Hello/u);
+  const { html } = await renderMyst(source);
+  // In the page the preview builds, the table comes first and the heading follows it.
+  const page = pageText(await buildPreviewWebviewHtml(createNodeFileSystem(), `<main id="sphinx-myst-preview-content">${html}</main>`,
+    os.tmpdir(), fakeAssetResolver({ cspSource: "csp", url: (file) => file }), undefined, undefined,
+    { result: analysis, tableEnabled: true }));
+  assert.match(page, /<main id="sphinx-myst-preview-content"[^>]*>\s*<section data-okf-properties[^]*<h1\b/u);
+  const heading = findElement(parseHtml(html), (element) => element.tagName === "h1");
+  assert.equal(heading && attribute(heading, "data-line"), "4");
+  assert.doesNotMatch(html, /title: Hello/u, "the block itself is not part of the body");
+});
+
 test("frontmatter fence: empty block stays valid", () => {
   const block = matchFrontmatterBlock("---\n---\n# Body\n");
   assert.deepEqual(block && { body: block.body, length: block.length }, { body: "", length: 8 });
@@ -113,7 +136,7 @@ test("frontmatter fence: CRLF empty block accepts an added field with CRLF endin
   assert.equal(edited, "---\r\nstatus: draft\r\n---\r\n# Body\r\n");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FM-016#S6
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S2
 test("linked file details read the frontmatter of a BOM-prefixed file", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "okf-bom-link-"));
   try {

@@ -1,0 +1,4 @@
+priority:
+  type: string
+  enum: [low, high]
+  description: How soon it is needed.

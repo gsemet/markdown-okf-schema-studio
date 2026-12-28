@@ -3,6 +3,9 @@ import { test } from "node:test";
 
 import { buildHtmlExport, snapshotHasMath, type HtmlExportInputs } from "../../../src/core/export/htmlExport";
 import { isExportSnapshot, type ExportSnapshot } from "../../../src/core/export/exportSnapshot";
+import { analyzeFrontmatter } from "../../../src/core/frontmatter/okfFrontmatter";
+import { renderPropertiesTable } from "../../../src/core/frontmatter/propertiesTable";
+import { nodeSchemaFiles } from "../../../src/node-services/schemaFiles";
 import { katexExportCss, katexFontUrls } from "../../../src/core/export/exportStyles";
 import { THEME_TOKEN_NAMES } from "../../../src/core/preview/themeTokens";
 import { within } from "../../shared/hostileInputs";
@@ -370,6 +373,7 @@ test("the Description column stays and the editing data goes, whatever the toggl
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-020#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-020#S2
 test("a properties table without a schema keeps its two columns inside the closed details", () => {
   const { html } = build(
     '<section data-okf-properties><div class="okf-properties-title">Frontmatter properties</div>'
@@ -380,6 +384,20 @@ test("a properties table without a schema keeps its two columns inside the close
   assert.match(body, /<details data-okf-properties="">/u);
   assert.doesNotMatch(body, /Description|okf-description-column/u);
   assert.equal((body.match(/<th>/gu) ?? []).length, 2);
+  // The table as the preview draws it for a document whose schema is not found.
+  const analysis = analyzeFrontmatter({ schemaFiles: nodeSchemaFiles, filePath: "/nowhere/a.md", sourceText: "---\ntype: Missing\nstatus: draft\n---\n", strictAdditionalProperties: false });
+  assert.equal(analysis.schemaFound, false);
+  const drawn = bodyOf(build(renderPropertiesTable(analysis, true)).html);
+  assert.match(drawn, /data-okf-properties[^]*status[^]*draft/u);
+  assert.doesNotMatch(drawn, /Description|okf-description-column|okf-doc/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-020#S2
+test("with the properties table turned off the exported file has no properties element", () => {
+  const analysis = analyzeFrontmatter({ schemaFiles: nodeSchemaFiles, filePath: "/nowhere/a.md", sourceText: "---\ntitle: A\n---\n", strictAdditionalProperties: false });
+  assert.match(renderPropertiesTable(analysis, true), /data-okf-properties/u, "with the table on there is one");
+  const { html } = build(`${renderPropertiesTable(analysis, false)}<h1>A</h1>`);
+  assert.doesNotMatch(bodyOf(html), /data-okf-properties|okf-properties/u);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2

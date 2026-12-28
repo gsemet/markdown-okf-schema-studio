@@ -364,6 +364,7 @@ export function schemaWarningRowAssertions(theme: keyof typeof STATUS_COLOURS): 
 export const PROPERTIES_HIDDEN_ASSERTIONS: ContentAssertion[] = [
   { message: "no properties table", selector: "[data-okf-properties]", count: 0 },
   { message: "the heading still renders", selector: `${MAIN} h1`, text: "Frontmatter Rendering" },
+  { message: "the heading is at the top of the preview", selector: MAIN, expr: "document.querySelector('#sphinx-myst-preview-content').textContent.trim().startsWith('Frontmatter Rendering')" },
   { message: "the raw YAML is not shown", selector: MAIN, notText: "Preview Team" },
 ];
 
@@ -757,6 +758,49 @@ export const MAX_WIDTH_ASSERTIONS: ContentAssertion[] = [
 
 /** CR 050: WCAG contrast of two computed colours (resolved through a canvas, so color-mix() works). */
 export const CONTRAST_JS = `(() => { const rgb = (color) => { const context = document.createElement('canvas').getContext('2d'); context.fillStyle = '#000'; context.fillStyle = color; context.fillRect(0, 0, 1, 1); return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3); }; const luminance = (color) => { const [r, g, b] = rgb(color).map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }; return (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); }; })()`;
+
+/** The properties table with a schema: no frame, a grey header band, plain data cells and readable texts. */
+export const LEAN_FRAME_ASSERTIONS: ContentAssertion[] = [
+  {
+    message: "the section, the table and the title of the properties have no border and no background",
+    selector: "[data-okf-properties]",
+    count: 1,
+    expr: "(() => { const bare = (element) => { const style = getComputedStyle(element); return style.backgroundColor === 'rgba(0, 0, 0, 0)' && ['Top', 'Right', 'Bottom', 'Left'].every((side) => parseFloat(style['border' + side + 'Width']) === 0); }; const section = document.querySelector('[data-okf-properties]'); return [section, section.querySelector('table'), section.querySelector('.okf-properties-title')].every(bare); })()",
+  },
+  {
+    message: "the header cells have a translucent background and the data cells have none",
+    selector: "[data-okf-properties] thead th",
+    min: 2,
+    expr: "(() => { const background = (cell) => getComputedStyle(cell).backgroundColor; const alpha = (colour) => { const parts = colour.match(/[\\d.]+/g).map(Number); return colour.startsWith('rgba') || colour.includes('/') ? parts[3] : 1; }; const header = [...document.querySelectorAll('[data-okf-properties] thead th')]; const data = [...document.querySelectorAll('[data-okf-properties] tbody th, [data-okf-properties] tbody td')]; return header.every((cell) => alpha(background(cell)) > 0 && alpha(background(cell)) < 1) && data.length > 0 && data.every((cell) => background(cell) === 'rgba(0, 0, 0, 0)'); })()",
+  },
+  {
+    message: "the title reaches 2.5:1, the smaller description text 2.2:1 and the value text 4:1",
+    selector: "[data-okf-properties] td.okf-doc",
+    min: 1,
+    expr: `(() => { const contrast = ${CONTRAST_JS}; let page = document.querySelector('[data-okf-properties]'); while (page && getComputedStyle(page).backgroundColor === 'rgba(0, 0, 0, 0)') page = page.parentElement; const paper = getComputedStyle(page || document.documentElement).backgroundColor; const style = (selector) => getComputedStyle(document.querySelector('[data-okf-properties] ' + selector)); const title = style('.okf-properties-title'); const description = style('td.okf-doc'); const value = style('tbody td[data-okf-value-cell]'); return contrast(title.color, paper) >= 2.5 && contrast(description.color, paper) >= 2.2 && parseFloat(description.fontSize) < parseFloat(value.fontSize) && contrast(value.color, paper) >= 4; })()`,
+  },
+];
+
+/** A schema that does not compile: the row that says so has the red background. */
+export const SCHEMA_ERROR_ROW_ASSERTIONS: ContentAssertion[] = [
+  {
+    message: "the error row has the red background",
+    selector: "[data-okf-properties] .okf-info-row.okf-error th",
+    count: 1,
+    expr: "(() => { const [red, green, blue, alpha = 1] = getComputedStyle(document.querySelector('[data-okf-properties] .okf-info-row.okf-error th')).backgroundColor.match(/[\\d.]+/g).map(Number); return red > green * 1.25 && red > blue * 1.25 && alpha > 0; })()",
+  },
+];
+
+/** A schema that does not compile, in a narrow preview: one row across the two visible columns. */
+export const SCHEMA_ERROR_NARROW_ASSERTIONS: ContentAssertion[] = [
+  {
+    message: "the compile failure row spans the two columns and its text does not overflow",
+    selector: "[data-okf-properties] .okf-info-row.okf-error th",
+    count: 1,
+    insidePane: true,
+    expr: "(() => { const cell = document.querySelector('[data-okf-properties] .okf-info-row.okf-error th'); const table = cell.closest('table'); return cell.colSpan === 2 && cell.scrollWidth <= cell.clientWidth + 1 && Math.abs(cell.getBoundingClientRect().width - table.getBoundingClientRect().width) <= 2; })()",
+  },
+];
 
 export const BANNER = "[data-sphinx-preview-warning-banner]";
 

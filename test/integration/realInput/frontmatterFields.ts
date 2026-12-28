@@ -4,6 +4,7 @@ import * as vscode from "vscode";
 import { type Page } from "playwright-core";
 
 import { getActivePreviewForTests } from "../extensionApi";
+import { LINK_PROBLEM_DOCUMENT, LINK_PROBLEM_SCHEMA, POSITION_DOCUMENT } from "../../shared/frontmatterDocuments";
 import { lineDelta } from "../../shared/lineDelta";
 import { isSameFilePath } from "../../shared/pathIdentity";
 import {
@@ -481,21 +482,6 @@ export async function scenarioCustomKeyAndOpenNewField(page: Page, evidence: Evi
   }, REQUIRED_SCHEMA);
 }
 
-const POSITION_DOCUMENT = [
-  "---",
-  "type: req",
-  "note: hello",
-  "title: Requirement F1",
-  "status: draft",
-  "owner: platform",
-  "---",
-  "",
-  "# Requirement",
-  "",
-  "Body text.",
-  "",
-].join("\n");
-
 /**
  * RI-T41: a new field is inserted where the table shows its row; a new custom key is one line that
  * Enter saves as a plain scalar; Escape on the field picker cancels the open edit.
@@ -604,39 +590,11 @@ export async function scenarioAddFieldPositionAndEscape(page: Page, evidence: Ev
   }, schema);
 }
 
-const LINK_PROBLEM_DOCUMENT = [
-  "---",
-  "type: req",
-  "title: Broken link",
-  "implemented_in_files:",
-  "- missing.py",
-  "---",
-  "",
-  "# Requirement",
-  "",
-  ...Array.from({ length: 60 }, (_unused, index) => `Paragraph ${index + 1}.\n`),
-].join("\n");
-
-const LINK_PROBLEM_SCHEMA = [
-  "type: object",
-  "required: [type, title]",
-  "properties:",
-  "  type:",
-  "    type: string",
-  "  title:",
-  "    type: string",
-  "  implemented_in_files:",
-  "    type: array",
-  "    items:",
-  "      type: string",
-  "      x-okf-link: { resolution: document-relative, syntax: plain }",
-  "",
-].join("\n");
-
 /**
  * RI-T26: an invalid link reads "File not found" rather than an error code, its full message shows
- * in a tooltip on keyboard focus, and the header badge jumps to the first problem row.
+ * in a tooltip on keyboard focus, and the header badge counts it and jumps to the first problem row.
  */
+// @accepts_req StRS-MDOKFSTUDIO-FM-004#S2
 export async function scenarioReadableLinkDiagnostics(page: Page, evidence: Evidence): Promise<void> {
   await withDocument("realinput-t26", LINK_PROBLEM_DOCUMENT, async (document) => {
     await openSidePreview(document);
@@ -650,6 +608,10 @@ export async function scenarioReadableLinkDiagnostics(page: Page, evidence: Evid
       frame.locator("[data-okf-properties]").innerText());
     assert.ok(text.includes("File not found"), "the label reads File not found: " + text);
     assert.ok(!text.includes("[E10]"), "no error code is visible: " + text);
+    const counted = await withCurrentFrame(page, (frame) => frame.locator("button[data-okf-badge]")
+      .evaluate((badge) => [badge.getAttribute("data-okf-errors"), badge.getAttribute("data-okf-warnings"),
+        badge.textContent?.trim()]));
+    assert.deepEqual(counted, ["1", "0", "\u2716 1"], "the badge counts the missing file as one error");
     // Start from the preview body so that Tab walks the page from the top.
     await withCurrentFrame(page, (frame) => frame.locator(".okf-properties-title").click());
     const onLink = (): Promise<boolean> => withCurrentFrame(page, (frame) => frame.evaluate(() =>

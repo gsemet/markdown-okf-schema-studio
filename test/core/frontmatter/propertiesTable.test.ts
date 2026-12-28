@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
 import { test } from "node:test";
 
 import type { FieldEntry, FrontmatterResult } from "../../../src/core/frontmatter/okfFrontmatter";
-import type { FrontmatterLinkResult } from "../../../src/core/frontmatter/fileLinks";
+import { inspectFrontmatterLinks, type FrontmatterLinkResult } from "../../../src/core/frontmatter/fileLinks";
+import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
 import { nodeSchemaFiles } from "../../../src/node-services/schemaFiles";
 import { analyzeFrontmatter } from "../../../src/core/frontmatter/okfFrontmatter";
 import {
@@ -61,8 +65,13 @@ test("renders a two-column Obsidian-like table with escaped values", () => {
         valueKind: "list",
         fieldType: "list",
       }),
+      fieldWith({ name: "a<i>b", value: 'say "hi"' }),
     ],
   }), true);
+  assert.match(markup, /<span class="okf-name-text">a&lt;i&gt;b<\/span>/u);
+  assert.match(markup, /data-okf-field="a&lt;i&gt;b"/u);
+  assert.match(markup, /<span data-okf-value-display>say &quot;hi&quot;<\/span>/u);
+  assert.doesNotMatch(markup, /<i>|<b>/u);
   assert.match(markup, /<section data-okf-properties[^>]*>/u);
   assert.match(markup, /<div class="okf-properties-title">Frontmatter properties<button type="button" data-okf-frontmatter-toggle aria-expanded="true"[^>]*>[^]*?<\/button><\/div>/u);
   assert.doesNotMatch(markup, /<h[1-6][^>]*>Frontmatter properties/u);
@@ -176,6 +185,28 @@ test("valid link tooltips expose workspace-relative paths", () => {
   assert.match(annotated, /class="okf-link-line">line 42<\/span>/u);
   assert.match(annotated, /class="okf-link-excerpt" title="The &lt;tool&gt; SHALL work\.">The &lt;tool&gt; SHALL work\.<\/span>/u);
   assert.doesNotMatch(annotated, /<tool>/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S1
+test("a link's tooltip lists its path, then the listed fields of the target", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "okf-link-tooltip-"));
+  try {
+    fs.writeFileSync(path.join(root, "target.md"), "---\nowner: Bob\ncount: 3\n---\n# Target\n");
+    const schema = { properties: { reference: { "x-okf-link": {
+      resolution: "document-relative",
+      syntax: "plain",
+      tooltip_shows_fields: ["owner", "count"],
+    } } } };
+    const linkResults = await inspectFrontmatterLinks({ reference: "target.md" }, schema, {
+      files: createNodeFileSystem(), filePath: path.join(root, "doc.md"), workspaceRoots: [root],
+    });
+    const markup = renderPropertiesTable(resultWith({
+      fields: [fieldWith({ name: "reference", value: "target.md", linkResults })],
+    }), true);
+    assert.match(markup, /title="target\.md\nowner: Bob\ncount: 3"/u);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("pending links show a spinner after their text", () => {
@@ -347,7 +378,6 @@ test("renders boolean values as read-only checkboxes in preview mode", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-004#S2
-// @tests_req SwRS-MDOKFSTUDIO-FM-004#S5
 test("caps long list previews and reports omitted items", () => {
   const omitted = 5;
   const value = Array.from({ length: MAX_LIST_ITEMS + omitted }, (_, index) => `item-${index + 1}`);
@@ -431,6 +461,19 @@ test("error rows carry the red underline class and hover tooltip", () => {
   // The tooltip joins doc title, description, and issues with real newlines.
   assert.match(markup, /title="UUID\u000aStable identifier\.\u000amust match format &quot;uuid&quot;"/u);
   assert.match(markup, /data-okf-errors="1"/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-009#S5
+test("the row tooltip names the title, the description and the allowed values, then the enum message", () => {
+  const titleOf = (value: string, issues: FieldEntry["issues"]): string => {
+    const markup = renderPropertiesTable(resultWith({
+      fields: [fieldWith({ name: "status", value, doc: { title: "Status", description: "Lifecycle" }, enums: ["draft", "active"], issues })],
+    }), true);
+    return /<tr[^>]* title="([^"]*)">/u.exec(markup)?.[1] ?? "";
+  };
+  assert.equal(titleOf("draft", []), "Status\nLifecycle\nAllowed: draft, active");
+  const message = "must be equal to one of the allowed values";
+  assert.equal(titleOf("retired", [{ severity: "error", message }]), `Status\nLifecycle\nAllowed: draft, active\n${message}`);
 });
 
 test("missing required fields are summarized after the table", () => {
@@ -629,7 +672,7 @@ test("schema-matched tables add a third description column", () => {
 });
 
 test("renders empty lists without a phantom preview item", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-FM-004#S5
+  // @tests_req SwRS-MDOKFSTUDIO-FM-004#S2
   const markup = renderPropertiesTable(resultWith({
     fields: [fieldWith({
       name: "derives_from",
@@ -661,7 +704,6 @@ test("marks schema-nullable fields in row metadata", () => {
 
 test("escapes list preview items without truncating short lists", () => {
   // @tests_req SwRS-MDOKFSTUDIO-FM-004#S2
-  // @tests_req SwRS-MDOKFSTUDIO-FM-004#S5
   const markup = renderPropertiesTable(resultWith({
     fields: [fieldWith({
       name: "links",
@@ -852,6 +894,7 @@ function linkWith(overrides: Partial<FrontmatterLinkResult>): FrontmatterLinkRes
   } as FrontmatterLinkResult;
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-015#S4
 test("linkStatusLabel maps every diagnostic family to a plain label", () => {
   const cases: Array<[Partial<FrontmatterLinkResult>, string]> = [
     [{ message: "target 'a.md' does not resolve to a file" }, "File not found"],
@@ -871,6 +914,7 @@ test("linkStatusLabel maps every diagnostic family to a plain label", () => {
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S7
 test("invalid links show an icon and a plain label instead of the error code", () => {
   const markup = renderPropertiesTable(resultWith({
     schemaFound: true,
@@ -928,7 +972,7 @@ test("T30: replacing with precomputed markup is identical to replacing from the 
   assert.equal(replacePropertiesTableHtml(html, oldMarkup), html);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FM-003#S3
+// @tests_req SwRS-MDOKFSTUDIO-FM-003#S5
 test("a long key carries its full name as tooltip, a short key keeps the row tooltip", () => {
   const longName = "a_deliberately_very_long_property_name";
   const markup = renderPropertiesTable(resultWith({

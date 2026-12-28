@@ -38,6 +38,7 @@ test("a value change edits the field in place and gives the edited text", () => 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-027#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-027#S2
 test("a YAML value is parsed; invalid YAML is refused unless the save is a flush", () => {
   const frontmatter = result([field("count", 3, "number")]);
   const parsed = plan(planFrontmatterSave(SOURCE, frontmatter, { fieldName: "count", fieldValue: "4", fieldValueFormat: "yaml" }));
@@ -51,12 +52,17 @@ test("a YAML value is parsed; invalid YAML is refused unless the save is a flush
   assert.deepEqual(planFrontmatterSave(SOURCE, frontmatter, { fieldName: "count", fieldValue: 4, fieldValueFormat: "yaml" }), {
     error: "The YAML field value must be text.",
   });
+  for (const blank of ["", "  \n"]) {
+    assert.deepEqual(planFrontmatterSave(SOURCE, frontmatter, { fieldName: "count", fieldValue: blank, fieldValueFormat: "yaml" }), {
+      error: "Invalid YAML value: Enter a YAML value.",
+    });
+  }
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-034#S5
 // @tests_req SwRS-MDOKFSTUDIO-FM-034#S6
 // @tests_req SwRS-MDOKFSTUDIO-FM-027#S3
-// @tests_req SwRS-MDOKFSTUDIO-FM-029#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-027#S7
 // @tests_req SwRS-MDOKFSTUDIO-FM-029#S5
 test("a stale field, a bad new key and a value of the wrong type are refused", () => {
   const frontmatter = result([field("title", "Old", "text"), field("count", 3, "number")], { schemaFound: true });
@@ -106,6 +112,17 @@ test("add, rename and remove plan their edits; a duplicate name is named in the 
   });
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-037#S5
+test("the plain style is accepted only for a field whose current value is the empty string", () => {
+  const source = '---\nempty: ""\nfull: "Old"\n---\n';
+  const frontmatter = result([field("empty", "", "unknown"), field("full", "Old", "text")]);
+  const save = (fieldName: string): string => plan(planFrontmatterSave(source, frontmatter, {
+    fieldName, fieldValue: "Ann", fieldValueStyle: "plain",
+  })).candidateSource;
+  assert.match(save("empty"), /^empty: Ann$/mu);
+  assert.match(save("full"), /^full: "Ann"$/mu);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-FM-027#S5
 // @tests_req SwRS-MDOKFSTUDIO-FM-027#S6
 test("with a schema the save needs the check of its edited text", () => {
@@ -129,6 +146,7 @@ test("with a schema the save needs the check of its edited text", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-031#S4
+// @tests_req SwRS-MDOKFSTUDIO-FM-031#S5
 // @tests_req SwRS-MDOKFSTUDIO-FM-031#S6
 test("a remove may not leave a required field newly missing", () => {
   const frontmatter = result([field("title", "Old", "text"), field("count", 3, "number")], {
@@ -141,7 +159,12 @@ test("a remove may not leave a required field newly missing", () => {
   });
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-027#S4
 test("a value fits its field type only with a schema and a known type", () => {
+  const untyped = plan(planFrontmatterSave(SOURCE, result([field("count", 3, "number")]), { fieldName: "count", fieldValue: "three" }));
+  assert.match(untyped.candidateSource, /^count: three$/mu, "without a schema no type check applies and the value is written");
+  const nullable = result([field("count", 3, "number", { nullable: true })], { schemaFound: true });
+  assert.match(plan(planFrontmatterSave(SOURCE, nullable, { fieldName: "count", fieldValue: null })).candidateSource, /^count: null$/mu);
   assert.equal(frontmatterValueMatchesField(field("n", 1, "number"), "x", false), true);
   assert.equal(frontmatterValueMatchesField(field("n", 1, "unknown"), "x", true), true);
   assert.equal(frontmatterValueMatchesField(field("n", 1, "number"), Number.NaN, true), false);

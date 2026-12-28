@@ -221,6 +221,59 @@ test("auto-detected git roots outside the workspace are ignored", async () => {
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-013#S7
+// @tests_req SwRS-MDOKFSTUDIO-FM-013#S8
+test("a configured root is the one used, and one that is not a folder is unavailable with no fall back", async () => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "okf-link-configured-root-")));
+  const source = path.join(root, "active.md");
+  // Both conventions find a root here: an index file for the bundle, a Git folder for the project.
+  fs.mkdirSync(path.join(root, ".git"));
+  fs.mkdirSync(path.join(root, "docs"));
+  fs.mkdirSync(path.join(root, "bundle", "docs"), { recursive: true });
+  for (const file of [source, path.join(root, "index.md"), path.join(root, "docs", "t.md"), path.join(root, "bundle", "docs", "t.md")]) {
+    fs.writeFileSync(file, "# A\n", "utf8");
+  }
+  const inspect = async (target: string, resolution: string, settings: Record<string, string>) => (await inspectFrontmatterLinks(
+    { target },
+    { properties: { target: { "x-okf-link": { resolution, syntax: "plain" } } } },
+    { files, filePath: source, workspaceRoots: [root], ...settings },
+  ))[0]!;
+  try {
+    const bundled = await inspect("docs/t.md", "bundle-relative", { bundleRoot: "bundle" });
+    assert.equal(bundled.resolvedPath, path.join(root, "bundle", "docs", "t.md"));
+    assert.equal((await inspect("bundle/docs/t.md", "project-relative", { projectRoot: root })).status, "valid");
+    for (const value of ["missing", path.join("docs", "t.md")]) {
+      for (const [setting, resolution] of [["bundleRoot", "bundle-relative"], ["projectRoot", "project-relative"]] as const) {
+        const result = await inspect("docs/t.md", resolution, { [setting]: value });
+        assert.equal(result.code, "W15", `${setting} ${value}`);
+        assert.equal(result.message, `Skipped file-link check at 'target': ${resolution} root is unavailable`);
+      }
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S5
+test("a line label needs the marker and the identity on one line, the identity being the field or the document name", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "okf-link-line-"));
+  fs.writeFileSync(path.join(root, "target.md"), "Evidence target\nEvidence active\nEvidence ddx\nxEvidence dd\n");
+  const markerLine = async (frontmatter: Record<string, unknown>, idMarker: string | undefined) => (await inspectFrontmatterLinks(
+    { ...frontmatter, target: "target.md" },
+    { properties: { target: { "x-okf-link": {
+      ...linkAnnotation, show_line_number: true, basename_marker: "Evidence", ...(idMarker ? { id_marker: idMarker } : {}),
+    } } } },
+    { files, filePath: path.join(root, "active.md"), workspaceRoots: [root] },
+  ))[0]!.markerLine;
+  try {
+    assert.equal(await markerLine({ id: "dd" }, "id"), undefined, "neither ddx nor xEvidence matches dd");
+    assert.equal(await markerLine({}, "id"), undefined, "a field the document does not define: the file name is not used");
+    assert.equal(await markerLine({ id: "dd" }, undefined), 2, "without id_marker, the name of the document, not of the target");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-FM-016#S9
 test("a linked file is read up to 64 KiB, and fields past the cap are unavailable with the reason", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "okf-link-cap-"));

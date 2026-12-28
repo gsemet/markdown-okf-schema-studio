@@ -122,6 +122,7 @@ test("Escape cancels an unsaved frontmatter key edit", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-024#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-024#S9
 test("edit mode exposes schema enum controls and saves the selected value", () => {
   const harness = createRuntimeHarness({ mapFrontmatter: true });
   assert.equal(harness.frontmatterNameCell.getAttribute("tabindex"), null);
@@ -140,6 +141,8 @@ test("edit mode exposes schema enum controls and saves the selected value", () =
   assert.equal(select.parentElement?.parentElement, harness.frontmatterValueCell);
   assert.deepEqual(select.childElements.map((option) => option.value), ["", "draft", "active"]);
   assert.equal(select.getAttribute("data-okf-empty-select"), "false");
+  assert.equal(harness.createdElements.some((element) => element.getAttribute("data-okf-set-null") === "true"), false,
+    "a field that is not nullable has no Set to null");
   assert.equal(harness.frontmatterValueDisplay.getAttribute("hidden"), "");
   assert.ok(harness.createdElements.some((element) =>
     element.getAttribute("data-okf-frontmatter-operation") === "remove"));
@@ -165,6 +168,7 @@ test("edit mode exposes schema enum controls and saves the selected value", () =
   );
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-024#S7
 test("boolean frontmatter values use a checkbox and save on change", () => {
   const harness = createRuntimeHarness({ mapFrontmatter: true });
   harness.frontmatterRow.setAttribute("data-okf-type", "checkbox");
@@ -217,6 +221,7 @@ test("one click on a boolean value cell toggles and saves it", () => {
   assert.ok(status);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-024#S6
 test("one click on a true boolean value cell saves false", () => {
   const harness = createRuntimeHarness({ mapFrontmatter: true });
   harness.frontmatterRow.setAttribute("data-okf-type", "checkbox");
@@ -229,8 +234,25 @@ test("one click on a true boolean value cell saves false", () => {
     stopPropagation: () => undefined,
   });
   assert.equal(harness.messages.at(-1)?.fieldValue, false);
+  assert.equal(frontmatterSaves(harness).length, 1, "one save");
+  assert.equal(harness.createdElements.find((element) => element.type === "checkbox")?.className, "okf-value-checkbox");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-024#S7
+test("a boolean without a schema opens the YAML editor: no one-click toggle", () => {
+  const harness = createRuntimeHarness({
+    mapFrontmatter: true,
+    frontmatterRowAttributes: {
+      "data-okf-schema-found": "false", "data-okf-type": "checkbox", "data-okf-value": "true", "data-okf-value-yaml": "true\n",
+    },
+  });
+  openFrontmatterValueEditor(harness);
+  assert.equal(harness.createdElements.find((element) => element.tagName === "TEXTAREA")?.value, "true\n");
+  assert.equal(harness.createdElements.some((element) => element.type === "checkbox"), false);
+  assert.equal(frontmatterSaves(harness).length, 0);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-024#S7
 test("clicking a boolean name cell still opens the key editor and reading mode does nothing", () => {
   const harness = createRuntimeHarness({ mapFrontmatter: true });
   harness.frontmatterRow.setAttribute("data-okf-type", "checkbox");
@@ -253,6 +275,7 @@ test("clicking a boolean name cell still opens the key editor and reading mode d
   assert.equal(harness.messages.some((message) => message.type === "previewFrontmatterSave"), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-026#S5
 // @tests_req SwRS-MDOKFSTUDIO-FM-026#S2
 test("frontmatter list editor supports add, reorder, remove, and direct array saves", () => {
   const harness = createRuntimeHarness();
@@ -287,6 +310,7 @@ test("frontmatter list editor supports add, reorder, remove, and direct array sa
     preventDefault: () => undefined,
   });
   assert.deepEqual(inputs().map((input) => input?.value), ["two", "one updated", "three"]);
+  assert.deepEqual(inputs().map((input) => input?.getAttribute("aria-label")), ["List item 1", "List item 2", "List item 3"]);
 
   const addButton = harness.createdElements.find((element) =>
     element.getAttribute("aria-label") === "Add list item");
@@ -304,6 +328,7 @@ test("frontmatter list editor supports add, reorder, remove, and direct array sa
   assert.equal(JSON.stringify(save?.fieldValue), '["two","one updated","three","four"]');
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-026#S6
 test("list dragging shows the insertion boundary, reorders items, and suppresses drag blur saves", () => {
   const harness = createRuntimeHarness();
   harness.frontmatterRow.setAttribute("data-okf-type", "list");
@@ -396,6 +421,7 @@ test("list dragging shows the insertion boundary, reorders items, and suppresses
   assert.equal(JSON.stringify(harness.messages.at(-1)?.fieldValue), '["two","three","one"]');
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-024#S9
 test("nullable list editor can set its value as null", () => {
   const harness = createRuntimeHarness();
   harness.frontmatterRow.setAttribute("data-okf-type", "list");
@@ -413,6 +439,9 @@ test("nullable list editor can set its value as null", () => {
     element.getAttribute("data-okf-list-set-null") === "true");
   assert.ok(setNullButton);
   assert.equal(setNullButton.textContent, "Set to null");
+  assert.equal(setNullButton.className, "okf-list-editor-null");
+  const listEditor = harness.createdElements.find((element) => element.className === "okf-list-editor");
+  assert.ok(listEditor?.contains(setNullButton), "inside the list editor");
   setNullButton.dispatch("click", { stopPropagation: () => undefined });
 
   const save = harness.messages.at(-1);
@@ -421,6 +450,7 @@ test("nullable list editor can set its value as null", () => {
   assert.equal(save?.fieldValue, null);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-024#S8
 test("nullable scalar editor can set its value to null", () => {
   const harness = createRuntimeHarness();
   harness.frontmatterRow.setAttribute("data-okf-type", "text");
@@ -440,6 +470,7 @@ test("nullable scalar editor can set its value to null", () => {
   const editor = harness.createdElements.find((element) =>
     element.getAttribute("data-okf-frontmatter-editor") === "true");
   assert.ok(editor?.childElements.includes(setNullButton));
+  assert.equal(setNullButton.getAttribute("aria-label"), "Set lifecycle value to null");
   assert.equal(setNullButton.textContent, "Set to null");
   setNullButton.dispatch("click", { stopPropagation: () => undefined });
 
@@ -918,6 +949,7 @@ test("text frontmatter values use a wrapping textarea that grows with its conten
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-025#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-025#S3
 test("Enter saves a one-line frontmatter text field and Shift+Enter does not", () => {
   const { harness, textarea } = openTextFieldEditor("Alpha");
   assert.equal(textarea.getAttribute("aria-keyshortcuts"), "Enter Shift+Enter");
@@ -932,6 +964,10 @@ test("Enter saves a one-line frontmatter text field and Shift+Enter does not", (
   });
   assert.equal(shiftPrevented, false);
   assert.equal(frontmatterSaves(harness).length, 0);
+  for (const held of [{ isComposing: true }, { altKey: true }]) {
+    textarea.dispatch("keydown", { key: "Enter", ...held, preventDefault: () => undefined });
+    assert.equal(frontmatterSaves(harness).length, 0, JSON.stringify(held));
+  }
 
   let prevented = false;
   textarea.dispatch("keydown", {
@@ -944,6 +980,7 @@ test("Enter saves a one-line frontmatter text field and Shift+Enter does not", (
   assert.equal(saves[0]?.fieldValue, "Beta");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-025#S2
 test("Enter in a multi-line frontmatter text value inserts a line; Cmd/Ctrl+Enter saves", () => {
   const { harness, textarea } = openTextFieldEditor("Alpha");
   textarea.value = "a\nb";
@@ -959,11 +996,16 @@ test("Enter in a multi-line frontmatter text value inserts a line; Cmd/Ctrl+Ente
   const saves = frontmatterSaves(harness);
   assert.equal(saves.length, 1);
   assert.equal(saves[0]?.fieldValue, "a\nb");
+  const control = openTextFieldEditor("Alpha");
+  control.textarea.value = "a\nb";
+  control.textarea.dispatch("keydown", { key: "Enter", ctrlKey: true, preventDefault: () => undefined });
+  assert.equal(frontmatterSaves(control.harness)[0]?.fieldValue, "a\nb");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-025#S4
 test("saving a frontmatter text field strips trailing line breaks unless the original had one", () => {
   const { harness, textarea } = openTextFieldEditor("Alpha");
-  textarea.value = "Beta\n";
+  textarea.value = "Beta\n\n";
   textarea.dispatch("blur", {});
   const saves = frontmatterSaves(harness);
   assert.equal(saves.length, 1);
@@ -1091,6 +1133,7 @@ test("T41: Enter saves a new custom key as plain text and Shift+Enter adds a lin
   assert.equal(saves[0]?.fieldValueStyle, "plain");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-037#S5
 test("T41: an existing field's save does not ask for a plain scalar", () => {
   const { harness, textarea } = openTextFieldEditor("Alpha");
   textarea.value = "Beta";

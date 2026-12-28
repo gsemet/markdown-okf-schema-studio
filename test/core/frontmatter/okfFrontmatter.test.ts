@@ -25,6 +25,7 @@ import {
 } from "../../../src/core/frontmatter/okfFrontmatter";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
 import { nodeSchemaFiles } from "../../../src/node-services/schemaFiles";
+import { renderPropertiesTable } from "../../../src/core/frontmatter/propertiesTable";
 import { inspectFrontmatterLinks } from "../../../src/core/frontmatter/fileLinks";
 import { needsSymlinks } from "../../shared/symlinks";
 
@@ -223,6 +224,23 @@ test("parseYamlValue handles structured values and rejects malformed YAML", () =
   assert.deepEqual(parsed.value, { owner: "platform", labels: ["alpha", "beta"] });
   assert.equal(parseYamlValue("owner: [unclosed").valid, false);
   assert.equal(parseYamlValue("  \n").valid, false);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-006#S1
+test("findSchemaDirectory takes the nearest _schema folder above the document", () => {
+  const fsRoot = makeSyntheticFs({
+    "_schema/root.schema.yaml": "type: object",
+    "docs/_schema/docs.schema.yaml": "type: object",
+    "docs/guide/doc.md": "body",
+  });
+  try {
+    assert.equal(
+      findSchemaDirectory(nodeSchemaFiles, path.join(fsRoot.root, "docs/guide/doc.md")),
+      path.join(fsRoot.root, "docs/_schema"),
+    );
+  } finally {
+    fs.rmSync(fsRoot.root, { recursive: true, force: true });
+  }
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-006#S4
@@ -701,7 +719,7 @@ test("frontmatter link identity prefers the configured id and otherwise uses the
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FM-018#S3
+// @tests_req SwRS-MDOKFSTUDIO-FM-012#S2
 test("analyzeFrontmatter attaches nested link results to the parent field", async () => {
   const fsRoot = makeSyntheticFs({
     "index.md": "# Bundle\n",
@@ -933,6 +951,34 @@ test("filename-stem links report W15 when matching candidates are unavailable", 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-018#S3
+test("a required field the document lacks is listed last, empty, with its error", () => {
+  const schemaYaml = [
+    "type: object",
+    "properties:",
+    "  title: { type: string }",
+    "  type: { type: string }",
+    "required: [title]",
+  ].join("\n");
+  const fsRoot = makeSyntheticFs({ "_schema/note.schema.yaml": schemaYaml, "docs/D.md": "x" });
+  try {
+    const result = analyzeFrontmatter({
+      schemaFiles: nodeSchemaFiles,
+      filePath: path.join(fsRoot.root, "docs/D.md"),
+      sourceText: "---\ntype: note\n---\nBody.\n",
+      stopDir: fsRoot.root,
+      strictAdditionalProperties: false,
+    });
+    const markup = renderPropertiesTable(result, true);
+    const rows = [...markup.matchAll(/<tr [^>]*data-okf-field="([^"]+)"[^]*?<\/tr>/gu)];
+    assert.deepEqual(rows.map((row) => row[1]), ["type", "title"]);
+    const added = rows.at(-1)![0];
+    assert.match(added, /data-okf-value="null"|data-okf-value=""/u);
+    assert.match(added, /Required field &quot;title&quot; is missing\./u);
+  } finally {
+    fs.rmSync(fsRoot.root, { recursive: true, force: true });
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-FM-018#S6
 test("strict mode warns on unknown fields; lenient mode does not", () => {
   const schemaYaml = [
@@ -1244,7 +1290,6 @@ test("T41: a custom key goes after the last row of the table, where non-schema k
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-032#S1
-// @tests_req SwRS-MDOKFSTUDIO-FM-037#S1
 test("T41: beforeField inserts above the named field with a one-line diff", () => {
   const source = "---\nscope: Core\nstatus: draft\n---\nBody\n";
   const patch = createFrontmatterFieldPatch(source, "type", "SwRS", { beforeField: "scope" });
@@ -1282,6 +1327,7 @@ test("T41: plain scalar safety", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-037#S4
+// @tests_req SwRS-MDOKFSTUDIO-FM-037#S5
 test("T41: plainScalar writes a new custom key's text unquoted only when safe", () => {
   const edit = (value: string) => {
     const source = '---\nstatus: review\napprover: ""\npriority: 3\n---\n';
@@ -1291,7 +1337,7 @@ test("T41: plainScalar writes a new custom key's text unquoted only when safe", 
   };
   assert.equal(edit("Ann"), "---\nstatus: review\napprover: Ann\npriority: 3\n---\n");
   assert.equal(edit("two words"), "---\nstatus: review\napprover: two words\npriority: 3\n---\n");
-  for (const text of ["yes", "null", "123", "a: b", "#x", " lead"]) {
+  for (const text of ["yes", "on", "null", "123", "a: b", "#x", " lead"]) {
     const result = edit(text);
     const parsed = extractFrontmatter(result).frontmatter;
     assert.equal(parsed?.approver, text);
@@ -1308,6 +1354,7 @@ test("T41: without plainScalar an edited quoted value keeps its quotes", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-037#S4
+// @tests_req SwRS-MDOKFSTUDIO-FM-037#S5
 test("T41: plainScalar quotes a date-like value", () => {
   const source = '---\napprover: ""\n---\n';
   const patch = createFrontmatterFieldPatch(source, "approver", "2026-10-13", { plainScalar: true });
@@ -1355,6 +1402,41 @@ test("inherited Object.prototype names are not treated as present or declared fi
       ));
     }
     assert.equal(Object.hasOwn(effectiveProperties({ properties: { a: {} } }).properties, "toString"), false);
+  } finally {
+    fs.rmSync(fsRoot.root, { recursive: true, force: true });
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-009#S7
+test("a key named like an object member is declared only when the schema declares it", () => {
+  const schema = (declared: string): string => [
+    "type: object",
+    "properties:",
+    "  type: { type: string }",
+    `  ${declared}: { type: string }`,
+    `required: [type, ${declared}]`,
+  ].join("\n");
+  const fsRoot = makeSyntheticFs({
+    "_schema/undeclared.schema.yaml": schema("toString"),
+    "_schema/declared.schema.yaml": schema("constructor"),
+    "docs/U.md": "---\ntype: undeclared\nconstructor: mine\n---\nBody.\n",
+    "docs/D.md": "---\ntype: declared\nconstructor: mine\n---\nBody.\n",
+  });
+  try {
+    const analyze = (name: string) => analyzeFrontmatter({
+      schemaFiles: nodeSchemaFiles,
+      filePath: path.join(fsRoot.root, "docs", name),
+      sourceText: fs.readFileSync(path.join(fsRoot.root, "docs", name), "utf8"),
+      stopDir: fsRoot.root,
+      strictAdditionalProperties: false,
+    });
+    const undeclared = analyze("U.md");
+    assert.equal(undeclared.fields.find((field) => field.name === "constructor")?.known, false);
+    assert.deepEqual(undeclared.missingRequiredFields, ["toString"]);
+    const declared = analyze("D.md");
+    assert.equal(declared.fields.find((field) => field.name === "constructor")?.known, true);
+    assert.deepEqual(declared.missingRequiredFields, []);
+    assert.equal(declared.summary.errors, 0);
   } finally {
     fs.rmSync(fsRoot.root, { recursive: true, force: true });
   }

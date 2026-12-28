@@ -485,6 +485,7 @@ test("frontmatter tooltips preserve exact safe text and restore accessible metad
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-015#S3
 // @tests_req SwRS-MDOKFSTUDIO-FM-015#S6
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S7
 test("an invalid link span shows its full message in a tooltip on keyboard focus", () => {
   const harness = createRuntimeHarness({ viewportHeight: 600, controlsHeight: 116 });
   const title = "[E10] target 'missing.py' does not resolve to a file";
@@ -501,6 +502,7 @@ test("an invalid link span shows its full message in a tooltip on keyboard focus
   assert.ok(!harness.body.contains(tooltip));
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S7
 test("a pending link never opens a tooltip", () => {
   const harness = createRuntimeHarness({ viewportHeight: 600, controlsHeight: 116 });
   const span = new RuntimeElement({
@@ -527,6 +529,17 @@ test("the badge click scrolls to and focuses the first issue row and highlights 
   assert.equal(harness.frontmatterValueCell.getAttribute("data-okf-issue-highlight"), null);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-010#S4
+test("the badge click with only an info row scrolls nothing and highlights nothing", () => {
+  const harness = createRuntimeHarness({ viewportHeight: 600 });
+  const badge = new RuntimeElement({ "data-okf-badge": "" }, harness.windowState, 0, 20, "button");
+  harness.windowState.scrollY = 900;
+  harness.dispatchDocument("click", { target: badge, preventDefault: () => undefined });
+  assert.equal(harness.windowState.scrollY, 900);
+  assert.equal(harness.frontmatterValueCell.getAttribute("data-okf-issue-highlight"), null);
+  assert.equal(harness.frontmatterValueCell.focusOptions, undefined);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-FM-021#S3
 // @tests_req SwRS-MDOKFSTUDIO-FM-019#S3
 test("the badge click expands a table that started collapsed from the carried state and reports it", () => {
@@ -542,21 +555,24 @@ test("the badge click expands a table that started collapsed from the carried st
   assert.equal(report?.viewToggle, undefined);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S7
 test("switching frontmatter tooltip links removes the old tooltip and absent ARIA metadata", () => {
-  const harness = createRuntimeHarness({ viewportHeight: 600, controlsHeight: 116 });
+  const harness = createRuntimeHarness({ viewportHeight: 600, viewportWidth: 900, controlsHeight: 116 });
   const first = new RuntimeElement({ class: "okf-frontmatter-link", title: "First fields" },
     harness.windowState, 160, 20, "a");
   const second = new RuntimeElement({ class: "okf-frontmatter-link", title: "Second fields" },
     harness.windowState, 590, 20, "a");
   harness.dispatchDocument("mouseover", { target: first });
   const firstTooltip = harness.createdElements.at(-1)!;
+  assert.equal(firstTooltip.style.getPropertyValue("top"), "188px", "below a link near the middle");
+  assert.equal(firstTooltip.style.getPropertyValue("max-width"), "480px");
   harness.dispatchDocument("focusin", { target: second });
   const secondTooltip = harness.createdElements.at(-1)!;
   assert.ok(!harness.body.contains(firstTooltip));
   assert.equal(first.getAttribute("title"), "First fields");
   assert.equal(first.getAttribute("aria-describedby"), null);
   assert.equal(secondTooltip.textContent, "Second fields");
-  assert.equal(secondTooltip.style.getPropertyValue("top"), "582px");
+  assert.equal(secondTooltip.style.getPropertyValue("top"), "582px", "above a link at the bottom, under the toolbar");
   harness.dispatchDocument("focusout", { target: second });
   assert.equal(second.getAttribute("aria-describedby"), null);
   assert.ok(!harness.body.contains(secondTooltip));

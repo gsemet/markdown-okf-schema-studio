@@ -45,6 +45,7 @@ tested_in_files:
 - test/core/frontmatter/okfFrontmatterPatches.test.ts
 - test/page/runtimeFrontmatterEditor.test.ts
 - test/page/runtimeFrontmatterFields.test.ts
+- test/session/frontmatterOnce.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
