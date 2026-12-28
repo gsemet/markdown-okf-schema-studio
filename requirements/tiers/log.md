@@ -2,6 +2,14 @@
 
 ## 2026-12-28
 
+### A move made between the new content and a late Replace answer is kept: SwRS-MDOKFSTUDIO-PREVIEW-042 S9
+
+Reason: CR-721. When the host's answer to Replace came after the new content, a match reached in between was left for the one before it. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-PREVIEW-042 (proposed): S9 gains a row for a move made after the new content and before the answer, and the verification notes follow.
+- SwRS-MDOKFSTUDIO-PREVIEW-043 (proposed): in S7, the accepted answer of such a replacement asks the dry run that fell due while it was in flight; a refused or timed-out answer does not.
+- Verification: test/page/modules/findBar.test.ts and test/page/ownScroll.test.ts.
+
 ### Use case walks of the embed area, tested and accepted: SwRS-MDOKFSTUDIO-EDIT-003 S3 new, SwRS-MDOKFSTUDIO-EMBED markers corrected
 
 Reason: CR-713. The four paths of the embed use case had an "Accepted by" and no "Tested by", and their walks left steps unproven. The walks found one defect, fixed here: in a Studio embedded in a web application, the undo, redo, select all and delete line keys did nothing in a block or table-cell text box. No approved requirement changes.

@@ -111,7 +111,7 @@ span of each match that maps one-to-one to the source, and no other text, in one
 | An open edit | No request from the page; the host refuses a dry run with its reason, and the note keeps the page's count |
 | The host refuses or the request times out | The note keeps the page's count |
 | No mapped match maps to the source | The host answers every sent match as skipped |
-| A replacement in flight | No request; the next search after it asks again |
+| A replacement in flight | No request; the next search after it asks again, and so does an accepted answer when the reader moved among the matches of the new content before it; a refused or timed-out answer does not |
 | A replacement text longer than a replace accepts | The request is sent all the same (it holds no replacement text); the click refuses the replacement as too long |
 | The reader clicks Replace or Replace all | The note after the answer still reads "Replaced R matches; N matches cannot be replaced from the preview" (SwRS-MDOKFSTUDIO-PREVIEW-043) |
 

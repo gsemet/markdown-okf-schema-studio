@@ -87,6 +87,8 @@ interface Replacement {
   index: number | undefined;
   /** The reader chose a match since it was asked: theirs wins. */
   moved: boolean;
+  /** The reader moved among the matches of its new content before the answer: nothing is left to move. */
+  overtaken?: boolean;
 }
 
 const REPLACE_ALL_LIMIT = 5000;
@@ -408,6 +410,12 @@ export function installFindBar(
   const move = (step: number): void => {
     if (matches.length === 0) return;
     current = (current + step + matches.length) % matches.length;
+    // A move after the new content and before the answer: these matches are those of that content, so
+    // there is no index left to adjust and the answer only writes the note.
+    if (asking && hooks.revision() > asking.revision) {
+      asking.overtaken = true;
+      asking = undefined;
+    }
     if (asking) follow(asking);
     if (pending) follow(pending);
     showCurrent(true);
@@ -523,6 +531,8 @@ export function installFindBar(
           + (skipped > 0 ? `; ${plural(skipped, "match")} cannot be replaced from the preview` : "");
         // Unless the reader searched again meanwhile.
         if (asking === asked) moveOn(asked, answer.unchanged === true);
+        // No search follows, and the dry run of the new content may have fallen due while busy.
+        else if (asked.overtaken) scheduleDryRun();
       } else {
         message = answer.reason ?? "The replacement failed.";
       }

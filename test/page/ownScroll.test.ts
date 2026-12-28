@@ -1017,3 +1017,19 @@ test("Enter or F3 while a replacement is in flight wins over its late answer", (
     assert.equal(harness.windowState.scrollY, 980, key);
   }
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("an answer that follows the new content and a move of the reader leaves the page where it is", () => {
+  const harness = onFirstOfTwoMatches();
+  replace(harness, "horse");
+  update(harness, FIRST_REPLACED);
+  findKey(harness, "Enter", part(harness, "data-find-input"));
+  settle(harness);
+  // The reader then scrolls elsewhere.
+  readAt(harness);
+  const from = harness.messages.length;
+  answerReplace(harness);
+  settle(harness);
+  assert.equal(countOf(harness), "1 of 1");
+  assertNotMoved(harness, from);
+});

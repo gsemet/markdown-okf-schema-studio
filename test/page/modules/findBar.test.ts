@@ -871,3 +871,92 @@ test("a replacement rendered before its answer shows the next match when the ans
   harness.held.at(-1)!.done({ ok: true, replaced: 1, skipped: 0 });
   assert.equal(text(harness, COUNT), "1 of 2");
 });
+
+/**
+ * Four matches, the `replaced` one (from 0) being replaced, the answer held: the returned `answer`
+ * sends it and checks that it wrote the note.
+ */
+function heldOverFour(replaced: number, replacement: string) {
+  const harness = replacing("a zebra, a zebra, a zebra, a zebra", "zebra", { holdAnswers: true });
+  for (let step = 0; step < replaced; step++) harness.bar.next();
+  replaceOne(harness, replacement);
+  const words = ["zebra", "zebra", "zebra", "zebra"];
+  words[replaced] = replacement;
+  const rendered = (): void => harness.update(words.map((word) => `a ${word}`).join(", "));
+  const press = (shiftKey = false): void => {
+    harness.key({ key: "Enter", shiftKey }, harness.query("[data-find-input]"));
+  };
+  const answer = (): void => {
+    harness.held.at(-1)!.done({ ok: true, replaced: 1, skipped: 0 });
+    assert.equal(text(harness, "[data-find-note]"), "Replaced 1 match");
+  };
+  return { ...harness, rendered, press, answer };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+for (const [name, replaced, shown, moved] of [
+  ["first", 0, "1 of 3", "2 of 3"],
+  ["second", 1, "2 of 3", "3 of 3"],
+] as const) {
+  test(`${name} match replaced: a move between the new content and the answer keeps the reader's match`, () => {
+    const harness = heldOverFour(replaced, "lion");
+    harness.rendered();
+    assert.equal(text(harness, COUNT), shown);
+    harness.press();
+    assert.equal(text(harness, COUNT), moved);
+    const paints = harness.painted.length;
+    harness.answer();
+    assert.equal(text(harness, COUNT), moved);
+    assert.equal(harness.painted.length, paints, "the answer moves neither the match nor the page");
+  });
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+for (const [name, replaced, replacement, back, shown, moved] of [
+  ["second match, Shift+Enter", 1, "lion", true, "2 of 3", "1 of 3"],
+  ["last match, Enter", 3, "lion", false, "3 of 3", "1 of 3"],
+  ["first match by a text that still matches, Enter", 0, "big zebra", false, "1 of 4", "2 of 4"],
+] as const) {
+  test(`${name}: the move made between the new content and the answer is kept`, () => {
+    const harness = heldOverFour(replaced, replacement);
+    harness.rendered();
+    assert.equal(text(harness, COUNT), shown);
+    harness.press(back);
+    assert.equal(text(harness, COUNT), moved);
+    harness.answer();
+    assert.equal(text(harness, COUNT), moved);
+  });
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("a move before the new content and another one after it: the last one wins over the late answer", () => {
+  const harness = heldOverFour(0, "lion");
+  harness.press();
+  harness.rendered();
+  harness.press();
+  assert.equal(text(harness, COUNT), "3 of 3");
+  harness.answer();
+  assert.equal(text(harness, COUNT), "3 of 3");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-043#S7
+test("an answer later than the dry run of the new content, after a move, still asks the skipped count", () => {
+  const harness = heldOverFour(0, "lion");
+  harness.rendered();
+  // The dry run of the new content falls due while the replacement is still in flight: not asked.
+  harness.tick();
+  harness.press();
+  const paints = harness.painted.length;
+  const sent = harness.held.length;
+  harness.answer();
+  harness.tick();
+  assert.equal(harness.held.length, sent + 1, "the dry run is asked once the answer is in");
+  assert.equal(harness.held.at(-1)!.payload.dryRun, true);
+  harness.held.at(-1)!.done({ ok: true, replaced: 0, skipped: 1 });
+  assert.equal(text(harness, "[data-find-note]"), "Replaced 1 match");
+  assert.equal(text(harness, COUNT), "2 of 3");
+  assert.equal(harness.painted.length, paints, "neither the match nor the page moves");
+  harness.type("[data-find-replace-input]", "tiger");
+  assert.equal(text(harness, "[data-find-note]"), "1 match cannot be replaced from the preview");
+});
