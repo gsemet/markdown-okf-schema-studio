@@ -733,7 +733,7 @@ test("one search per wikilink name runs at a time", async () => {
       return Promise.resolve([]);
     };
     await f.manager.links.resolve(f.preview, "wiki:Note");
-    assert.equal(f.searches.length, 2, "a request after the search ended runs a new one");
+    assert.equal(f.searches.length, 2, "a click after the search ended runs a new one");
   } finally {
     f.cleanup();
   }

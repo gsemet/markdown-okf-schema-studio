@@ -30,11 +30,19 @@ import { fireAndForget } from "../../host-api/logger";
 export const DISCOVERY_EXCLUDE = "{**/node_modules/**,**/.git/**,**/_build/**,**/.venv/**,**/venv/**}";
 /** A link name matching more files than this is ambiguous long before; the search stops there. */
 export const MAX_DISCOVERED_FILES = 50;
+/** Finished wiki link searches that are kept; past this number the oldest is dropped. */
+export const MAX_KEPT_SEARCHES = 500;
+
+/** The paths one file search found, and its place in the order the searches started. */
+export interface LinkSearch {
+  readonly order: number;
+  readonly paths: readonly string[];
+}
 
 /** Links state of one page (owned by the links controller). */
 export interface LinkState {
-  /** File searches of the wiki links being resolved, by name: one search per name at a time. */
-  discoveries?: Map<string, Promise<readonly string[]>>;
+  /** File searches of the wiki links being resolved: one search per name at a time. */
+  discoveries?: Map<string, Promise<LinkSearch>>;
 }
 
 /** A fresh {@link LinkState}. */
@@ -60,7 +68,20 @@ function cachedFrontmatterLinkCandidate(
 
 /** The links the reader follows from the page. */
 export class LinkController {
+  /** Finished wiki link searches, by navigation roots and file name, for every preview. */
+  private readonly keptSearches = new Map<string, LinkSearch>();
+  private startedSearches = 0;
+  /** Raised when the kept paths are dropped: a search that started before is not kept, nor joined. */
+  private searchGeneration = 0;
+
   public constructor(private readonly manager: PreviewManager) {}
+
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-058
+  /** A file appeared, disappeared or moved, or the workspace folders changed: no kept search holds any more. */
+  public dropKeptSearches(): void {
+    this.keptSearches.clear();
+    this.searchGeneration += 1;
+  }
 
   /** Registers the handlers of link requests and link discovery. */
   public register(router: PageMessageRouter): void {
@@ -80,8 +101,11 @@ export class LinkController {
 
   // @implements_req SwRS-MDOKFSTUDIO-TRUST-004
   // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-058
-  /** Resolves a link request of the page (a URL, a path, a wiki link or an `okf-link:` identity). */
-  public async resolve(preview: PreviewSession, request: string) {
+  /**
+   * Resolves a link request of the page (a URL, a path, a wiki link or an `okf-link:` identity).
+   * `useKept`: a wiki link may be answered from the paths of an earlier search; a click never is.
+   */
+  public async resolve(preview: PreviewSession, request: string, useKept = false) {
     const { manager } = this;
     const { host, navigator } = manager;
     const stage = preview.stage!;
@@ -198,23 +222,62 @@ export class LinkController {
         return { kind: "blocked" as const, reason: "The frontmatter link request is invalid." };
       }
     }
-    return navigator.resolvePreviewNavigation(request, stage.activeDocumentPath, preview.workspaceRoot, async (name) => {
-      preview.links.discoveries ??= new Map();
-      const existing = preview.links.discoveries.get(name);
-      if (existing) return existing;
-      const literal = globLiteral(name);
-      const discovery = Promise.all(navigationRoots.map((root) =>
-        host.workspace.findFiles({
+    return navigator.resolvePreviewNavigation(request, stage.activeDocumentPath, preview.workspaceRoot,
+      (name) => this.discover(preview, name, useKept),
+      preview.restrictedReads ? "the standalone document directory" : "the workspace", navigationRoots);
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-058
+  /** The files named `name` below the navigation roots: kept paths that all still exist, else a search. */
+  private async discover(preview: PreviewSession, name: string, useKept: boolean): Promise<readonly string[]> {
+    const { manager } = this;
+    const roots = preview.navigationRoots;
+    const key = JSON.stringify([[...roots].sort(), name]);
+    // Kept only when a file event can drop it: a Markdown name, below roots that are all watched.
+    const keepable = !preview.restrictedReads && name.endsWith(".md")
+      && roots.every((root) => manager.events.watchesStemRoot(root));
+    const kept = useKept && keepable ? this.keptSearches.get(key) : undefined;
+    if (kept && await this.allExist(kept.paths)) return kept.paths;
+    const generation = this.searchGeneration;
+    const flight = `${generation} ${key}`;
+    preview.links.discoveries ??= new Map();
+    const literal = globLiteral(name);
+    let discovery = preview.links.discoveries.get(flight);
+    if (!discovery) {
+      const order = ++this.startedSearches;
+      discovery = Promise.all(roots.map((root) =>
+        manager.host.workspace.findFiles({
           base: root, pattern: `**/${literal}`, exclude: DISCOVERY_EXCLUDE, maxResults: MAX_DISCOVERED_FILES,
         }),
-      )).then((pathGroups) => [...new Set(pathGroups.flat())]);
-      preview.links.discoveries.set(name, discovery);
-      try {
-        return await discovery;
-      } finally {
-        preview.links.discoveries.delete(name);
+      )).then((pathGroups) => ({ order, paths: [...new Set(pathGroups.flat())] }));
+      preview.links.discoveries.set(flight, discovery);
+    }
+    let found: LinkSearch;
+    try {
+      found = await discovery;
+    } finally {
+      if (preview.links.discoveries.get(flight) === discovery) preview.links.discoveries.delete(flight);
+    }
+    // A click replaces a kept result. A search that an event overtook answers and is not kept, nor does
+    // one replace the result of a search that started after it (a click in another preview).
+    const known = this.keptSearches.get(key);
+    if (generation === this.searchGeneration && (known ? known.order <= found.order : keepable)) {
+      this.keptSearches.delete(key);
+      this.keptSearches.set(key, found);
+      if (this.keptSearches.size > MAX_KEPT_SEARCHES) {
+        this.keptSearches.delete(this.keptSearches.keys().next().value!);
       }
-    }, preview.restrictedReads ? "the standalone document directory" : "the workspace", navigationRoots);
+    }
+    return found.paths;
+  }
+
+  private async allExist(paths: readonly string[]): Promise<boolean> {
+    try {
+      await Promise.all(paths.map((file) => this.manager.host.files.stat(file)));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-054
@@ -222,7 +285,7 @@ export class LinkController {
     const { manager } = this;
     try {
       const targets = await Promise.all((message.requests ?? []).map(async (request) => {
-        const navigation = await this.resolve(preview, request);
+        const navigation = await this.resolve(preview, request, true);
         // Only a frontmatter-link click resolves to `dropped`; discovery never asks for one.
         if (navigation.kind === "dropped") return { request, kind: "blocked" as const, reason: "The document changed." };
         // The page shows the reason as a tooltip: a missing file names the path of the link.

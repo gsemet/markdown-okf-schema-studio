@@ -226,6 +226,8 @@ export class HostEvents {
       invalidateStemIndex(canonicalRoot);
       // The links of every preview may resolve to another file now.
       this.manager.frontmatter.invalidateAllLinks();
+      // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-058
+      this.manager.links.dropKeptSearches();
     };
     const subscriptions = [
       // Only a file that appears or disappears changes a filename stem: saving one does not.
@@ -233,6 +235,11 @@ export class HostEvents {
       watcher.onDidDelete(invalidate),
     ];
     this.stemRootWatchers.set(canonicalRoot, { watcher, subscriptions });
+  }
+
+  /** Whether {@link watchStemRoot} watches this root: a Markdown file that appears or disappears there is reported. */
+  public watchesStemRoot(root: string): boolean {
+    return this.stemRootWatchers.has(this.manager.canonicalPath(root));
   }
 
   /** Stops watching a workspace root (see {@link watchStemRoot}). */
@@ -412,6 +419,8 @@ export class HostEvents {
   public onFilesRenamed(files: readonly RenamedFile[]): void {
     fireAndForget(this.manager.host.logger, this.manager.comments.moveSidecars(files), "moveSidecars");
     this.manager.sharedRenders.invalidate();
+    // A renamed folder moves files that no watcher of files reports.
+    this.manager.links.dropKeptSearches();
     for (const session of this.manager.sessions()) {
       const activePath = this.manager.activePathOf(session);
       for (const file of files) {
@@ -446,6 +455,8 @@ export class HostEvents {
     for (const folder of removed) {
       this.unwatchStemRoot(folder.path);
     }
+    // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-058
+    this.manager.links.dropKeptSearches();
     if (removed.length > 0) {
       this.manager.demoteSessionsOf(new Set(removed.map((folder) => folder.id)));
     }
