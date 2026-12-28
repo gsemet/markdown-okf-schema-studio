@@ -57,7 +57,7 @@ tested_in_files:
 - test/node-services/linkedTargetWatch.test.ts
 - test/node-services/nodeServices.test.ts
 - test/page/linkTooltipPending.test.ts
-- test/page/runtimeScroll.test.ts
+- test/page/runtimeFrontmatterTooltips.test.ts
 - test/session/eventFanOut.test.ts
 - test/visual/scenarioDefinitions2.ts
 - test/walks/frontmatter.test.ts
@@ -144,7 +144,7 @@ When a link annotation lists fields to show, Markdown OKF Studio SHALL show the 
 
 ### Verification notes
 
-- Method: test/core/frontmatter/fileLinks.test.ts (tooltip fields, marker line, no matching line, identity rules), test/core/frontmatter/frontmatterFence.test.ts (byte-order mark), test/core/frontmatter/propertiesTable.test.ts (excerpt, no value), test/core/navigation/previewNavigation.test.ts (line of the marker), test/integration/previewEditing.test.ts (tooltip fields, marker line, target saved and deleted), test/node-services/linkedTargetWatch.test.ts (target watcher, direct watch), test/page/runtimeScroll.test.ts (hover, no room below, Escape, scroll and the other closing triggers), test/walks/frontmatter.test.ts (a link out of view focused with the keyboard, the focused link across a table update and body edits, a closed tooltip staying closed), test/page/linkTooltipPending.test.ts (a link focused while its file is resolved), test/visual/scenarioDefinitions2.ts (excerpt).
+- Method: test/core/frontmatter/fileLinks.test.ts (tooltip fields, marker line, no matching line, identity rules), test/core/frontmatter/frontmatterFence.test.ts (byte-order mark), test/core/frontmatter/propertiesTable.test.ts (excerpt, no value), test/core/navigation/previewNavigation.test.ts (line of the marker), test/integration/previewEditing.test.ts (tooltip fields, marker line, target saved and deleted), test/node-services/linkedTargetWatch.test.ts (target watcher, direct watch), test/page/runtimeFrontmatterTooltips.test.ts (hover, no room below, Escape, scroll and the other closing triggers), test/walks/frontmatter.test.ts (a link out of view focused with the keyboard, the focused link across a table update and body edits, a closed tooltip staying closed), test/page/linkTooltipPending.test.ts (a link focused while its file is resolved), test/visual/scenarioDefinitions2.ts (excerpt).
 - Method: test/session/eventFanOut.test.ts (previews linking one target share its host and direct watches; at most 256 targets are watched, a target past the cap gets none and relies on the preview-wide watcher and the save handler).
 - Criteria: The clipping of the excerpt is done by CSS. The identity is the string value of the id_marker field of the document; the file name without extension is used only when the annotation has no id_marker. The folder of the target is watched without recursion and events naming the target (or no name) count; the watcher is backed by the preview-wide file watcher. While a tooltip is open, the link's title is removed and aria-describedby points to the tooltip; closing restores both. Invalid and unavailable spans are focusable and have the same tooltip.
 - Detail: the annotation keys are `tooltip_shows_fields`, `preview_shows_fields` and `show_line_number`; the tooltip gets one `name: value` line per listed field found in the target's frontmatter, counting only string, number and boolean values, and the excerpt shows the listed preview fields and the line of its marker; the tooltip is presented on hover and focus until it closes (scenarios S7 and S8); only the first 64 KiB of the target are read (scenario S9).

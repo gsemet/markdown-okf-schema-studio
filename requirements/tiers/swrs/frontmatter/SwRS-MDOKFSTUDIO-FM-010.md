@@ -39,7 +39,7 @@ tested_in_files:
 - test/core/frontmatter/diagReq.frontmatter.requirements.test.ts
 - test/core/frontmatter/propertiesTable.test.ts
 - test/integration/previewEditingSchemaSteps.ts
-- test/page/runtimeScroll.test.ts
+- test/page/runtimeFrontmatterTooltips.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -87,7 +87,7 @@ When the frontmatter has errors or warnings, Markdown OKF Studio SHALL show in t
 
 - Method: test/core/frontmatter/propertiesTable.test.ts (errors and warnings, counts of the badge, link problems count in the badge).
 - Method: test/core/frontmatter/diagReq.frontmatter.requirements.test.ts (counts of the badge: infos only, error and info).
-- Method: test/page/runtimeScroll.test.ts (jump to the issue, info rows only).
+- Method: test/page/runtimeFrontmatterTooltips.test.ts (jump to the issue, info rows only).
 - Method: test/integration/realInput/frontmatterFields.ts, scenarioReadableLinkDiagnostics (link problems count in the badge, which jumps to the first problem row).
 - Criteria: The info count is shown only when errors and warnings are both zero. The first row carrying an error, warning or info class is chosen, in table order; its value cell is focused when the row has an editable value cell, otherwise its name cell. Link issues carry the origin link, which the field editor ignores when saving, so a link problem does not block the saving of other fields.
 
