@@ -308,6 +308,7 @@ export class RuntimeElement {
       if (
         (selector === "a.okf-frontmatter-link" && current.tagName === "A"
           && current.getAttribute("class") === "okf-frontmatter-link")
+        || (selector === ".okf-frontmatter-link" && hasClass(current, "okf-frontmatter-link"))
         || (selector === '.okf-frontmatter-link:not([data-okf-link-status="pending"])'
           && (current.getAttribute("class") ?? "").split(" ").includes("okf-frontmatter-link")
           && current.getAttribute("data-okf-link-status") !== "pending")

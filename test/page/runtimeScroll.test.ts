@@ -471,6 +471,7 @@ test("frontmatter tooltips preserve exact safe text and restore accessible metad
     assert.equal(tooltip.style.getPropertyValue("max-height"), "468px");
     harness.dispatchDocument("mouseover", { target: link });
     assert.equal(harness.createdElements.filter((element) => element.className === tooltip.className).length, 1);
+    harness.flushFrames(); // A scroll reported before the next frame is the focus's own, not a dismissal.
     if (dismissal === "leave") harness.dispatchDocument("mouseout", { target: link });
     else if (dismissal === "blur") harness.dispatchDocument("focusout", { target: link });
     else if (dismissal === "outside") harness.dispatchDocument("pointerdown", { target: harness.body });
@@ -532,6 +533,9 @@ test("the badge click scrolls to and focuses the first issue row and highlights 
 // @tests_req SwRS-MDOKFSTUDIO-FM-010#S4
 test("the badge click with only an info row scrolls nothing and highlights nothing", () => {
   const harness = createRuntimeHarness({ viewportHeight: 600 });
+  // The table's info row has no field name: only a selector which does not ask for one finds it.
+  const [info, query] = [new RuntimeElement({}, harness.windowState, 0, 20, "tr"), harness.document.querySelector as (s: string) => unknown];
+  harness.document.querySelector = (selector: string) => query(selector) ?? (/(^|,)\s*(tr)?\.okf-info/u.test(selector) ? info : null);
   const badge = new RuntimeElement({ "data-okf-badge": "" }, harness.windowState, 0, 20, "button");
   harness.windowState.scrollY = 900;
   harness.dispatchDocument("click", { target: badge, preventDefault: () => undefined });

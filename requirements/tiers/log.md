@@ -30,11 +30,12 @@ Reason: CR-714. The use cases of the markdown-extensions area had no walk of the
 
 ### Use case walks of the frontmatter area, tested and accepted; SwRS-MDOKFSTUDIO-FM-003 S2, FM-006 S6 and FM-034 S9 corrected to the product
 
-Reason: CR-712. The use cases of the frontmatter area had no walk of their paths, or a walk on part of the product, and 63 scenarios had no test. No statement of a requirement and no StRS text changes; one defect found by a walk is fixed here.
+Reason: CR-712. The use cases of the frontmatter area had no walk of their paths, or a walk on part of the product, and 63 scenarios had no test. No statement of a requirement and no StRS text changes; three defects found by a walk are fixed here.
 
 - SwRS-MDOKFSTUDIO-FM-003 S2 and FM-006 S6 (proposed): Restricted Mode looks up no schema and shows the generic table, but does not lock the fields; "no field is editable" is removed (owner decision, 2026-12-26).
 - SwRS-MDOKFSTUDIO-FM-034 S9 (proposed): a navigation waits at most 1 second for a pending save, below the host's own wait of 1.5 seconds, not 1.5 seconds.
 - SwRS-MDOKFSTUDIO-WORK-015 S11 (text unchanged): after the properties table was replaced in place, the next change of the document loaded the whole page again; it is now patched.
+- SwRS-MDOKFSTUDIO-FM-016 S7 and S8 (proposed): a link that has the keyboard keeps the focus when the properties table is updated, with its tooltip unless that had been closed, and the scroll that brings a focused link into view moves the tooltip instead of closing it. Two rows are added to S7 and the scroll row of S8 names the exception.
 - StRS-MDOKFSTUDIO-FM-001 to 007: walks test and accept their paths.
 - SwRS-MDOKFSTUDIO-FM-003, 006, 007, 010, 011, 015 and 028: the verification notes name the tests that exist.
 - Markers that named another scenario are moved or removed (FM-003, 004, 006, 007, 012, 013, 015, 016, 018, 024, 029 and 037).

@@ -211,6 +211,8 @@ async function stepImplementationLink(ctx: EditingContext): Promise<void> {
 
   const frame = await previewFrame(page);
   const link = frame.locator(`${field} a[data-sphinx-preview-navigation^="okf-link:"]`);
+  // The reverted text's table, resolved: an earlier one is still replaced while the keyboard moves.
+  await frame.locator('[data-okf-field="bundle_target"] a[data-okf-link-status="valid"]', { hasText: "links/internal.md" }).waitFor();
   await frame.locator(`${field} a[data-okf-link-status="valid"]`).waitFor();
   // A click in the page margin gives the preview the keyboard, from the start of the page.
   const bounds = await (await frame.frameElement()).boundingBox();
