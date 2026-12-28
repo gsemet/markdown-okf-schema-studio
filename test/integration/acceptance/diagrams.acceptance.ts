@@ -215,7 +215,7 @@ async function showsAMermaidMistake(page: Page): Promise<void> {
       (found) => found.length === 1 && found[0]!.state === "error");
     const [failure] = await failures(page, MERMAID);
     assert.deepEqual(failure!.messages, ["Unable to render Mermaid diagram. Its source remains available below."]);
-    assert.match(failure!.reason, /error on line 2/u);
+    assert.match(failure!.reason, /^Error at line 2, column \d+/u);
     await inFrame(page, async (frame) => {
       const details = frame.locator(`${CONTENT} details.myst-mermaid-error-details`);
       assert.equal(await details.getAttribute("open"), null, "the parser error is folded");

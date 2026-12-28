@@ -62,6 +62,7 @@ Reason: CR-710. Two rows said what the preview does not do; the owner decided to
 - SwRS-MDOKFSTUDIO-MYST-002 S2 (proposed): `:emphasize-lines:` lists the displayed line numbers, so with `:lineno-start: 10` the second line is 11, not 2.
 - SwRS-MDOKFSTUDIO-MYST-003 S2 (proposed): only an `{admonition}` of no named kind is titled Admonition; a directive name that is not registered makes no panel, it is shown as unresolved with its warning. The criteria and the verification notes follow.
 - Verification: test/core/render/mystScenarios.test.ts, which now marks SwRS-MDOKFSTUDIO-MYST-003 S2.
+
 ### Mermaid 13: SwRS-MDOKFSTUDIO-DIAG-001 S7 new, DIAG-035 S3 changed, markup of Mermaid 12 removed
 
 Reason: CR-717. Studio moves to Mermaid 13, which draws labels as SVG text, has no diagram style sheet, measures on a canvas and needs a registered layout engine and plugins. All rows below stay proposed; no approved requirement changes.
