@@ -17,7 +17,7 @@ import { applyTextEdits } from "../../src/core/edits/textEdit";
 import type { ImageTargetRequest } from "../../src/core/comments/imageTarget";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { postedDocumentThreads } from "../../src/session/features/documentComments";
-import { planImageThread } from "../../src/session/features/imageComments";
+import { planImageThread } from "../../src/core/comments/imageComments";
 import { buildPage, drawn, hintOver, launch, openPage, TIMEOUT_MS } from "./chromiumPage";
 
 const svgFile = (width: number, height: number): string =>

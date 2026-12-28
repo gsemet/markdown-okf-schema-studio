@@ -1,21 +1,29 @@
 /**
  * The render worker: the {@link PreviewRenderer} port on Node's `worker_threads`. The source render
- * of a preview (MyST to HTML, `renderPreviewSource`) runs in a worker thread, strings in and
- * strings out, so a long render never blocks the extension host, and an aborted render stops at
+ * of a preview (MyST to HTML, `renderPreviewSource`) and the comment jobs (`runCommentJob`, which
+ * parse the whole document) run in a worker thread, plain data in and out, so a long render never blocks the extension host, and an aborted render stops at
  * once: its worker is terminated and the next render gets a fresh one. A thread gets a render only
  * once it is ready; a render aborted before that never stops the starting thread.
  *
  * The same file is the worker's entry: the esbuild bundle emits it as `out/bundle/renderWorker.js`
  * next to `extension.js`, and the compiled tests load `out/src/node-services/renderWorker.js`.
  * When a worker cannot start (the file is missing, the thread fails before it is ready), the
- * renderer falls back to the in-process render for good. A worker that dies during a render
- * fails that render (rendering the same input on the host could take the host down with it); after
+ * renderer falls back to the in-process work for good. The thread does one thing at a time: waiting
+ * work takes its turn by rank (a person's comment action, then a render, then a listing of the
+ * threads), and an aborted comment job never stops the thread. A worker that dies during a render
+ * or a comment job fails it (rendering the same input on the host could take the host down with it); after
  * three such deaths in a row the renderer falls back as well.
  */
 
 import * as path from "node:path";
 import { isMainThread, parentPort, threadId, Worker, workerData } from "node:worker_threads";
 
+import {
+  type CommentJob,
+  type CommentJobRunner,
+  jobRank,
+  runCommentJob,
+} from "../core/comments/commentJobs";
 import {
   RenderCanceledError,
   renderPreviewSource,
@@ -24,6 +32,7 @@ import {
   type SourceRenderOutput,
 } from "../core/render/renderPipeline";
 import { preloadMystEngine } from "../core/render/mystEngine";
+import { errorFacts, errorOf, type WorkerWork } from "../core/render/renderWorkerProtocol";
 import type { PreviewRenderer } from "../host-api/previewRenderer";
 import { createNodeFileSystem } from "./nodeFileSystem";
 
@@ -39,11 +48,12 @@ const DEFAULT_IDLE_MS = 300_000;
 /** Deaths during a render, in a row, after which the renderer stays in-process. */
 const MAX_CONSECUTIVE_CRASHES = 3;
 
-type ToWorker = { type: "render"; id: number; input: SourceRenderInput };
+type ToWorker = WorkerWork & { id: number };
 type FromWorker =
   | { type: "ready" }
-  | { type: "done"; id: number; output: SourceRenderOutput; threadId: number }
-  | { type: "failed"; id: number; message: string };
+  /** `output`: the render, or the result of the comment job. */
+  | { type: "done"; id: number; output: unknown; threadId: number }
+  | { type: "failed"; id: number; message: string; name?: string; code?: string };
 
 // ----- worker side -----
 
@@ -51,14 +61,13 @@ function serveRenders(): void {
   const port = parentPort;
   if (!port) return;
   port.on("message", (message: ToWorker) => {
-    if (message?.type !== "render") return;
-    renderPreviewSource(message.input, createNodeFileSystem()).then(
+    if (message?.type !== "render" && message?.type !== "comment") return;
+    const work: Promise<unknown> = message.type === "render"
+      ? renderPreviewSource(message.input, createNodeFileSystem())
+      : runCommentJob(message.job, createNodeFileSystem());
+    work.then(
       (output) => port.postMessage({ type: "done", id: message.id, output, threadId } satisfies FromWorker),
-      (error: unknown) => port.postMessage({
-        type: "failed",
-        id: message.id,
-        message: error instanceof Error ? error.message : String(error),
-      } satisfies FromWorker),
+      (error: unknown) => port.postMessage({ type: "failed", id: message.id, ...errorFacts(error) } satisfies FromWorker),
     );
   });
   // Load the engine while the thread waits for its first render.
@@ -102,7 +111,11 @@ export interface WorkerRendererStats {
   workerRenders: number;
   /** Renders made in-process because no worker could run. */
   fallbackRenders: number;
-  /** The thread id of the worker that made the last worker render. */
+  /** Comment jobs a worker finished. */
+  workerComments: number;
+  /** Comment jobs run in-process because no worker could run. */
+  fallbackComments: number;
+  /** The thread id of the worker that made the last worker render or comment job. */
   lastThreadId?: number;
   /** Why the renderer stays in-process, once it does. */
   disabledReason?: string;
@@ -115,11 +128,11 @@ export interface WorkerRenderer extends PreviewRenderer {
 
 interface Job {
   id: number;
-  input: SourceRenderInput;
-  resolve: (output: SourceRenderOutput) => void;
+  work: WorkerWork;
+  resolve: (value: unknown) => void;
   reject: (error: unknown) => void;
   detach: () => void;
-  /** Sent to the thread: only a ready thread gets a render, so an abort before that keeps it. */
+  /** Sent to the thread: only a ready thread gets a job, so an abort before that keeps it. */
   posted: boolean;
 }
 
@@ -133,6 +146,7 @@ interface Handle {
 }
 
 interface Waiter {
+  rank: number;
   start: () => void;
   cancel: () => void;
 }
@@ -146,14 +160,27 @@ export function createWorkerRenderer(options: WorkerRendererOptions = {}): Worke
   const fallback = options.fallback ?? ((input: SourceRenderInput) => renderPreviewSource(input, createNodeFileSystem()));
   const handles = new Set<Handle>();
   const waiters: Waiter[] = [];
-  const stats: WorkerRendererStats = { started: 0, aborted: 0, workerRenders: 0, fallbackRenders: 0 };
+  const stats: WorkerRendererStats = {
+    started: 0, aborted: 0, workerRenders: 0, fallbackRenders: 0, workerComments: 0, fallbackComments: 0,
+  };
   let nextId = 1;
   let crashes = 0;
   let disposed = false;
 
-  const renderInProcess = (input: SourceRenderInput): Promise<SourceRenderOutput> => {
+  const inProcess = (work: WorkerWork): Promise<unknown> => {
+    if (work.type === "comment") {
+      stats.fallbackComments += 1;
+      return runCommentJob(work.job, createNodeFileSystem());
+    }
     stats.fallbackRenders += 1;
-    return fallback(input);
+    return fallback(work.input);
+  };
+
+  /** Takes the waiting work whose turn it is: the first of the lowest rank. */
+  const takeWaiter = (): Waiter | undefined => {
+    if (waiters.length === 0) return undefined;
+    const turn = waiters.reduce((best, waiter, index) => (waiter.rank < waiters[best]!.rank ? index : best), 0);
+    return waiters.splice(turn, 1)[0];
   };
 
   const stop = (handle: Handle): void => {
@@ -168,13 +195,13 @@ export function createWorkerRenderer(options: WorkerRendererOptions = {}): Worke
     for (const handle of [...handles]) {
       if (!handle.job) stop(handle);
     }
-    // The renders waiting for a worker run in-process now.
+    // The work waiting for a worker runs in-process now.
     for (const waiter of waiters.splice(0)) waiter.start();
   };
 
   const release = (handle: Handle): void => {
     handle.job = undefined;
-    const waiter = waiters.shift();
+    const waiter = takeWaiter();
     if (waiter) {
       waiter.start();
       return;
@@ -212,7 +239,7 @@ export function createWorkerRenderer(options: WorkerRendererOptions = {}): Worke
         disable(`the render worker could not start: ${reason}`);
         if (job) {
           job.detach();
-          renderInProcess(job.input).then(job.resolve, job.reject);
+          inProcess(job.work).then(job.resolve, job.reject);
         }
         return;
       }
@@ -223,8 +250,7 @@ export function createWorkerRenderer(options: WorkerRendererOptions = {}): Worke
         job.reject(new Error(`The render worker stopped during the render: ${reason}`));
       }
       void worker.terminate().catch(() => undefined);
-      const waiter = waiters.shift();
-      waiter?.start();
+      takeWaiter()?.start();
     };
     worker.on("message", (message: FromWorker) => {
       if (message.type === "ready") {
@@ -237,13 +263,14 @@ export function createWorkerRenderer(options: WorkerRendererOptions = {}): Worke
       job.detach();
       if (message.type === "done") {
         crashes = 0;
-        stats.workerRenders += 1;
+        if (job.work.type === "render") stats.workerRenders += 1;
+        else stats.workerComments += 1;
         stats.lastThreadId = message.threadId;
         release(handle);
         job.resolve(message.output);
       } else {
         release(handle);
-        job.reject(new Error(message.message));
+        job.reject(job.work.type === "render" ? new Error(message.message) : errorOf({ name: "Error", ...message }));
       }
     });
     worker.on("error", (error) => failed(error instanceof Error ? error.message : String(error)));
@@ -253,10 +280,10 @@ export function createWorkerRenderer(options: WorkerRendererOptions = {}): Worke
 
   const post = (handle: Handle, job: Job): void => {
     job.posted = true;
-    handle.worker.postMessage({ type: "render", id: job.id, input: job.input } satisfies ToWorker);
+    handle.worker.postMessage({ ...job.work, id: job.id } satisfies ToWorker);
   };
 
-  const run = (handle: Handle, input: SourceRenderInput, signal: AbortSignal | undefined): Promise<SourceRenderOutput> =>
+  const run = (handle: Handle, work: WorkerWork, signal: AbortSignal | undefined): Promise<unknown> =>
     new Promise((resolve, reject) => {
       if (handle.idleTimer) {
         clearTimeout(handle.idleTimer);
@@ -265,19 +292,23 @@ export function createWorkerRenderer(options: WorkerRendererOptions = {}): Worke
       handle.worker.ref();
       const onAbort = (): void => {
         if (handle.job !== job) return;
-        handle.job = undefined;
         job.detach();
         reject(new RenderCanceledError());
         if (!job.posted) {
-          // The thread is still starting and never got this render: keep it for the next one.
+          // The thread is still starting and never got this job: keep it for the next one.
           // Stopping it would only start another cold thread.
           release(handle);
           return;
         }
+        // @implements_req SwRS-MDOKFSTUDIO-WORK-004
+        // A comment job in the thread ends there: the thread is never stopped for it, and stays busy
+        // until it answers.
+        if (work.type === "comment") return;
+        handle.job = undefined;
         // The render is stale: stop its thread now instead of waiting for a result nobody shows.
         stats.aborted += 1;
         stop(handle);
-        const waiter = waiters.shift();
+        const waiter = takeWaiter();
         if (waiter) {
           waiter.start();
         } else if (!disposed && !stats.disabledReason && handles.size < maxWorkers) {
@@ -288,7 +319,7 @@ export function createWorkerRenderer(options: WorkerRendererOptions = {}): Worke
       };
       const job: Job = {
         id: nextId++,
-        input,
+        work,
         resolve,
         reject,
         detach: () => signal?.removeEventListener("abort", onAbort),
@@ -305,13 +336,13 @@ export function createWorkerRenderer(options: WorkerRendererOptions = {}): Worke
     return handles.size < maxWorkers ? spawn() : undefined;
   };
 
-  const render: SourceRenderer = (input, signal) => {
+  const submit = (work: WorkerWork, signal: AbortSignal | undefined): Promise<unknown> => {
     if (signal?.aborted) return Promise.reject(new RenderCanceledError());
-    if (disposed || stats.disabledReason || !workersEnabled) return renderInProcess(input);
+    if (disposed || stats.disabledReason || !workersEnabled) return inProcess(work);
     const handle = acquire();
-    if (handle) return run(handle, input, signal);
-    if (stats.disabledReason) return renderInProcess(input);
-    // Every worker is busy: wait for one, unless the render is given up first.
+    if (handle) return run(handle, work, signal);
+    if (stats.disabledReason) return inProcess(work);
+    // Every worker is busy: wait for one, unless the work is given up first.
     return new Promise((resolve, reject) => {
       const onAbort = (): void => {
         const index = waiters.indexOf(waiter);
@@ -319,9 +350,10 @@ export function createWorkerRenderer(options: WorkerRendererOptions = {}): Worke
         reject(new RenderCanceledError());
       };
       const waiter: Waiter = {
+        rank: jobRank(work.type === "comment" ? work.priority : undefined),
         start: () => {
           signal?.removeEventListener("abort", onAbort);
-          render(input, signal).then(resolve, reject);
+          submit(work, signal).then(resolve, reject);
         },
         cancel: () => {
           signal?.removeEventListener("abort", onAbort);
@@ -333,8 +365,12 @@ export function createWorkerRenderer(options: WorkerRendererOptions = {}): Worke
     });
   };
 
+  const render: SourceRenderer = (input, signal) => submit({ type: "render", input }, signal) as Promise<SourceRenderOutput>;
+  const comments = ((job: CommentJob, priority, signal) => submit({ type: "comment", job, priority }, signal)) as CommentJobRunner;
+
   return {
     render,
+    comments,
     warm: () => {
       if (disposed || stats.disabledReason || !workersEnabled || handles.size > 0) return;
       const handle = spawn();

@@ -1,15 +1,15 @@
 /**
- * The move of the two edges of a thread written on text, on the host side (CR 629): the plan of the
- * session for a `previewCommentRetarget` message that carries a passage. Nothing here writes.
+ * The move of the two edges of a thread written on text (CR 629): the plan of
+ * the session for a `previewCommentRetarget` message that carries a passage. Nothing here writes.
  */
 
-import { onlyPassage, selectionOffsets } from "../../core/comments/inFilePlacement";
-import { planTextMove } from "../../core/comments/inFileTextMove";
-import { readThreadSource } from "../../core/comments/inFileSource";
-import { editableThread } from "../../core/comments/inFileThreads";
-import type { TextRetarget } from "../../core/comments/textRetarget";
-import type { MystRenderContext } from "../../core/render/mystRenderer";
-import { DOCUMENT_CHANGED, type PlannedComment } from "./documentComments";
+import { onlyPassage, selectionOffsets } from "./inFilePlacement";
+import { planTextMove } from "./inFileTextMove";
+import { readThreadSource } from "./inFileSource";
+import { editableThread } from "./inFileThreads";
+import type { TextRetarget } from "./textRetarget";
+import type { MystRenderContext } from "../render/mystRenderer";
+import { DOCUMENT_CHANGED, type PlannedComment } from "./plannedComment";
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-083
 /**

@@ -12,6 +12,7 @@ import { mock, test } from "node:test";
 
 import { planNewThread } from "../../src/core/comments/inFilePlacement";
 import { PREVIEW_CONFIGURATION_SECTION } from "../../src/core/configuration/previewConfiguration";
+import { createMystRenderContext } from "../../src/core/render/mystRenderContext";
 import { resetRenderHooksForTests, setRenderOverrideForTests } from "../../src/core/render/renderPipeline";
 import type { RenderResult } from "../../src/core/render/renderPipeline";
 import type { HostServices } from "../../src/host-api/index";
@@ -19,7 +20,7 @@ import type { PanelGroups } from "../../src/host-api/previewPanel";
 import { createMemoryDocumentStore } from "../../src/host-memory/memoryDocumentStore";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { renderBaselineContent } from "../../src/session/features/baselineDiff";
-import { placementContextOf } from "../../src/session/features/placementContext";
+import { placementInputOf } from "../../src/session/features/placementContext";
 import { PreviewManager } from "../../src/session/previewManager";
 import { fakeAssetResolver } from "../shared/fakeAssets";
 import { nodeHostPorts } from "./nodeHostPorts";
@@ -225,11 +226,12 @@ test("CR-720 C12: the text a comparison renders has no chip for a listed comment
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S16
 test("CR-720 C12: a review comment is added beside a listed comment, which stays as written", async () => {
   const source = "<!-- markspec:begin -->\n\nThe paragraph.\n\n<!-- markspec:end -->\n";
-  const context = placementContextOf(createNodeFileSystem(), {
+  const input = placementInputOf({
     workspaceRoot: "/ws",
     restrictedReads: false,
     stage: { activeDocumentPath: "/ws/doc.md", hiddenComments: ["markspec:"] },
   } as never);
+  const context = input && createMystRenderContext(input, createNodeFileSystem());
   assert.deepEqual(context?.hiddenComments, ["markspec:"]);
   const placed = await planNewThread(source, { kind: "block", line: 3, endLine: 3 }, {
     id: "t_1",

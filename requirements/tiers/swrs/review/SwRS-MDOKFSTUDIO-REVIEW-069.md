@@ -38,11 +38,11 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/comments/imageComments.ts
 - src/core/comments/imageTarget.ts
 - src/core/protocol/pageToHost.ts
 - src/page/modules/commentCompose.ts
 - src/page/modules/imageDrawing.ts
-- src/session/features/imageComments.ts
 tested_in_files:
 - test/core/comments/imageTarget.test.ts
 - test/integration/realInput/imageFrames.ts

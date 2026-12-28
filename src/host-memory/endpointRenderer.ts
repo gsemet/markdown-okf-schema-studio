@@ -1,12 +1,22 @@
 /**
- * The `PreviewRenderer` port over a render worker the host starts: the source render runs in the
- * worker (`serveSourceRenders`), which asks this side for every file it reads. One render at a time;
- * an aborted one stops its worker at once and the next gets a fresh one, as with the Node worker.
+ * The `PreviewRenderer` port over a render worker the host starts: the source render and the comment
+ * jobs run in the worker (`serveSourceRenders`), which asks this side for every file it reads. One at
+ * a time: a person's comment action first, then a render, then a listing of the threads. An aborted
+ * render stops its worker at once and the next gets a fresh one, as with the Node worker; an aborted
+ * comment job never stops it.
  */
 
+import { type CommentJobRunner, jobRank } from "../core/comments/commentJobs";
 import type { FileSystem } from "../core/files/fileSystem";
-import { RenderCanceledError, type SourceRenderInput, type SourceRenderOutput, type SourceRenderer } from "../core/render/renderPipeline";
-import type { FromRenderWorker, RenderWorkerEndpoint, ToRenderWorker } from "../core/render/renderWorkerProtocol";
+import { RenderCanceledError, type SourceRenderOutput, type SourceRenderer } from "../core/render/renderPipeline";
+import {
+  errorFacts,
+  errorOf,
+  type FromRenderWorker,
+  type RenderWorkerEndpoint,
+  type ToRenderWorker,
+  type WorkerWork,
+} from "../core/render/renderWorkerProtocol";
 import type { PreviewRenderer } from "../host-api/previewRenderer";
 
 /** A started render worker, seen from the host. */
@@ -18,11 +28,11 @@ export interface RenderWorker extends RenderWorkerEndpoint<FromRenderWorker, ToR
 
 interface Job {
   id: number;
-  input: SourceRenderInput;
-  resolve: (output: SourceRenderOutput) => void;
+  work: WorkerWork;
+  resolve: (value: unknown) => void;
   reject: (error: unknown) => void;
   detach: () => void;
-  /** Sent to the worker: only a ready one gets a render, so an abort before that keeps it. */
+  /** Sent to the worker: only a ready one gets a job, so an abort before that keeps it. */
   posted: boolean;
 }
 
@@ -32,7 +42,10 @@ interface Slot {
   job?: Job;
 }
 
-/** A renderer whose workers `startWorker` makes and whose renders read from `files`. */
+const rankOf = ({ work }: Job): number => jobRank(work.type === "comment" ? work.priority : undefined);
+
+// @implements_req SwRS-MDOKFSTUDIO-WORK-004
+/** A renderer whose workers `startWorker` makes and whose work reads from `files`. */
 export function createEndpointRenderer(files: FileSystem, startWorker: () => RenderWorker): PreviewRenderer {
   const queue: Job[] = [];
   let current: Slot | undefined;
@@ -42,9 +55,8 @@ export function createEndpointRenderer(files: FileSystem, startWorker: () => Ren
   const post = (slot: Slot, job: Job): void => {
     job.posted = true;
     slot.worker.postMessage({
-      type: "render",
+      ...job.work,
       id: job.id,
-      input: job.input,
       homeFolder: files.homeFolder,
       caseInsensitivePaths: files.caseInsensitivePaths,
     });
@@ -55,8 +67,7 @@ export function createEndpointRenderer(files: FileSystem, startWorker: () => Ren
     try {
       answer = { type: "fileResult", request: query.request, value: await files[query.method](query.path) };
     } catch (error) {
-      const { name, message, code } = error as { name?: string; message?: string; code?: string };
-      answer = { type: "fileError", request: query.request, error: { name: name ?? "Error", message: message ?? String(error), code } };
+      answer = { type: "fileError", request: query.request, error: errorFacts(error) };
     }
     // A worker stopped meanwhile gets nothing.
     if (slot === current) slot.worker.postMessage(answer);
@@ -87,7 +98,8 @@ export function createEndpointRenderer(files: FileSystem, startWorker: () => Ren
       slot.job = undefined;
       job.detach();
       if (message.type === "done") job.resolve(message.output);
-      else job.reject(new Error(message.message));
+      else if (message.type === "commentDone") job.resolve(message.result);
+      else job.reject(job.work.type === "render" ? new Error(message.message) : errorOf({ name: "Error", ...message }));
       next();
     });
     slot.worker.onError((reason) => {
@@ -103,8 +115,10 @@ export function createEndpointRenderer(files: FileSystem, startWorker: () => Ren
 
   const next = (): void => {
     if (disposed || current?.job) return;
-    const job = queue.shift();
-    if (!job) return;
+    if (queue.length === 0) return;
+    // The first of the lowest rank.
+    const turn = queue.reduce((best, job, index) => (rankOf(job) < rankOf(queue[best]!) ? index : best), 0);
+    const [job] = queue.splice(turn, 1) as [Job];
     const slot = current ?? start();
     slot.job = job;
     if (slot.ready) post(slot, job);
@@ -116,24 +130,25 @@ export function createEndpointRenderer(files: FileSystem, startWorker: () => Ren
       queue.splice(queued, 1);
     } else if (current?.job !== job) {
       return;
-    } else if (job.posted) {
+    } else if (!job.posted) {
+      current.job = undefined;
+    } else if (job.work.type === "render") {
       // The render is stale: stop its worker now, and start the one the newer render will use.
       stop();
       start();
-    } else {
-      current.job = undefined;
     }
+    // A comment job in the worker ends there: the worker is never stopped for it, and stays busy until it answers.
     job.reject(new RenderCanceledError());
     next();
   };
 
-  const render: SourceRenderer = (input, signal) => {
+  const submit = (work: WorkerWork, signal: AbortSignal | undefined): Promise<unknown> => {
     if (disposed || signal?.aborted) return Promise.reject(new RenderCanceledError());
     return new Promise((resolve, reject) => {
       const onAbort = (): void => abort(job);
       const job: Job = {
         id: nextId++,
-        input,
+        work,
         resolve,
         reject,
         detach: () => signal?.removeEventListener("abort", onAbort),
@@ -145,8 +160,12 @@ export function createEndpointRenderer(files: FileSystem, startWorker: () => Ren
     });
   };
 
+  const render: SourceRenderer = (input, signal) => submit({ type: "render", input }, signal) as Promise<SourceRenderOutput>;
+  const comments = ((job, priority, signal) => submit({ type: "comment", job, priority }, signal)) as CommentJobRunner;
+
   return {
     render,
+    comments,
     warm: () => {
       if (!disposed && !current) start();
     },

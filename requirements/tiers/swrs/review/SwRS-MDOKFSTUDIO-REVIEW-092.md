@@ -31,10 +31,10 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/comments/inFileSource.ts
+- src/core/comments/targetPlans.ts
 - src/page/modules/diagramElements.ts
 - src/page/modules/diagramPick.ts
 - src/page/modules/diagramSetTarget.ts
-- src/session/features/documentComments.ts
 tested_in_files:
 - test/integration/realInput/diagramPick.ts
 - test/page/diagramPickInChromium.test.ts

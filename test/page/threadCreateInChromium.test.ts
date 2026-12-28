@@ -27,7 +27,8 @@ import { enabledMystExtensionsFor } from "../../src/core/myst/confLocator";
 import { createMystRenderContext } from "../../src/core/render/mystRenderContext";
 import type { MystRenderContext } from "../../src/core/render/mystRenderer";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
-import { planCodeRetarget, postedDocumentThreads } from "../../src/session/features/documentComments";
+import { planCodeRetarget } from "../../src/core/comments/targetPlans";
+import { postedDocumentThreads } from "../../src/session/features/documentComments";
 import { buildPage, drawn, launch, openPage, TIMEOUT_MS } from "./chromiumPage";
 import { contentOf, firstDifference, identityOf, posted, send } from "./threadChangeHelpers";
 

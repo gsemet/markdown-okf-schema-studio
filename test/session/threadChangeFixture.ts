@@ -11,6 +11,7 @@ import { after } from "node:test";
 import { markerText, serializeThreadBlock } from "../../src/core/comments/inFileFormat";
 import type { HostServices } from "../../src/host-api/index";
 import type { PanelGroups } from "../../src/host-api/previewPanel";
+import type { PreviewRenderer } from "../../src/host-api/previewRenderer";
 import { createMemoryDocumentStore } from "../../src/host-memory/memoryDocumentStore";
 import { PreviewManager } from "../../src/session/previewManager";
 import { PreviewSession } from "../../src/session/previewSession";
@@ -39,7 +40,11 @@ export const conf = { text: 'extensions = ["myst_parser"]\nmyst_enable_extension
 /** What the Problems panel holds, by document: the sink the host's diagnostics collection is faked with. */
 export const problems = new Map<string, readonly { range: { start: { line: number } }; message: string }[]>();
 
-export function fixture(options: { diagnostics?: unknown[]; dependencies?: string[]; sidecar?: string; conf?: boolean; text?: string; trusted?: boolean } = {}) {
+export function fixture(options: {
+  diagnostics?: unknown[]; dependencies?: string[]; sidecar?: string; conf?: boolean; text?: string; trusted?: boolean;
+  /** The render worker of the host: none by default, so the session does the work itself. */
+  previewRenderer?: PreviewRenderer;
+} = {}) {
   const text = options.text ?? TEXT;
   const confPath = path.join(root, "conf.py");
   /** The comments file the controller reads and writes: one text, in memory. */
@@ -77,6 +82,7 @@ export function fixture(options: { diagnostics?: unknown[]; dependencies?: strin
       }),
     },
     ...(options.trusted ? { workspace: { trusted: true } } : {}),
+    ...(options.previewRenderer ? { previewRenderer: options.previewRenderer } : {}),
     editors: { active: () => undefined },
     settings: { section: () => ({ get: (_key: string, fallback: unknown) => fallback }) },
     vcs: { userName: async () => "Ada" },

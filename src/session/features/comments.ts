@@ -16,7 +16,6 @@ import {
   addReply,
   deleteThread,
   MAX_SIDECAR_BYTES,
-  MAX_THREADS,
   normalizeBody,
   parseSidecar,
   setResolved,
@@ -25,8 +24,8 @@ import {
 } from "../../core/comments/commentModel";
 import { createCommentStore, hashText, newId } from "../../core/comments/commentStore";
 import type { ThreadComment } from "../../core/comments/inFileFormat";
-import { planJsonMove } from "../../core/comments/inFileMove";
-import { readThreadSource } from "../../core/comments/inFileSource";
+import type { ThreadSource } from "../../core/comments/inFileSource";
+import { DOCUMENT_CHANGED, type PlannedComment } from "../../core/comments/plannedComment";
 import type { ThreadActionKind } from "../../core/comments/threadOnlyChange";
 import { editableThread, planDelete, planReply, planResolve, type DocumentThread } from "../../core/comments/inFileThreads";
 import { COMMENTS_CONFIGURATION_SECTION, readCommentsConfiguration } from "../../core/configuration/commentsConfiguration";
@@ -36,8 +35,7 @@ import type { PostedCommentThread } from "../../core/protocol/hostToPage";
 import type { Revision } from "../../core/protocol/revision";
 import { isFileNotFound } from "../../host-api/fileSystem";
 import type { PageMessageOf } from "../../core/protocol/pageToHost";
-import type { MystRenderContext } from "../../core/render/mystRenderer";
-import type { RenderStage } from "../../core/render/renderPipeline";
+import { RenderCanceledError, type RenderStage } from "../../core/render/renderPipeline";
 import type { PageMessageRouter } from "../pageMessages";
 import type { RenamedFile } from "../hostEvents";
 import type { PreviewManager } from "../previewManager";
@@ -46,18 +44,21 @@ import { revisionOfStage } from "../sessionDocuments";
 import { fireAndForget } from "../../host-api/logger";
 import {
   commentDocument,
-  DOCUMENT_CHANGED,
   editDocument,
   postedDocumentThreads,
-  planCodeRetarget,
-  planDiagramRetarget,
   UNSAVED_DOCUMENT,
   type CommentOutcome,
-  type PlannedComment,
 } from "./documentComments";
-import { placementContextOf } from "./placementContext";
-import { planTextRetarget } from "./textComments";
-import { planImageRetarget, type ShownAddresses } from "./imageComments";
+import {
+  closeCommentWork,
+  type CommentWork,
+  createCommentWork,
+  dropStaleListing,
+  listThreads,
+  locateComment,
+  planComment,
+  readThreads,
+} from "./commentWork";
 import {
   type ActionOutcome,
   answerComment,
@@ -67,7 +68,6 @@ import {
   THREAD_GONE,
 } from "./commentAnswers";
 import { commentBox, type CommentBoxes, createCommentBoxes, registerCommentBoxes, rememberShownText } from "./commentBoxes";
-import { type PlanEnvironment, planPassage } from "./commentPassage";
 
 /** A thread of the comments file as the page gets it. */
 type FileThread = CommentThread & { orphaned: boolean };
@@ -100,11 +100,13 @@ export interface CommentsState {
   hintHash?: string;
   /** What the host keeps for the comment boxes of the page. */
   boxes: CommentBoxes;
+  /** The comment work of the preview that runs or waits. */
+  work: CommentWork;
 }
 
 /** A fresh {@link CommentsState}. */
 export function createCommentsState(): CommentsState {
-  return { shown: false, seq: 0, boxes: createCommentBoxes() };
+  return { shown: false, seq: 0, boxes: createCommentBoxes(), work: createCommentWork() };
 }
 
 const COMMENTS_DEBOUNCE_MS = 150;
@@ -153,7 +155,8 @@ export class CommentsController {
     router.on("previewCommentResolve", (message, preview) => this.handleResolve(preview, message));
     router.on("previewCommentDelete", (message, preview) => this.handleDelete(preview, message));
     router.on("previewCommentRetarget", (message, preview) => this.handleRetarget(preview, message));
-    registerCommentBoxes(router, (preview) => this.planEnvironment(preview), this.manager.host.logger);
+    registerCommentBoxes(router, (preview, source, held, passage) => locateComment(this.manager, preview, source, held, passage),
+      this.manager.host.logger);
   }
 
   /** True when an editor holds the file `filePath` with unsaved changes. */
@@ -203,7 +206,14 @@ export class CommentsController {
       this.tell(preview, stage, []);
       return;
     }
-    const threads = await this.collect(preview, stage, current);
+    let threads: PostedCommentThread[] | undefined;
+    try {
+      threads = await this.collect(preview, stage, current, (text) => listThreads(this.manager, preview, text));
+    } catch (error) {
+      // A newer text, or the close of the preview, dropped the listing: nothing to tell.
+      if (error instanceof RenderCanceledError) return;
+      throw error;
+    }
     if (threads) this.tell(preview, stage, threads);
   }
 
@@ -216,6 +226,7 @@ export class CommentsController {
     preview: PreviewSession,
     stage: RenderStage,
     current: () => boolean,
+    read: (text: string) => Promise<ThreadSource>,
     shown: string = stage.sourceText,
     /** `shown` is the text of the document itself (a thread-only update): it is not read again. */
     isDocumentText = false,
@@ -234,7 +245,7 @@ export class CommentsController {
     // render shows no newer text, so its threads are told on the page that stays.
     if (documentText !== undefined && typeof shown === "string" && documentText !== shown
       && preview.status !== "stale") return undefined;
-    const own = documentText === undefined ? [] : await postedDocumentThreads(documentText);
+    const own = documentText === undefined ? [] : await postedDocumentThreads(documentText, read);
     if (!current()) return undefined;
     // A failed read says nothing about the threads of the file: with nothing else to tell, the page
     // keeps what it shows (an open popover included) until a read succeeds.
@@ -253,7 +264,8 @@ export class CommentsController {
    * them); undefined when they cannot be told now. `stillCurrent` ends a read that a change overtook.
    */
   public threadsFor(preview: PreviewSession, stage: RenderStage, shown: string, stillCurrent: () => boolean): Promise<PostedCommentThread[] | undefined> {
-    return this.collect(preview, stage, () => !preview.disposed && stillCurrent(), shown, true);
+    return this.collect(preview, stage, () => !preview.disposed && stillCurrent(),
+      (text) => readThreads(this.manager, preview, text), shown, true);
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
@@ -389,6 +401,8 @@ export class CommentsController {
     const documentIdentity = event.document.id;
     for (const preview of this.manager.sessions()) {
       if (preview.documentUri !== documentIdentity) continue;
+      // A listing that still waits for the text before this change is not worth running.
+      if (preview.comments.work.listing) dropStaleListing(preview.comments.work, event.document.getText());
       const view = preview.comments.view;
       // @implements_req SwRS-MDOKFSTUDIO-REVIEW-019
       // The dirty flag of a change event is the state before the change (VS Code reports the flip in a
@@ -539,7 +553,7 @@ export class CommentsController {
     const stage = preview.stage;
     if (!stage) return false;
     const text = await this.currentDocumentText(stage.activeDocumentPath);
-    return text !== undefined && (await readThreadSource(text)).threads.some((thread) => thread.id === threadId);
+    return text !== undefined && (await readThreads(this.manager, preview, text)).threads.some((thread) => thread.id === threadId);
   }
 
   /** Changes the thread block (and markers) of the document thread `threadId`. */
@@ -550,7 +564,7 @@ export class CommentsController {
     plan: (source: string, thread: DocumentThread) => ReturnType<typeof planReply>,
   ): Promise<CommentOutcome> {
     return this.changeDocument(preview, async (source) => {
-      const thread = editableThread((await readThreadSource(source)).threads, threadId);
+      const thread = editableThread((await readThreads(this.manager, preview, source)).threads, threadId);
       if (thread === undefined) return { refused: `${THREAD_GONE}.` };
       if ("refused" in thread) return thread;
       const edits = plan(source, thread);
@@ -616,7 +630,8 @@ export class CommentsController {
     const hint = preview.comments.view?.threads.find((thread) => thread.id === threadId)?.anchor;
     const changed = change([hint ? { ...stored, anchor: { ...stored.anchor, line: hint.line, endLine: hint.endLine } } : stored]);
     if (!changed) return refused("the thread has too many comments.");
-    const moved = await this.changeDocument(preview, async (source) => planJsonMove(source, changed[0]!, await this.placementContext(preview)));
+    const moved = await this.changeDocument(preview, (source) =>
+      planComment(this.manager, preview, { kind: "move", source, thread: changed[0]! }));
     if (!moved.ok) return moved;
     const removed = await this.removeFromFile(preview, threadId);
     if (!removed.ok) {
@@ -647,20 +662,16 @@ export class CommentsController {
       const comment = await this.newComment(preview, body);
       if (typeof comment === "string") return { ok: false, reason: comment };
       const { boxId, documentId, selection, target } = message;
-      const outcome = await this.changeDocument(preview, async (source, revision) => {
-        if ((await readThreadSource(source)).threads.length >= MAX_THREADS) {
-          return { refused: "the document holds too many threads." };
-        }
+      const outcome = await this.changeDocument(preview, (source, revision) => {
         // A box without its text counts as made on an older one: a restarted host restarts the revisions.
         const box = boxId === undefined ? undefined : commentBox(preview.comments.boxes, boxId, documentId);
-        const planned = await planPassage(
-          this.planEnvironment(preview),
+        return planComment(this.manager, preview, {
+          kind: "create",
           source,
-          { selection, ...(target ? { target } : {}) },
-          { id: newId("t_"), resolved: false, comments: [comment] },
-          { ...(box?.text !== undefined ? { text: box.text } : {}), stale: box !== undefined || message.revision !== revision },
-        );
-        return "planned" in planned ? planned.planned : planned;
+          passage: { selection, ...(target ? { target } : {}) },
+          thread: { id: newId("t_"), resolved: false, comments: [comment] },
+          held: { ...(box?.text !== undefined ? { text: box.text } : {}), stale: box !== undefined || message.revision !== revision },
+        });
       });
       // The document changed at every attempt: the passage cannot be told for sure.
       return !outcome.ok && outcome.reason === DOCUMENT_CHANGED
@@ -714,46 +725,22 @@ export class CommentsController {
     });
   }
 
-  /** What the shown page was rendered with, for the placement check of a new comment. */
-  private placementContext(preview: PreviewSession): Promise<MystRenderContext | undefined> {
-    return Promise.resolve(placementContextOf(this.manager.host.files, preview));
-  }
-
-  /** What planning a new comment needs from the preview. */
-  private planEnvironment(preview: PreviewSession): PlanEnvironment {
-    return { addresses: () => this.shownAddresses(preview), context: () => this.placementContext(preview) };
-  }
-
-  /** What the preview knows about the addresses its page shows. */
-  private shownAddresses(preview: PreviewSession): ShownAddresses {
-    return {
-      files: this.manager.host.files,
-      documentPath: preview.stage!.activeDocumentPath,
-      resources: preview.webview.resources ?? new Map<string, string>(),
-    };
-  }
-
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-064
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-075
   /** Only a thread of the document takes a target; one of the comments file is not found there. */
   private handleRetarget(preview: PreviewSession, message: PageMessageOf<"previewCommentRetarget">): Promise<void> {
     const { threadId, target } = message;
     // A target moves on the text the page showed only: it is planned once.
-    return this.answer(preview, message, "retarget", threadId, "move the comment", () => this.changeDocument(preview, async (source, revision) => {
-      if (target.kind === "image") return planImageRetarget(this.shownAddresses(preview), source, threadId, target);
-      if (target.kind === "text") {
-        return planTextRetarget(source, threadId, target, message.revision !== revision, await this.placementContext(preview));
-      }
-      if (target.kind === "diagram") return planDiagramRetarget(source, threadId, target);
-      return planCodeRetarget(source, threadId, target);
-    }, 1));
+    return this.answer(preview, message, "retarget", threadId, "move the comment", () => this.changeDocument(preview, (source, revision) =>
+      planComment(this.manager, preview, { kind: "retarget", source, threadId, target, stale: message.revision !== revision }), 1));
   }
 
-  /** Stops the timer and the sidecar watch of a preview. */
+  /** Stops the timer, the sidecar watch and the waiting comment work of a preview. */
   public clear(preview: PreviewSession): void {
     const state = preview.comments;
     if (state.timer) clearTimeout(state.timer);
     state.timer = undefined;
     this.unwatchSidecar(state);
+    closeCommentWork(state.work);
   }
 }

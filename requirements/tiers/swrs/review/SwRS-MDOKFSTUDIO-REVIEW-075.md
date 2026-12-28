@@ -30,8 +30,9 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/comments/commentJobs.ts
+- src/core/comments/imageComments.ts
 - src/session/features/comments.ts
-- src/session/features/imageComments.ts
 tested_in_files:
 - test/core/comments/imageRetargetPlan.test.ts
 - test/integration/realInput/imageFrames.ts

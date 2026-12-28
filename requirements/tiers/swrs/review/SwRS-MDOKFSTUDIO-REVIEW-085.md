@@ -29,6 +29,7 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/comments/commentJobs.ts
 - src/core/preview/styles/reviewCommentStyles.ts
 - src/core/protocol/commentMessages.ts
 - src/core/protocol/pageToHost.ts

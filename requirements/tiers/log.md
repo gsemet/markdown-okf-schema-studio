@@ -74,6 +74,15 @@ Reason: CR-725. Each link check searched the workspace again for every wiki link
 - SwRS-MDOKFSTUDIO-PREVIEW-054 (proposed): a known issue, a tooltip can follow a kept search that is out of date.
 - Verification: test/session/wikiSearchKept.requirements.test.ts, test/page/findBarReadsInChromium.test.ts and test/host-web/findReplaceInChromium.test.ts.
 
+### Comment work leaves the host thread: SwRS-MDOKFSTUDIO-WORK-004 S4 new
+
+Reason: CR-728. On a long document holding many threads, listing them and creating one parsed the whole document on the extension host thread. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-WORK-004 (proposed): the statement and title cover the comment work beside the render; S4 new, with its verification notes.
+- SwRS-MDOKFSTUDIO-REVIEW-015, REVIEW-064, REVIEW-069, REVIEW-075, REVIEW-083, REVIEW-084, REVIEW-085 and REVIEW-092: the markers follow the planners from src/session/features/ to src/core/comments/; behaviour unchanged.
+- SwRS-MDOKFSTUDIO-REVIEW-015 S5: the check that a passage is the only one of its text scanned the whole document once per line; it scans it once, with a test that counts the scans.
+- Verification: test/session/commentHostThread.test.ts, test/session/commentWorkerHosts.test.ts, test/node-services/renderWorker.test.ts, test/host-memory/endpointRenderer.test.ts, test/host-web/webWorker.test.ts and test/core/comments/inFilePlacement.test.ts.
+
 ### A move made between the new content and a late Replace answer is kept: SwRS-MDOKFSTUDIO-PREVIEW-042 S9
 
 Reason: CR-721. When the host's answer to Replace came after the new content, a match reached in between was left for the one before it. No approved requirement changes.

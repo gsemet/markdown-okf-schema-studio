@@ -89,10 +89,11 @@ function alignEdge(
   rendered: readonly string[],
   furtherImages = true,
   line = edge.line,
+  scan: () => RawScan = () => scanSource(source),
 ): SourceSpan[] | undefined {
   const spans = alignElement(source, table, line, line + Math.max(edge.line, edge.endLine) - edge.line, edge.text, rendered, furtherImages);
   if (spans || edge.endLine > edge.line) return spans;
-  const info = scanSource(source).lines[line - 1];
+  const info = scan().lines[line - 1];
   const from = info?.kind === "fence" ? titleOffset(source, info) : undefined;
   if (!info || from === undefined) return undefined;
   const title = source.slice(from, info.end).trimEnd();
@@ -118,12 +119,15 @@ function edgeOffset(source: string, table: LineTable, edge: SelectionEdge, side:
 export function onlyPassage(source: string, selection: CommentSelection): boolean {
   if (selection.kind !== "range") return false;
   const table = buildLineTable(source);
+  // Every line is tried: the document is scanned once, not at each of them.
+  let scanned: RawScan | undefined;
+  const scan = (): RawScan => scanned ??= scanSource(source);
   return [selection.start, selection.end].every((edge) => {
     const rendered = renderedCharacters(edge.text);
     const span = Math.max(edge.line, edge.endLine) - edge.line;
     const found = new Set<number>();
     for (let line = 1; line + span <= table.starts.length && found.size < 2; line += 1) {
-      const first = alignEdge(source, table, edge, rendered, true, line)?.[0];
+      const first = alignEdge(source, table, edge, rendered, true, line, scan)?.[0];
       if (first) found.add(first.start);
     }
     return found.size === 1;

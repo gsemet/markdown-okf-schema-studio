@@ -33,12 +33,12 @@ implemented_in_files:
 - src/core/comments/inFileSource.ts
 - src/core/comments/inFileStart.ts
 - src/core/comments/inFileTextMove.ts
+- src/core/comments/textComments.ts
 - src/core/comments/textRetarget.ts
 - src/core/comments/threadMoveChange.ts
 - src/core/protocol/pageToHost.ts
 - src/page/features/threadChange.ts
 - src/page/modules/commentThreads.ts
-- src/session/features/textComments.ts
 tested_in_files:
 - test/core/protocol/pageToHost.test.ts
 - test/integration/realInput/codeRetarget.ts

@@ -1,24 +1,24 @@
 /**
- * The frames of a review thread on a picture, on the host side: a new thread, and a change of the
+ * The frames of a review thread on a picture: a new thread, and a change of the
  * frames of a thread. The page names the picture by its rank (in an element of the page, or between
- * the markers) and by the address it shows; the host finds that picture in the open text and writes
+ * the markers) and by the address it shows; the planner finds that picture in the open text and writes
  * the address as the source writes it and the rank between the markers.
  */
 
-import { type CommentSelection, planImageTarget, type ThreadComment } from "../../core/comments/inFileFormat";
-import { isUnreadableFile } from "../../core/comments/commentFailures";
-import { CANNOT_PLACE_COMMENT, planNewThread, type SourceRange } from "../../core/comments/inFilePlacement";
-import { readShownPictures, readThreadSource, type TopBlock, topLevelBlocks } from "../../core/comments/inFileSource";
-import { editableThread } from "../../core/comments/inFileThreads";
-import { type ImageRetarget, type ImageTargetRequest, isInside, sameFrame } from "../../core/comments/imageTarget";
-import { canonicalAddress, type ShownPicture, writtenAddress } from "../../core/comments/shownPictures";
-import { applyTextEdits, sourceLines, type TextEdit } from "../../core/edits/textEdit";
-import { definedReferences, imageOrAutolinkEnd } from "../../core/mapping/rawCopyInline";
-import * as path from "../../core/path/hostPath";
-import type { MystRenderContext } from "../../core/render/mystRenderer";
-import { resourcePathPart, resourceReferenceSuffix } from "../../core/security/resource-policy";
-import type { FileSystem } from "../../host-api/fileSystem";
-import { DOCUMENT_CHANGED, type PlannedComment } from "./documentComments";
+import { type CommentSelection, planImageTarget, type ThreadComment } from "./inFileFormat";
+import { isUnreadableFile } from "./commentFailures";
+import { CANNOT_PLACE_COMMENT, planNewThread, type SourceRange } from "./inFilePlacement";
+import { readShownPictures, readThreadSource, type TopBlock, topLevelBlocks } from "./inFileSource";
+import { editableThread } from "./inFileThreads";
+import { type ImageRetarget, type ImageTargetRequest, isInside, sameFrame } from "./imageTarget";
+import { canonicalAddress, type ShownPicture, writtenAddress } from "./shownPictures";
+import { applyTextEdits, sourceLines, type TextEdit } from "../edits/textEdit";
+import { definedReferences, imageOrAutolinkEnd } from "../mapping/rawCopyInline";
+import * as path from "../path/hostPath";
+import type { MystRenderContext } from "../render/mystRenderer";
+import { resourcePathPart, resourceReferenceSuffix } from "../security/resource-policy";
+import type { FileSystem } from "../files/fileSystem";
+import { DOCUMENT_CHANGED, type PlannedComment } from "./plannedComment";
 
 /** What the preview knows about the addresses its page shows. */
 export interface ShownAddresses {
