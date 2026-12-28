@@ -111,6 +111,7 @@ export const HUGE_DOCUMENT_ASSERTIONS: ContentAssertion[] = [
 ];
 
 export const GFM_GALLERY_ASSERTIONS: ContentAssertion[] = [
+  // @tests_req SwRS-MDOKFSTUDIO-GFM-015#S1
   { message: "five alerts with their type titles", selector: `${MAIN} aside.admonition`, count: 5, expr: "[...document.querySelectorAll('#sphinx-myst-preview-content aside.admonition > .admonition-title')].map(t => t.textContent.trim()).join(',') === 'Note,Tip,Important,Warning,Caution'" },
   {
     message: "the Caution alert is red like the danger colour and differs from the Warning amber",
@@ -118,10 +119,18 @@ export const GFM_GALLERY_ASSERTIONS: ContentAssertion[] = [
     count: 1,
     expr: "(() => { const q = (s) => getComputedStyle(document.querySelector('#sphinx-myst-preview-content aside.admonition.' + s + ' > .admonition-title')).color; const probe = document.createElement('span'); probe.style.color = 'var(--studio-charts-red)'; document.body.append(probe); const red = getComputedStyle(probe).color; probe.remove(); return q('caution') === red && q('caution') !== q('warning'); })()",
   },
+  // @tests_req SwRS-MDOKFSTUDIO-GFM-014#S1
   { message: "strikethrough text", selector: `${MAIN} del`, count: 1, text: "struck text" },
+  // @tests_req SwRS-MDOKFSTUDIO-GFM-019#S1
   { message: "two footnote references and their texts", selector: `${MAIN} a[data-footnote-ref]`, count: 2, expr: "document.querySelector('#sphinx-myst-preview-content section.footnotes').textContent.includes('Second footnote text.')" },
   { message: "three task list checkboxes, one checked", selector: `${MAIN} input.myst-checkbox`, count: 3, expr: "document.querySelectorAll('#sphinx-myst-preview-content input.myst-checkbox:checked').length === 1" },
-  { message: "the table honours column alignment", selector: `${MAIN} table:not(.myst-raw-html-table table) th:nth-child(3)`, css: { textAlign: "right" } },
+  // @tests_req SwRS-MDOKFSTUDIO-GFM-020#S1
+  {
+    message: "the table honours column alignment, on its header cell and every body cell",
+    selector: `${MAIN} table:not(.myst-raw-html-table table) th:nth-child(3)`,
+    css: { textAlign: "right" },
+    expr: "(() => { const cells = [...document.querySelector('#sphinx-myst-preview-content table:not(.myst-raw-html-table table)').querySelectorAll('tbody td:nth-child(3)')]; return cells.length === 2 && cells.every((cell) => getComputedStyle(cell).textAlign === 'right'); })()",
+  },
   // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-073#S1
   {
     message: "every cell of the table keeps a computed minimum width of 5em",
@@ -131,6 +140,7 @@ export const GFM_GALLERY_ASSERTIONS: ContentAssertion[] = [
   },
   { message: "the raw HTML table is rendered", selector: `${MAIN} .myst-raw-html-table`, count: 1, text: "cell two" },
   { message: "the raw details block is rendered", selector: `${MAIN} details`, count: 1, text: "Raw details" },
+  // @tests_req SwRS-MDOKFSTUDIO-GFM-013#S1
   { message: "the autolink is a link", selector: `${MAIN} a[data-sphinx-preview-navigation='https://example.com/gfm']`, count: 1 },
 ];
 

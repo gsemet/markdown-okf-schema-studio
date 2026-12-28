@@ -33,6 +33,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/render/disallowedHtml.test.ts
 - test/core/render/gfmSpecExamples.test.ts
+- test/visual/scenarioAssertions.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

@@ -462,7 +462,6 @@ test("GitHub alert syntax preserves an explicit title", async () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-015#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S2
 test("GitHub alert syntax defaults the title when none is provided", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -1476,7 +1475,6 @@ test("a table inserted by the edition palette renders as a table with its header
   assert.equal(findElements(rows[2], isTag("td")).length, 4);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-019#S1
 // @tests_req SwRS-MDOKFSTUDIO-GFM-019#S2
 test("a footnote reference with no definition invents no footnote text and the render succeeds", async () => {
   const result = await renderPreviewDocument({

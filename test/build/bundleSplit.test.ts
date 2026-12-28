@@ -49,7 +49,6 @@ async function buildOf(options: BuildOptions): Promise<{ metafile: Metafile; out
   return { metafile: result.metafile, outputFiles: result.outputFiles };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-007#S3
 // @tests_req SwRS-MDOKFSTUDIO-MYST-008#S5
 test("the extension bundle leaves Shiki, KaTeX and js-yaml out and loads the first two from lazy files", async () => {
   const meta = await metafileOf(bundles.extensionBundleOptions());
@@ -117,7 +116,6 @@ test("the page runtime holds nothing of the draw.io viewer: the viewer is a scri
   assert.ok(output.bytes < 4 * 1024 * 1024, `preview.js is ${output.bytes} bytes: the 9 MB viewer is not in it`);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-007#S4
 // @tests_req SwRS-MDOKFSTUDIO-GFM-007#S1
 // @tests_req SwRS-MDOKFSTUDIO-MYST-008#S2
 // @tests_req SwRS-MDOKFSTUDIO-MYST-008#S3

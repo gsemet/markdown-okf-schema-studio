@@ -21,7 +21,7 @@ function summary(html: string): string[] {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-013#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-013#S4
+// @tests_req SwRS-MDOKFSTUDIO-GFM-013#S2
 test("bare http(s) and www URLs render as links with GFM trailing-punctuation rules", async () => {
   const source = [
     "Plain https://example.com/path?q=1#frag and http://example.org/a.",
@@ -101,32 +101,47 @@ test("version numbers after the @ are text, every other address stays a link", a
   assert.match(html, /react@19\.0\.0-rc/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-013#S3
 // @tests_req SwRS-MDOKFSTUDIO-GFM-013#S4
 test("javascript-looking and other non-http text is never linkified", async () => {
   const { html } = await renderMyst("javascript:alert(1) and data:text/html,x and ftp://example.com and vbscript:x\n");
   assert.deepEqual(anchors(html), []);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-GFM-013#S5
 test("generated links pass through the same sanitizer and navigation routing as Markdown links", async () => {
   const { html } = await renderMyst("Go https://example.com/a and www.example.com\n\n[x](https://example.com/b)\n");
-  const rewritten = rewriteSphinxHtml(html, {
+  const options = {
     outputRoot: workspaceRoot,
     policy: new ResourcePolicy(createNodeFileSystem(), []),
     nonce: "unit-nonce",
     resolveResource: () => undefined,
-    resolveNavigation: () => ({ kind: "blocked" }),
-  });
+  };
+  const rewritten = rewriteSphinxHtml(html, { ...options, resolveNavigation: () => ({ kind: "blocked" }) });
   const links = anchors(rewritten.html);
   assert.equal(links.length, 3);
   const shape = (a: HtmlElement): string[] => a.attrs.map((attr) => attr.name).sort();
   assert.deepEqual(shape(links[0]), shape(links[2]));
   assert.equal(attribute(links[0], "data-sphinx-preview-navigation"), "https://example.com/a");
   assert.equal(attribute(links[1], "data-sphinx-preview-navigation"), "http://www.example.com");
+  // A link the policy rejects loses its target, the bare one as the Markdown one.
+  assert.deepEqual(links.map((link) => attribute(link, "href")), [undefined, undefined, undefined]);
+
+  // An accepted link carries the same attributes and routing, bare as written.
+  const same = await renderMyst("Go https://example.com/a and [x](https://example.com/a)\n");
+  const accepted = anchors(rewriteSphinxHtml(same.html, {
+    ...options,
+    resolveNavigation: (request) => ({ kind: "external", value: request }),
+  }).html);
+  assert.equal(accepted.length, 2);
+  const attributes = (a: HtmlElement) => Object.fromEntries(a.attrs.map((attr) => [attr.name, attr.value]));
+  assert.deepEqual(attributes(accepted[0]!), attributes(accepted[1]!));
+  assert.equal(attribute(accepted[0]!, "href"), "https://example.com/a");
+  assert.equal(attribute(accepted[0]!, "data-sphinx-preview-navigation"), "https://example.com/a");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-GFM-013#S6
 test("the source text sent to the editor keeps the raw URL", async () => {
-  const text = "A bare https://example.com/x and www.example.com.\n";
+  const text = "A bare https://example.com/x now.\n\nAnd www.example.com.\n";
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
     document: {
@@ -143,6 +158,7 @@ test("the source text sent to the editor keeps the raw URL", async () => {
   assert.equal(result.stage.sourceText, text);
   assert.match(result.html, /<a [^>]*>https:\/\/example\.com\/x<\/a>/u);
   assert.match(result.html, /<p [^>]*data-line="1"/u);
+  assert.match(result.html, /<p [^>]*data-line="3"[^>]*>And <a [^>]*>www\.example\.com<\/a>/u);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-013#S7

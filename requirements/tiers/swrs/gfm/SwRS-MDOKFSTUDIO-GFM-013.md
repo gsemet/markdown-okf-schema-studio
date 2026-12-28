@@ -25,7 +25,7 @@ scenarios:
 - id: S3
   title: Text with a meaning is not autolinked
 - id: S4
-  title: Only http, https and www hosts are autolinked
+  title: Only web, mail and xmpp addresses are autolinked
 - id: S5
   title: Autolinks follow the Markdown link policy
 - id: S6
@@ -48,6 +48,7 @@ tested_in_files:
 - test/core/render/bareUrlAutolink.test.ts
 - test/core/render/gfmSpecExamples.test.ts
 - test/visual/gfmClosedGapsScenarios.ts
+- test/visual/scenarioAssertions.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---

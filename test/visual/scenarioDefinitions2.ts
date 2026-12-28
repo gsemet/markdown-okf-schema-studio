@@ -775,6 +775,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
   {
     // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-001#S1
     // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-001#S2
+    // @tests_req SwRS-MDOKFSTUDIO-GFM-005#S3
     id: "rendering-core/v20-huge-document-bottom-dark-900",
     fixture: "gen-huge-document",
     theme: "dark",
@@ -786,7 +787,6 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "the last paragraph is reachable inside the frame with its bottom padding.",
   },
   ...([["dark", 900], ["light", 900], ["light", 460]] as const).map(([theme, width], index) => ({
-    // @tests_req StRS-MDOKFSTUDIO-GFM-003#S1
     id: `gfm/v0${index + 2}-gfm-gallery-full-${theme}-${width}`,
     fixture: "37-gfm-gallery",
     theme,

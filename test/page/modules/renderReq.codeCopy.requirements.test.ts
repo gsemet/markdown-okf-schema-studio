@@ -143,7 +143,6 @@ function harness() {
   };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-010#S3
 // @tests_req SwRS-MDOKFSTUDIO-GFM-010#S5
 test("a resize moves the button to the new top-right corner of the block and hides it when too little shows", () => {
   const t = harness();
@@ -164,6 +163,7 @@ test("a resize moves the button to the new top-right corner of the block and hid
   assert.equal(t.button().hidden, true, "less than 30 px visible hides the button");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-GFM-010#S7
 test("the Copied state is reset when another block is hovered and kept inside the same block", () => {
   const t = harness();
   const first = t.makePre("one\n", 100);
@@ -183,6 +183,7 @@ test("the Copied state is reset when another block is hovered and kept inside th
   assert.equal(t.timers.length, 0, "the Copied timer was cleared");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-GFM-010#S6
 test("an applied content patch hides the copy button once", () => {
   // A page runtime of which only the parts a content patch reads are real; everything else is inert.
   const inert: any = new Proxy(function inertTarget() { return undefined; }, {

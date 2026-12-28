@@ -627,6 +627,7 @@ def answer_code_copy(page: Page, ok: bool = True) -> None:
   }""", [ok])
 
 
+# @tests_req SwRS-MDOKFSTUDIO-GFM-010#S4
 def check_code_copy(page: Page, scenario: dict, failures: list[Failure]) -> None:
   """The copy button follows the hovered code block and posts its raw code."""
   if scenario.get("codeCopyKeyboardChecks"):

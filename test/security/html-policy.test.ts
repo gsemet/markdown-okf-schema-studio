@@ -509,6 +509,7 @@ test("span style keeps only named, hex, rgb and hsl colour and background-color 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-003#S2
+// @tests_req SwRS-MDOKFSTUDIO-GFM-003#S3
 test("emits dir=auto on block elements and keeps only ltr, rtl and auto", () => {
   const output = fs.mkdtempSync(path.join(os.tmpdir(), "liveview-html-test-"));
   temporaryDirectories.push(output);

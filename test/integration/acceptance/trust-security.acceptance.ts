@@ -9,6 +9,7 @@ import * as vscode from "vscode";
 
 import type { WindowKind } from "../../shared/acceptanceCampaign";
 import { attribute, findElements, parseHtml, textContent } from "../../core/render/dom";
+import { assertCopiesByKeyboard, assertCopyButtonInCorner } from "../../shared/gfmReading";
 import { getActivePreviewForTests } from "../extensionApi";
 import { currentPreviewFrame, withCurrentFrame } from "../realInput/harness";
 import { step } from "../stepWatchdog";
@@ -171,9 +172,11 @@ async function showsAHostileDocumentInert(browser: Browser, page: Page): Promise
 
 /**
  * Path "the page asks the host to act": the Copy button of a code block, clicked by the reader,
- * sends its message to the host, whose handler of that type writes the clipboard and answers.
+ * sends its message to the host, whose handler of that type writes the clipboard and answers. It is
+ * also the path "copy a code sample", with its button in the block's corner and its keyboard way.
  */
 // @accepts_req StRS-MDOKFSTUDIO-TRUST-004#S1
+// @accepts_req StRS-MDOKFSTUDIO-GFM-002#S1
 async function sendsAPageMessageToItsHandler(page: Page): Promise<void> {
   const code = "const answer = 42;\nconsole.log(answer);\n";
   const button = "[data-sphinx-preview-code-copy]";
@@ -185,11 +188,16 @@ async function sendsAPageMessageToItsHandler(page: Page): Promise<void> {
       await withCurrentFrame(page, (frame) => frame.locator(`${CONTENT} pre`).first().hover());
       await waitForState("the Copy button over the code block", () =>
         withCurrentFrame(page, (frame) => frame.locator(button).isVisible()), (visible) => visible);
+      await withCurrentFrame(page, (frame) => assertCopyButtonInCorner(frame));
       await withCurrentFrame(page, (frame) => frame.locator(button).click());
       await waitForState("the host to write the code to the clipboard and the page to say Copied", async () => ({
         clipboard: await vscode.env.clipboard.readText(),
         label: await withCurrentFrame(page, (frame) => frame.locator(button).getAttribute("aria-label")),
       }), (state) => state.clipboard === code && state.label === "Copied");
+      await assertCopiesByKeyboard(await currentPreviewFrame(page), page.keyboard, {
+        empty: async () => vscode.env.clipboard.writeText(""),
+        read: async () => vscode.env.clipboard.readText(),
+      }, code);
     } finally {
       await vscode.env.clipboard.writeText(previous);
     }

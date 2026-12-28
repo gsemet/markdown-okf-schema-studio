@@ -180,7 +180,6 @@ test("the blocks of a grid inside an alert map to the lines of the document", as
   assert.ok(blocks.some(([, line, end]) => line === 6 && end === 8), "card B is lines 6 to 8");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S7
 // @tests_req SwRS-MDOKFSTUDIO-GFM-015#S10
 test("an alert without a colon fence in its body keeps the three-colon admonition", () => {
   const { text } = expandGithubAlertsWithLines(["> [!NOTE]", "> plain", ""].join("\n"));

@@ -14,7 +14,6 @@ import { ResourcePolicy } from "../../../src/core/security/resource-policy";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-007#S4
 test("a code block that did not change is highlighted once, a changed one again", () => {
   const spy = mock.method(getHighlighter(), "codeToTokensWithThemes");
   try {

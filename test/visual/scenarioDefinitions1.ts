@@ -725,7 +725,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "unregistered grammar that must degrade to plain monospace text.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-GFM-009#S4
+    // @tests_req SwRS-MDOKFSTUDIO-GFM-009#S1
     id: "diff-dark-preview",
     fixture: "06-syntax-highlighting",
     theme: "dark",

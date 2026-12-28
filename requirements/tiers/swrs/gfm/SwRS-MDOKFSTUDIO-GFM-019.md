@@ -30,6 +30,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/render/mystFeatures.test.ts
 - test/core/render/mystPaletteRendering.test.ts
+- test/visual/scenarioAssertions.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

@@ -46,6 +46,7 @@ tested_in_files:
 - test/page/cellInlineMarkdown.test.ts
 - test/page/modules/toggleStrikethrough.test.ts
 - test/visual/gfmClosedGapsScenarios.ts
+- test/visual/scenarioAssertions.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---

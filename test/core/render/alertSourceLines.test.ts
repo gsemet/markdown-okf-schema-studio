@@ -69,8 +69,7 @@ test("the same document with CRLF line breaks carries the same lines", async () 
   assert.deepEqual(await blocks(TWO_ALERTS.replaceAll("\n", "\r\n")), TWO_ALERTS_BLOCKS);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S2
-// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S3
+// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S9
 test("an alert followed by a blank line and a paragraph keeps the paragraph on its line", async () => {
   assert.deepEqual(await blocks("> [!NOTE]\n> alert body\n\nAfter paragraph.\n"), [
     ["aside", 1, 2],
@@ -79,7 +78,6 @@ test("an alert followed by a blank line and a paragraph keeps the paragraph on i
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S7
 // @tests_req SwRS-MDOKFSTUDIO-GFM-015#S9
 // @tests_req SwRS-MDOKFSTUDIO-MDEXT-001#S4
 test("every alert type, the bold markers and a titled alert keep the lines of the document", async () => {
@@ -127,7 +125,7 @@ test("an alert followed directly by a list item ends on its last quoted line and
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S2
+// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S9
 // @tests_req SwRS-MDOKFSTUDIO-GFM-015#S8
 test("an alert at the end of a file without a final line break ends on the last line", async () => {
   assert.deepEqual(await blocks("Intro.\n\n> [!NOTE]\n> last line"), [
@@ -148,7 +146,7 @@ test("an alert after a frontmatter block carries the absolute lines of the file"
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-015#S7
-// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S10
+// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S9
 test("alert markers inside a fenced code block stay untouched and do not move later lines", async () => {
   const source = "```md\n> [!NOTE]\n> fenced\n```\n\n> [!TIP]\n> real\n\nAfter.\n";
   const result = await renderMyst(source);
@@ -162,7 +160,6 @@ test("alert markers inside a fenced code block stay untouched and do not move la
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-015#S9
-// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S10
 test("an alert inside a list item keeps the lines of the item, the alert and the next blocks", async () => {
   assert.deepEqual(await blocks("- item\n\n  > [!NOTE]\n  > inside list\n\n- next\n\nAfter.\n"), [
     ["ul", 1, 7],
@@ -245,7 +242,6 @@ test("an alert between context tags keeps the lines of the tag group, the alert 
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S2
 // @tests_req SwRS-MDOKFSTUDIO-GFM-015#S9
 test("a context tag group re-parsed from raw HTML maps the alert of its body to the lines of the block", async () => {
   const { mystParse } = await loadEngine();
@@ -307,7 +303,7 @@ test("the document with an important alert then a note alert maps every block to
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S7
+// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S9
 // @tests_req SwRS-MDOKFSTUDIO-MYST-029#S1
 test("an unclosed fence after an alert is reported and shown with its own line", async () => {
   const source = "> [!NOTE]\n> body\n\n```{note}\nunclosed\n\n# Heading\n\nText\n";

@@ -48,6 +48,8 @@ function setup(options: { restrictedReads: boolean }) {
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-011#S1
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-013#S3
+// @tests_req SwRS-MDOKFSTUDIO-GFM-018#S5
+// @tests_req SwRS-MDOKFSTUDIO-GFM-018#S6
 test("a copy request only needs the document; a stale version or render request still copies and is answered", async () => {
   const t = setup({ restrictedReads: false });
   await t.dispatcher.handle(t.preview, t.copy({ revision: 3 }));
@@ -61,7 +63,9 @@ test("a copy request only needs the document; a stale version or render request 
   assert.equal(t.posted.length, 2);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-GFM-018#S1
 // @tests_req SwRS-MDOKFSTUDIO-GFM-018#S2
+// @tests_req SwRS-MDOKFSTUDIO-GFM-018#S5
 test("an oversized text is refused with a reason and a failing clipboard is answered as not copied", async () => {
   const t = setup({ restrictedReads: false });
   await t.dispatcher.handle(t.preview, { ...t.copy(), text: "x".repeat(MAX_COPY + 1) });
@@ -70,6 +74,7 @@ test("an oversized text is refused with a reason and a failing clipboard is answ
 
   await t.dispatcher.handle(t.preview, { ...t.copy(), text: "x".repeat(MAX_COPY) });
   assert.equal(t.posted[1]?.ok, true);
+  assert.deepEqual((t.clipboard as string[]).map((text) => text.length), [MAX_COPY], "a text at the limit is written");
 
   t.failWrite(true);
   await t.dispatcher.handle(t.preview, t.copy());
@@ -77,6 +82,7 @@ test("an oversized text is refused with a reason and a failing clipboard is answ
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-003#S2
+// @tests_req SwRS-MDOKFSTUDIO-GFM-018#S6
 test("a read-only preview still writes the requested code to the clipboard and edits nothing", async () => {
   const t = setup({ restrictedReads: true });
   await t.dispatcher.handle(t.preview, t.copy());

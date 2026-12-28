@@ -66,6 +66,7 @@ test("numbered, emphasized and diff blocks are wrapped into lines, and an unknow
   assert.equal(highlightCodeBlocks(plain), plain, "a plain unknown one-line block is not wrapped");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-GFM-007#S4
 test("inline code is never highlighted; only pre and code pairs are processed", () => {
   const inline = '<p>Use <code class="language-python">x = 1</code> here.</p>';
   assert.equal(highlightCodeBlocks(inline), inline);
@@ -101,6 +102,7 @@ test("a block the highlighter cannot process falls back to escaped lines when wr
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-007#S5
+// @tests_req SwRS-MDOKFSTUDIO-GFM-007#S6
 test("a markdown fence shows its table, link and inner fence as literal text", async () => {
   const source = [
     "| a | b |",

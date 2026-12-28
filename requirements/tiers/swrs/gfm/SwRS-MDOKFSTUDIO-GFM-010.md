@@ -49,6 +49,7 @@ tested_in_files:
 - test/page/modules/codeCopy.test.ts
 - test/page/modules/renderReq.codeCopy.requirements.test.ts
 - test/page/ownScroll.test.ts
+- test/visual/capture_comment_checks.py
 - test/visual/scenarioDefinitions1.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []

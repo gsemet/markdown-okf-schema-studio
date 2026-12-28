@@ -31,7 +31,6 @@ function paletteInsert(id: string, value: string, at: number, arg?: string): str
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-015#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S2
 test("an alert inserted by the edition palette renders as an admonition of the chosen type", async () => {
   const written = paletteInsert("alert", "Mind the gap", 4, "WARNING");
   assert.equal(written, "> [!WARNING]\n> Mind the gap");
@@ -109,7 +108,6 @@ test("a collapsible section inserted by the edition palette renders as details w
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-019#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-019#S2
 test("a footnote inserted by the edition palette renders a reference and a definition", async () => {
   const written = paletteInsert("footnote", "A claim.", 7) + "The source.";
   assert.equal(written, "A claim[^1].\n\n[^1]: The source.");

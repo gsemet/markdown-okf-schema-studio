@@ -129,7 +129,7 @@ const ALERT_DOCUMENT = [
 ].join("\n");
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-015#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S10
+// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S8
 /**
  * QA 210 c3-1: an unquoted line that continues the paragraph of a GitHub alert (CommonMark lazy
  * continuation) renders inside the alert, and a click on the alert's title opens an editor that holds
