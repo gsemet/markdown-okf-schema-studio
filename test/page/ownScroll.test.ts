@@ -972,7 +972,50 @@ test("after a Replace all that changes nothing, a later update neither scrolls n
   settle(harness);
   const from = harness.messages.length;
   update(harness, TWO_ZEBRAS);
+  assert.equal(countOf(harness), "1 of 2");
+  assertNotMoved(harness, from);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("a Replace all that changes nothing goes to the first match without moving the page", () => {
+  const harness = onFirstOfTwoMatches();
+  findKey(harness, "Enter", part(harness, "data-find-input"));
+  readAt(harness);
+  replace(harness, "zebra", true);
+  const from = harness.messages.length;
+  answerReplace(harness, { replaced: 2, unchanged: true });
+  settle(harness);
+  assert.equal(countOf(harness), "1 of 2");
+  assertNotMoved(harness, from);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("a Replace all that changes nothing leaves the folded section of the first match folded", () => {
+  const harness = settledPage();
+  writeText(harness, { 0: "Title", 1: "A zebra.", 2: "One more zebra." });
+  // The first and third blocks are headings: the section of the first one is the second block alone.
+  for (const index of [0, 2]) Object.defineProperty(harness.mappings[index]!, "tagName", { value: "H2" });
+  Object.defineProperty(harness.previewContent, "children", { configurable: true, get: () => harness.mappings });
+  openFind(harness);
+  typeQuery(harness, "zebra");
+  findKey(harness, "Enter", part(harness, "data-find-input"));
+  readAt(harness);
+  // Ctrl+Alt+[ folds the section at the reading line.
+  harness.dispatchWindow("keydown", {
+    target: harness.body, key: "[", code: "BracketLeft", shiftKey: false, altKey: true, ctrlKey: true, metaKey: false,
+    preventDefault: () => undefined, stopPropagation: () => undefined,
+  });
+  settle(harness);
+  const folded = harness.mappings[1]!;
+  assert.equal(folded.getAttribute("hidden"), "until-found", "the section is folded");
   assert.equal(countOf(harness), "2 of 2");
+  readAt(harness);
+  replace(harness, "zebra", true);
+  const from = harness.messages.length;
+  answerReplace(harness, { replaced: 2, unchanged: true });
+  settle(harness);
+  assert.equal(countOf(harness), "1 of 2");
+  assert.equal(folded.getAttribute("hidden"), "until-found", "the section stays folded");
   assertNotMoved(harness, from);
 });
 

@@ -289,11 +289,14 @@ export function installFindBar(
     if (range) revealRangeInline(range, target, hooks.content(), window);
   };
 
+  const countCurrent = (): void =>
+    setCount(`${current + 1} of ${matches.length >= MAX_FIND_MATCHES ? MAX_FIND_MATCHES + "+" : matches.length}`);
+
   // `own`: the reader asked for this match, so the page scrolls to it on purpose. A search run again
   // for a content update is not the reader's: its scroll is left to the page's anchor.
   const showCurrent = (own: boolean): void => {
     if (matches.length === 0) return;
-    setCount(`${current + 1} of ${matches.length >= MAX_FIND_MATCHES ? MAX_FIND_MATCHES + "+" : matches.length}`);
+    countCurrent();
     // Reveal first: a folded match has no layout until its section is open.
     const match = matches[current]!;
     if (hooks.reveal(match.startNode.parentElement ?? match.block.element)) hooks.onLayoutChange();
@@ -485,10 +488,12 @@ export function installFindBar(
       pending = replacement;
       // In case its render came before this answer.
       api.showReplaced();
-    } else if (from !== undefined && !moved && matches.length > 0) {
+    } else if (!moved && matches.length > 0) {
       // Nothing was written, so no content update comes: the bar moves on now.
-      current = (from + 1) % matches.length;
-      showCurrent(true);
+      current = from === undefined ? 0 : (from + 1) % matches.length;
+      // Replace all leaves the page in place: no scroll, no section unfolded.
+      if (from !== undefined) showCurrent(true);
+      else { countCurrent(); paint(); }
     }
   };
 

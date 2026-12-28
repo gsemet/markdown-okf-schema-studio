@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: in the find bar, a Replace all that leaves the text as it was, by the same text or by `$&`, now makes the first match current, as any other Replace all does; the page does not move (CR-723 replace-all-without-change-keeps-the-cur)
 - feat: the new setting `markdownOkfSchemaStudio.preview.hiddenComments` hides the gray chips of the HTML comments that start with a listed prefix, such as `markspec:`; the embedded Studio takes the same list with the `hiddenComments` option and the `setHiddenComments` method (CR-720 hide-technical-html-comments, issue #828)
 - fix: in the find bar, a match you move to after Replace, once the new content is shown, now stays current when the answer to the replacement arrives late (CR-721 late-replace-answer-moves-the-current-match)
 - fix: what you copy or drag from the preview no longer carries the path of the document, and an exported page with a PlantUML file no longer carries the path of that file; export again a page exported before. A copied local image now pastes as its alternative text (CR-719 raw-copy-leaks-the-local-document-path)
