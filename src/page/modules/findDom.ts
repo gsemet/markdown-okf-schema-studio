@@ -10,11 +10,11 @@ import type { PageMatch } from "./findIndex";
 const FIND_HIGHLIGHT = "studio-find";
 const FIND_HIGHLIGHT_CURRENT = "studio-find-current";
 
-/** A DOM range over one match. */
+/** A DOM range over one match. In a text cut since the search it stops at the end of what is left. */
 export function matchRange(document: Document, match: PageMatch): Range {
   const range = document.createRange();
-  range.setStart(match.startNode, match.startOffset);
-  range.setEnd(match.endNode, match.endOffset);
+  range.setStart(match.startNode, Math.min(match.startOffset, match.startNode.length));
+  range.setEnd(match.endNode, Math.min(match.endOffset, match.endNode.length));
   return range;
 }
 
@@ -23,17 +23,24 @@ interface HighlightRegistry {
   delete(name: string): void;
 }
 
+/** The list each registry paints: the same list is not painted again. */
+const painted = new WeakMap<HighlightRegistry, readonly Range[]>();
+
 /** Paints `ranges`, and `current` over them; an empty list clears the paint. Does nothing without the API. */
 export function paintMatches(window: Window & typeof globalThis, ranges: readonly Range[], current: Range | undefined): void {
   const registry = (window as unknown as { CSS?: { highlights?: HighlightRegistry } }).CSS?.highlights;
   const Highlight = (window as unknown as { Highlight?: new (...ranges: Range[]) => unknown }).Highlight;
   if (!registry || !Highlight) return;
   if (ranges.length === 0) {
+    painted.delete(registry);
     registry.delete(FIND_HIGHLIGHT);
     registry.delete(FIND_HIGHLIGHT_CURRENT);
     return;
   }
-  registry.set(FIND_HIGHLIGHT, new Highlight(...ranges));
+  if (painted.get(registry) !== ranges) {
+    painted.set(registry, ranges);
+    registry.set(FIND_HIGHLIGHT, new Highlight(...ranges));
+  }
   if (current) registry.set(FIND_HIGHLIGHT_CURRENT, new Highlight(current));
   else registry.delete(FIND_HIGHLIGHT_CURRENT);
 }

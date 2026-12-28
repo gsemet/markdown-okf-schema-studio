@@ -10,7 +10,7 @@ import { test, type TestContext } from "node:test";
 import type { Frame, Page } from "playwright-core";
 
 import { TIMEOUT_MS } from "../page/chromiumPage";
-import { appState, launchHost, openHostPage, startStudio } from "./hostPage";
+import { appState, callStudio, launchHost, openHostPage, startStudio } from "./hostPage";
 
 /** Paragraphs that put what follows them more than one window further down. */
 const filler = (from: number): string =>
@@ -156,4 +156,17 @@ test("a Replace by the same text shows the next match, after the last the first,
     await replace(frame, "zebra", "button");
     await shows(page, frame, "1 of 3", "zebra one.");
     assert.deepEqual(await changes(), [], "the text is unchanged");
+  }));
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S10
+test("Replace after lines were added above the match sends its new lines and changes it only", { timeout: 6 * TIMEOUT_MS }, (t) =>
+  withStudio(t, TEXT, async ({ page, frame, changes }) => {
+    await shows(page, frame, "1 of 3", "zebra one.");
+    // Lines the page does not render: the block of the match keeps its text and moves down.
+    const moved = TEXT.replace("zebra one.", "<!--\nfirst\nsecond\n-->\n\nzebra one.");
+    await callStudio(page, "setText", moved);
+    await frame.waitForSelector('[data-sphinx-source-line="8"]:has-text("zebra one.")', { timeout: TIMEOUT_MS });
+    await replace(frame, "horse", "Enter");
+    await shows(page, frame, "1 of 2", "zebra two.");
+    assert.equal((await changes()).at(-1), moved.replace("zebra one.", "horse one."));
   }));

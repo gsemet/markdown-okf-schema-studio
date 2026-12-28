@@ -25,6 +25,15 @@ Reason: CR-723. S9 says the first match left is current after Replace all, but a
 - SwRS-MDOKFSTUDIO-PREVIEW-042 (proposed): the Replace all row of S9 says that it includes a Replace all that changes nothing, where the first match is current as soon as the answer comes and that answer opens no folded section; the verification notes follow.
 - Verification: test/page/modules/findBar.test.ts and test/page/ownScroll.test.ts.
 
+### Wiki links and the find bar stop repeating a whole search: SwRS-MDOKFSTUDIO-PREVIEW-042 S10 new, SwRS-MDOKFSTUDIO-PREVIEW-058 S7
+
+Reason: CR-725. Each link check searched the workspace again for every wiki link, and each character typed in the find bar read the whole page again. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-PREVIEW-042 (proposed): S10 new, what a search reads again, and Next and Previous after the text of the page changed.
+- SwRS-MDOKFSTUDIO-PREVIEW-058 (proposed): the second row of S7 ("a request after the search ended: a new search runs") is now true of a click only; the other rows say when a link check uses a kept result and when it is dropped.
+- SwRS-MDOKFSTUDIO-PREVIEW-054 (proposed): a known issue, a tooltip can follow a kept search that is out of date.
+- Verification: test/session/wikiSearchKept.requirements.test.ts, test/page/findBarReadsInChromium.test.ts and test/host-web/findReplaceInChromium.test.ts.
+
 ### A move made between the new content and a late Replace answer is kept: SwRS-MDOKFSTUDIO-PREVIEW-042 S9
 
 Reason: CR-721. When the host's answer to Replace came after the new content, a match reached in between was left for the one before it. No approved requirement changes.

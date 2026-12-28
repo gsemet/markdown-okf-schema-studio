@@ -34,6 +34,8 @@ scenarios:
   title: Undo and redo keys act on the find and replace fields
 - id: S9
   title: The match chosen and shown after Replace
+- id: S10
+  title: A search reads again only what changed
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -41,6 +43,7 @@ implemented_in_files:
 - src/core/find/findMatches.ts
 - src/page/features/contentPatch.ts
 - src/page/modules/findBar.ts
+- src/page/modules/findCache.ts
 - src/page/modules/revealInline.ts
 tested_in_files:
 - test/core/find/findMatches.test.ts
@@ -48,6 +51,7 @@ tested_in_files:
 - test/host-web/findReplaceInChromium.test.ts
 - test/integration/findInPreview.test.ts
 - test/integration/realInput/findWideTable.ts
+- test/page/findBarReadsInChromium.test.ts
 - test/page/modules/findBar.test.ts
 - test/page/modules/findIndex.test.ts
 - test/page/ownScroll.test.ts
@@ -136,8 +140,21 @@ bringing it into view.
 | A content update of the revision the replacement was asked on, before its render | The replacement is kept for the render that holds it |
 | A later content update, also after a Replace or Replace all that changed nothing | The page does not scroll to a match, and the current index is kept |
 
+### Scenario S10 (boundary): A search reads again only what changed
+
+| Input | Outcome |
+| --- | --- |
+| More characters typed, an option, Enter, Shift+Enter, F3 or the arrows, the page unchanged | The page text read at the first search after the bar opened serves; its blocks are not read again |
+| The text of a block changes, or what decides whether it is searched (an edit, a diagram that arrives, an element hidden or shown) | The next search reads that part of the page again, and its matches are those of the page as it is |
+| Enter, Shift+Enter, F3 or the arrows after a comment highlight drawn with the bar open split the text | The matches are the same, and each highlight, the current one included, covers its words |
+| Enter, Shift+Enter, F3 or the arrows after text that holds a match was added or removed, with no new search | The step goes from the current match to the next or previous one of the last search; the count, the note and the check of Replace all stay those of that search, and the next search counts the text as it is |
+| Source lines added above a match, no block added, then Replace | The replacement is asked at the source lines the page shows now |
+| The bar is closed | No page text is kept and nothing watches the page; the next opening reads the page again |
+
 ### Verification notes
 
+- Method: test/page/findBarReadsInChromium.test.ts (scenario 10, a real Chromium: the page read once, then only the touched block; the matches equal those of a full read after each change; a closed bar watches nothing; Next and Previous around a comment highlight drawn with the bar open, and after a match was added or removed before, at or after the current one) and test/host-web/findReplaceInChromium.test.ts (scenario 10, Replace after lines were added above the match).
+- Criteria: the count and the painted ranges of a search equal those of a first search of the same page.
 - Method: test/page/modules/findIndex.test.ts (text blocks, white space, mapping a match back to its text nodes, no match across blocks, the limit).
 - Method: test/page/modules/findBar.test.ts (count, Enter, Shift+Enter, F3, wrap-around, hidden and folded text, reveal of the folded section, scroll only outside the pane, a hit left or right of a sideways-scrolled table box brought inside it with the margin, a hit under the right margin of a code block with a font larger than 16 px, no scrollLeft write for a hit already inside, search again after a content update).
 - Method: toolbar-navigation/v41-find-hit-in-wide-table-light-393 (test/visual/capture_find_wide_table.py, headless: the hit of a table scrolled to its end lies inside the table's box and the pane, window.scrollX stays 0) and test/integration/realInput/findWideTable.ts (scenario find-wide-table, real VS Code window).
