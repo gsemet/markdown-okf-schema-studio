@@ -59,6 +59,13 @@ Reason: CR-708. No test could mark these two scenarios, because the product does
 - SwRS-MDOKFSTUDIO-PREVIEW-045 S6 (proposed): in a 460 px pane with the table of contents open, the sticky band is reduced by the 16 px rail only, not by nothing. Its criterion and verification note say the same.
 - Verification: test/core/render/renderReq.renderingCore.requirements.test.ts and test/page/stickyBandInChromium.test.ts.
 
+### The requirements tooling moves to okf-schema 0.22.0: SwRS-MDOKFSTUDIO-DIAG-047 and PREVIEW-072 marked in their tests
+
+Reason: CR-718. okf-schema 0.22.0 warns (W006) about a requirement in force that no marker names. Two requirements had tests that did not name them. No statement or scenario changes.
+
+- SwRS-MDOKFSTUDIO-DIAG-047 (proposed): S1 is marked in test/core/render/plantUmlCache.test.ts.
+- SwRS-MDOKFSTUDIO-PREVIEW-072 (proposed): S1 and S2 are marked in test/page/modules/firstClearance.test.ts.
+
 ## 2026-12-27
 
 ### The JAR pipeline starts Java headless: SwRS-MDOKFSTUDIO-DIAG-016 S1 and DIAG-044 S5 corrected

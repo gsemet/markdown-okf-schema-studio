@@ -67,7 +67,7 @@ Node 24, and the VS Code API declaration floor stays aligned with `engines.vscod
 Dependabot leaves the two Playwright packages (`playwright-core` and the Python `playwright`) to
 `just update`: both must use the same Chromium build.
 The Python tools (docs, visual captures, release scripts) require Python 3.12 or later, the floor
-of okf-schema 0.21; the lockfile selects newer releases for newer interpreters.
+of okf-schema 0.22; the lockfile selects newer releases for newer interpreters.
 Run `just check` before pushing an update. `just preflight` and the longer targets stay available;
 they are not required when the pull request CI is green at the same commit.
 CI uses `STUDIO_NPM` to run the Node.js version selected by `actions/setup-node` without `fnm`.
