@@ -7,6 +7,7 @@
 // @implements_req SwRS-MDOKFSTUDIO-GFM-002 — overflow-wrap: break-word
 // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-007 — Constructs that only a project-wide build can resolve, shown as inert placeholders.
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-001 — #sphinx-myst-preview-content .myst-mermaid-diagram
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-002 — forced-color-adjust: none
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-006 — #sphinx-myst-preview-content .myst-plantuml-diagram
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-001 — #sphinx-myst-preview-content details.myst-mermaid-source
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-006 — #sphinx-myst-preview-content details.myst-plantuml-source

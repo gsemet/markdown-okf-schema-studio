@@ -48,6 +48,25 @@ function themeVariable(name: string, fallback: string): string {
   return value && !CSS_SYSTEM_COLOR_KEYWORDS.has(value.toLowerCase()) ? value : fallback;
 }
 
+/**
+ * The background colour of the preview theme, as the browser computes a colour (`rgb()`), which is
+ * what `chartThemeFrom` reads. Forced colours (Windows high contrast) replace the body's one with the
+ * system's, while the picture keeps the theme's colours: the theme variable is then computed on an
+ * element they leave alone, so the browser parses it whatever its form (`#rrggbb`, `#rgb`, a name).
+ */
+function pageBackground(): string {
+  const computed = getComputedStyle(document.body).backgroundColor;
+  const forced = typeof matchMedia === "function" && matchMedia("(forced-colors: active)").matches;
+  const variable = forced ? themeVariable("--studio-editor-background", "") : "";
+  if (!variable) return computed;
+  const probe = document.body.appendChild(document.createElement("div"));
+  probe.style.forcedColorAdjust = "none";
+  probe.style.backgroundColor = variable;
+  const parsed = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  return parsed;
+}
+
 function normalizeSvgForDataImage(svg: string): string {
   return svg.replace(/<br>/gu, "<br />");
 }
@@ -83,7 +102,7 @@ const mermaidReady = Promise.all([
     // Mermaid measures the labels on a canvas of the page and the picture is an SVG image: both use
     // the same pinned system font and size (mermaidFont.ts), not the page font.
     // @implements_req SwRS-MDOKFSTUDIO-DIAG-002
-    const theme = chartThemeFrom((name) => themeVariable(name, ""), getComputedStyle(document.body).backgroundColor);
+    const theme = chartThemeFrom((name) => themeVariable(name, ""), pageBackground());
     const categories = chartCategories(theme);
     const scaleColours: Record<string, string> = {};
     for (let index = 0; index < 12; index += 1) {
