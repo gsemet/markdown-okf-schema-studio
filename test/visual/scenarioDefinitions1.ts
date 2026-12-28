@@ -126,7 +126,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "must all use the light palette.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-026#S2
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-028#S3
     id: "handbook-forced-cream",
     fixture: "01-handbook-overview",
     theme: "dark",
@@ -648,6 +648,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
   {
     // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-017#S5
     // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-017#S6
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-017#S1
     id: "chapter-max-width-dark-full",
     fixture: "05-long-chapter",
     theme: "dark",

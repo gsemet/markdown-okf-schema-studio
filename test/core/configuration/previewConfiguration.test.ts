@@ -122,8 +122,7 @@ test("normalizes preview content width and reserves zero for unlimited", () => {
   }).maxContentWidth, DEFAULT_PREVIEW_CONFIGURATION.maxContentWidth);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S1
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S8
 test("normalizes sticky heading depth to one through six levels", () => {
   const readDepth = (value: number): number => readPreviewConfiguration({
     get<T>(section: string, defaultValue: T): T {

@@ -119,6 +119,22 @@ test("previewViewPreferenceChanged validates the value per preference", () => {
   assert.equal(ok("__proto__", true), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-053#S10
+test("previewLink refuses a request that is not a string", () => {
+  const base = { type: "previewLink", documentId: "doc", revision: 1, requestId: 1 };
+  assert.equal(isRegisteredPreviewMessage({ ...base, request: "other.md" }), true);
+  for (const request of [5, true, null, ["other.md"]]) {
+    assert.equal(isRegisteredPreviewMessage({ ...base, request }), false, JSON.stringify(request));
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S11
+test("previewLinkDiscover accepts no request and as many and as long requests as the limits allow", () => {
+  const base = { type: "previewLinkDiscover", documentId: "doc", revision: 1, requestId: 1 };
+  assert.equal(isRegisteredPreviewMessage({ ...base, requests: Array.from({ length: 64 }, () => "x".repeat(4096)) }), true);
+  assert.equal(isRegisteredPreviewMessage({ ...base, requests: [] }), true);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-051#S8
 test("previewHistoryGo accepts only back or forward", () => {
   const base = { type: "previewHistoryGo", documentId: "doc", revision: 1, requestId: 1 };
@@ -803,4 +819,17 @@ test("CR-462: the container line of a blank run is a source line above the run, 
   assert.equal(isRegisteredPreviewMessage({ ...paste, replaceBlankRun: withContainer(4) }), false);
   const frontmatter = { ...base, type: "previewFrontmatterSave", editId: "e1", fieldName: "status", fieldValue: "ready" };
   assert.equal(isRegisteredPreviewMessage({ ...frontmatter, replaceBlankRun: withContainer(1) }), false, "a type that takes no run");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-061#S10
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-061#S11
+test("the anchor mode message takes a boolean and nothing else", () => {
+  const message = { type: "previewAnchorModeChanged", documentId: "doc", revision: 1, requestId: 1 };
+  for (const anchorToEditor of [true, false]) {
+    assert.equal(isRegisteredPreviewMessage({ ...message, anchorToEditor }), true, String(anchorToEditor));
+  }
+  for (const anchorToEditor of ["true", 1]) {
+    assert.equal(isRegisteredPreviewMessage({ ...message, anchorToEditor }), false, String(anchorToEditor));
+  }
+  assert.equal(isRegisteredPreviewMessage(message), false, "missing");
 });

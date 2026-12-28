@@ -51,6 +51,7 @@ test("included blocks map to the directive lines only", async () => {
   assert.deepEqual(host.map((entry) => [entry[1], entry[2]]), [[1, 1], [6, 6]]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-005#S5
 test("nested includes keep the outer directive lines and the marker", async () => {
   const files = {
     [`${root}/a.md`]: "## A\n\n```{include} b.md\n```\n\nAfter b.\n",

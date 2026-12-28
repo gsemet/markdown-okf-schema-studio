@@ -190,7 +190,6 @@ def stress_frontmatter_scroll(page: Page, scenario: dict, failures: list[Failure
       )
 
 
-# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-046#S4
 # @tests_req SwRS-MDOKFSTUDIO-PREVIEW-046#S5
 def stress_sticky_heading_scroll(page: Page, scenario: dict, failures: list[Failure]) -> None:
     if not scenario.get("scrollOscillationStress"):
@@ -723,6 +722,7 @@ FORCED_CREAM_CHECKS = """
 """
 
 
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-029#S2
 # @tests_req SwRS-MDOKFSTUDIO-PREVIEW-029#S3
 # @tests_req SwRS-MDOKFSTUDIO-PREVIEW-029#S4
 # @tests_req SwRS-MDOKFSTUDIO-GFM-001#S5

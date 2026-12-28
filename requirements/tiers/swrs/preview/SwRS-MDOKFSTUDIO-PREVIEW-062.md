@@ -43,6 +43,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/configuration/settingsRegistry.test.ts
 - test/core/preview/toolbarReq.requirements.test.ts
+- test/host/openPreviews.test.ts
 - test/page/pageSettings.test.ts
 - test/page/runtimeScroll.test.ts
 - test/session/toolbarReq.requirements.test.ts

@@ -38,7 +38,7 @@ test("`= this.title` shows the string value of the front matter, without the cod
   assert.deepEqual(diagnostics, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-014#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-014#S3
 test("the form without the space after the equals sign shows the value too", async () => {
   const { html } = await render(["title: Hello"], "`=this.title`");
   assert.equal(paragraphText(html), "Hello");
@@ -108,7 +108,6 @@ test("a document without front matter, or with an invalid one, shows the raw cod
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-014#S4
 test("a value is text: HTML and Markdown in it are never interpreted", async () => {
   const { html } = await render(
     ['title: "<script>alert(1)</script> **bold** [x](http://e.test) <b>b</b>"'],
@@ -149,7 +148,6 @@ test("the value follows the front matter: the next render shows the new value", 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-014#S4
 test("the value shows inside headings, lists, tables and links", async () => {
   const body = ["# About `= this.title`", "", "- item `= this.title`", "", "| a |", "|---|", "| `= this.title` |"].join("\n");
   const { html } = await render(["title: Hello"], body);
@@ -182,7 +180,6 @@ test("an empty object counts as missing, like an empty list", async () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-014#S4
 test("a table of contents entry reads the value, not the expression", async () => {
   const { html } = await render(["title: Hello"], "[TOC]\n\n# About `= this.title`");
   const links = findElements(parseHtml(html), (element) => element.tagName === "a")
@@ -209,7 +206,6 @@ test("the expression of an included file reads the front matter of the including
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-014#S3
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-014#S4
 test("the heading anchor and the table of contents link are both built from the value", async () => {
   const { html } = await render(["title: Hello"], "[TOC]\n\n# About `= this.title`");
   const document = parseHtml(html);

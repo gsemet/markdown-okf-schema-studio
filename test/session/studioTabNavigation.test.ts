@@ -265,8 +265,8 @@ test("a link to a file that is not Markdown opens without the Studio tab hand-of
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-052#S2
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-052#S8
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-052#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-052#S4
 test("a fixed preview that is not a Studio tab records anchor jumps only and hands no line", async () => {
   const f = fixture();
   try {

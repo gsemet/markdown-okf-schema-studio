@@ -156,6 +156,7 @@ test("CR 046: with prefers-reduced-motion: reduce nothing is marked to move", ()
   assert.equal(edited.getAttribute("data-sphinx-preview-edit-closed"), null);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-010#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-010#S2
 test("CR 046: editors and menus appear softly only after a pointer or key press, never after a patch", () => {
   const { root, main, motion, block, press } = setup();

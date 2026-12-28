@@ -27,7 +27,8 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/page/modules/firstClearance.ts
-tested_in_files: []
+tested_in_files:
+- test/page/modules/firstClearance.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

@@ -16,7 +16,7 @@ import { createEngineLoader, loadEngine, preloadMystEngine } from "../../../src/
 import { renderMyst, type MystRenderContext } from "../../../src/core/render/mystRenderer";
 import { renderPreviewDocument } from "../../../src/core/render/renderPipeline";
 import { MAX_INCLUDED_FILE_BYTES } from "../../../src/core/security/resource-policy";
-import { findElement, findElements, hasClass, parseHtml, textContent } from "./dom";
+import { attribute, findElement, findElements, hasClass, parseHtml, textContent } from "./dom";
 import { inlineDocument, isTag, workspaceRoot } from "./mystFeaturesSupport";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
 
@@ -149,6 +149,7 @@ test("a GitHub alert in an included file or in a grouped context tag renders as 
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-005#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-005#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-005#S3
 test("an include with :literal:, an empty argument or an other option stays a placeholder; :class: expands", async () => {
   const files = { [`${root}/part.md`]: "Included-text.\n" };
   const expanded = async (directive: string): Promise<boolean> =>
@@ -160,6 +161,14 @@ test("an include with :literal:, an empty argument or an other option stays a pl
   assert.equal(await expanded("part.md\n:class: wide"), true, ":class: only");
   assert.equal(await expanded("part.md\n:label: part-label"), true, ":label: only");
   assert.equal(await expanded("part.md"), true, "a plain include");
+
+  const inPlace = await renderMyst("Before.\n\n```{include} front.md\n```\n\nAfter.\n", virtualContext({
+    [`${root}/front.md`]: "---\ntitle: hidden\n---\n\nIncluded-text.\n",
+  }));
+  assert.match(textContent(parseHtml(inPlace.html)), /Before\.\s+Included-text\.\s+After\./u, "expanded in place");
+  assert.doesNotMatch(inPlace.html, /title: hidden/u, "without its frontmatter");
+  const missing = await renderMyst("```{include} absent.md\n```\n", virtualContext(files));
+  assert.match(missing.html, /myst-unresolved/u, "a missing file stays a placeholder");
 
   const empty = await renderMyst("Before.\n\n```{include}\n```\n\nAfter.\n", virtualContext(files));
   assert.match(empty.html, /myst-unresolved/u, "the empty include leaves the placeholder");
@@ -179,4 +188,23 @@ test("an iframe is shown as text, other raw HTML outside the supported subset is
   const dom = parseHtml(kept.html);
   assert.equal(textContent(findElement(dom, isTag("kbd"))!), "Ctrl");
   assert.equal(findElements(dom, isTag("marquee")).length, 0);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-002#S3
+test("a one-line block carries no larger end line and a directive child the line of its directive", async () => {
+  const result = await renderPreviewDocument({
+    files: createNodeFileSystem(),
+    document: inlineDocument("Intro\n\n```{list-table} Readings\n* - a\n  - b\n```\n"),
+    workspaceRoot,
+    requestId: 23,
+    isWorkspaceTrusted: () => true,
+  });
+  const html = parseHtml(result.html);
+  const paragraph = findElement(html, (element) => element.tagName === "p" && textContent(element) === "Intro");
+  const caption = findElement(html, (element) => element.tagName === "p" && textContent(element) === "Readings");
+  assert.ok(paragraph);
+  assert.ok(caption);
+  assert.equal(attribute(paragraph, "data-line"), "1");
+  assert.ok(Number(attribute(paragraph, "data-end-line") ?? "1") <= 1, "no larger end line");
+  assert.equal(attribute(caption, "data-line"), "3");
 });

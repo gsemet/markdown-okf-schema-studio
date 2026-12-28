@@ -752,19 +752,18 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    # About twice the slowest shard's measured healthy duration (trust-security: job 134 s, test
-    # step 89 s, runs 52125631064 and 52155229422; rendering-core: job 116 s, test step 71 s, run
-    # 52194850498, with the review-annotations shard; lifecycle-sync: job 96 s, test step 56 s, the
-    # first; table-editing: job 77 s, test step 31 s, the second). The diagrams shard has its own
-    # limits, about twice its healthy duration (run 52141737466: job 4m02 and test step 3m11, both
-    # with a wait of 22 s that failed), and room for it to install from a slow mirror when no package
-    # archive is cached. Never above 30 for the job and 20 for the test step.
-    timeout-minutes: ${{ matrix.group == 'diagrams' && 12 || 5 }}
+    # The diagrams shard has its own limits, about twice its healthy duration (run 52141737466: job
+    # 4m02 and test step 3m11, both with a wait of 22 s that failed), and room for it to install from a
+    # slow mirror when no package archive is cached. The other shards have the ceilings, 30 for the job
+    # and 20 for the test step, until a heavy run has measured the three preview shards (layout-width,
+    # theme-zoom, toolbar-navigation); then about twice the slowest shard's healthy duration. Never
+    # above 30 for the job and 20 for the test step.
+    timeout-minutes: ${{ matrix.group == 'diagrams' && 12 || 30 }}
     strategy:
       fail-fast: false
       matrix:
         # Every group with an acceptance file, in the order of test/shared/e2eGroups.ts.
-        group: [rendering-core, code-blocks, gfm, diagrams, block-editing, palette-slash, table-editing, review-annotations, lifecycle-sync, trust-security]
+        group: [rendering-core, code-blocks, gfm, diagrams, layout-width, theme-zoom, toolbar-navigation, block-editing, palette-slash, table-editing, review-annotations, lifecycle-sync, trust-security]
     outputs:
       artifact: e2e-acceptance-*-attempt-*
     steps:
@@ -803,7 +802,7 @@ jobs:
         if: matrix.group == 'diagrams'
       # Below the job's limit, with the screen of the integration job (CR 326).
       - run: xvfb-run --auto-servernum -s "-screen 0 2600x1440x24" just ci-acceptance "${{ matrix.group }}"
-        timeout-minutes: ${{ matrix.group == 'diagrams' && 7 || 3 }}
+        timeout-minutes: ${{ matrix.group == 'diagrams' && 7 || 20 }}
         env:
           STUDIO_VIEWPORT_GUARD: strict
       - name: Collect hang diagnostics

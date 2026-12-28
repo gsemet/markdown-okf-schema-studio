@@ -1301,6 +1301,7 @@ test("standard HTML and inline or fenced XML stay outside context grouping", asy
   assert.equal(result.diagnostics.length, 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-002#S4
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-002#S5
 test("block source ranges stay absolute when leading frontmatter is stripped", async () => {
   const result = await renderPreviewDocument({
@@ -1314,16 +1315,15 @@ test("block source ranges stay absolute when leading frontmatter is stripped", a
   const heading = findElement(html, (element) => element.tagName === "h1");
   const paragraph = findElement(html, (element) =>
     element.tagName === "p" && textContent(element).includes("continued line"));
-
   assert.ok(heading);
   assert.ok(paragraph);
   assert.equal(attribute(heading, "data-line"), "5");
   assert.equal(attribute(paragraph, "data-line"), "7");
   assert.equal(attribute(paragraph, "data-end-line"), "8");
+  assert.equal(findElement(html, (element) => element.tagName === "pre"), undefined, "no code block for the frontmatter");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-007#S4
 test("project-scoped roles and directives degrade to labelled placeholders", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
@@ -1361,6 +1361,7 @@ test("an untrusted workspace refuses to render", async () => {
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-009#S1
 // @tests_req SwRS-MDOKFSTUDIO-MYST-009#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-002#S7
 test("figures and plain images are mapped blocks with their closing source line", async () => {
   const source = "Intro\n\n:::{figure} a.svg\n:alt: x\n\nCap\n:::\n\n"
     + "```{figure} b.svg\n\nCap2\n```\n\n![alt](c.png)\n";
@@ -1388,6 +1389,7 @@ test("figures and plain images are mapped blocks with their closing source line"
   assert.equal(attribute(block, "data-end-line"), "14");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-002#S7
 test("image directives are mapped blocks spanning the directive's source lines", async () => {
   const source = "Intro\n\n```{image} b.png\n:alt: x\n```\n\n:::{image} d.png\n:::\n";
   const result = await renderPreviewDocument({
@@ -1436,6 +1438,7 @@ test("tilde pairs render as struck-through text only in prose", async () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-002#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-002#S7
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-002#S8
 test("a lone raw <img> block is a mapped block with a source line", async () => {
   const result = await renderPreviewDocument({

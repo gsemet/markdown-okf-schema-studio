@@ -38,7 +38,6 @@ test("cream is an accepted preview theme mode with its own coffee toolbar icon",
   assert.match(PREVIEW_THEME_CSS, /data-theme-mode="cream"\] \[data-theme-icon="cream"\]/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-028#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-028#S4
 test("cream defines a light warm palette for every variable white mode overrides", () => {
   const cream = creamVariables();
@@ -55,6 +54,7 @@ test("cream defines a light warm palette for every variable white mode overrides
   assert.ok(red > 0xe8 && red > green && green > blue, `${background} is not a warm light paper colour`);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-029#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-029#S3
 test("cream text and background pairs meet WCAG AA 4.5:1", () => {
   const cream = creamVariables();
@@ -97,6 +97,7 @@ test("cream text and background pairs meet WCAG AA 4.5:1", () => {
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-028#S8
 test("explicit themes override the same host colors, including the floating toolbar", () => {
   const cream = creamVariables();
   for (const mode of ["dark", "white"]) {
@@ -119,6 +120,7 @@ test("cream mirrors the white-mode code colouring", () => {
   assert.doesNotMatch(PREVIEW_THEME_CSS, /pre > code\.language-yaml/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-026#S5
 test("toolbar theme icons are well-formed sibling svgs, one per mode", () => {
   const toolbar = renderPreviewToolbar();
   assert.equal((toolbar.match(/<svg\b/gu) ?? []).length, (toolbar.match(/<\/svg>/gu) ?? []).length);

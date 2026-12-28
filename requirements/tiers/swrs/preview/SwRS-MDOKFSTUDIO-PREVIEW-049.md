@@ -40,6 +40,7 @@ implemented_in_files:
 tested_in_files:
 - test/page/modules/tocColumn.test.ts
 - test/page/runtimePageControls.test.ts
+- test/page/tocColumnInChromium.test.ts
 - test/visual/capture_toc_checks.py
 default_owner_email: gaetan@xeberon.net
 ---

@@ -151,6 +151,7 @@ test("the top-aligned sticky band grows and shrinks with the active heading hier
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-045#S9
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-045#S11
 test("the sticky band is marked as having content scrolled under it only below the top", () => {
   const harness = createRuntimeHarness();
   harness.stickyHeadings.height = 50;
@@ -162,6 +163,7 @@ test("the sticky band is marked as having content scrolled under it only below t
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S1
 test("sticks to the active Markdown heading hierarchy in up to three lines", () => {
   const harness = createRuntimeHarness();
   harness.stickyHeadings.height = 50;
@@ -185,6 +187,7 @@ test("sticks to the active Markdown heading hierarchy in up to three lines", () 
   assert.equal(harness.body.getAttribute("data-sphinx-preview-sticky-headings-active"), null);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S7
 test("the sticky band label leaves out comment chips and their hidden bodies", () => {
   const harness = createRuntimeHarness();
   const section = harness.headings[1] as unknown as Record<string, unknown> & { textContent: string };
@@ -204,7 +207,7 @@ test("the sticky band label leaves out comment chips and their hidden bodies", (
   assert.equal(harness.stickyHeadings.textContent, "# Chapter\n## Section\n### Topic");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-046#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-046#S3
 test("caps sticky heading convergence at three passes", () => {
   const harness = createRuntimeHarness();
   let layoutPass = 0;
@@ -406,6 +409,7 @@ test("observes preview content instead of the document body", () => {
 // @tests_req SwRS-MDOKFSTUDIO-WORK-028#S3
 // @tests_req SwRS-MDOKFSTUDIO-WORK-027#S2
 // @tests_req SwRS-MDOKFSTUDIO-WORK-027#S12
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-026#S2
 test("cycles preview theme modes and restores the saved selection", () => {
   // A workspace that stored the "current" mode (the fresh default is cream).
   const harness = createRuntimeHarness({}, undefined, "current");
@@ -418,6 +422,7 @@ test("cycles preview theme modes and restores the saved selection", () => {
   assert.equal(harness.themeButton.getAttribute("title"), "Dark theme (click for white theme)");
   assert.equal(harness.themeButton.getAttribute("data-tooltip"), "Dark theme (click for white theme)");
   assert.equal(harness.getWebviewState().previewThemeMode, "dark");
+  // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-027#S9
   assert.equal(harness.messages.at(-1)?.type, "previewThemeModeChanged");
   assert.equal(harness.messages.at(-1)?.previewThemeMode, "dark");
 
@@ -1128,8 +1133,8 @@ test("executes source and preview synchronization across layout changes", () => 
   assert.equal(harness.messages.length, messageCount);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S3
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S6
 test("marks editor selection without moving the preview when following is disabled", () => {
   const sourceOnlyHarness = createRuntimeHarness({
     scrollPreviewWithEditor: false,
@@ -1146,7 +1151,22 @@ test("marks editor selection without moving the preview when following is disabl
   sourceOnlyHarness.flushFrames();
   assert.equal(sourceOnlyHarness.windowState.scrollY, 0);
   assert.equal(sourceOnlyHarness.mappings[1].getAttribute("data-sphinx-preview-current"), "true");
+});
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S6
+test("following the editor scrolls to the line and marks its block, and a message with no selection line marks the line's block", () => {
+  const send = (configuration: Parameters<typeof createRuntimeHarness>[0], extra: Record<string, unknown>) => {
+    const harness = createRuntimeHarness({ markEditorSelection: true, ...configuration });
+    harness.dispatchMessage({
+      type: "sourceScroll", documentId: "file:///active.md", revision: 7, requestId: 11, line: 50, ...extra,
+    });
+    harness.flushFrames();
+    return { scrollY: harness.windowState.scrollY, marked: harness.mappings[1].getAttribute("data-sphinx-preview-current") };
+  };
+  const following = send({ scrollPreviewWithEditor: true }, { selectionLine: 50 });
+  assert.ok(following.scrollY > 0, "the page scrolls to the line");
+  assert.equal(following.marked, "true");
+  assert.equal(send({ scrollPreviewWithEditor: false }, {}).marked, "true", "no selection line");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S2
@@ -1205,8 +1225,7 @@ test("a selection line inside two nested blocks marks the innermost one", () => 
   assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-current"), null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-052#S2
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-052#S9
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-052#S8
 test("a history move scrolls the preview even when following the editor is disabled", () => {
   const send = (extra: Record<string, unknown>) => {
     const harness = createRuntimeHarness({ scrollPreviewWithEditor: false });
@@ -1328,6 +1347,7 @@ test("an escape left after four decoding rounds is refused, whatever its digits"
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-023#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-023#S6
 test("markWideTables marks short cells and the overflow of a wide table, never the properties table", () => {
   const harness = createRuntimeHarness();
   const table = new RuntimeElement({}, harness.windowState, 0, 100, "table");

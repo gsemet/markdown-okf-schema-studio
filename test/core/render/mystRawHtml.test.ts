@@ -74,7 +74,40 @@ test("an HTML block carries its literal opening tag as the edit-mode title", asy
   assert.equal(attribute(blocks[1], "class"), "okf-html-block");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S3
+test("inside an HTML block the tags of the allow-list are kept, the nine others are text and a removed container goes with its content", async () => {
+  const names = ["ul", "ol", "li", "dl", "dt", "dd", "details", "summary", "figure", "figcaption",
+    "p", "center", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6", "span", "a", "picture", "sub", "sup",
+    "b", "i", "em", "strong", "u", "s", "del", "ins", "small", "kbd", "code", "mark"];
+  const removed = ["object", "noscript", "template", "svg", "math", "frameset", "applet"];
+  const asText = ["title", "textarea", "style", "xmp", "iframe", "noembed", "noframes", "script", "plaintext"];
+  const html = await render([
+    "<div align=\"center\">",
+    "<p>x</p> <center>x</center> <blockquote>x</blockquote> <hr>",
+    "<ul><li>x</li></ul> <ol><li>x</li></ol> <dl><dt>x</dt><dd>x</dd></dl>",
+    "<details><summary>x</summary>x</details> <figure><figcaption>x</figcaption></figure>",
+    "<h1>x</h1> <h2>x</h2> <h3>x</h3> <h4>x</h4> <h5>x</h5> <h6>x</h6>",
+    "<span>x</span><br><img src=\"a.png\"> <a href=\"https://example.com\">x</a> <picture><img src=\"c.png\"></picture>",
+    "<sub>x</sub> <sup>x</sup> <b>x</b> <i>x</i> <em>x</em> <strong>x</strong> <u>x</u> <s>x</s>",
+    "<del>x</del> <ins>x</ins> <small>x</small> <kbd>x</kbd> <code>x</code> <mark>x</mark>",
+    removed.map((name) => `<${name}>removed-${name}</${name}>`).join(" "),
+    "<embed src=\"x\">removed-embed</embed> Kept-after.",
+    asText.map((name) => `<${name}>shown-${name}</${name}>`).join(" "),
+    "</div>",
+    "",
+  ].join("\n"));
+  const div = findElement(html, (element) => element.tagName === "div" && attribute(element, "align") === "center")!;
+  for (const name of [...names, "br", "hr", "img"]) assert.ok(findElement(div, isTag(name)), `${name} is kept`);
+  for (const name of [...removed, "embed"]) assert.equal(findElements(div, isTag(name)).length, 0, `${name} is left`);
+  assert.doesNotMatch(textContent(div), /removed-/u);
+  assert.match(textContent(div), /Kept-after\./u);
+  for (const name of asText) {
+    assert.ok(textContent(div).includes(`<${name}>shown-${name}</${name}>`), `${name} is shown as text`);
+    assert.equal(findElements(div, isTag(name)).length, 0, `no ${name} element`);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S2
 test("a picture with colour-scheme sources renders one image per theme, not per system", async () => {
   const html = await render([
     "<p align=\"center\">",

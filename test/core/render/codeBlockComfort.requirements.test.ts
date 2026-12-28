@@ -9,6 +9,7 @@ import { execFileSync } from "node:child_process";
 import * as path from "node:path";
 import { test } from "node:test";
 
+import { PREVIEW_THEME_CSS } from "../../../src/core/preview/previewStyles";
 import { createContentSecurityPolicy } from "../../../src/core/security/csp";
 import { highlightCodeBlocks } from "../../../src/core/render/highlight";
 import { renderPreviewDocument } from "../../../src/core/render/renderPipeline";
@@ -101,4 +102,27 @@ test("the highlighter runs without WebAssembly (strict CSP) and writes no inline
   assert.equal(result.wasm, "undefined");
   assert.match(result.html, /class="[^"]*sd-[0-9a-f]{6}/u, "tokens are coloured without WebAssembly");
   assert.doesNotMatch(result.html, /style=/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-077#S2
+test("the tokens of a rust block and of a python block carry the Dark+ colour classes the stylesheet defines", async () => {
+  const html = await render('```rust\nfn elect() -> u32 {\n    // note\n    let name = "depot";\n    750\n}\n```\n\n'
+    + '```python\ndef elect():\n    # note\n    return "depot", 750\n```\n');
+  const blocks = findElements(parseHtml(html), (node) => node.tagName === "code").map((code) =>
+    findElements(code, (node) => node.tagName === "span" && !hasClass(node, "myst-code-line")).map((span) => ({
+      text: textContent(span).trim(), classes: attribute(span, "class") ?? "", style: attribute(span, "style"),
+    })));
+  assert.equal(blocks.length, 2);
+  for (const spans of blocks) {
+    const colourOf = (text: string) => /sd-([0-9a-f]{6})/u.exec(spans.find((span) => span.text.includes(text))?.classes ?? "")?.[1];
+    assert.deepEqual(
+      [colourOf("elect"), colourOf("note"), colourOf("depot"), colourOf("750")],
+      ["dcdcaa", "6a9955", "ce9178", "b5cea8"],
+    );
+    assert.ok(spans.some((span) => /\bsd-(569cd6|c586c0)\b/u.test(span.classes)), "a keyword");
+    assert.ok(spans.every((span) => span.style === undefined));
+    for (const colour of ["569cd6", "dcdcaa", "6a9955", "ce9178", "b5cea8"]) {
+      assert.match(PREVIEW_THEME_CSS, new RegExp(String.raw`\.sd-${colour}\s*\{ color: #${colour}; \}`, "u"));
+    }
+  }
 });

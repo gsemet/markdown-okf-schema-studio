@@ -192,7 +192,7 @@ test("the entries list h1 to h4 with their level and without the permalink glyph
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-049#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-049#S2
 test("headings in properties, admonitions, block editors and the sticky band are left out", () => {
   const { content, toc, flush, entries } = setup({ toc: true });
   const properties = new FakeElement("div");
@@ -255,6 +255,7 @@ test("clicking an entry scrolls to its heading and does not navigate", () => {
 // @tests_req SwRS-MDOKFSTUDIO-WORK-027#S10
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-047#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-047#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-047#S4
 test("the toggle opens the TOC, posts the preference, remembers it and builds the entries", () => {
   const { content, button, root, posted, flush, entries, getState, changes } = setup();
   content.appendChild(heading("h1", "Title"));
@@ -276,6 +277,7 @@ test("the toggle opens the TOC, posts the preference, remembers it and builds th
   button.fire("click");
   assert.equal(root.getAttribute("data-sphinx-preview-toc"), "closed");
   assert.equal(posted[1].value, false);
+  assert.equal(changes(), 2, "the change callback runs once for each press");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-048#S1
@@ -351,6 +353,23 @@ test("collapsing a middle parent hides only its own subtree", () => {
   flush();
   twisties()[1].fire("click");
   assert.deepEqual(entries().map(hiddenOf), [false, false, true, false, false]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-049#S8
+test("folding one of two headings with the same level and text folds that one only", () => {
+  const { content, toc, flush, twisties, entries } = setup({ toc: true });
+  const headings: Array<[string, string]> = [["h1", "Top"], ["h2", "Same"], ["h3", "Under the first"], ["h2", "Same"], ["h3", "Under the second"]];
+  const fill = () => headings.forEach(([tag, text]) => content.appendChild(heading(tag, text)));
+  fill();
+  toc.refresh();
+  flush();
+  twisties()[1].fire("click");
+  content.children = [];
+  fill();
+  toc.refresh();
+  flush();
+  assert.deepEqual(entries().map(hiddenOf), [false, false, true, false, false]);
+  assert.deepEqual(twisties().map((twisty) => twisty.getAttribute("aria-expanded")), ["true", "false", "true"]);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-050#S1
@@ -475,7 +494,7 @@ test("a heading revealed at the reading line becomes current despite a fractiona
   assert.equal(entries()[3].getAttribute("aria-current"), "location");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-049#S6
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-049#S2
 test("a comment chip and its hidden body stay out of the entry label, a TODO word chip stays in", () => {
   const { content, toc, flush, entries } = setup({ toc: true });
   const comment = new FakeElement("span", ["okf-comment"]);
@@ -494,7 +513,7 @@ test("a comment chip and its hidden body stay out of the entry label, a TODO wor
   assert.deepEqual(entries().map((entry) => entry.textContent), ["Plan", "Ship TODO"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-048#S7
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-048#S4
 test("with the TOC on, the rail has one tick per heading and marks the section at the reading line", () => {
   const { content, toc, flush, rail, ticks, root } = setup({ toc: true });
   for (const [tag, text] of [["h1", "Title"], ["h2", "Part"], ["h4", "Deep"], ["h5", "Too deep"]]) {
@@ -511,7 +530,6 @@ test("with the TOC on, the rail has one tick per heading and marks the section a
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-048#S4
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-048#S7
 test("hover or focus on the rail opens the overlay, which closes 300 ms after the pointer left", () => {
   const { content, toc, flush, rail, nav, advance } = setup({ toc: true });
   content.appendChild(heading("h1", "Title"));
@@ -538,7 +556,6 @@ test("hover or focus on the rail opens the overlay, which closes 300 ms after th
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-048#S4
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-048#S7
 test("Escape closes the overlay at once and puts the focus back on the rail", () => {
   const { content, toc, flush, rail, nav, key } = setup({ toc: true });
   content.appendChild(heading("h1", "Title"));
@@ -602,7 +619,6 @@ test("a click on a tick goes to that heading", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-048#S4
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-048#S8
 test("closing the TOC closes the overlay and an entry click in the overlay closes it", () => {
   const { content, toc, flush, rail, nav, entries, button } = setup({ toc: true });
   content.appendChild(heading("h1", "Title"));
@@ -767,7 +783,6 @@ test("on a rendered page, the items of the [TOC] list, of the footnotes and of a
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-069#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-069#S5
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-049#S3
 test("with listItemsInToc off or absent, the default, the TOC lists the headings only", () => {
   for (const options of [{ toc: true, listItemsInToc: false }, { toc: true }]) {
     const { content, toc, flush, entries } = setup(options);

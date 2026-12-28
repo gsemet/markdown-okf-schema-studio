@@ -64,21 +64,21 @@ stateDiagram-v2
     StalePage --> Rendering: new edit
     ErrorPage --> Rendering: new edit
     GoodPage: Good page
-    StalePage: Last good page stays, diagnostics listed
+    StalePage: Last good page stays, marked stale, with the reason
     ErrorPage: Error page with the failure message
 ```
 
-What the writer sees after each render: the page of a good render, the error page when the first render fails, and the last good page with its diagnostics when a later render fails; the next edit renders again.
+What the writer sees after each render: the page of a good render, the error page when the first render fails, and the last good page, marked stale, with the reason, when a later render fails; the next edit renders again.
 
 ### Main paths
 
 #### Path S1: A render fails after a good one
 
 1. The preview shows a good render
-   - SwRS-MDOKFSTUDIO-PREVIEW-008: the next render fails and the status region lists each diagnostic while the previous page stays
+   - SwRS-MDOKFSTUDIO-PREVIEW-008: the next render fails and the status region says that the preview is stale, with the reason, while the previous page stays
    - Option SwRS-MDOKFSTUDIO-PREVIEW-008 (refusal): the very first render fails
    - Option SwRS-MDOKFSTUDIO-PREVIEW-003 (refusal): an image whose file is missing is kept
-2. The last good page stays with the diagnostics listed
+2. The last good page stays, marked stale, with the reason
 
 #### Path S2: A construct needs a full build
 
@@ -97,5 +97,5 @@ What the writer sees after each render: the page of a good render, the error pag
   - [SwRS-MDOKFSTUDIO-PREVIEW-005](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-005.md): An include is expanded in place and mapped to its directive
   - [SwRS-MDOKFSTUDIO-PREVIEW-006](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-006.md): Includes are bounded by depth, budget, size and allowed roots
   - [SwRS-MDOKFSTUDIO-PREVIEW-007](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-007.md): Build-dependent constructs show an inert placeholder with a warning
-  - [SwRS-MDOKFSTUDIO-PREVIEW-008](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-008.md): A failed render keeps the previous page and lists its diagnostics
+  - [SwRS-MDOKFSTUDIO-PREVIEW-008](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-008.md): A failed render keeps the previous page and shows the reason
 <!-- okf:links:end -->

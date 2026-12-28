@@ -785,6 +785,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "the last paragraph is reachable inside the frame with its bottom padding.",
   },
   ...([["dark", 900], ["light", 900], ["light", 460]] as const).map(([theme, width], index) => ({
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-016#S3
     id: `gfm/v0${index + 2}-gfm-gallery-full-${theme}-${width}`,
     fixture: "37-gfm-gallery",
     theme,
@@ -1021,6 +1022,8 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
   },
   ...([[70, WIDE, "900"], [200, WIDE, "900"], [150, NARROW, "460"]] as const).map(([zoom, viewport, width], index) => ({
     // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-032#S1
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-032#S3
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-032#S4
     id: `theme-zoom/v${String(9 + index).padStart(2, "0")}-zoom-${zoom}-light-${width}`,
     fixture: "01-handbook-overview",
     theme: "light",
@@ -1070,7 +1073,6 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
   },
   {
     // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-051#S2
-    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-051#S3
     // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-060#S1
     id: "toolbar-navigation/v30-back-enabled-after-anchor-light-900",
     fixture: "01-handbook-overview",
@@ -1092,7 +1094,6 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       + "and the target heading sits at the top of the pane.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S3
     // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-062#S4
     id: "toolbar-navigation/v31-mark-editor-selection-light-900",
     fixture: "01-handbook-overview",
@@ -1183,7 +1184,6 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
   {
     // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-017#S3
     // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-017#S5
-    // @tests_req StRS-MDOKFSTUDIO-PREVIEW-005#S2
     id: "layout-width/v85-max-width-setting-light-2000",
     fixture: "05-long-chapter",
     theme: "light",

@@ -50,6 +50,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/preview/previewStyles.test.ts
 - test/page/runtimeScroll.test.ts
+- test/page/stickyBandInChromium.test.ts
 - test/visual/capture_final_checks.py
 - test/visual/scenarioDefinitions2.ts
 - test/visual/stickyLongTitleScenarios.ts

@@ -30,6 +30,19 @@ Reason: CR-707. The behaviour is kept and the rows now describe it. No product c
 - SwRS-MDOKFSTUDIO-REVIEW-013 (proposed): S9, the row of the invalid anchor is removed (such a message is dropped with no answer, SwRS-MDOKFSTUDIO-REVIEW-015 S10); a body of no character or over 10 000 is dropped by the protocol with no answer, only a blank one is answered; title and marked tests follow.
 - SwRS-MDOKFSTUDIO-REVIEW-041 (proposed): normative statement and S3, in edit mode the removed-lines marker stays visible but inert; there is none with Diff off or for malformed data.
 
+### Use case walks of the preview area, tested and accepted: two corrected texts, SwRS-MDOKFSTUDIO-PREVIEW scenarios marked
+
+Reason: CR-708. The use cases of the preview area had no walk of their paths, or a walk on part of the product. Two texts promised what the preview does not do; no scenario and no behaviour of the SwRS changes.
+
+- StRS-MDOKFSTUDIO-PREVIEW-003: path S1, its diagram and the line under it said that the last good page stays with the diagnostics listed. When a later render fails the preview marks the page as stale and shows the reason; it lists diagnostics for a render that succeeds with diagnostics.
+- SwRS-MDOKFSTUDIO-PREVIEW-008 (proposed): the title, the description and the normative statement are corrected the same way: diagnostics are listed, or, on a failure, the reason is shown.
+- StRS-MDOKFSTUDIO-PREVIEW-001 to PREVIEW-018: walks test and accept their 28 paths; test/walks/preview.test.ts holds 27 of them.
+- The walks found two defects, fixed here: an export started from a preview that was closed before the file was saved raised an error, and in edit mode a click on a link with no target scrolled the page to the top.
+- SwRS-MDOKFSTUDIO-PREVIEW-053 (proposed): one criterion added for the second fix.
+- SwRS-MDOKFSTUDIO-PREVIEW: the scenarios that no test marked now have one, and markers that named another scenario are moved or removed. PREVIEW-007 S4 and PREVIEW-045 S6 stay unmarked: the product does not do what they state.
+- SwRS-MDOKFSTUDIO-PREVIEW-026, 027 and 028: the verification notes named a file that no longer exists.
+- Verification: test/walks/preview.test.ts and the acceptance files rendering-core, layout-width, theme-zoom and toolbar-navigation of test/integration/acceptance/.
+
 ## 2026-12-27
 
 ### The JAR pipeline starts Java headless: SwRS-MDOKFSTUDIO-DIAG-016 S1 and DIAG-044 S5 corrected

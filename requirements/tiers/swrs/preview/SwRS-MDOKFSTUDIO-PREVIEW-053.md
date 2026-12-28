@@ -49,6 +49,7 @@ implemented_in_files:
 - src/page/modules/linkNavigation.ts
 - src/session/features/links.ts
 tested_in_files:
+- test/core/protocol/pageToHost.test.ts
 - test/integration/previewHistory.test.ts
 - test/integration/realInput/linkEditMode.ts
 - test/page/linkEditModeClick.test.ts
@@ -152,6 +153,7 @@ show a warning with the reason when it cannot.
 - Method: test/session/diagReq.links.requirements.test.ts (malformed and well-formed frontmatter link request: a malformed frontmatter link request is refused with its own reason)
 - Method: the request that is not a string is checked with the shared optional fields (see SwRS-MDOKFSTUDIO-TRUST-011)
 - Criteria: The handler returns without work when request is falsy. The reason is shown in the same warning as other refusals.
+- Criteria: A click on such a link goes no further than the document, also in edit mode: VS Code's webview scrolls the page to the top for an `href="#"` link whose click reaches the window, default action cancelled or not. A key is not stopped. The real window is checked by the acceptance test of StRS-MDOKFSTUDIO-PREVIEW-015 S1.
 - The page posts the message previewLink with that request. The host follows nothing when the message carries no request, and refuses a malformed frontmatter link request with the reason The frontmatter link request is invalid.
 
 ### Related requirements

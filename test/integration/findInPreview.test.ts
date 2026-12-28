@@ -376,7 +376,7 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
     assert.equal(await page.locator(".webview-find-widget:visible").count(), 0, "the native webview find stayed closed");
     assert.equal(notes.getText(), SOURCE);
 
-    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S2
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S5
     // Match case narrows the matches; Escape closes the bar.
     await (await liveFrame(page)).locator("[data-find-case]").click();
     await settle("a narrower count", async () => Number((await count()).split(" of ")[1]) < total);
@@ -386,6 +386,7 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
 
     // A match inside a folded section unfolds it and is brought into the window. Typed up to
     // "ge", the query matches "page" above the section; the last letter is the one that goes there.
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S2
     // @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
     frame = await liveFrame(page);
     await frame.locator("h2", { hasText: "Details" }).locator("[data-okf-fold-toggle]").click();

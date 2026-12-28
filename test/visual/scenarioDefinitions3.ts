@@ -6,6 +6,8 @@ import { INLINE_IMAGE_ASSERTIONS, DOLLAR_PRICES_ASSERTIONS, RAW_TABLE_COLOUR_SPA
 export const SCENARIO_DEFINITIONS_3: ScenarioDefinition[] = [
   // CR 050: an image inside a paragraph stays in the text; a standalone image stays a figure.
   {
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-003#S3
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-003#S5
     id: "rendering-core/v23-inline-image-in-text-light-900",
     fixture: "52-inline-image",
     theme: "light",

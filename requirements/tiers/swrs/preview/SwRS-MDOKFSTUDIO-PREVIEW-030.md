@@ -33,6 +33,7 @@ implemented_in_files:
 - src/core/preview/themeTokens.ts
 tested_in_files:
 - test/core/preview/themeTokens.test.ts
+- test/page/themeHostsInChromium.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

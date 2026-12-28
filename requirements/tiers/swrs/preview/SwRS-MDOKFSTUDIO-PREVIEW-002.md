@@ -47,6 +47,7 @@ tested_in_files:
 - test/core/render/fastMystToHtml.test.ts
 - test/core/render/mystFeatures.test.ts
 - test/core/render/renderReq.coreRows.requirements.test.ts
+- test/core/render/renderReq.renderingCore.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---

@@ -12,7 +12,6 @@ import {
 const lineOf = (source: string, suffix: string) => markdownFragmentRange(source, suffix)?.startLine;
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-059#S4
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-059#S6
 test("a link with no fragment, or an empty one, selects nothing even when a heading would slug to it", () => {
   const source = "# !!!\n\ntext\n";
   assert.equal(lineOf(source, "#"), undefined);
@@ -146,7 +145,6 @@ test("a link is trimmed before it is classified", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-056#S2
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-059#S2
 test("a blocked link says why, and each block has its own reason", () => {
   const reason = (request: string) => {
     const result = classifyPreviewReference(request);

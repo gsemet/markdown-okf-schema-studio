@@ -328,6 +328,7 @@ function documentOf(items: ReadonlyArray<{ title: string; markdown: string[] }>)
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-025#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-025#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-025#S4
 test("Auto keeps a table in the column when its minimum widths fit and breaks it out when they do not", async (t) => {
   for (const themeId of RUN_THEMES) {
     const opened = await openPage(documentOf(CASES), themeId);
@@ -361,10 +362,13 @@ test("Auto keeps a table in the column when its minimum widths fit and breaks it
             `${themeId} case ${index + 1} takes more than the column without scrolling the page: ${width} px`);
         });
       });
-      // Leaving Auto removes the rule: no token cell and no breakout stay behind in Full width.
+      // Leaving Auto removes the rule: no token cell and no breakout stay behind in Full width or Margin.
       assert.ok(await opened.page.locator("[data-sphinx-preview-token]").count() > 0, "Auto marks the token cells");
       await opened.page.evaluate(() => document.querySelector<HTMLElement>("[data-sphinx-preview-width-toggle]")!.click());
       await opened.page.waitForFunction(() => document.documentElement.getAttribute("data-sphinx-preview-width") === "full");
+      assert.equal(await opened.page.locator("[data-sphinx-preview-token], [data-sphinx-preview-wide]").count(), 0);
+      await opened.page.evaluate(() => document.querySelector<HTMLElement>("[data-sphinx-preview-width-toggle]")!.click());
+      await opened.page.waitForFunction(() => document.documentElement.getAttribute("data-sphinx-preview-width") === "margin");
       assert.equal(await opened.page.locator("[data-sphinx-preview-token], [data-sphinx-preview-wide]").count(), 0);
     } finally {
       await opened.close();
@@ -396,6 +400,22 @@ test("Auto breaks a table out when a cell holds content that cannot shrink", asy
     } finally {
       await opened.close();
     }
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-025#S4
+test("Auto gives a table holding a nested table the rule of its natural width", async (t) => {
+  // Prose stays in the column as a plain grid; a nested table takes the plain grid away.
+  const prose = "Drive one change request from change spec to draft merge request without a human in the loop, "
+    + "inside a dedicated git worktree. Started by the Chief of Staff, it plans, implements and finalizes.";
+  const nested = "```{list-table}\n* - id\n```";
+  for (const [name, first, wide] of [
+    ["a plain grid", "autocycle-driver", false],
+    ["a nested table", nested, true],
+  ] as const) {
+    await withPage(t, documentOf([{ title: name, markdown: listTable(["name", "description"], [[first, prose]]) }]), async (page, themeId) => {
+      assert.equal((await layoutPass(page)).wide, wide, `${themeId}: ${name}`);
+    });
   }
 });
 
@@ -484,6 +504,7 @@ async function withPage(
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-025#S7
 test("Auto keeps the breakout of a table while a cell is edited, in every cell it moves to", async (t) => {
   // The tick matrix grows by 70 to 270 px when the 300 px minimum of the selected cell is measured.
   await withPage(t, caseOf("ten columns: tick matrix"), async (page, themeId) => {
@@ -500,6 +521,7 @@ test("Auto keeps the breakout of a table while a cell is edited, in every cell i
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-025#S7
 test("Auto keeps a table that fits the column in the column while a cell is edited", async (t) => {
   await withPage(t, caseOf("eight columns: numbers"), async (page, themeId) => {
     const before = await layoutPass(page);
@@ -513,6 +535,7 @@ test("Auto keeps a table that fits the column in the column while a cell is edit
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S6
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-025#S7
 test("Auto measures a table again on a real resize while a cell is edited", async (t) => {
   await withPage(t, caseOf("ten columns: tick matrix"), async (page, themeId) => {
     await layoutPass(page);
@@ -614,5 +637,39 @@ test("A pinned font that does not load fails the test and closes the browser", a
   } finally {
     if (kept.browser?.isConnected()) await kept.browser.close();
     fs.rmSync(fonts, { recursive: true, force: true });
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-023#S2
+test("a sixteen-column table in a 900 px dark pane scrolls to its far column and the page does not scroll sideways", async (t) => {
+  const columns = Array.from({ length: 16 }, (_, index) => index + 1);
+  const row = (cell: (column: number) => string) => `| ${columns.map(cell).join(" | ")} |`;
+  const markdown = [row((column) => `Heading ${column}`), row(() => "---"), row((column) => `a longer cell value ${column}`), ""].join("\n");
+  const opened = await openPage(markdown, "dark");
+  if (!opened) return chromiumUnavailable(t);
+  try {
+    await opened.page.setViewportSize({ width: 900, height: 700 });
+    await opened.page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const measured = await opened.page.evaluate(() => {
+      const table = document.querySelector<HTMLElement>("#sphinx-myst-preview-content table")!;
+      let box: HTMLElement = table;
+      while (box.parentElement && !(box.scrollWidth > box.clientWidth + 1 && getComputedStyle(box).overflowX !== "visible")) box = box.parentElement;
+      const hidden = box.scrollWidth - box.clientWidth;
+      box.scrollLeft = box.scrollWidth;
+      const last = table.querySelector("tr th:last-child")!.getBoundingClientRect();
+      return {
+        hidden,
+        boxIsPage: box === document.body || box === document.documentElement,
+        lastRight: last.right,
+        boxRight: box.getBoundingClientRect().right,
+        page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    assert.ok(measured.hidden > 0, "the table is wider than its box");
+    assert.equal(measured.boxIsPage, false);
+    assert.ok(measured.lastRight <= measured.boxRight + 1, JSON.stringify(measured));
+    assert.ok(measured.page <= 1, JSON.stringify(measured));
+  } finally {
+    await opened.close();
   }
 });

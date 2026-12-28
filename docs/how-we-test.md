@@ -292,8 +292,12 @@ Restricted Mode windows, and those of TRUST-005 and TRUST-007 in the installed V
 and the entry of the Extensions view under the product name and icon, and no connection of the Studio
 while a document is shown. `lifecycle-sync` accepts, in a trusted window, the paths of the workspace
 use cases that no integration suite walks, the settings editor of WORK-007 included.
-`rendering-core` accepts path `S1` of StRS-MDOKFSTUDIO-DELIV-001 in a trusted
-window: every complete example of the installed writing skill is shown with no failure and no problem.
+`rendering-core` accepts, in a trusted window, path `S1` of StRS-MDOKFSTUDIO-DELIV-001 (every complete
+example of the installed writing skill is shown with no failure and no problem) and the paths of
+StRS-MDOKFSTUDIO-PREVIEW-001 and 003. `layout-width` accepts the paths of PREVIEW-004 to 006,
+`theme-zoom` path `S2` of PREVIEW-007 and the paths of PREVIEW-008 and 009, and `toolbar-navigation`
+the paths of PREVIEW-010 to 018. In the acceptance of PREVIEW-007 `S2`, the reduced-motion preference
+is set by Playwright's emulation before the walk.
 `code-blocks` accepts, in a trusted window, the paths of StRS-MDOKFSTUDIO-GFM-001: highlighted code
 and a diff, as the reader sees them. `gfm` accepts, in a trusted window, the paths of
 StRS-MDOKFSTUDIO-GFM-003: a pasted address with struck text, a footnote and a table, then an alert
@@ -311,7 +315,7 @@ converted to a list-table and back from its raw text box, and the document ends 
 to `S3` of StRS-MDOKFSTUDIO-REVIEW-005 and path `S1` of StRS-MDOKFSTUDIO-REVIEW-008; the other review
 paths are accepted by real-window suites of `integration`.
 
-Groups with acceptance files: `rendering-core`, `code-blocks`, `gfm`, `diagrams`, `block-editing`, `palette-slash`, `table-editing`, `review-annotations`, `lifecycle-sync`, `trust-security`.
+Groups with acceptance files: `rendering-core`, `code-blocks`, `gfm`, `diagrams`, `layout-width`, `theme-zoom`, `toolbar-navigation`, `block-editing`, `palette-slash`, `table-editing`, `review-annotations`, `lifecycle-sync`, `trust-security`.
 The other groups have no acceptance file yet.
 
 - Command: `just ci-acceptance [GROUP]`; with no group, it runs every group that has a file.

@@ -35,6 +35,7 @@ derived_by: []
 implemented_in_files:
 - src/page/modules/toolbarCollapse.ts
 tested_in_files:
+- test/host/openPreviews.test.ts
 - test/page/runtimePageControls.test.ts
 - test/visual/capture_layout_checks.py
 default_owner_email: gaetan@xeberon.net

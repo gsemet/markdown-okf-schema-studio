@@ -337,6 +337,7 @@ test("Enter, Shift+Enter and F3 walk the matches and wrap around; Escape closes 
   assert.equal(harness.key({ code: "F3" }).prevented, 0, "F3 is free again once the bar is closed");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S5
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S6
 test("match case, whole word and regular expression narrow the matches; a bad expression shows its reason", () => {
   const harness = setup();

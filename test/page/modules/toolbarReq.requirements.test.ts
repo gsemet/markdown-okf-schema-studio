@@ -9,6 +9,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "node:test";
 
+import { createAnchorPolicy } from "../../../src/core/scroll/anchorPolicy";
 import { installStickyHeadings } from "../../../src/page/features/stickyHeadings";
 import { installLinkNavigation } from "../../../src/page/modules/linkNavigation";
 import { provideGlobalElement } from "./fakeDom";
@@ -63,8 +64,8 @@ function linkHarness(requests: string[], withObserver: boolean) {
   };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-053#S4
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-053#S8
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-053#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-053#S3
 test("Enter or Space on a link is routed to the host and another key is not", () => {
   const runtime = linkHarness(["other.md"], true);
   let prevented = 0;
@@ -83,7 +84,6 @@ test("Enter or Space on a link is routed to the host and another key is not", ()
   ]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S4
 test("without an intersection observer no link is looked up and clicks still reach the host", () => {
   const without = linkHarness(["other.md"], false);
@@ -101,6 +101,14 @@ function filesBelow(directory: string): string[] {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory() ? filesBelow(path.join(directory, entry.name)) : [path.join(directory, entry.name)]);
 }
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S2
+test("two links with the same request are looked up once", () => {
+  const runtime = linkHarness(["other.md", "other.md"], true);
+  runtime.intersect(runtime.links.map((target) => ({ target, isIntersecting: true })));
+  runtime.flush();
+  assert.deepEqual(runtime.messages.map((message) => [message.type, message.requests]), [["previewLinkDiscover", ["other.md"]]]);
+});
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-055#S3
 test("a missing or blocked target keeps the link and adds a warning icon", () => {
@@ -133,6 +141,8 @@ interface BandOptions {
   headings: Array<{ tag: string; text: string; top: number; height: number; excluded?: boolean }>;
   scrollY: number;
   policyOffset: number;
+  policy?: Parameters<typeof installStickyHeadings>[2];
+  onHeadingRead?: () => void;
 }
 
 function bandHarness(options: BandOptions) {
@@ -146,7 +156,10 @@ function bandHarness(options: BandOptions) {
   const headings = options.headings.map((heading) => ({
     tagName: heading.tag.toUpperCase(),
     textContent: heading.text,
-    getBoundingClientRect: () => ({ top: heading.top - options.scrollY, height: heading.height }),
+    getBoundingClientRect: () => {
+      options.onHeadingRead?.();
+      return { top: heading.top - options.scrollY, height: heading.height };
+    },
     closest: (selector: string) => (heading.excluded && selector.includes(".admonition") ? {} : null),
   }));
   const doc = {
@@ -160,7 +173,7 @@ function bandHarness(options: BandOptions) {
     getComputedStyle: () => ({ lineHeight: "20px", fontSize: "13px" }),
   };
   const sticky = installStickyHeadings(
-    doc as never, win as never, { readingOffset: () => options.policyOffset }, 6,
+    doc as never, win as never, options.policy ?? { readingOffset: () => options.policyOffset }, 6,
   );
   return { band, sticky, selectors };
 }
@@ -210,6 +223,44 @@ test("a heading inside an admonition or the properties table never enters the ba
   });
   sticky.updateStickyHeadings();
   assert.equal(band.textContent, "# Title\n### Part");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S2
+test("a skipped heading level gives one band line per heading that is there", () => {
+  const { band, sticky } = bandHarness({
+    width: 800, bandHeight: 40, scrollY: 250, policyOffset: 30,
+    headings: [
+      { tag: "h1", text: "Title", top: 0, height: 30 },
+      { tag: "h3", text: "Part", top: 200, height: 18 },
+    ],
+  });
+  sticky.updateStickyHeadings();
+  assert.equal(band.textContent, "# Title\n### Part");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-046#S1
+test("at depth six a band of one line reserves the room of six lines", () => {
+  const { band, sticky } = bandHarness({
+    width: 800, bandHeight: 25, scrollY: 250, policyOffset: 0, policy: createAnchorPolicy(),
+    headings: [{ tag: "h1", text: "Title", top: 0, height: 30 }],
+  });
+  sticky.updateStickyHeadings();
+  assert.equal(band.textContent, "# Title");
+  sticky.refreshReadingOffset();
+  assert.ok(sticky.readingOffset() >= 6 * 20, `the offset is ${sticky.readingOffset()}`);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-046#S4
+test("the band stops at the second pass when both passes find the same heading", () => {
+  let reads = 0;
+  const { sticky } = bandHarness({
+    width: 800, bandHeight: 40, scrollY: 250, policyOffset: 30, onHeadingRead: () => { reads += 1; },
+    headings: [{ tag: "h1", text: "Title", top: 0, height: 30 }],
+  });
+  sticky.updateStickyHeadings();
+  reads = 0;
+  sticky.updateStickyHeadings();
+  assert.equal(reads, 2, "the one heading is measured once in each of the two passes");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-046#S2

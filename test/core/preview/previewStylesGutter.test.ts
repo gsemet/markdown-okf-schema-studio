@@ -130,6 +130,7 @@ test("T10: full width lifts the column limit and auto lets flagged elements brea
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S6
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S7
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-025#S6
 test("T10: the auto measure lifts every cap, the row-handle one included", () => {
   // The row-handle cap is !important: a weaker uncap would measure the capped table, flip the
   // breakout at every resize and pull the scroll back on every frame.
@@ -159,6 +160,9 @@ test("a narrow pane with the TOC on shows a rail and opens the column as an over
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-048#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-048#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-048#S7
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-048#S8
 test("a narrow pane with the TOC on pads the content for the 16px rail and keeps the overlay under the toolbar tooltip", () => {
   const css = PREVIEW_THEME_CSS;
   const media = css.match(/@media \(max-width: 759px\) \{[\s\S]*?\n\}\n/u)?.[0] ?? "";

@@ -5,7 +5,6 @@ import { NAVIGATION_HISTORY_CAP, NavigationHistory } from "../../../src/core/sta
 
 // Tests added by the mutation campaign of src/core (CR-450): they pin the survivors of the first run.
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-052#S12
 test("a history restored with no current place cannot go forward, even with entries to come", () => {
   const history = new NavigationHistory();
   history.restore({ entries: [{ uri: "a", line: 1 }, { uri: "b", line: 2 }], index: -1 });

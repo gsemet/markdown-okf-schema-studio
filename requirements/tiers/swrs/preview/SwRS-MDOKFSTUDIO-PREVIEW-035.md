@@ -41,6 +41,7 @@ tested_in_files:
 - test/core/preview/previewStyles.test.ts
 - test/core/preview/previewStylesGutter.test.ts
 - test/core/preview/toolbarReq.requirements.test.ts
+- test/page/toolbarPlaceInChromium.test.ts
 - test/visual/capture_final_checks.py
 - test/visual/capture_layout_checks.py
 - test/visual/capture_toolbar_checks.py

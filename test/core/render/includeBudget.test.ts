@@ -105,6 +105,18 @@ test("include fan-out stops at the budget with one diagnostic", async () => {
   assert.match(result.html, /myst-unresolved/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-006#S1
+test("a chain of eight nested includes expands seven of them and leaves the eighth as a placeholder", async () => {
+  const files = Object.fromEntries(Array.from({ length: 8 }, (_, index) => [
+    `${root}/n${index + 1}.md`,
+    `Level ${index + 1} text.\n\n\`\`\`{include} n${index + 2}.md\n\`\`\`\n`,
+  ]));
+  const result = await renderMyst("```{include} n1.md\n```\n", virtualContext(files));
+  assert.match(result.html, /Level 7 text\./u);
+  assert.doesNotMatch(result.html, /Level 8 text\./u);
+  assert.match(result.html, /myst-unresolved[^>]*>(?:(?!<\/div>).)*n8\.md/su);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-005#S6
 test("an include repeated many times is read once per render", async () => {
   const reads: string[] = [];
