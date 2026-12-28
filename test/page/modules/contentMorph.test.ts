@@ -200,6 +200,24 @@ test("invalidating a node outside the recorded blocks changes nothing", () => {
   assert.equal(morph.replace(container as unknown as Element, block(1, 1, 1, "a")).kept, 1);
 });
 
+// The properties table came, then went, without a render: the delta that follows counts the host's elements.
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S11
+test("a table swapped in or out of the content is counted by the next delta", () => {
+  const container = new FakeContainer();
+  container.set(block(1, 1, 1, "a") + block(3, 3, 2, "b"));
+  const morph = installContentMorph(fakeDocument(), planKeyedMorph, morphKey);
+  morph.record(container as unknown as Element);
+  const table = new FakeNode("section", new Map(), "table");
+  for (const node of [table, ...container.childNodes]) Object.assign(node, { parentNode: container });
+  const keepsAll = (elements: number): boolean => morph.applyDelta(container as unknown as Element, {
+    previousElements: elements, prefixElements: elements, suffixElements: 0, replaceHtml: "", suffixLineDelta: 0, suffixBlockDelta: 0,
+  }).ok;
+  morph.swapped(container as unknown as Element, undefined, table as unknown as Element);
+  assert.equal(keepsAll(3), true, "the table that came is counted");
+  morph.swapped(container as unknown as Element, table as unknown as Element, undefined);
+  assert.equal(keepsAll(2), true, "the table that went is not");
+});
+
 /** A block with elements inside: `outerHTML` holds the whole tree, as a browser's does. */
 class FakeTree extends FakeNode {
   constructor(tag: string, attributes: Record<string, string>, inside: FakeTree[] = [], readonly text = "") {

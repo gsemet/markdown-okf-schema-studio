@@ -50,6 +50,7 @@
 - fix: in a Studio embedded in a web application, the undo, redo, select all and delete line keys now work in a block or table-cell text box, instead of doing nothing (CR-713 walks-embed)
 - fix: following a link in the preview, or clicking one in edit mode, no longer scrolls the page to the top first, so **Back** returns to the line you left instead of the start of the document; an external link clicked in the preview is now opened by the extension only, no longer by VS Code as well, so in edit mode a plain click on it only edits its block (CR-708 walks-preview)
 - fix: closing the preview while the save dialog of **Export to HTML** is open no longer shows a false "Could not export the page" error after the file is written (CR-708 walks-preview)
+- fix: after the properties table has been updated in place, as when you edit the frontmatter, the preview no longer reloads the whole page to show the next change of the document (CR-712 walks-frontmatter)
 
 ## 1.18.0 - 2026-12-18
 
