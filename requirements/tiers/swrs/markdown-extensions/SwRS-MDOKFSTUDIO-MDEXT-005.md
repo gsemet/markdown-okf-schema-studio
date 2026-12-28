@@ -34,7 +34,6 @@ implemented_in_files:
 - src/core/security/html-sanitizer.ts
 - src/page/modules/contentMorph.ts
 tested_in_files:
-- test/core/edits/radioSelect.test.ts
 - test/core/render/radioGroups.test.ts
 - test/page/contentPatchDeltaInChromium.test.ts
 - test/page/modules/contentMorph.test.ts
@@ -85,7 +84,7 @@ When a list holds at least two consecutive items that start with a radio marker,
 
 ### Verification notes
 
-- Method: test/core/render/radioGroups.test.ts (rendering, grouping rules, labels, roving tab stop, sanitizer, the list, items and option paragraphs out of the Tab order, also in a mixed list and a nested group); test/security/html-policy.test.ts (a mapped block keeps its tabindex).
+- Method: test/core/render/radioGroups.test.ts (marker detection, rendering, grouping rules, labels, roving tab stop, sanitizer, the list, items and option paragraphs out of the Tab order, also in a mixed list and a nested group); test/security/html-policy.test.ts (a mapped block keeps its tabindex).
 - Method: the screenshot scenarios gfm/v10-radio-plan-cream-900 and gfm/v11-radio-plan-dark-900 (test/visual/radioPlanScenarios.ts: a plan with a bulleted and an ordered group and a task list; the named groups, the selected options with their drawn dot, one tab stop per group, round controls in place of the bullets while the ordered group keeps its numbers, in both themes).
 - Method: test/page/modules/contentMorph.test.ts (a kept block renumbers its ids and aria-owns after a line is added then removed above it; a patch that carries the block again at its first lines gives the page a load gives, for a mixed list, a list of radio options and a tab set; a patch that carries it at its new lines keeps its node) and test/page/contentPatchDeltaInChromium.test.ts (two edits one after the other on a long document, with the group in the kept part or in the delta; after each patch aria-owns and the ids are those of a page loaded after the edit).
 - Criteria: every run of at least two radio items is one group with one tab stop; the controls carry the source line and column of their marker; a single item stays text; after any sequence of content patches the ids of the options and the aria-owns of their group are those of a page loaded with the same text.

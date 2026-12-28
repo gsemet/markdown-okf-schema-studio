@@ -3,8 +3,6 @@ import { test } from "node:test";
 
 import { planRadioSelect, RADIO_GONE } from "../../../src/core/edits/sourceEdits";
 import { applyTextEdits } from "../../../src/core/edits/textEdit";
-import { prepareCheckboxMarkers } from "../../../src/core/render/checkboxMarkers";
-import { radioMarkerColumn } from "../../../src/core/render/radioMarkers";
 
 /** The host edit of a radio choice: the `x` moves with at most one character per option. */
 
@@ -74,25 +72,6 @@ test("a group whose markers moved, an unknown target or a repeated option is ref
   assert.deepEqual(planRadioSelect(PLAN, 4, 2, [GROUP[0], GROUP[1], GROUP[1]]), { refused: RADIO_GONE });
   assert.deepEqual(planRadioSelect(PLAN, 1, 0, [{ line: 1, column: 0 }, GROUP[0]]), { refused: RADIO_GONE },
     "a line that is not a radio item");
-});
-
-// @tests_req SwRS-MDOKFSTUDIO-MDEXT-005#S2
-test("a radio marker starts a list item and is followed by a space or a tab", () => {
-  assert.equal(radioMarkerColumn("- ( ) a"), 2);
-  assert.equal(radioMarkerColumn("  * (x) a"), 4);
-  assert.equal(radioMarkerColumn("10. (X)\ta"), 4);
-  assert.equal(radioMarkerColumn("> 1) ( ) quoted"), 5);
-  assert.equal(radioMarkerColumn("- (x)a"), -1, "no space after the marker");
-  assert.equal(radioMarkerColumn("- ( )"), -1, "nothing after the marker");
-  assert.equal(radioMarkerColumn("( ) not an item"), -1);
-  assert.equal(radioMarkerColumn("- (y) other"), -1);
-  const prepared = prepareCheckboxMarkers("- ( ) a [ ] box\n- (x) b\nSee (x) here.\n", 3);
-  assert.deepEqual(prepared.markers.map(({ line, column, checked, kind }) => ({ line, column, checked, kind })), [
-    { line: 3, column: 2, checked: false, kind: "radio" },
-    { line: 3, column: 8, checked: false, kind: undefined },
-    { line: 4, column: 2, checked: true, kind: "radio" },
-  ]);
-  assert.match(prepared.text, /See \(x\) here\./u, "a marker in prose is not a radio marker");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S3

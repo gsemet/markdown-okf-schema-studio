@@ -25,7 +25,7 @@ Reason: CR-714. The use cases of the markdown-extensions area had no walk of the
 
 - Approved requirement changed: StRS-MDOKFSTUDIO-MDEXT-001. The owner agreed on 2026-12-26 (question walks-markdown-extensions-Q1), recorded in the change specification: path S1 "Legacy bold alert markers and coloured spans" written under Main paths, which was empty. `approved_by` unchanged, `approved_at` now `2026-12-28T05:21:43+01:00`, `verified` regenerated.
 - StRS-MDOKFSTUDIO-MDEXT-001 S1: walked in test/walks/markdown-extensions.test.ts and accepted in real VS Code by test/integration/acceptance/gfm.acceptance.ts. StRS-MDOKFSTUDIO-MDEXT-002 S1 is walked in the same walk file, and accepted by test/integration/radioChoice.test.ts as before.
-- SwRS-MDOKFSTUDIO-MDEXT-001 to MDEXT-006: the scenarios that no test marked now have one, and markers that named another scenario are moved or removed. Verification notes of MDEXT-002, MDEXT-003, MDEXT-004 and MDEXT-005 (proposed) corrected.
+- SwRS-MDOKFSTUDIO-MDEXT-001 to MDEXT-006: the scenarios that no test marked now have one, and markers that named another scenario are moved or removed. Verification notes of MDEXT-002 to MDEXT-006 (proposed) corrected.
 
 ### Two scenario rows of the MyST area corrected to the product: SwRS-MDOKFSTUDIO-MYST-002 S2 and MYST-003 S2
 
