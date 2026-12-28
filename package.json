@@ -334,6 +334,15 @@
             "markdownDescription": "Balances the edges of a copied selection. Copying a selection in the preview (Ctrl+C, Cmd+C) puts the raw Markdown under it on the clipboard. **On**: a selection entirely inside a construct (an admonition, a code block, a table cell, a list item, a bold word) copies its content only, and a selection that starts or ends inside a construct and crosses its boundary gets the missing delimiters added (closing `**`, the admonition's fence lines, the table's header rows, the list marker, the heading marker), so the pasted Markdown stays well formed. **Off** (default): the exact source between the two edges, nothing added or removed.",
             "order": 26
           },
+          "markdownOkfSchemaStudio.preview.hiddenComments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "markdownDescription": "Hides the gray chips of the HTML comments you list by their start, for the technical markers other tools write. Each entry is a prefix compared with the start of the comment text: `markspec:` hides `<!-- markspec:begin -->` and `<!-- markspec:end -->`. The comparison is case-sensitive, and there is no wildcard. Spaces around an entry are ignored. Green TODO chips and review threads are not affected, and the Markdown file never changes. **Empty** (default): every ordinary comment has its chip.",
+            "order": 27
+          },
           "markdownOkfSchemaStudio.preview.scrollPreviewWithEditor": {
             "type": "boolean",
             "default": true,

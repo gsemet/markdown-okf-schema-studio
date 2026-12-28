@@ -133,6 +133,7 @@ export class SessionFactory {
           trusted: host.workspace.trusted,
           plantUmlJarPath: session.plantUmlConfiguration.jarPath,
           plantUmlEngine: manager.plantUml.engineFor(session),
+          hiddenComments: session.configuration.hiddenComments,
         },
         request.requestId,
         signal,
@@ -148,6 +149,8 @@ export class SessionFactory {
           allowUntrusted: true,
           plantUmlJarPath: session.plantUmlConfiguration.jarPath,
           plantUmlEngine: manager.plantUml.engineFor(session),
+          // @implements_req SwRS-MDOKFSTUDIO-REVIEW-024
+          hiddenComments: session.configuration.hiddenComments,
           ...(host.capabilities.processes ? { plantUmlProcesses: host.processes } : {}),
           // @implements_req SwRS-MDOKFSTUDIO-WORK-004
           // The host's renderer (a worker thread in VS Code), else in-process.

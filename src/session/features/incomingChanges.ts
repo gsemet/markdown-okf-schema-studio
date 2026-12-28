@@ -30,9 +30,10 @@ export interface IncomingState {
   baselineWanted: boolean;
   /**
    * The HEAD text last rendered for the side-by-side diff and the page content made from it, for the
-   * document (path) it was rendered for: two documents with the same HEAD text never share a rendering.
+   * document (path) it was rendered for: two documents with the same HEAD text never share a rendering,
+   * nor do two lists of hidden comments (`hidden`).
    */
-  baseline?: { path: string; text: string; html: string | undefined };
+  baseline?: { path: string; text: string; hidden: string; html: string | undefined };
 }
 
 /** A fresh {@link IncomingState}. */
@@ -91,8 +92,10 @@ export class IncomingChangesController {
           if (hunks.length === 0) {
             baseline = { html: "", hunks };
           } else {
-            if (state.baseline?.text !== base.text || state.baseline.path !== stage.activeDocumentPath) {
-              state.baseline = { path: stage.activeDocumentPath, text: base.text, html: await this.renderBaseline(this.manager, preview, stage, base.text) };
+            // @implements_req SwRS-MDOKFSTUDIO-REVIEW-024
+            const hidden = JSON.stringify(stage.hiddenComments ?? []);
+            if (state.baseline?.text !== base.text || state.baseline.path !== stage.activeDocumentPath || state.baseline.hidden !== hidden) {
+              state.baseline = { path: stage.activeDocumentPath, text: base.text, hidden, html: await this.renderBaseline(this.manager, preview, stage, base.text) };
               if (preview.disposed || preview.stage !== stage || !(state.sideBySide || state.baselineWanted)) return;
             }
             // A baseline that cannot be rendered is posted empty: the page keeps the green bars.

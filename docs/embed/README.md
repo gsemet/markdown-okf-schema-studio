@@ -32,6 +32,7 @@ const studio = await createStudio(document.getElementById("editor")!, {
   theme: "light",                   // "light" or "dark": the theme of your application
   mode: "readwrite",                // optional, see "Modes"
   userName: "Ada",                  // optional: the author of a new comment, else "Anonymous"
+  hiddenComments: ["markspec:"],    // optional: comments to hide, see "Preferences and comments"
   files: {
     read: async (path) => (await fetchText(path)) ?? null,
     list: async (dir) => listFolder(dir),
@@ -43,6 +44,7 @@ const studio = await createStudio(document.getElementById("editor")!, {
 
 studio.setText(newTextFromElsewhere);
 studio.setTheme("dark");
+studio.setHiddenComments([]);       // replaces the list; an empty list shows every comment
 await studio.setMode("limited");
 studio.refresh();
 await studio.dispose();
@@ -140,6 +142,13 @@ above. A page loaded from `file://` is not proved.
   stay in memory.
 - A `.comments.json` file next to a document is **not shown and never read**: the Studio never asks for
   it, and it has no write path anyway. The comments the Studio shows are those stored in the Markdown.
+- An ordinary HTML comment has a gray chip. `hiddenComments` names the prefixes of the comments that
+  stay hidden, like the tool comments (`markdownlint-`, `toc` and so on): no chip and no empty row
+  for a comment whose text starts with one of them. A prefix is compared with the start of the comment
+  text, is case-sensitive and takes no wildcard. TODO chips and review threads are not affected, and
+  the text is never changed. `setHiddenComments` replaces the list of a running Studio; the chips
+  follow at once, or when the block editor closes. A value that is not a list of strings is a
+  `TypeError` in `createStudio` and is ignored by `setHiddenComments`.
 
 ## What version 1 leaves out
 
@@ -173,5 +182,5 @@ document. A text-only document loads no engine chunk.
 `examples/embed-vite/` in the repository is a React and Vite application that drives every item above
 with in-memory files, three modes, a second instance and a log of what the Studio reports. `just
 ci-embed` builds the package, installs it in a copy of that application, builds it with Vite and walks
-14 scenarios in Chromium under the policy above, with no CORS header; reports and screenshots go under
+15 scenarios in Chromium under the policy above, with no CORS header; reports and screenshots go under
 `out/reports/embed/`.

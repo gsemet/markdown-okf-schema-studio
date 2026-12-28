@@ -62,4 +62,9 @@ export interface MystRenderContext {
    * Unset: no check.
    */
   enabledMystExtensions?: ReadonlySet<string>;
+  /**
+   * The prefixes of the HTML comments that stay hidden beside the tool comments, normalized (see
+   * `SourceRenderInput.hiddenComments`). Unset: none.
+   */
+  hiddenComments?: readonly string[];
 }

@@ -2,10 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EMBED-011
 uuid: a35ac008-fa59-4a61-9e01-8c617f3f6fbe
-title: "Markdown OKF Studio applies new files, theme and mode in place"
+title: "Markdown OKF Studio applies new files and settings in place"
 description: "When the application asks a Studio to read its files again or changes
-  its theme or its mode, Markdown OKF Studio SHALL read the files again, repaint with
-  the new theme or apply the new mode, without recreating the page."
+  its theme, its mode or its list of hidden comments, Markdown OKF Studio SHALL read
+  the files again, repaint, apply the new mode or render the document again, without
+  recreating the page."
 project: markdown-okf-schema-studio
 scope: embed
 req_lifecycle: proposed
@@ -23,26 +24,31 @@ scenarios:
   title: A mode change reaches the page
 - id: S4
   title: An unknown mode or theme is refused
+- id: S5
+  title: A change of the list of hidden comments renders the document again
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/host-web/webFiles.ts
+- src/host-web/webHost.ts
 - src/host-web/webStudio.ts
 tested_in_files:
 - test/embed/editing.test.ts
+- test/embed/rendering.test.ts
+- test/host-web/hiddenComments.test.ts
 - test/host-web/webFiles.test.ts
 - test/host-web/webStudio.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Markdown OKF Studio applies new files, theme and mode in place
+## Markdown OKF Studio applies new files and settings in place
 
 ### Normative behavior
 
-When the application asks a Studio to read its files again or changes its theme or its mode,
-Markdown OKF Studio SHALL read the files again, repaint with the new theme or apply the new mode,
-without recreating the page.
+When the application asks a Studio to read its files again or changes its theme, its mode or its list
+of hidden comments, Markdown OKF Studio SHALL read the files again, repaint, apply the new mode or render
+the document again, without recreating the page.
 
 ### Scenario S1 (nominal): Refresh reads the files again
 
@@ -65,14 +71,21 @@ without recreating the page.
 ### Scenario S4 (refusal): An unknown mode or theme is refused
 
 - GIVEN a running Studio
-- WHEN setMode is given an unknown mode, or setTheme an unknown theme
-- THEN setMode rejects with a TypeError, setTheme does nothing, and the mode and theme stay
+- WHEN setMode is given an unknown mode, setTheme an unknown theme, or setHiddenComments a value that is not a list of strings
+- THEN setMode rejects with a TypeError, setTheme and setHiddenComments do nothing, and the mode, the theme and the list stay
+
+### Scenario S5 (nominal): A change of the list of hidden comments renders the document again
+
+- GIVEN a Studio showing a document with HTML comments
+- WHEN setHiddenComments is called with another list
+- THEN the page shows the chips of the new list without being created again, onChange is not called, the same list renders nothing, and another Studio keeps its own list
 
 ### Verification notes
 
 - Method: automated tests of the web host over a recorded application and a frame that plays the page (`test/host-web/`), with no browser; the browser run is the Chromium tests of this batch.
+- Method: test/host-web/hiddenComments.test.ts (`CR-720 C23` and `CR-720 C25`) and test/embed/rendering.test.ts (scenario 15, in Chromium).
 - Criteria: each scenario above has a test that names it.
-- API names of the statement: refresh is the call that asks for the files to be read again, setTheme and setMode the calls that change the theme and the mode.
+- API names of the statement: refresh is the call that asks for the files to be read again, setTheme, setMode and setHiddenComments the calls that change the theme, the mode and the list of hidden comments.
 
 <!-- okf:links:start -->
 ### Links

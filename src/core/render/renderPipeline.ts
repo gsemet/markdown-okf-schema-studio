@@ -58,6 +58,11 @@ export interface RenderStage {
    * the placement check of a new comment renders with these, not with a `conf.py` read again.
    */
   enabledMystExtensions?: readonly string[];
+  /**
+   * The list of hidden comments the render of this stage used (see `SourceRenderInput.hiddenComments`):
+   * the placement check of a new comment renders with it, not with the setting read again.
+   */
+  hiddenComments?: readonly string[];
   sourceOrigins: ReadonlyMap<string, string>;
   diagnostics: PreviewDiagnostic[];
   dispose(): void;
@@ -111,6 +116,8 @@ export interface RenderOptions {
    * (a host without `capabilities.processes`): the diagrams are reported unavailable.
    */
   plantUmlProcesses?: PlantUmlProcesses;
+  /** The prefixes of the HTML comments that get no chip (see `SourceRenderInput.hiddenComments`). */
+  hiddenComments?: readonly string[];
   /**
    * `builtin`: the diagrams stay placeholders for the engine bundled into the webview, and
    * `resolvePlantUml` reports nothing (no process, no file read). `jar`: the host renders them
@@ -139,6 +146,11 @@ export interface SourceRenderInput {
    * up by the caller so a worker never holds a stale `conf.py` cache. Undefined: unknown.
    */
   enabledMystExtensions?: readonly string[];
+  /**
+   * `preview.hiddenComments`, normalized: the prefixes of the HTML comments that stay hidden beside
+   * the tool comments. Undefined: none. Every cache of rendered output keys on it.
+   */
+  hiddenComments?: readonly string[];
 }
 
 /** What the source render produced, plain data only. */
@@ -223,6 +235,8 @@ function createStage(options: RenderOptions, diagnostics: PreviewDiagnostic[]): 
     sourceText: options.document.getText(),
     dependencies: [],
     plantUmlBases: [],
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-024
+    ...(options.hiddenComments?.length ? { hiddenComments: [...options.hiddenComments] } : {}),
     sourceOrigins: new Map([[documentPath, documentPath]]),
     diagnostics,
     // Nothing is written to disk, so there is nothing to clean up.
@@ -335,6 +349,7 @@ export async function renderPreviewDocument(options: RenderOptions): Promise<Ren
         workspaceRoot: options.workspaceRoot,
         restrictedReads: options.restrictedReads === true,
         ...(enabled ? { enabledMystExtensions: [...enabled] } : {}),
+        ...(stage.hiddenComments ? { hiddenComments: stage.hiddenComments } : {}),
       }, options.signal);
       html = rendered.html;
       htmlChunks = rendered.htmlChunks;

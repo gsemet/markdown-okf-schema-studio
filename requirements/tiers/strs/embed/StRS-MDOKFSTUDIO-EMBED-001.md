@@ -160,7 +160,7 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-EMBED-008](../../swrs/embed/SwRS-MDOKFSTUDIO-EMBED-008.md): The host reads no review thread and names the comment author
   - [SwRS-MDOKFSTUDIO-EMBED-009](../../swrs/embed/SwRS-MDOKFSTUDIO-EMBED-009.md): Markdown OKF Studio shows the document an application gives it
   - [SwRS-MDOKFSTUDIO-EMBED-010](../../swrs/embed/SwRS-MDOKFSTUDIO-EMBED-010.md): Markdown OKF Studio replaces a set text, or asks before losing an edit
-  - [SwRS-MDOKFSTUDIO-EMBED-011](../../swrs/embed/SwRS-MDOKFSTUDIO-EMBED-011.md): Markdown OKF Studio applies new files, theme and mode in place
+  - [SwRS-MDOKFSTUDIO-EMBED-011](../../swrs/embed/SwRS-MDOKFSTUDIO-EMBED-011.md): Markdown OKF Studio applies new files and settings in place
   - [SwRS-MDOKFSTUDIO-EMBED-012](../../swrs/embed/SwRS-MDOKFSTUDIO-EMBED-012.md): Markdown OKF Studio ends on request or stays usable on failure
   - [SwRS-MDOKFSTUDIO-EMBED-013](../../swrs/embed/SwRS-MDOKFSTUDIO-EMBED-013.md): Markdown OKF Studio hands the targets of followed links over
   - [SwRS-MDOKFSTUDIO-EMBED-014](../../swrs/embed/SwRS-MDOKFSTUDIO-EMBED-014.md): Markdown OKF Studio keeps preferences in browser storage or memory

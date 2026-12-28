@@ -6,7 +6,8 @@
  * a green chip. The comment text is carried as a hast text node (never raw HTML) in a hidden body
  * that the chip's `title` mirrors; expanding it is up to the page script.
  *
- * Tool comments (`markdownlint-*`, `prettier-ignore`, `toc`, `cspell:`, `vale `) stay hidden.
+ * Tool comments (`markdownlint-*`, `prettier-ignore`, `toc`, `cspell:`, `vale `) stay hidden, and so
+ * does a comment that starts with a prefix the user listed (`preview.hiddenComments`).
  */
 
 import { threadTag } from "../comments/inFileFormat";
@@ -81,6 +82,18 @@ export function isCommentHtml(value: string | undefined): boolean {
 
 export function isToolComment(text: string): boolean {
   return TOOL_COMMENT.test(text);
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-024
+/**
+ * Whether a comment stays hidden: a tool comment, or a comment that would be a gray chip and starts
+ * with an entry of `hiddenComments` (normalized: trimmed, never empty). A TODO comment and a thread
+ * block keep their green chip whatever the list holds.
+ */
+function staysHidden(body: string, block: boolean, hiddenComments: readonly string[]): boolean {
+  if (isToolComment(body)) return true;
+  if (!hiddenComments.some((prefix) => body.startsWith(prefix))) return false;
+  return !TODO_COMMENT.test(body) && !(block && parseThreadBody(body));
 }
 
 function text(value: string): HastText {
@@ -341,11 +354,13 @@ export function convertThreadMarkers(node: CommentMarkerNode): void {
 
 /**
  * Converts HTML comments and TODO words in place.
- * `positionProperties` supplies the `data-line` family for a block comment.
+ * `positionProperties` supplies the `data-line` family for a block comment; `hiddenComments` are
+ * the prefixes of the comments that stay hidden beside the tool comments.
  */
 export function convertCommentMarkers(
   node: CommentMarkerNode,
   positionProperties: (node: CommentMarkerNode) => Record<string, number | string>,
+  hiddenComments: readonly string[] = [],
 ): void {
   if (SKIP_PARENTS.has(node.type) || !node.children) return;
   const inline = PHRASING_PARENTS.has(node.type);
@@ -353,15 +368,15 @@ export function convertCommentMarkers(
     if (child.type === "html") {
       const bodies = commentBodies(child.value);
       if (bodies) {
-        // One node per comment, so each one is its own chip; tool comments stay hidden.
+        // One node per comment, so each one is its own chip; hidden comments stay plain HTML.
         return bodies.map((body): CommentMarkerNode => {
           const part: CommentMarkerNode = { type: "html", value: `<!-- ${body} -->`, position: child.position };
-          if (!isToolComment(body)) commentNode(part, body, !inline, positionProperties(part));
+          if (!staysHidden(body, !inline, hiddenComments)) commentNode(part, body, !inline, positionProperties(part));
           return part;
         });
       }
       const body = commentText(child.value);
-      if (body !== undefined && !isToolComment(body)) {
+      if (body !== undefined && !staysHidden(body, !inline, hiddenComments)) {
         commentNode(child, body, !inline, positionProperties(child));
       }
       return [child];
@@ -369,7 +384,7 @@ export function convertCommentMarkers(
     if (child.type === "text" && child.value) {
       return splitTodo(child.value) ?? [child];
     }
-    convertCommentMarkers(child, positionProperties);
+    convertCommentMarkers(child, positionProperties, hiddenComments);
     return [child];
   });
 }

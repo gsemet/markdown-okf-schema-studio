@@ -62,7 +62,7 @@ function fixture(t: TestContext, uri = "file:///w/a.md"): Fixture {
       requestId: 3,
       sourceText: SOURCE,
     },
-    configuration: { showIncomingChanges: true, showComments: true },
+    configuration: { showIncomingChanges: true, showComments: true, hiddenComments: [] },
     incoming: createIncomingState(),
     probe: { incomingPosts: 0, baselinePosts: 0 },
     queue: { getState: () => ({ lastGood: undefined }) },
@@ -357,6 +357,21 @@ test("CR147: with the side-by-side diff on, the page gets the HEAD rendering and
   await f.run();
   assert.equal(f.baselines().length, 3);
   assert.equal(f.renders.length, 2);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S16
+test("CR-720 C9: another list of hidden comments renders the same HEAD text again", async (t) => {
+  const f = sideBySideFixture(t);
+  f.controller.setSideBySide(f.preview, true);
+  t.mock.timers.tick(1);
+  await flush();
+  assert.deepEqual(f.renders, [HEAD]);
+
+  // The preview rendered again with another list: the baseline follows it, and keeps it.
+  f.preview.stage.hiddenComments = ["markspec:"];
+  await f.run();
+  await f.run();
+  assert.deepEqual(f.renders, [HEAD, HEAD]);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-005#S2

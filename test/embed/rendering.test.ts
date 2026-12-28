@@ -2,7 +2,7 @@
  * The sample application's full document drawn by the packed package, built by Vite and served under
  * the desktop application's CSP with no CORS header (and, for scenario 13, with no CSP): the engines,
  * the image from another origin, the schema-validated properties, an image whose first address is
- * expired and a comments sidecar that is neither shown nor read. Scenarios 3, 6, 9 and 13 of the proof
+ * expired and a comments sidecar that is neither shown nor read. Scenarios 3, 6, 9, 13 and 15 of the proof
  * (`just ci-embed`).
  */
 import * as assert from "node:assert/strict";
@@ -175,6 +175,49 @@ test("scenario 13: with no CSP (the web version) the same document renders the s
       assert.doesNotMatch(await frame.innerText("body"), /Schema validation failed to run/u, "the one error is the value of `status`, not a failed validation");
       const names = session.chunksRequested();
       for (const chunk of ["katex", "mermaid", "plantuml", "drawio", "excalidraw"]) assert.equal(count(names, chunk), 1, `${chunk} once`);
+    } finally {
+      await session.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-009#S5
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-011#S5
+test("scenario 15: the comments that start with a prefix the application gives stay hidden, and the list changes later", { timeout: 8 * TIMEOUT_MS }, async (t) => {
+  const browser = await launchSample(t);
+  if (!browser) return;
+  try {
+    const chipsOf = async (session: Session): Promise<number> => (await session.frame()).locator(".okf-comment").count();
+    const without = await openSample(browser, "15-comments-shown");
+    try {
+      await without.page.selectOption("#document", "comments.md");
+      await without.create();
+      assert.equal(await chipsOf(without), 4, "with no list every ordinary comment has its chip");
+      await without.shot("no list");
+    } finally {
+      await without.close();
+    }
+    const session = await openSample(browser, "15-hidden-comments", { hiddenComments: ["markspec:"] });
+    try {
+      await session.page.selectOption("#document", "comments.md");
+      const frame = await session.create();
+      assert.equal(await chipsOf(session), 1, "only the ordinary comment keeps its chip");
+      assert.match(await frame.innerText("body"), /A paragraph between the markers\./u);
+      await session.shot("created with the list");
+
+      const chips = (wanted: number) => frame.waitForFunction((count) => document.querySelectorAll(".okf-comment").length === count, wanted, { timeout: TIMEOUT_MS });
+      await session.page.fill("#hidden-comments", "");
+      await session.page.click("#set-hidden-comments");
+      await chips(4);
+      await session.shot("empty list");
+      await session.page.fill("#hidden-comments", "markspec:,a note");
+      await session.page.click("#set-hidden-comments");
+      await chips(0);
+      await session.shot("both prefixes");
+      assert.equal((await session.log()).filter((entry) => entry.kind === "change").length, 0, "nothing was written");
+      assert.deepEqual(unexpectedProblems(session.problems()), [], "no policy violation in the console");
     } finally {
       await session.close();
     }

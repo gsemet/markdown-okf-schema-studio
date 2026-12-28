@@ -40,6 +40,20 @@ width;
   comment action; the document and any comments file are left as they are.
   While it is on, the Comments button of the toolbar hides and shows the same review marks in both
   preview and edit mode (remembered per workspace, shown by default). TODO chips always show.
+- `preview.hiddenComments` (default empty): hide the gray chips of the HTML comments you list by
+  their start, such as the technical markers other tools write. Each entry is a prefix compared with
+  the start of the comment text:
+
+  ```json
+  "markdownOkfSchemaStudio.preview.hiddenComments": ["markspec:"]
+  ```
+
+  This hides `<!-- markspec:begin -->` and `<!-- markspec:end -->`; `<!-- see markspec:begin -->`
+  keeps its chip. The comparison is case-sensitive and there is no wildcard; spaces around an entry
+  are ignored, and so is an empty entry. A short entry hides more than you may mean: `note` also
+  hides `<!-- notebook -->`. Green TODO chips, review threads and comments written as code are not
+  affected, and the Markdown file never changes. Open previews follow a change of the list. As with
+  any list setting of VS Code, a value set in a workspace replaces the list of your user settings.
 - `preview.showIncomingChanges` (default on): mark blocks changed since the last Git commit
   (unsaved edits included) with a green bar on the left, like the editor gutter. A changed or added
   front matter field gets its own bar on its row of the properties table; a removed field puts one

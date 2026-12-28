@@ -44,6 +44,7 @@ test("reads independent studio preview settings without stock configuration keys
     listItemsInToc: true,
     "rawCopy.balanceEdges": true,
     showIncomingChanges: false,
+    hiddenComments: [],
   });
   assert.deepEqual(new Set(sections), new Set([
     "scrollPreviewWithEditor",
@@ -58,6 +59,7 @@ test("reads independent studio preview settings without stock configuration keys
     "listItemsInToc",
     "rawCopy.balanceEdges",
     "showIncomingChanges",
+    "hiddenComments",
   ]));
   assert.match(PREVIEW_CONFIGURATION_SECTION, /^markdownOkfSchemaStudio\.preview$/u);
   assert.equal(DEFAULT_PREVIEW_CONFIGURATION.scrollPreviewWithEditor, true);
@@ -149,4 +151,21 @@ test("the content width setting is rounded to whole pixels and a negative value 
   assert.equal(readWidth(2400), 2400);
   assert.equal(readWidth(-1), DEFAULT_PREVIEW_CONFIGURATION.maxContentWidth);
   assert.equal(readWidth(0), 0);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S13
+test("the list of hidden comments is empty by default and reads trimmed strings only", () => {
+  const read = (value?: unknown): string[] => readPreviewConfiguration({
+    get<T>(section: string, defaultValue: T): T {
+      return (section === "hiddenComments" && value !== undefined ? value : defaultValue) as T;
+    },
+  }).hiddenComments;
+  assert.deepEqual(read(), []);
+  assert.deepEqual(DEFAULT_PREVIEW_CONFIGURATION.hiddenComments, []);
+  for (const notAList of ["markspec:", 1, true, null, { 0: "markspec:" }]) {
+    assert.deepEqual(read(notAList), [], JSON.stringify(notAList));
+  }
+  assert.deepEqual(read([1, null, "", "   ", ["note "], " markspec: ", "note "]), ["markspec:", "note"]);
+  const stored = ["markspec:"];
+  assert.notEqual(read(stored), stored, "the result is a new list");
 });
