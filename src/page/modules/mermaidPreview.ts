@@ -1,4 +1,4 @@
-import { MERMAID_DISPLAY_SCALE, MERMAID_FONT_FAMILY, MERMAID_FONT_SIZE } from "../../core/render/mermaidFont";
+import { MERMAID_DISPLAY_SCALE, MERMAID_FONT_FAMILY, MERMAID_FONT_SIZE, MERMAID_SEQUENCE_FONT_SIZE } from "../../core/render/mermaidFont";
 import { chartCategories, chartThemeFrom, labelColourOn } from "./chartTheme";
 import { authorFontSize } from "./mermaidAuthorSize";
 import { createDiagramScheduler } from "./diagramQueue";
@@ -9,7 +9,8 @@ import { createMermaidCache, diagramKey } from "./mermaidCache";
 import { showMermaidError } from "./mermaidError";
 import { sizeDrawnDiagram } from "./figureSizes";
 import { diagramSizing } from "./mermaidSizing";
-import { repaintMermaidSvg, treemapThemeVariables } from "./mermaidTheme";
+import { fitSequenceNotes } from "./mermaidSequenceNotes";
+import { ganttThemeVariables, repaintMermaidSvg, treemapThemeVariables } from "./mermaidTheme";
 
 const CSS_SYSTEM_COLOR_KEYWORDS = new Set([
   "accentcolor",
@@ -122,6 +123,9 @@ const mermaidReady = Promise.all([
       // Mermaid lightens `primaryColor` for the odd attribute rows of an entity: on a dark page that
       // gives a light grey row whose text cannot be read.
       ...(theme.dark ? { rowOdd: themeVariable("--studio-editor-background", "#ffffff") } : {}),
+      // Mermaid fills the circle of an optional relationship white: it takes the fill of the entities.
+      erMarkerFill: themeVariable("--studio-textCodeBlock-background", "#f0f0f0"),
+      ...ganttThemeVariables(theme),
       ...scaleColours,
       edgeLabelBackground: theme.background,
       dropShadow: `drop-shadow(0px 1px 1px ${themeVariable("--studio-widget-shadow", SHADOW_FALLBACK)})`,
@@ -164,13 +168,22 @@ const mermaidReady = Promise.all([
     sizeDrawnDiagram(diagram, image);
   };
 
-  /** Whether Mermaid reads the source as a treemap. It throws for a source it cannot tell: the drawing says why. */
-  const isTreemap = (source: string): boolean => {
+  /**
+   * The configuration of one drawing that its diagram type asks for. Mermaid's `detectType` throws
+   * for a source it cannot tell: the drawing then says why.
+   */
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-002
+  // @implements_req SwRS-MDOKFSTUDIO-DIAG-045
+  const typeOptions = (source: string): Parameters<typeof mermaid.render>[2] => {
+    let type: string | undefined;
     try {
-      return mermaid.detectType(source) === "treemap";
+      type = mermaid.detectType(source);
     } catch {
-      return false;
+      return undefined;
     }
+    if (type === "treemap") return { config: { themeVariables: treemapThemeVariables(currentTheme.theme.foreground) } };
+    if (type === "sequence") return { config: { fontSize: MERMAID_SEQUENCE_FONT_SIZE } };
+    return undefined;
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-DIAG-003
@@ -191,10 +204,8 @@ const mermaidReady = Promise.all([
     const id = `myst-mermaid-${diagramCounter}`;
     diagramCounter += 1;
     try {
-      const rendered = await mermaid.render(id, source, isTreemap(source)
-        ? { config: { themeVariables: treemapThemeVariables(currentTheme.theme.foreground) } }
-        : undefined);
-      const repainted = repaintMermaidSvg(normalizeSvgForDataImage(rendered.svg), currentTheme.categories);
+      const rendered = await mermaid.render(id, source, typeOptions(source));
+      const repainted = repaintMermaidSvg(fitSequenceNotes(normalizeSvgForDataImage(rendered.svg)), currentTheme.categories);
       const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(repainted)}`;
       drawings.store(key, src);
       if (drawnKeys.get(diagram) === key) showImage(diagram, src, authorSize === undefined);

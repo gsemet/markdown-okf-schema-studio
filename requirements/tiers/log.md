@@ -71,7 +71,8 @@ Reason: CR-717. Studio moves to Mermaid 13, which draws labels as SVG text, has 
 - SwRS-MDOKFSTUDIO-DIAG-002 (proposed): author styles win with no style sheet of Studio in the picture, the labels of an author's treemap leaf keep their colour, S8 asks for readable attribute rows of an entity (a dark theme left every other one unreadable) and, in forced colours of either scheme, for the picture drawn without them on the preview theme's background (the edge label colour of S1 is then --studio-editor-background), known issue added on forced colours.
 - SwRS-MDOKFSTUDIO-DIAG-003 (proposed): the drawing key holds the layouts and no style sheet.
 - SwRS-MDOKFSTUDIO-DIAG-035 (proposed): S3 changed, a Mermaid text over its 50,000 characters now shows the error box with Mermaid's limit, because Mermaid refuses to draw it.
-- SwRS-MDOKFSTUDIO-DIAG-045 (proposed): no measure element; the known issue on ELK ignoring the spacings is closed, ELK of Mermaid 13 reads them.
+- SwRS-MDOKFSTUDIO-DIAG-045 (proposed): no measure element; the known issue on ELK ignoring the spacings is closed, ELK of Mermaid 13 reads them. S3 and S4 new: a sequence diagram keeps the text sizes of Mermaid 12 and every text fits its box (formatted notes, formulas and notes in a font of the author's included, at every note alignment), and a relationship label of an entity diagram, hand-drawn or not, stays at 14px; known issues on their shown sizes and on the wrapped frame titles.
+- SwRS-MDOKFSTUDIO-DIAG-002 (proposed): S9 to S11 new, for what Mermaid 13 draws differently: Gantt task labels read on their bars, no rule under a mindmap node, an optional circle filled as the entities.
 
 ### HTML comments hidden by a list of prefixes: SwRS-MDOKFSTUDIO-REVIEW-024, EMBED-009 and EMBED-011
 

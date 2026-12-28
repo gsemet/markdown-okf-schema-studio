@@ -31,6 +31,13 @@ const DOCUMENT = [
   "  B -->|no| C[Wait]",
   "```",
   "",
+  "```mermaid",
+  "stateDiagram-v2",
+  "  [*] --> Draft",
+  "  Draft --> Review : submit",
+  "  Review --> [*]",
+  "```",
+  "",
 ].join("\n");
 
 interface Preview {
@@ -59,7 +66,7 @@ const PREVIEWS: readonly Preview[] = [
 const SCHEMES = ["light", "dark"] as const;
 
 interface Shown {
-  /** The two pictures, as their `data:` URLs. */
+  /** The pictures of the entity, flowchart and state diagrams, as their `data:` URLs. */
   readonly pictures: readonly string[];
   /** The computed background of each picture element of the page. */
   readonly backdrops: readonly string[];
@@ -85,7 +92,7 @@ async function show(t: TestContext, preview: Preview, scheme?: "light" | "dark")
     const { page } = opened;
     await page.waitForFunction(() => {
       const diagrams = [...document.querySelectorAll<HTMLElement>(".myst-mermaid-diagram")];
-      return diagrams.length === 2 && diagrams.every((diagram) => diagram.dataset.renderState !== undefined);
+      return diagrams.length === 3 && diagrams.every((diagram) => diagram.dataset.renderState !== undefined);
     }, undefined, { timeout: 60_000 });
     const inPage = await page.evaluate(() => {
       const images = [...document.querySelectorAll<HTMLImageElement>("img.myst-mermaid-image")];
@@ -95,7 +102,10 @@ async function show(t: TestContext, preview: Preview, scheme?: "light" | "dark")
         page: getComputedStyle(document.body).backgroundColor,
       };
     });
-    assert.equal(inPage.pictures.length, 2, "both diagrams are shown as pictures");
+    assert.equal(inPage.pictures.length, 3, "every diagram is shown as a picture");
+    // A diagram drawn before the theme variables were set is drawn again, under a new element id: the
+    // pictures are compared without it.
+    const pictures = inPage.pictures.map((picture) => picture.replace(/myst-mermaid-\d+/gu, "myst-mermaid"));
 
     const own = await opened.browser.newPage();
     const open = async (src: string) => own.setContent(decodeURIComponent(src.slice(src.indexOf(",") + 1)));
@@ -136,7 +146,7 @@ async function show(t: TestContext, preview: Preview, scheme?: "light" | "dark")
         return box ? [getComputedStyle(box).fill] : [];
       }));
     await own.close();
-    return { ...inPage, rows, edgeLabelBoxes };
+    return { ...inPage, pictures, rows, edgeLabelBoxes };
   } finally {
     await opened.close();
   }
@@ -158,9 +168,10 @@ test("in forced colours of either scheme, a diagram is the one of the preview th
       assert.deepEqual(forced.rows.filter((row) => row.ratio < 4.5), [], `${pair}: every attribute is readable`);
       assert.equal(forced.edgeLabelBoxes.length, 2, `${pair}: the edge labels were found`);
       assert.deepEqual(forced.edgeLabelBoxes, [preview.background, preview.background], `${pair}: an edge label is on the preview background`);
-      assert.deepEqual(forced.backdrops, [preview.background, preview.background], `${pair}: the preview background is behind each picture`);
+      assert.deepEqual(forced.backdrops, [preview.background, preview.background, preview.background], `${pair}: the preview background is behind each picture`);
       assert.equal(forced.pictures[0], plain.pictures[0], `${pair}: the entity is drawn as without forced colours`);
       assert.equal(forced.pictures[1], plain.pictures[1], `${pair}: the flowchart is drawn as without forced colours`);
+      assert.equal(forced.pictures[2], plain.pictures[2], `${pair}: the state diagram is drawn as without forced colours`);
     }
   }
 });
