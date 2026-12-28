@@ -60,7 +60,10 @@ ignored with a warning.
 Studio draws with Mermaid 13. Flowchart, state, class, ER, requirement, use case and agentflow diagrams are
 laid out with ELK, and a swimlane keeps its lanes; a diagram's own `layout` wins. `layout: elk`,
 `flowchart-elk`, the hand-drawn look (`look: handDrawn`) and math in a label (`$$x^2$$`) work. A mindmap with
-no layout of its own is a tree on both sides of its root (Mermaid 12 spread it around the root).
+no layout of its own is a tree on both sides of its root (Mermaid 12 spread it around the root). A sequence
+diagram keeps the text sizes it had with Mermaid 12; Mermaid 13 may wrap the title of a loop or another frame
+on two lines. On a dark theme the done, active and critical bars of a Gantt chart are tinted darker, so their
+labels can be read.
 
 The labels are text in the picture:
 

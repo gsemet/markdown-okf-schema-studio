@@ -31,6 +31,12 @@ scenarios:
   title: A Sankey is repainted with the palette
 - id: S8
   title: Node text, edge labels, borders and shadows are clean in every theme
+- id: S9
+  title: Gantt task labels read on their bars
+- id: S10
+  title: A mindmap node has no rule under it
+- id: S11
+  title: The optional circle of an entity relationship is filled as the entities are
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -45,6 +51,7 @@ tested_in_files:
 - test/page/chartCsp.test.ts
 - test/page/mermaidCompact.test.ts
 - test/page/mermaidForcedColours.test.ts
+- test/page/mermaidUpgradeParity.test.ts
 - test/page/modules/chartTheme.test.ts
 - test/page/modules/diagReq.pageDiagrams.requirements.test.ts
 - test/page/modules/mermaidPreviewEntry.test.ts
@@ -144,6 +151,25 @@ The two palettes of eight colours (light and dark) are fixed colours, not fallba
 - WHEN the page draws them
 - THEN each part of the picture is as the table says
 
+### Scenario S9 (nominal): Gantt task labels read on their bars
+
+- GIVEN a Gantt chart with plain, done, active, critical, done critical and active critical tasks, in the light, dark, cream and high contrast previews
+- WHEN the page draws it
+- THEN the label of each task on its bar has a contrast of at least 4.5:1 against the bar
+- AND in a dark theme the done, active and critical bars are tints of the foreground (done, active) or of red (critical) over the page background, so that the foreground reads on them
+
+### Scenario S10 (nominal): A mindmap node has no rule under it
+
+- GIVEN a mindmap with a root and nodes on several branches
+- WHEN the page draws it
+- THEN no visible line is drawn under a node, which Mermaid 13 does in a colour other than the node's
+
+### Scenario S11 (nominal): The optional circle of an entity relationship is filled as the entities are
+
+- GIVEN an entity diagram with optional relationships, in the light, dark, cream and high contrast previews
+- WHEN the page draws it
+- THEN the circle of each optional end takes the fill of the entities (--studio-textCodeBlock-background), not white
+
 ### Verification notes
 
 - Method: test/core/preview/themeTokens.test.ts (colours come from the theme variables: every token the Mermaid theme reads is in the token map)
@@ -156,9 +182,10 @@ The two palettes of eight colours (light and dark) are fixed colours, not fallba
 - Method: test/page/mermaidCompact.test.ts (headless Chromium: the contrast of every attribute text of an entity on its row, in the light and dark themes)
 - Method: test/page/mermaidForcedColours.test.ts (headless Chromium: a light, a dark, a cream and a black high contrast preview, each in light and dark forced colours: the entity and the flowchart are the pictures drawn without forced colours, the preview background is behind them and on the edge labels, and every attribute row reaches 4.5:1)
 - Method: test/visual/diagramCompactScenarios.ts (visual scenarios diagrams v39 to v42: the diagrams in light, dark, cream and high contrast)
+- Method: test/page/mermaidUpgradeParity.test.ts (headless Chromium, on the drawn picture: the contrast of every Gantt task label in five previews, no visible line in a mindmap, the fill of the optional circles of an entity diagram)
 - Method: test/page/modules/mermaidTheme.test.ts (the Sankey repaint by index of the ten colours, the author's colours kept, no multiplied link, the theme variables of a treemap: the two tints and every label colour in the foreground)
 - Method: test/page/chartCsp.test.ts (in a real page: the treemap default labels in the foreground and an author's `classDef` fill and colour kept, a Sankey painted with the first five palette colours and no default colour of Mermaid or multiplied link, and no policy violation)
-- Criteria: Node fills follow --studio-textCodeBlock-background in every checked theme mode; node fills follow the theme after each switch and the label count is unchanged; the picture loads and is readable with no host colour variable; label count equals the source and every ratio is at least 4.5; the border, secondary and tertiary colours given to Mermaid equal their variables or their fallbacks; an attribute change with unchanged colours draws nothing; each palette label reaches 4.5:1 and the treemap labels are in the foreground; a default Sankey carries only palette colours and an author's colour is kept.
+- Criteria: Node fills follow --studio-textCodeBlock-background in every checked theme mode; node fills follow the theme after each switch and the label count is unchanged; the picture loads and is readable with no host colour variable; label count equals the source and every ratio is at least 4.5; the border, secondary and tertiary colours given to Mermaid equal their variables or their fallbacks; an attribute change with unchanged colours draws nothing; each palette label reaches 4.5:1 and the treemap labels are in the foreground; a default Sankey carries only palette colours and an author's colour is kept; every Gantt task label on a bar reaches 4.5:1; a mindmap shows no line under a node; an optional circle has the entities' fill.
 
 ### Known issues
 

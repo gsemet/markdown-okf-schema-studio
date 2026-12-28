@@ -105,19 +105,37 @@ export function chartCategories(theme: ChartTheme): string[] {
   return [theme.accent, ...(theme.dark ? DARK_CATEGORIES : LIGHT_CATEGORIES).slice(1)];
 }
 
+/** `from` with the share `share` of `to` mixed in (`#rrggbb`); null when either cannot be read or is transparent. */
+function mixColours(from: string, to: string, share: number): string | null {
+  const first = parseColour(from);
+  const second = parseColour(to);
+  if (!first || first.alpha === 0 || !second || second.alpha === 0) return null;
+  const mix = (a: number, b: number): number => a * (1 - share) + b * share;
+  return toHex(mix(first.red, second.red), mix(first.green, second.green), mix(first.blue, second.blue));
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-002
+/**
+ * A fill the theme's own text reads on: the background with up to `share` of `tint` mixed in, the
+ * share lowered until the foreground has a contrast of 4.5:1 on the fill; the background when no
+ * share does, or a colour cannot be read.
+ */
+export function readableTint(theme: ChartTheme, tint: string, share: number): string {
+  for (let part = share; part > 0; part -= 0.05) {
+    const fill = mixColours(theme.background, tint, part);
+    if (fill !== null && contrastRatio(theme.foreground, fill) >= 4.5) return fill;
+  }
+  return theme.background;
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-022
 /**
  * The low end of a colour ramp: the page background mixed with the accent (`#rrggbb`). When either
  * colour cannot be read, the constant of the light or dark theme.
  */
 export function rampLow(theme: ChartTheme): string {
-  const background = parseColour(theme.background);
-  const accent = parseColour(theme.accent);
-  if (!background || background.alpha === 0 || !accent || accent.alpha === 0) {
-    return theme.dark ? RAMP_LOW_FALLBACK.dark : RAMP_LOW_FALLBACK.light;
-  }
-  const mix = (from: number, to: number): number => from * (1 - RAMP_LOW_ACCENT_SHARE) + to * RAMP_LOW_ACCENT_SHARE;
-  return toHex(mix(background.red, accent.red), mix(background.green, accent.green), mix(background.blue, accent.blue));
+  return mixColours(theme.background, theme.accent, RAMP_LOW_ACCENT_SHARE)
+    ?? (theme.dark ? RAMP_LOW_FALLBACK.dark : RAMP_LOW_FALLBACK.light);
 }
 
 /** The WCAG contrast ratio of two colours (1 to 21); 0 when either cannot be read. */

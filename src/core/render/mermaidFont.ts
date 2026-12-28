@@ -31,3 +31,14 @@ export const MERMAID_FONT_SIZE = "20px";
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-001
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-045
 export const MERMAID_DISPLAY_SCALE = 0.7;
+
+/**
+ * The sizes, in px, of the two texts Mermaid drew at a fixed size before its version 13, whatever
+ * size the theme names: the labels, messages and notes of a sequence diagram, and the labels of
+ * the relationships of an entity relationship diagram. Version 13 draws both at the theme's size,
+ * which overflows the notes and crowds the actors, so the page asks for the former sizes.
+ */
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-045
+export const MERMAID_SEQUENCE_FONT_SIZE = 16;
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-045
+export const MERMAID_RELATIONSHIP_FONT_SIZE = 14;
