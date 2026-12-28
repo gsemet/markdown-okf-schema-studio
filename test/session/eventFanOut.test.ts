@@ -228,6 +228,7 @@ test("the link target search skips dependency and VCS folders and stops after a 
       searches.push(search);
       return Promise.resolve([]);
     } } },
+    events: { watchesStemRoot: () => false },
     navigator: {
       resolvePreviewNavigation: async (
         _request: string, _active: string, _root: string,
