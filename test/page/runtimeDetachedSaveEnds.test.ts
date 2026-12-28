@@ -35,7 +35,7 @@ function typed(harness: RuntimeHarness): { box: ReturnType<typeof openBlockEdito
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-012#S4
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-053#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-053#S3
 test("Escape during the final save closes the editor once, cancels nothing and posts no second save", () => {
   const harness = createRuntimeHarness();
   const { box, editId } = typed(harness);
@@ -52,7 +52,6 @@ test("Escape during the final save closes the editor once, cancels nothing and p
   assert.notEqual(harness.mappings[1].getAttribute(SELECTED), null, "the edited block is selected");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-012#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-012#S4
 test("Cancel with no final save posted leaves nothing detached: nothing to cancel without an autosave, a cancel with one", () => {
   for (const autosaved of [false, true]) {
@@ -96,8 +95,7 @@ const NAVIGATIONS: Array<{ name: string; ask: (harness: RuntimeHarness, box: Ret
 
 for (const navigation of NAVIGATIONS) {
   for (const renderFollows of [false, true]) {
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-012#S6
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-034#S3
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-012#S4
     test(`${navigation.name} asked before an Escape is dropped, ${renderFollows ? "with a render" : "without a render"}`, () => {
       const harness = createRuntimeHarness();
       const { box, editId } = typed(harness);
@@ -114,7 +112,7 @@ for (const navigation of NAVIGATIONS) {
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-012#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-012#S4
 test("a Tab at the last cell asked before an Escape is dropped as well", () => {
   const harness = createRuntimeHarness();
   const opened = openTableCellEditorForTab(harness, { mapped: true });
@@ -130,8 +128,8 @@ test("a Tab at the last cell asked before an Escape is dropped as well", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-012#S4
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-012#S5
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-034#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-053#S2
 test("a patch alone does not end a detached save: a later error still reopens the editor", () => {
   const harness = createRuntimeHarness();
   const { box, editId } = typed(harness);
@@ -146,7 +144,7 @@ test("a patch alone does not end a detached save: a later error still reopens th
   assert.equal(posts(harness, "previewEditOpen", before).length, 0, "the waiting open was dropped by the failure");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-012#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-012#S4
 test("after the answer the click waits for one previewEditOpen; with a render it opens after the patch with the new revision", () => {
   const plain = createRuntimeHarness();
   const first = typed(plain);
@@ -192,7 +190,8 @@ const fieldControl = (harness: RuntimeHarness) =>
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-028#S3
 // @tests_req SwRS-MDOKFSTUDIO-FM-028#S12
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-012#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-012#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S8
 test("a frontmatter field clicked during a detached save opens only after the save ends", () => {
   const { harness, editId } = fieldAfterDetached();
   assert.equal(fieldControl(harness), undefined, "waits");
@@ -203,6 +202,7 @@ test("a frontmatter field clicked during a detached save opens only after the sa
 // @tests_req SwRS-MDOKFSTUDIO-FM-028#S11
 // @tests_req SwRS-MDOKFSTUDIO-FM-028#S12
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-034#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S8
 test("a frontmatter field clicked during a detached save does not open when the save fails", () => {
   const { harness, editId } = fieldAfterDetached();
   harness.dispatchMessage({ type: "previewEditSource", ...IDENTITY, editId, error: "disk full", unsavedText: "Second paragraph, changed.\n" });
@@ -212,7 +212,7 @@ test("a frontmatter field clicked during a detached save does not open when the 
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-012#S4
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-034#S8
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-034#S9
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S8
 test("a block and a field clicked between the Cancel and the error are both dropped by it", () => {
   const harness = createRuntimeHarness({ mapFrontmatter: true, frontmatterRowAttributes: FIELD_ROW });
   const { box, editId } = typed(harness);
@@ -226,4 +226,18 @@ test("a block and a field clicked between the Cancel and the error are both drop
   assert.equal(fieldControl(harness), undefined);
   const textareas = harness.createdElements.filter((element) => element.tagName === "TEXTAREA" && !element.removed);
   assert.equal(textareas.at(-1)?.value, "Second paragraph, changed.", "the failed editor is the one open");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-053#S3
+test("the Cancel button during the final save closes the editor, cancels nothing and the save ends with an answer", () => {
+  const harness = createRuntimeHarness();
+  const { editId } = typed(harness);
+  findButton(harness, DONE).dispatch("click");
+  const before = harness.messages.length;
+  findButton(harness, CANCEL).dispatch("click");
+  assert.equal(posts(harness, "previewEditClosed", before)[0]?.editId, editId);
+  assert.equal(posts(harness, "previewEditClosed", before)[0]?.detached, true);
+  assert.equal(posts(harness, "previewEditCancel").length, 0);
+  assert.equal(finals(harness).length, 1);
+  assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-editing"), null, "the editor is closed");
 });

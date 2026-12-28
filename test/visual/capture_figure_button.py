@@ -8,7 +8,7 @@ from capture_support import Failure, save_step
 
 
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-137#S1
-# @tests_req SwRS-MDOKFSTUDIO-EDIT-137#S2
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-137#S3
 def check_edit_figure_button(page: Page, scenario: dict, failures: list[Failure]) -> None:
   """In a pane about 420 px wide a short figure near the top ends above the bottom of the preview
   controls: the press on the Edit figure button must reach the button, the form it opens must start

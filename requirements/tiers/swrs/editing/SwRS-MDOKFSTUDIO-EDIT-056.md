@@ -29,6 +29,8 @@ implemented_in_files:
 - src/core/mapping/rawCopyEdges.ts
 tested_in_files:
 - test/core/mapping/rawCopy.test.ts
+- test/core/mapping/rawCopyBalanceBlocks.test.ts
+- test/core/mapping/rawCopyBalanceInline.test.ts
 - test/integration/realInput/rawCopy.ts
 - test/visual/capture_raw_copy.py
 - test/visual/rawCopyScenarios.ts

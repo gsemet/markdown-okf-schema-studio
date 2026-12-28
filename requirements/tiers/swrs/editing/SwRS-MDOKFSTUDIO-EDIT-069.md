@@ -28,7 +28,9 @@ derived_by: []
 implemented_in_files:
 - src/core/mapping/rawCopyEdges.ts
 tested_in_files:
+- test/core/mapping/rawCopy.test.ts
 - test/core/mapping/rawCopyBalanceNesting.test.ts
+- test/page/runtimeRawCopy.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -60,7 +62,7 @@ it, with the edge-balancing setting off or on.
 
 ### Verification notes
 
-- Method: unit tests of the core in test/core/mapping/rawCopyBalanceNesting.test.ts (an unplaced edge snaps to its element, off and on; a reversed cut gives no Markdown).
+- Method: unit tests of the core in test/core/mapping/rawCopyBalanceNesting.test.ts (an unplaced edge snaps to its element, off and on; a reversed cut gives no Markdown); test/page/runtimeRawCopy.test.ts (S3: the page then holds the shown text).
 - Detail: the setting is markdownOkfSchemaStudio.preview.rawCopy.balanceEdges (SwRS-MDOKFSTUDIO-EDIT-061).
 - Criteria: no unplaced edge leaves the copy without its Markdown unless the start lies after the end
 

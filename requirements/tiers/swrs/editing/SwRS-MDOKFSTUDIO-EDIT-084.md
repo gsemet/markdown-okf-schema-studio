@@ -84,7 +84,7 @@ The action receives the argument text:{colour} or background:{colour} and the pi
 
 ### Scenario S3 (refusal): Invalid colour code in the field
 
-- GIVEN the field holds red
+- GIVEN the field holds redd
 - WHEN the writer presses Enter
 - THEN the field is marked aria-invalid, nothing is written and the picker stays open
 
@@ -154,7 +154,7 @@ The action receives text: or background: with an empty colour; when no property 
 
 ### Scenario S7 (refusal): What the sanitizer would strip
 
-- GIVEN the argument text:red
+- GIVEN the argument text:redd
 - WHEN the colour action runs
 - THEN no edit is produced
 

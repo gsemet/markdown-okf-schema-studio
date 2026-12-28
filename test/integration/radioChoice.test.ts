@@ -187,7 +187,7 @@ async function withPlan(
 
 // @accepts_req StRS-MDOKFSTUDIO-MDEXT-002#S1
 // @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S1
 export async function run(): Promise<void> {
   const { browser, page } = await bounded("chromium.connectOverCDP to the workbench", connectWorkbench());
   try {

@@ -10,6 +10,45 @@ Reason: CR-730. On a large document with many runs of blank lines, turning edit 
 - Sources: src/page/features/blankRunHosts.ts, src/page/features/blankLines.ts.
 - Verification: test/page/runtimeBlankLinesContainers.test.ts and test/page/blankRunSearch.test.ts.
 
+### Editing scenarios: a test for each unmarked one, some rows corrected, seven product bugs fixed
+
+Reason: CR-709. 207 scenarios of the editing scope had no test that named them. Each one now has a marked test, existing, completed or new, and markers that named another scenario are moved. Each scenario was then read against its tests row by row and outcome by outcome, and the missing assertions were added. No requirement or scenario is added or removed. Where a test found a product bug, the product is fixed; where a row contradicted the product or another row, the row is corrected. All these requirements stay proposed.
+
+Product fixes:
+
+- SwRS-MDOKFSTUDIO-EDIT-024: the move shortcut pressed in a table cell editor was passed on to VS Code; it is now consumed and moves nothing.
+- SwRS-MDOKFSTUDIO-EDIT-027: a block move the host never answered left its insert bar marked as pending; the mark is cleared with the request.
+- SwRS-MDOKFSTUDIO-EDIT-038: keyboard navigation entered an included block held by an admonition or another container; it passes over it, as at the top level.
+- SwRS-MDOKFSTUDIO-EDIT-047: a GitHub alert in a document with lone CR line endings was not rendered as an alert.
+- SwRS-MDOKFSTUDIO-EDIT-049: blank lines inside a code or math directive outside a box were shown as blank-line blocks.
+- SwRS-MDOKFSTUDIO-EDIT-113: rich text pasted as Markdown lost blank lines inside its code blocks.
+- SwRS-MDOKFSTUDIO-EDIT-129: Inline code beside a lone backtick wrote a broken run of backticks; it now makes no edit.
+
+Corrected rows and statements:
+
+- SwRS-MDOKFSTUDIO-EDIT-009: the request is ignored for a plus insert point or a click made before the first source arrived; a click or Enter on another block saves and opens it (S6). The checkbox row is now tested.
+- SwRS-MDOKFSTUDIO-EDIT-014 S7: Cmd or Ctrl with Enter is Done, not a key left to the text box.
+- SwRS-MDOKFSTUDIO-EDIT-015 S7: Enter also continues a list with its indentation and marker.
+- SwRS-MDOKFSTUDIO-EDIT-031: a previewReady keeps the lock of a detached edit, whatever it reports.
+- SwRS-MDOKFSTUDIO-EDIT-034 S2: a save or cancel that names another document is dropped without an answer, and a cancel does not compare the original text.
+- SwRS-MDOKFSTUDIO-EDIT-049 S4 and S6: a run inside a container shows its blocks in the container; the cases that show nothing are the ones listed.
+- SwRS-MDOKFSTUDIO-EDIT-067: the scenario names the heading it copies from, both edges before its end.
+- SwRS-MDOKFSTUDIO-EDIT-071: the cap also covers the field name of a front matter key or value editor.
+- SwRS-MDOKFSTUDIO-EDIT-072: the button lists of the four modes are those of the palette (Table of contents, Option, Card, Grid, Content tabs, PlantUML diagram).
+- SwRS-MDOKFSTUDIO-EDIT-073: the tooltip slides in over 120 ms.
+- SwRS-MDOKFSTUDIO-EDIT-084 S3 and S7: the refused colour of the rows is `redd`; `red` is a named colour that is kept.
+- SwRS-MDOKFSTUDIO-EDIT-094 S1: the caret is at the end of the paragraph.
+- SwRS-MDOKFSTUDIO-EDIT-096 S5: the three version types of the `/` menu are accepted too.
+- SwRS-MDOKFSTUDIO-EDIT-104 S8: a path picked after the form closed is ignored; a late refusal still shows its reason.
+- SwRS-MDOKFSTUDIO-EDIT-110 S7: the base64 data has a length that is a multiple of four, with its padding.
+- SwRS-MDOKFSTUDIO-EDIT-113 S8 and S9: only the opening angle bracket is escaped; the blank lines inside a code block are kept.
+- SwRS-MDOKFSTUDIO-EDIT-116 S2 and S5: the order of the slash menu headings starts with Blocks, then Text; for the query key, Key ranks first.
+- SwRS-MDOKFSTUDIO-EDIT-118 S8: the slash chord of the row is the Comment shortcut; there is no Alert shortcut.
+- SwRS-MDOKFSTUDIO-EDIT-121 S3 and S4: the alias of Collapsible is `/collapse`, and the table cell row is the Strict mode one.
+- SwRS-MDOKFSTUDIO-EDIT-129 S8 and S10: the whole marker run row has a test; Inline code with the caret in a word wraps the word and selects it.
+- SwRS-MDOKFSTUDIO-EDIT-137 S1 and S2: the Edit figure button is hidden while the editor of its figure is open; after a scroll it follows the hovered figure and stays shown.
+- Verification notes of the editing SwRS follow the tests; the 14 that named test/integration/realInput/markers.ts, a file that no longer exists, name the file that holds the test.
+
 ### The Main paths check refuses a path with no steps: StRS-MDOKFSTUDIO-WORK-009 S1 written as steps
 
 Reason: CR-727. A use case could declare a path and give it no steps, and the lint passed. No behaviour of the product changes, and no approved requirement changes.

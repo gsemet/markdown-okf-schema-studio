@@ -60,7 +60,6 @@ def _check_buttons(scenario: dict, failures: list[Failure], bar: dict) -> None:
 
 
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S2
-# @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S4
 def check_delete_block_bar(page: Page, scenario: dict, failures: list[Failure]) -> None:
   """`bar`: hovering the middle paragraph shows + up down and the Delete block button, which touches
   the down arrow (`hover` step). `status`: a refused move shows its reason right of the Delete block

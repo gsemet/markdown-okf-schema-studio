@@ -41,7 +41,8 @@ implemented_in_files:
 - src/core/mapping/insertion.ts
 tested_in_files:
 - test/core/mapping/insertion.test.ts
-- test/integration/previewEditing.test.ts
+- test/page/blockReq.requirements.test.ts
+- test/session/blockReq.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -115,7 +116,7 @@ one after it (none after it at the end of the document), in the line endings of 
 
 ### Verification notes
 
-- Method: test/core/mapping/insertion.test.ts (between blocks, glued next block, last line with and without a final line break, frontmatter, empty document, CRLF documents, lone-CR documents, whitespace-only text, trailing line breaks, out of range lines); the stale message has no assertion
+- Method: test/core/mapping/insertion.test.ts (between blocks, glued next block, last line with and without a final line break, frontmatter, empty document, CRLF documents, lone-CR documents, whitespace-only text, trailing line breaks, out of range lines); test/session/blockReq.requirements.test.ts (the final save of a new block of only whitespace); the stale message has no assertion
 - Method: test/integration/previewEditing.test.ts (insertion protocol: autosave, final save, cancel, empty text)
 - Method: real-input scenario scenarioInsertAfterFinalFigure and visual scenarios block-editing/v09 and block-editing/v10 (end of document after a figure or an image)
 - Criteria: prefix is two line endings (one when the anchor line is blank) and suffix one line ending only when the next line holds text; the offset equals the end of the closing fence line after frontmatter; offset 0 with an empty prefix for a first block without frontmatter; the plan's lineEnding is CR LF when the text contains a CR LF pair, else LF when it contains an LF, else CR when it contains a CR; insertionText returns an empty string for whitespace; a final line break is not counted as a following line; no double separator follows the inserted text; planInsertion returns undefined for an out of range line and the host posts the error

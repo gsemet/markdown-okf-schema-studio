@@ -50,7 +50,9 @@ tested_in_files:
 - test/page/modules/editActions.test.ts
 - test/page/modules/editPalette.test.ts
 - test/page/modules/inlineCodeAction.test.ts
+- test/page/modules/inlineMarkerRefusals.test.ts
 - test/page/modules/toggleStrikethrough.test.ts
+- test/page/runtimePaletteActions.test.ts
 - test/visual/gfmClosedGapsScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -199,7 +201,7 @@ The Strikethrough button has no keyboard shortcut.
 | --- | --- | --- |
 | Bold | `**f[oo]**` | no edit |
 | Italic | `*[fo]o*` | no edit |
-| Bold | `[*foo*]` (selection includes the markers) | not refused: the markers are handled as usual (this input is untested) |
+| Bold | `[*foo*]` (selection includes the markers) | not refused: the markers are handled as usual |
 | Superscript | a selection that contains a backtick | no edit |
 | Key (MyST) | a selection that contains a backtick | no edit |
 
@@ -222,7 +224,7 @@ A run holds bold when it has two or more asterisks and italic when its length is
 
 | Action | Input | Outcome |
 | --- | --- | --- |
-| Inline code | `fo\|o` (collapsed caret in a word) | `` `fo\|o` `` |
+| Inline code | `fo\|o` (collapsed caret in a word) | `` `[foo]` ``: the word is wrapped and selected |
 | Inline code | `[a` newline `b]` or blanks at the selection edges | the backticks go around the trimmed content |
 | Inline code | `a \| b` (collapsed caret in blanks) | an empty pair ` `` ` with the caret between |
 | Inline code | an empty pair ` `` ` with the caret inside | the pair is removed |
@@ -238,7 +240,7 @@ Inline code has the shortcut Cmd or Ctrl with E (see SwRS-MDOKFSTUDIO-EDIT-088) 
 - Method: test/page/modules/toggleStrikethrough.test.ts (the rows of scenario Strikethrough wraps and unwraps a double tilde pair for glued single tildes, in block and cell scope, each struck result rendered to one `del` holding the word; the second press)
 - Method: test/page/modules/inlineCodeAction.test.ts (wrap, unwrap, caret word, empty pair, runs longer than one, padding, a bare backtick refusal, table cell scope)
 - Method: test/page/modules/editPalette.test.ts (Details, Footnote, Mermaid and Key are one-click actions; sample and table cell)
-- Untested: the Bold press on a selection that includes a whole run (`[*foo*]`) and Key (MyST) on text that already has markup have no test row.
+- Method: test/page/modules/inlineMarkerRefusals.test.ts (Italic between two spaces, a selection that includes its whole run, the backtick and line break refusals of the roles, Key (MyST) on text that already has the role)
 - Criteria: The markers go around the trimmed content, markers inside or just outside the selection count as present, underscores are not recognised, a multi-line selection is wrapped as one span, a run holds bold when it has two or more asterisks and italic when its length is odd, the refusal applies when exactly one side has markers that the selection does not cover, the roles never accept a backtick, and Key (MyST) never removes existing markup.
 - Details: the selection is wrapped ignoring the blanks at its edges; an empty pair is inserted at a caret outside a word (scenario Empty pair); no edit is produced when the markers cannot be written safely, that is for a selection that cuts into a run of asterisks on one side only, or that holds a backtick or a line break where a role is written (scenario A selection that cuts into a marker run, or that a role cannot hold).
 - Notation: in the tables of the scenarios, [ ] marks the selection and | marks the caret.

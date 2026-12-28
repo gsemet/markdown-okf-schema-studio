@@ -28,6 +28,7 @@ derived_by: []
 implemented_in_files:
 - src/page/features/insertPoints.ts
 tested_in_files:
+- test/page/blockEditorInChromium.test.ts
 - test/page/runtimeEmptyDocumentStart.test.ts
 - test/visual/capture_start_hint.py
 - test/visual/scenarioDefinitions1.ts

@@ -744,8 +744,11 @@ test("frontmatter text values open a one-row textarea", () => {
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-031#S1
 // @tests_req SwRS-MDOKFSTUDIO-FM-031#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-035#S2
 test("frontmatter field toolbar adds and removes fields", () => {
   const addHarness = createRuntimeHarness({ mapFrontmatter: true });
+  const sectionRect = () => ({ top: 90, height: 60, bottom: 150 });
+  addHarness.frontmatterProperties.rectProvider = sectionRect;
   addHarness.editModeButton.dispatch("click");
   addHarness.dispatchDocument("click", {
     target: addHarness.frontmatterValueCell,
@@ -786,8 +789,11 @@ test("frontmatter field toolbar adds and removes fields", () => {
   assert.equal(addMessage?.frontmatterAction, "add");
   assert.equal(addMessage?.fieldName, "status");
   assert.equal(addMessage?.fieldValue, "draft");
+  assert.equal(addMessage?.pinLine, 1);
+  assert.equal(addMessage?.pinViewportTop, 90);
 
   const removeHarness = createRuntimeHarness({ mapFrontmatter: true });
+  removeHarness.frontmatterProperties.rectProvider = sectionRect;
   removeHarness.editModeButton.dispatch("click");
   removeHarness.dispatchDocument("click", {
     target: removeHarness.frontmatterValueCell,
@@ -803,6 +809,8 @@ test("frontmatter field toolbar adds and removes fields", () => {
   const removeMessage = removeHarness.messages.at(-1);
   assert.equal(removeMessage?.frontmatterAction, "remove");
   assert.equal(removeMessage?.fieldName, "lifecycle");
+  assert.equal(removeMessage?.pinLine, 1);
+  assert.equal(removeMessage?.pinViewportTop, 90);
   assert.equal(Object.prototype.hasOwnProperty.call(removeMessage ?? {}, "fieldValue"), false);
 });
 
@@ -1259,8 +1267,7 @@ test("Escape closes the editor after a refused frontmatter value save", () => {
   assert.equal(frontmatterSaves(harness).length, before);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S1
 // @tests_req SwRS-MDOKFSTUDIO-FM-028#S3
 test("a click on another field after a refused value save closes the refused editor and opens the other", () => {
   const { harness, control, click, titleCell, titleDisplay } = refusedNumberEditor();

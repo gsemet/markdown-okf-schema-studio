@@ -5,6 +5,9 @@ import {
   checkBlankLine, checkBlockLines, pastedBlockText, planBlankRunPaste, planBlankRunRemoval, planCut, planPaste, spanText,
 } from "../../../src/core/mapping/blockRange";
 
+const OUT_OF_DATE = { refused: "The preview is out of date. Refresh it and try again." };
+const IN_FRONTMATTER = { refused: "Blocks of the frontmatter cannot be cut, copied or pasted into." };
+
 function cut(text: string, line: number, endLine: number): string | { refused: string } {
   const plan = planCut(text, line, endLine);
   if ("refused" in plan) return plan;
@@ -17,7 +20,6 @@ function paste(text: string, afterLine: number, raw: string): string | { refused
   return text.slice(0, plan.offset) + plan.text + text.slice(plan.offset);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-028#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-028#S2
 test("spanText returns the exact lines without the final line break", () => {
   assert.equal(spanText("A\n\nB1\nB2\n\nC\n", 3, 4), "B1\nB2");
@@ -26,7 +28,7 @@ test("spanText returns the exact lines without the final line break", () => {
   assert.equal(spanText("A\n\n  B  \n", 3, 3), "  B  ", "inner whitespace is kept");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-022#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-022#S4
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-022#S6
 test("spanText refuses bad ranges and the frontmatter", () => {
   const text = "---\na: 1\n---\n\nB\n";
@@ -36,6 +38,9 @@ test("spanText refuses bad ranges and the frontmatter", () => {
   assert.deepEqual(Object.keys(spanText(text, 5, 4) as object), ["refused"]);
   assert.deepEqual(Object.keys(spanText(text, 0, 1) as object), ["refused"]);
   assert.equal(spanText(text, 5, 5), "B");
+  assert.deepEqual(spanText(text, 1, 3), IN_FRONTMATTER, "a copy of the frontmatter lines");
+  assert.deepEqual(spanText(text, 5, 9), OUT_OF_DATE);
+  assert.deepEqual(spanText(text, 5, 4), OUT_OF_DATE);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S1
@@ -45,24 +50,30 @@ test("cutting a middle block removes it with one separator", () => {
   assert.equal(cut("A\n\nB\n\nC\n\nD\n", 3, 5), "A\n\nD\n", "a span of several blocks");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S2
 test("cutting the first block leaves no blank line at the top", () => {
   assert.equal(cut("A\n\nB\n", 1, 1), "B\n");
+  assert.equal(cut("A\n\nB\n\nC\n", 1, 1), "B\n\nC\n", "the first of three blocks");
   assert.equal(cut("---\ntitle: x\n---\n\nA\n\nB\n", 5, 5), "---\ntitle: x\n---\n\nB\n");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S2
 test("cutting the last block removes the blank line before it", () => {
   assert.equal(cut("A\n\nB\n", 3, 3), "A\n");
+  assert.equal(cut("A\n\nB\n\nC\n", 5, 5), "A\n\nB\n", "the last of three blocks");
   assert.equal(cut("A\n\nB\n\n\n", 3, 3), "A\n", "trailing blank lines go too");
   assert.equal(cut("A\n\n\nB\n", 4, 4), "A\n", "never leaves a blank line before the end");
   assert.equal(cut("---\na: 1\n---\n\nB\n", 5, 5), "---\na: 1\n---\n");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S2
 test("cutting the last block of a document without a final newline keeps it without one", () => {
   assert.equal(cut("A\n\nB", 3, 3), "A");
   assert.equal(cut("A\n\nB1\nB2", 3, 4), "A");
   assert.equal(cut("A\n\nB\n\nC", 5, 5), "A\n\nB");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S2
 test("cutting the only block empties the body", () => {
   assert.equal(cut("A\n", 1, 1), "");
   assert.equal(cut("A", 1, 1), "");
@@ -75,6 +86,7 @@ test("cutting keeps CRLF line breaks of what remains", () => {
   assert.equal(cut("A\r\n\r\nB", 3, 3), "A");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S2
 test("cutting never glues a block to the one after the span", () => {
   // The block above touches the span: the blank line after it stays so B and C remain apart.
   assert.equal(cut("A\nB\n\nC\n", 2, 2), "A\n\nC\n");
@@ -90,15 +102,22 @@ test("a cut never leaves three blank lines in a row", () => {
   assert.doesNotMatch(out, /\n\n\n/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-022#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-022#S4
 test("cut refuses the frontmatter and bad ranges", () => {
   assert.deepEqual(Object.keys(planCut("---\na: 1\n---\n\nB\n", 2, 2)), ["refused"]);
   assert.deepEqual(Object.keys(planCut("A\n\nB\n", 3, 9)), ["refused"]);
   assert.deepEqual(Object.keys(planCut("A\n\nB\n", 2, 2)), ["refused"], "a blank line is not a block");
+  assert.deepEqual(planCut("---\na: 1\n---\n\nB\n", 2, 2), IN_FRONTMATTER, "a cut naming a frontmatter line");
+  assert.deepEqual(paste("---\na: 1\n---\n\nB\n", 2, "X"), IN_FRONTMATTER, "a paste naming a frontmatter line");
+  assert.deepEqual(planCut("A\n\nB\n", 3, 9), OUT_OF_DATE);
+  assert.deepEqual(planCut("A\n\nB\n", 3, 1), OUT_OF_DATE);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-030#S4
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-030#S5
 test("pastedBlockText trims blank lines at both ends and normalises line breaks", () => {
+  assert.equal(paste("# T\r\nNext\r\n", 1, "X\nY"), "# T\r\n\r\nX\r\nY\r\n\r\nNext\r\n", "a CR LF neighbour is not glued");
   assert.equal(pastedBlockText("\n\n  \nA\r\nB\n\n"), "A\nB");
   assert.equal(pastedBlockText("  \n\t\n"), "");
   assert.equal(pastedBlockText("  indented\n"), "  indented");
@@ -115,10 +134,12 @@ test("paste does not glue the new text to a block that follows without a blank l
   assert.equal(paste("A\nB\n", 1, "X"), "A\n\nX\n\nB\n");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-030#S3
 test("paste at the start of the body", () => {
   assert.equal(paste("A\n", 0, "X"), "X\n\nA\n");
   assert.equal(paste("---\na: 1\n---\n\nA\n", 0, "X"), "---\na: 1\n---\n\nX\n\nA\n");
   assert.equal(paste("", 0, "X"), "X\n");
+  assert.equal(paste("---\na: 1\n---\n\nNext\n", 0, "\n\nIntro.\n\n"), "---\na: 1\n---\n\nIntro.\n\nNext\n");
 });
 
 test("paste keeps CRLF", () => {
@@ -162,10 +183,11 @@ test("paste still refuses a blank line with no body above it and a no-break-spac
   assert.deepEqual(paste("\nA\n", 1, "X"), out);
   assert.deepEqual(paste("---\na: 1\n---\n\nA\n", 4, "X"), out);
   assert.deepEqual(paste("A\n\u00a0\n\nB\n", 2, "X"), out);
+  assert.deepEqual(paste("A\n", 9, "X"), out, "after a line that does not exist");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-040#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-040#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-040#S2
 test("checkBlockLines refuses a range that starts on a blank line or leaves the document", () => {
   const text = "A\n\n### Edit\n\nB\n";
   const disagree = { refused: "The preview and the document disagree about this block's lines. Refresh the preview and try again." };
@@ -197,9 +219,8 @@ function pasteInLine(text: string, line: number, raw: string): string | { refuse
   return text.slice(0, plan.offset) + plan.text + text.slice(plan.end ?? plan.offset);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S4
 test("checkBlankLine accepts a shown blank line and refuses the separator and anything the text no longer has", () => {
   const text = "a\n\n\n\nb\n";
   assert.equal(checkBlankLine(text, 3), undefined);
@@ -220,7 +241,6 @@ test("checkBlankLine accepts a shown blank line and refuses the separator and an
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S3
 test("removing a blank line removes that line and its line break, never the separator", () => {
   assert.equal(removeLine("a\n\n\n\nb\n", 3), "a\n\n\nb\n");
   assert.equal(removeLine("a\n\n\n\nb\n", 4), "a\n\n\nb\n");
@@ -232,8 +252,7 @@ test("removing a blank line removes that line and its line break, never the sepa
   assert.equal("followingLine" in plan && plan.followingLine, 4);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S5
 test("removing the last line of the text keeps its final line break, or its absence", () => {
   assert.equal(removeLine("a\n\n\n", 3), "a\n\n");
   assert.equal(removeLine("a\n\n\n", 2), "a\n\n");
@@ -244,7 +263,6 @@ test("removing the last line of the text keeps its final line break, or its abse
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
 test("removing a line of a text of only blank lines; the last one that is left empties the text", () => {
   assert.equal(removeLine("\n\n\n", 3), "\n\n");
   assert.equal(removeLine("\n\n\n", 1), "\n\n");
@@ -252,15 +270,14 @@ test("removing a line of a text of only blank lines; the last one that is left e
   assert.equal(removeLine("\n\n\na\n", 1), "\n\na\n");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S4
 test("removing a line that the text no longer has is refused", () => {
   assert.ok("refused" in planBlankRunRemoval("a\nb\n", 2));
   assert.ok("refused" in planBlankRunRemoval("a\n\nb\n", 2), "a single separator");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S3
 test("a paste in place of a blank line adds a separator only where a neighbour line is not blank", () => {
   assert.equal(pasteInLine("a\n\n\n\nb\n", 3, "X\n"), "a\n\nX\n\nb\n");
   assert.equal(pasteInLine("a\n\n\n\nb\n", 4, "X\n"), "a\n\n\nX\n\nb\n");

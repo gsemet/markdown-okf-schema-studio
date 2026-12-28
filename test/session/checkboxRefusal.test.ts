@@ -59,6 +59,7 @@ const toggle = (extra: Record<string, unknown> = {}): Record<string, unknown> =>
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S7
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S5
 test("a malformed checkbox toggle is answered, so the box never stays busy", () => {
   const { dispatcher, session, answers, handled } = harness();
   for (const bad of [{ column: -1 }, { column: 1.5 }, { checked: "yes" }, { endLine: 4 }]) {

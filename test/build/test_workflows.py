@@ -379,9 +379,9 @@ def test_ci_visual_runs_the_table_breakout_width_tests_with_chromium_required(
     scripts = json.loads((ROOT / "package.json").read_text())["scripts"]
     chromium_files = [
         f"out/test/page/{name}.test.js"
-        for name in ("tableBreakout", "codeBlockBreakout", "codeBlockRightMargin", "gfmLayoutInChromium", "alignedFloatLayout", "commentRestyle", "insertHoverInChromium", "frameReadsInChromium", "readerScrollInChromium", "ownScrollInChromium", "findBarReadsInChromium",
+        for name in ("tableBreakout", "codeBlockBreakout", "codeBlockRightMargin", "gfmLayoutInChromium", "alignedFloatLayout", "commentRestyle", "insertHoverInChromium", "blockEditorInChromium", "frameReadsInChromium", "readerScrollInChromium", "ownScrollInChromium", "findBarReadsInChromium",
                      "longPageInChromium", "commentThreadActionInChromium", "renderWorkerInChromium", "standaloneFrameInChromium",
-                     "standaloneEnginesInChromium", "standaloneThemeInChromium", "contentPatchDeltaInChromium", "figureSizesInChromium", "editCostInChromium", "commentEscapeInChromium", "percentCommentLineInChromium",
+                     "standaloneEnginesInChromium", "standaloneThemeInChromium", "contentPatchDeltaInChromium", "figureSizesInChromium", "editCostInChromium", "commentEscapeInChromium", "percentCommentLineInChromium", "rawCopyChromeInChromium",
                      "flowchartElementsInChromium", "diagramElementsInChromium", "diagramPickInChromium", "localPathsInChromium",
                      "stickyBandInChromium", "themeHostsInChromium", "tocColumnInChromium", "toolbarPlaceInChromium")]
     chromium_files += [f"out/test/host-web/{name}.test.js" for name in ("studioInChromium", "hostBridgeInChromium", "fieldUndoInChromium", "longPageInChromium", "commentThenEditInChromium", "commentEscapeInChromium", "findReplaceInChromium")]

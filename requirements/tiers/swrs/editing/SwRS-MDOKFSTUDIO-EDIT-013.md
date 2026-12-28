@@ -48,7 +48,11 @@ tested_in_files:
 - test/integration/blockMove.test.ts
 - test/integration/checkboxToggle.test.ts
 - test/integration/previewEditing.test.ts
+- test/page/runtimeFrontmatterSaveEnds.test.ts
 - test/session/blockReq.requirements.test.ts
+- test/session/radioChoice.test.ts
+- test/session/renderReq.labelRename.requirements.test.ts
+- test/session/reviewReqThreads.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---

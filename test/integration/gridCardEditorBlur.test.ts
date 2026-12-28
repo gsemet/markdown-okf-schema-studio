@@ -54,6 +54,8 @@ const CLOSE_WAIT_MS = 8_000;
  * reported with its state: "Saving Markdown" status shown (the final save was posted and the host
  * answer never closed the editor) or not (the blur never reached the editor).
  */
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S5
 export async function run(): Promise<void> {
   const { browser, page } = await connectWorkbench();
   const fixture = createFixture("grid-card-blur", { "grid.md": DOCUMENT });

@@ -38,7 +38,6 @@ for (const [name, eol] of EOLS) {
     assert.deepEqual(indents("1. - a", eol), { item: "   ", content: "     " });
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S5
   test(`${name}: the leading spaces and tabs of the item line are kept as they are`, () => {
     assert.deepEqual(indents("\t- a", eol), { item: "\t", content: "\t  " });
@@ -65,7 +64,7 @@ for (const [name, eol] of EOLS) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S6
 test("a line of the frontmatter, a missing line and a line that is not an integer give nothing", () => {
   const text = "---\n- a\n---\n\n- b\n\n\nc\n";
   assert.equal(listItemIndent(text, 2, 6), undefined, "a list line in the frontmatter");

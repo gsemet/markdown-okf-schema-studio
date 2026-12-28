@@ -5,6 +5,8 @@ import { assertCopy, at } from "./rawCopyBalanceSupport";
 const BOLD = "Hello **world** again";
 const LINK = "a [link **bold** text](https://x.test) b";
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-062#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-062#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-062#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-062#S4
 test("a bold word cut at its start or its end gets the missing delimiters; cut inside, nothing is added", async () => {
@@ -14,14 +16,13 @@ test("a bold word cut at its start or its end gets the missing delimiters; cut i
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-062#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-062#S4
 test("a bold word inside a link: the link inside only, or crossed with the bold", async () => {
   await assertCopy(LINK, at("bold", 2), at(" text", 3), "ld** te", "**ld** te");
   await assertCopy(LINK, at("bold", 2), at(" b", "end"), "ld** text](https://x.test) b", "[**ld** text](https://x.test) b");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-062#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-062#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-062#S3
 test("inline code and a MyST role", async () => {
   await assertCopy("use `npm ci` here", at("npm ci", 4), at(" here", "end"), "ci` here", "`ci` here");
   await assertCopy("use `npm ci` here", at("npm ci", 1), at("npm ci", 3), "pm", "pm");
@@ -41,7 +42,7 @@ test("two crossed constructs and an inline HTML element", async () => {
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-062#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-056#S1
 test("inline math with an edge inside is whole and adds nothing; clean edges give the verbatim slice", async () => {
   const source = "Area $a^2$ done\n\nSecond paragraph.\n";
   await assertCopy(source, at("Area", 1), at(" done", "end"), "rea $a^2$ done", "rea $a^2$ done");

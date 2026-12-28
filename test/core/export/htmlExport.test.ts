@@ -400,8 +400,7 @@ test("with the properties table turned off the exported file has no properties e
   assert.doesNotMatch(bodyOf(html), /data-okf-properties|okf-properties/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S6
 test("the host's list of blank runs and a blank-line block are not exported", () => {
   const { html } = build(
     '<p data-sphinx-source-line="1">A</p><div class="sphinx-preview-blank-lines" data-okf-blank-lines="2-4"></div>' +
@@ -413,8 +412,6 @@ test("the host's list of blank runs and a blank-line block are not exported", ()
   assert.match(body, /B<\/p>/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S4
 test("the page-only definition and footnote lines are not exported", () => {
   const { html } = build(
     '<dl><dt>T</dt><dd data-okf-definition-line="2">one</dd></dl>'

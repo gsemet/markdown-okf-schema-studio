@@ -29,6 +29,7 @@ implemented_in_files:
 - src/core/preview/styles/contentBlockStyles.ts
 tested_in_files:
 - test/core/preview/previewStyles.test.ts
+- test/page/blockEditorInChromium.test.ts
 ---
 
 ## A click near a horizontal rule opens its editor

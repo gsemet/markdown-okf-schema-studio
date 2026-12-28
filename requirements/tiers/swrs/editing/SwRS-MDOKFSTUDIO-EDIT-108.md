@@ -42,6 +42,7 @@ implemented_in_files:
 - src/session/features/hostRequests.ts
 tested_in_files:
 - test/core/mapping/mystTargets.test.ts
+- test/core/protocol/pageToHost.test.ts
 - test/integration/mystPickers.test.ts
 - test/session/paletteReq.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -109,7 +110,7 @@ Each answer repeats the editId and holds ok true with the items (value and label
 - Method: test/integration/mystPickers.test.ts (the keys smith2024 and zed are listed, hiddenkey in node_modules is excluded, the title Smith title is listed with smith2024; checks nearest first, excluded folder, entries of the list)
 - Method: test/session/paletteReq.requirements.test.ts (the scan skips files that do not fit in 2 MiB, marks the list truncated and skips an unreadable file; a scan still running after 5 seconds stops reading and marks the list truncated; a fast scan clears the timer; a citation scan that throws is answered with ok false and the message of the error; exactly 20 bibliography files are a complete list, a 21st marks it truncated; checks the bounds and failed scan scenarios)
 - Method: test/core/mapping/mystTargets.test.ts (bibKeys reads entry keys and titles, and skips comment, string and preamble entries; collectBibKeys merges files, removes duplicates, sorts and caps; checks the entries and duplicates scenarios)
-- Criteria: MAX_BIB_BYTES is 2 MiB and the text of each file is decoded as UTF-8; SCAN_TIMEOUT_MS is 5000; the out-of-date answer is deduced from the code (handleListCitations), not tested; the restricted-reads answer is tested in test/session/paletteReq.requirements.test.ts.
+- Criteria: MAX_BIB_BYTES is 2 MiB and the text of each file is decoded as UTF-8; SCAN_TIMEOUT_MS is 5000; the out-of-date and restricted-reads answers are tested in test/session/paletteReq.requirements.test.ts.
 - Details: the request is previewListCitations; the search covers the .bib files of the folder of the document first, then of its workspace folder, outside node_modules, .git, _build, .venv, venv, out and dist; at most 20 files within 2 MiB and 5 seconds are read; the list holds at most 1000 keys; a failing scan answers ok false with the message of the error (scenario Failed scan, restricted reads and stale preview).
 
 ### Related requirements

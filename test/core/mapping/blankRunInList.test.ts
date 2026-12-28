@@ -110,7 +110,7 @@ for (const [name, eol] of EOLS) {
     assert.equal(findElements(outer, (e) => e.tagName === "li").length, 2, "the item holds the nested item");
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S5
   test(`${name}: "More" after a tab marker and after a second marker takes four spaces`, async () => {
     assert.equal(writeInRun(join(eol, ["-\ta", "", "", "", "- b"]), 1, "More"), join(eol, ["-\ta", "", "    More", "", "- b"]));
     assert.equal(writeInRun(join(eol, ["- - a", "", "", "", "- b"]), 1, "More"), join(eol, ["- - a", "", "    More", "", "- b"]));
@@ -168,7 +168,6 @@ for (const [name, eol] of EOLS) {
     assert.equal((await listsOf(pasted)).lists, 1);
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S3
   test(`${name}: removing a blank line between items or inside an item removes that line only and keeps one list`, async () => {
     for (const text of [between, inItem, nested]) {

@@ -28,8 +28,7 @@ test("a code-block directive is read into its form values", () => {
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-127#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-127#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-127#S3
 test("an untouched directive is written back byte for byte, in every fence style", () => {
   for (const text of [
     block,
@@ -46,7 +45,7 @@ test("an untouched directive is written back byte for byte, in every fence style
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-127#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-127#S3
 test("changing a value rewrites only its line and keeps the other options and the code", () => {
   const model = tools.parse(block)!;
   const next = tools.applyValues(model, {
@@ -64,8 +63,22 @@ test("changing a value rewrites only its line and keeps the other options and th
   ].join("\n"));
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-127#S3
+test("a changed directive keeps its fence and indent, closed or not", () => {
+  const named = (text: string): string => {
+    const model = tools.parse(text)!;
+    return tools.serialize(tools.applyValues(model, { ...tools.valuesOf(model), name: "n" }));
+  };
+  assert.equal(named("~~~{code-block} c\nint a;\n~~~"), "~~~{code-block} c\n:name: n\n\nint a;\n~~~");
+  assert.equal(named(":::{code-block}\nplain\n:::"), ":::{code-block}\n:name: n\n\nplain\n:::");
+  assert.equal(named("  ```{code-block} sh\n\n  ls\n  ```"), "  ```{code-block} sh\n  :name: n\n\n  ls\n  ```");
+  assert.equal(named("```{code-block} python\nprint(1)"), "```{code-block} python\n:name: n\n\nprint(1)");
+  const full = tools.parse("```{code-block}\n:linenos:\n:emphasize-lines: 1\n:name: n\n\nx\n```")!;
+  const emptied = tools.applyValues(full, { ...tools.valuesOf(full), emphasizeLines: "", name: "" });
+  assert.equal(tools.serialize(emptied), "```{code-block}\n:linenos:\n\nx\n```", "an emptied value removes its line");
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-127#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-127#S4
 test("a new option goes after the existing ones and a blank line keeps the code apart", () => {
   const model = tools.parse("```{code-block} python\nprint(1)\n```")!;
   const next = tools.applyValues(model, { ...tools.valuesOf(model), linenos: true, caption: "A: b" });
@@ -81,6 +94,7 @@ test("a YAML option block and other directives are not understood", () => {
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-127#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-127#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-127#S3
 test("the directive at the caret is the outermost one, its code is literal; none outside", () => {
   const text = "Intro\n\n" + block + "\n\nOutro";
   const inside = text.indexOf("print('a')");
@@ -96,6 +110,7 @@ test("the directive at the caret is the outermost one, its code is literal; none
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-127#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-127#S3
 test("a new directive has an empty body line, or wraps the touched lines, with a fence that outgrows the code", () => {
   assert.equal(tools.serialize(tools.newModel("python", [])), "```{code-block} python\n\n```");
   assert.equal(tools.serialize(tools.newModel("", [])), "```{code-block}\n\n```");

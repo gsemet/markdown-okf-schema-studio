@@ -159,6 +159,7 @@ test("CR 157: Escape on a cell returns to the table block, a second Escape leave
   assert.deepEqual(selectedLines(harness), [], "Escape at the top level keeps clearing the selection");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S2
 test("CR 157: Enter on a selected cell opens the cell editor like a click", () => {
   const { harness, table, cells } = page();
   selectBlock(harness, 60);
@@ -296,6 +297,22 @@ test("the arrows walk on into a nested sub-list of an admonition and Enter opens
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S5
+test("in a tab set Right selects the tab panel and Enter opens the tab item", () => {
+  const { harness } = page();
+  const set = mapped(harness, 80, 86, 800);
+  set.setAttribute("class", "myst-tab-set");
+  const panel = mapped(harness, 81, 83, 810);
+  panel.setAttribute("class", "myst-tab-panel");
+  set.appendChild(panel);
+  selectBlock(harness, 80);
+  press(harness, "ArrowRight");
+  assert.deepEqual(selectedLines(harness), [81]);
+  press(harness, "Enter");
+  const opened = harness.messages.filter((message) => message.type === "previewEditOpen");
+  assert.deepEqual(opened.map((message) => [message.line, message.endLine]), [[81, 83]]);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-016#S6
 test("Down at the end of the last item and Up at the start of the first, of a list in an admonition, keep the editor", () => {
   const edges: ReadonlyArray<[string, "ArrowUp" | "ArrowDown", string[]]> = [
@@ -394,8 +411,8 @@ function opened(harness: RuntimeHarness, before: number): number[][] {
     .map((message) => [Number(message.line), Number(message.endLine)]);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("Right walks a list down to its items and their blocks, Enter edits the selected level, Left goes back up", () => {
   const { harness, list, first, second, paragraphs } = listPage();
   selectBlock(harness, 80);
@@ -428,6 +445,11 @@ test("Right walks a list down to its items and their blocks, Enter edits the sel
   assert.equal(up.first.getAttribute(SELECTED), "true", "Left goes back to the item");
   press(up.harness, "ArrowLeft");
   assert.equal(up.list.getAttribute(SELECTED), "true", "and then to the list");
+  // A click on a list item opens the item, not the block under the pointer.
+  const clicked = listPage();
+  const clickedFrom = clicked.harness.messages.length;
+  clicked.harness.dispatchDocument("click", { target: clicked.paragraphs[1], preventDefault: () => undefined });
+  assert.deepEqual(opened(clicked.harness, clickedFrom), [[80, 83]], "a click opens the item");
   before = up.harness.messages.length;
   press(up.harness, "Enter");
   assert.deepEqual(opened(up.harness, before), [[80, 85]], "Enter on the selected list edits the whole list");
@@ -479,4 +501,92 @@ test("the arrow at the edge of a block inside a list item goes to the sibling it
   press(past.harness, "ArrowRight");
   assert.equal(past.paragraphs[2].getAttribute(SELECTED), "true");
   assert.deepEqual(arrowAtEdge(past.harness, "ArrowDown"), { prevented: true, opened: [[100, 100]] }, "past the list");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S1
+test("Up and Down on a top-level block select the block above and below, and an included block is never entered", () => {
+  const { harness } = page();
+  selectBlock(harness, 60);
+  press(harness, "ArrowDown");
+  assert.deepEqual(selectedLines(harness), [70]);
+  press(harness, "ArrowUp");
+  assert.deepEqual(selectedLines(harness), [60]);
+
+  const first = page();
+  first.harness.mappings.find((block) => block.getAttribute("data-sphinx-source-line") === "1")!
+    .setAttribute("data-sphinx-preview-included", "true");
+  press(first.harness, "ArrowRight");
+  assert.deepEqual(selectedLines(first.harness), [50], "an included first block is passed over");
+
+  const inside = page();
+  inside.inner[0].setAttribute("data-sphinx-preview-included", "true");
+  selectBlock(inside.harness, 70);
+  press(inside.harness, "ArrowRight");
+  assert.deepEqual(selectedLines(inside.harness), [73], "an included inner block is passed over");
+  press(inside.harness, "ArrowUp");
+  assert.deepEqual(selectedLines(inside.harness), [73], "Up never reaches the included inner block");
+  inside.inner[1].setAttribute("data-sphinx-preview-included", "true");
+  press(inside.harness, "Escape");
+  press(inside.harness, "ArrowRight");
+  assert.deepEqual(selectedLines(inside.harness), [70], "a block with only included content is not entered");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S4
+test("the arrows and Escape are not handled with edit mode off, a modifier, an editor open or a field as target", () => {
+  const keys = ["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "Escape"];
+  const handled = (harness: RuntimeHarness, name: string, extra: Record<string, unknown>): boolean => {
+    let prevented = false;
+    harness.dispatchDocument("keydown", key(name, { preventDefault: () => { prevented = true; }, ...extra }));
+    return prevented;
+  };
+  const reading = createRuntimeHarness();
+  for (const name of keys) assert.equal(handled(reading, name, {}), false, name + " in reading mode");
+
+  const { harness, cells } = page();
+  selectBlock(harness, 60);
+  press(harness, "ArrowRight");
+  press(harness, "ArrowRight");
+  const field = new RuntimeElement({}, harness.windowState, 0, 20, "textarea");
+  const properties = new RuntimeElement({ "data-okf-properties": "" }, harness.windowState, 0, 20, "table");
+  const cell = new RuntimeElement({}, harness.windowState, 0, 20, "td");
+  properties.appendChild(cell);
+  for (const name of keys.filter((key) => key !== "Escape")) {
+    for (const modifier of ["altKey", "ctrlKey", "metaKey"]) {
+      handled(harness, name, { [modifier]: true });
+      assert.deepEqual(focusedCells(cells), ["0,1"], `${modifier} ${name}`);
+    }
+  }
+  // Escape with a modifier or from a field still clears the selection (EDIT-004), but never goes
+  // up to the table.
+  for (const extra of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }, { target: field }, { target: cell }]) {
+    const modified = page();
+    selectBlock(modified.harness, 60);
+    press(modified.harness, "ArrowRight");
+    handled(modified.harness, "Escape", extra);
+    assert.deepEqual(selectedLines(modified.harness), [], `Escape ${Object.keys(extra).join()}`);
+  }
+  for (const name of keys.filter((key) => key !== "Escape")) {
+    for (const target of [field, cell]) {
+      assert.equal(handled(harness, name, { target }), false, name);
+      assert.deepEqual(focusedCells(cells), ["0,1"], name);
+    }
+  }
+
+  // Shift extends the run of blocks: the cell cursor never moves to a neighbour.
+  for (const name of keys) {
+    const shifted = page();
+    selectBlock(shifted.harness, 60);
+    press(shifted.harness, "ArrowRight");
+    press(shifted.harness, "ArrowRight");
+    handled(shifted.harness, name, { shiftKey: true });
+    assert.equal(focusedCells(shifted.cells).some((focused) => focused !== "0,1"), false, "shift " + name);
+  }
+
+  const editing = page();
+  selectBlock(editing.harness, 50);
+  press(editing.harness, "Enter");
+  for (const name of keys) {
+    assert.equal(handled(editing.harness, name, {}), false, name + " with an editor open");
+  }
+  assert.deepEqual(focusedCells(editing.cells), []);
 });

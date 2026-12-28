@@ -38,3 +38,10 @@ test("a CRLF alert marker becomes an admonition", async () => {
   const { html } = await renderMyst("> [!NOTE]\r\n> Remember this.\r\n\r\nText\r\n");
   assert.match(html, /admonition/u);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-047#S5
+test("a lone CR alert marker becomes an admonition", async () => {
+  const { html } = await renderMyst("> [!NOTE]\r>\r>\r> Remember this.\r\rText\r");
+  assert.match(html, /admonition note/u);
+  assert.doesNotMatch(html, /<blockquote/u);
+});

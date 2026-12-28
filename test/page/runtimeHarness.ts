@@ -303,6 +303,10 @@ export class RuntimeElement {
 
   public closest(selector: string): RuntimeElement | null {
     if (selector === "a") return null;
+    // The controls that keep their own keys: the nearest of any of them.
+    if (selector.startsWith("[data-sphinx-preview-block-editor], ") || selector.startsWith("[data-okf-properties], ")) {
+      return selector.split(", ").map((part) => this.closest(part)).find(Boolean) ?? null;
+    }
     let current: RuntimeElement | undefined = this;
     while (current) {
       if (

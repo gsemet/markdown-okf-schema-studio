@@ -594,3 +594,17 @@ test("toHtmlTable keeps the markers of a review thread as comments in the cell",
   assert.equal(html.includes("&lt;!--"), false, "no marker is escaped into visible text");
   assert.equal(await threadAfter(html), "anchored");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-036#S3
+test("a CRLF table with one cell edited, or without a final line break, is written back with its line endings", () => {
+  const tools = createMarkdownTableTools();
+  const edited = tools.parse("| A | B |\r\n|---|---|\r\n| 1 | 2 |\r\n");
+  assert.ok(edited);
+  edited.rows[2][1] = "3";
+  assert.equal(tools.serialize(edited), "| A | B |\r\n|---|---|\r\n| 1 | 3 |\r\n");
+  const open = tools.parse("| A | B |\r\n|---|---|\r\n| 1 | 2 |");
+  assert.ok(open);
+  assert.equal(tools.serialize(open), "| A | B |\r\n|---|---|\r\n| 1 | 2 |");
+  open.rows[2][1] = "3";
+  assert.equal(tools.serialize(open), "| A | B |\r\n|---|---|\r\n| 1 | 3 |");
+});

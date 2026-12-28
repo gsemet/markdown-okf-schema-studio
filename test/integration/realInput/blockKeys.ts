@@ -483,9 +483,6 @@ function selectedBlocks(page: Page): Promise<SelectedBlock[]> {
 /**
  * Opens the side preview of `document` in edit mode and selects the list that ends on two blank lines. Asserts
  * that the page maps the list up to a blank line, so the host plans a range that ends on it.
- * @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S6
- * @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S7
- * @tests_req SwRS-MDOKFSTUDIO-EDIT-030#S5
  */
 async function selectListFollowedByBlankLines(page: Page, document: vscode.TextDocument): Promise<void> {
   await openSidePreview(document);
@@ -508,7 +505,11 @@ async function pageStatusText(page: Page): Promise<string> {
     window.document.querySelector(".sphinx-preview-selection-status")?.textContent ?? ""));
 }
 
-/** Copy then cut of a list followed by two blank lines: the clipboard holds the list, the cut leaves one separator. */
+/**
+ * Copy then cut of a list followed by two blank lines: the clipboard holds the list, the cut leaves one separator.
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S1
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S2
+ */
 async function scenarioCutCopyListBeforeBlankLines(page: Page, evidence: Evidence): Promise<void> {
   await withDocument("realinput-cut-list-blank", LIST_BEFORE_BLANK_LINES, async (document) => {
     await selectListFollowedByBlankLines(page, document);
@@ -551,7 +552,10 @@ async function scenarioCutCopyListBeforeBlankLines(page: Page, evidence: Evidenc
   });
 }
 
-/** Paste after a list followed by two blank lines: one blank line on each side of the new block, none gained. */
+/**
+ * Paste after a list followed by two blank lines: one blank line on each side of the new block, none gained.
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-030#S5
+ */
 async function scenarioPasteAfterListBeforeBlankLines(page: Page, evidence: Evidence): Promise<void> {
   await withDocument("realinput-paste-list-blank", LIST_BEFORE_BLANK_LINES, async (document) => {
     await selectListFollowedByBlankLines(page, document);
@@ -574,8 +578,8 @@ async function scenarioPasteAfterListBeforeBlankLines(page: Page, evidence: Evid
 
 /**
  * T41: select two blocks, Alt+Up/Down moves the span, the selection follows
- * @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S2
- * @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S5
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S1
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S4
  */
 export async function scenarioBlockMoveSelection(page: Page, evidence: Evidence): Promise<void> {
   const document4 = (order: string[]): string =>
@@ -614,7 +618,6 @@ export async function scenarioBlockMoveSelection(page: Page, evidence: Evidence)
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-016#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-016#S2
 export async function scenarioArrowNavigation(page: Page, evidence: Evidence): Promise<void> {
   await withSmokeDocument("realinput-s3", async (document) => {

@@ -373,10 +373,34 @@ test("a page reloaded by the webview after patches gets the current document aga
   assert.match(host.assignments.at(-1)!, /First paragraph patched\./u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S9
+test("a document switch drops the render waiting for the old document and renders the new one", async (t) => {
+  const host = await readyPreview(t);
+  const loaded = host.loadedIdentity();
+  await host.fromPage({ type: "previewEditOpen", ...loaded, editId: "edit-1", line: 5, endLine: 5 });
+  host.type(edited("waiting"));
+  host.tick(40);
+  await renderEnded(host, "the held render");
+  await host.until(() => host.postedSince(0, "previewEditorWatch").length > 0, "the editor watch");
+  await host.settle();
+  const from = host.posted.length;
+  const assignments = host.assignments.length;
+  // The page does not answer the flush: the editor stays recorded until the switch forgets it.
+  await host.switchTo("# Other\n\nOther text.\n");
+  const shown = (): string => host.postedSince(from, "previewContentPatch").map((patch) => String(patch.contentHtml))
+    .concat(host.assignments.slice(assignments)).join("");
+  for (let step = 0; step < 100 && !shown().includes("Other text."); step += 1) {
+    host.tick(100);
+    await host.settle();
+  }
+  assert.match(shown(), /Other text\./u, "the new document renders at once, not behind the old editor");
+  assert.doesNotMatch(shown(), /First paragraph waiting/u, "the waiting render of the old document is dropped");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S6
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S4
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S10
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S5
 test("renders wait while the page has an inline editor open, and the newest one arrives on its close", async (t) => {
   const host = await readyPreview(t);
   const loaded = host.loadedIdentity();
@@ -415,6 +439,7 @@ test("renders wait while the page has an inline editor open, and the newest one 
   assert.deepEqual(identityOf(patches[0]!), loaded);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S5
 test("a close of another editor id releases nothing", async (t) => {
   const host = await readyPreview(t);
   const loaded = host.loadedIdentity();
@@ -430,6 +455,7 @@ test("a close of another editor id releases nothing", async (t) => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S5
 // @tests_req SwRS-MDOKFSTUDIO-WORK-008#S3
 // @tests_req SwRS-MDOKFSTUDIO-WORK-008#S7
 test("Refresh Preview brings the render to the page even over an open inline editor", async (t) => {
@@ -448,6 +474,7 @@ test("Refresh Preview brings the render to the page even over an open inline edi
   const afterRefresh = host.posted.length;
   host.type(edited("after refresh"));
   host.tick(40);
+  await renderEnded(host, "the render of the edit after the refresh");
   await host.settle();
   host.tick(10_000);
   await host.settle();
@@ -539,8 +566,8 @@ test("a revert-like change that is neither an undo nor typed also reaches an ope
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-019#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S5
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-135#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S8
 test("an undo inside the table releases a held host edit without writing and renders", async (t) => {
   const host = await tablePreview(t);
   const loaded = host.loadedIdentity();
@@ -588,7 +615,6 @@ test("a change outside the table of an open cell editor still waits for it, and 
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-019#S1
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-019#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S8
 test("the first character typed in the source table, before any keystroke is seen, keeps the render waiting", async (t) => {
   const host = await tablePreview(t);
@@ -600,7 +626,7 @@ test("the first character typed in the source table, before any keystroke is see
   assert.equal(host.postedSince(from, "previewEditorWatch").length, 1, "the editor is still waited for");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S8
 test("text typed in the source table keeps the render waiting", async (t) => {
   const host = await tablePreview(t);
   const from = host.posted.length;
@@ -610,7 +636,6 @@ test("text typed in the source table keeps the render waiting", async (t) => {
   assert.deepEqual(await renderFrom(host, from), [], "typing in the source does not close the cell editor");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S8
 test("an undo over the block of a prose editor keeps the render waiting (not a cell editor)", async (t) => {
   const host = await tablePreview(t);

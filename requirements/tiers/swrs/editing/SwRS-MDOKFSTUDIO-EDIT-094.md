@@ -38,7 +38,7 @@ When the writer presses Collapsible, Markdown OKF Studio SHALL wrap the touched 
 
 ### Scenario S1 (nominal): Sample
 
-- GIVEN the caret in a paragraph
+- GIVEN the caret at the end of a paragraph
 - WHEN Collapsible is pressed
 - THEN a details block with the summary Summary and the content Content is inserted after the paragraph, set apart by blank lines, with Summary selected
 

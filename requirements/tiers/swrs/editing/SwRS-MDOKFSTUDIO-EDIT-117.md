@@ -32,6 +32,7 @@ implemented_in_files:
 - src/page/modules/slashMenu.ts
 tested_in_files:
 - test/page/modules/slashMenu.test.ts
+- test/page/runtimeEditorFlush.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -100,8 +101,8 @@ When the writer types a query after the slash, Markdown OKF Studio SHALL narrow 
 | Shift+Enter | always stays text |
 
 ### Verification notes
-- Method: test/page/modules/slashMenu.test.ts, unit tests "P11: ranking puts a prefix before a word start before a subsequence" (ranking, scattered letters), "P11: the empty query groups by category, a query lists best match first with the category" (ranked list), "P11 r2: in MyST the MyST entry ranks before its GFM equivalent; GFM and exact labels are unchanged" (MyST preference, admonition and exact label), "P11 r3: the MyST preference needs 3+ letters: /h and /h1 still find Heading first" (short queries), "P11: the arrows move through the list and wrap; typing filters and resets the highlight" (typing narrows), "P11 r2: the best match being only fuzzy leaves Enter and Tab to the text unless the user moved" (loose best match).
-- Method: the wiring of the preferred group in the editors (src/page/features/blockSourceEditor.ts and tableCellEditor.ts) is not asserted by a page test: the slash harness of the unit tests does not pass it.
+- Method: test/page/modules/slashMenu.test.ts, unit tests "P11: ranking puts a prefix before a word start before a subsequence" (ranking, scattered letters), "P11: the empty query groups by category, a query lists best match first with the category" (ranked list), "P11 r2: in MyST the MyST entry ranks before its GFM equivalent; GFM and exact labels are unchanged" (MyST preference, admonition and exact label), "P11 r3: the MyST preference needs 3+ letters: /h and /h1 still find Heading first" (short queries), "the MyST preference is 5 points for an exact match and 8 below it, from three letters on" (the points), "P11: the arrows move through the list and wrap; typing filters and resets the highlight" (typing narrows), "P11 r2: the best match being only fuzzy leaves Enter and Tab to the text unless the user moved" (loose best match), "typing narrows the list and Backspace widens it again, the first entry lit each time" (typing narrows).
+- Method: test/page/runtimeEditorFlush.test.ts, unit tests "in MyST mode the block editor lists the MyST admonition before the alert of the same name" (the preferred group in the block editor) and "/kbd lists Key (MyST) first in MyST mode, /key the exact label Key; GFM mode lists Key alone" (block and table cell editors).
 - Criteria: Ties keep the order of the palette; a query of one or two letters never matches by subsequence. The bonus is 5 points for a score of 1000 or more (an exact label scores 1010 because a label gets 10 more than an alias) and 8 points for a score from 400 to 999, applied only to a query of three or more letters. The input event re-reads the text between the slash and the caret. A score below 600 means letters inside a word or scattered letters; Shift+Enter always stays text.
 - Details: matching ignores case; the rank is exact, prefix, word start, contained text, then a tight subsequence of three or more letters that starts at a word start; in MyST mode the command of the MyST group ranks first on a near tie; when the best match is only a loose one and the highlight was not moved, Enter and Tab are left to the text (scenario A loose best match leaves Enter and Tab to the text).
 

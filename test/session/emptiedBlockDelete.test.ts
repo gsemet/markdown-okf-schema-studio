@@ -6,15 +6,28 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { renderMyst } from "../../src/core/render/mystRenderer";
+import { attribute, findElements, hasClass, parseHtml, textContent } from "../core/render/dom";
 import { fixture } from "./blockFixture";
 
 const EOLS = [["LF", "\n"], ["CRLF", "\r\n"], ["lone CR", "\r"]] as const;
 const first = (eol: string) => ({ editId: "e1", line: 3, endLine: 3, originalText: `First paragraph.${eol}` });
 
+// The alert of `source` as rendered: one `type` alert holding `inside`, and no plain quote.
+async function assertWholeAlert(source: string, type: string, inside: readonly string[]): Promise<void> {
+  const document = parseHtml((await renderMyst(source)).html);
+  const asides = findElements(document, (element) => element.tagName === "aside" && hasClass(element, "admonition"));
+  assert.equal(asides.length, 1);
+  assert.ok(hasClass(asides[0]!, type), attribute(asides[0]!, "class"));
+  for (const part of inside) assert.ok(textContent(asides[0]!).includes(part), part);
+  assert.equal(findElements(document, (element) => element.tagName === "blockquote").length, 0);
+}
+
 for (const [name, eol] of EOLS) {
   const text = ["# Title", "", "First paragraph.", "", "Second paragraph.", ""].join(eol);
   const expected = ["# Title", "", "Second paragraph.", ""].join(eol);
 
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-047#S1
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-047#S3
   test(`${name}: an erased editor committed before any autosave deletes the block in one edit`, async () => {
     const run = fixture({ text });
@@ -23,6 +36,7 @@ for (const [name, eol] of EOLS) {
     assert.equal(run.applyCalls.length, 1);
   });
 
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-047#S1
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-047#S3
   test(`${name}: an erased editor committed after an autosave deletes the block in a second edit`, async () => {
     const run = fixture({ text });
@@ -33,7 +47,6 @@ for (const [name, eol] of EOLS) {
     assert.equal(run.applyCalls.length, 2);
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-047#S2
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-047#S4
   test(`${name}: without deleteWhenEmpty the placeholder line is written`, async () => {
     const run = fixture({ text });
@@ -41,7 +54,7 @@ for (const [name, eol] of EOLS) {
     assert.equal(run.document.getText(), ["# Title", "", "", "Second paragraph.", ""].join(eol));
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S5
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S1
   test(`${name}: previewBlocksDelete deletes the span in one edit and answers op delete`, async () => {
     const run = fixture({ text });
     await run.send("previewBlocksDelete", { line: 3, endLine: 3, pinViewportTop: 120 });
@@ -68,6 +81,7 @@ for (const [name, eol] of EOLS) {
     await run.send("previewEditSave", { ...held, final: true });
     assert.equal(run.document.getText(), emptied);
     assert.equal(run.applyCalls.length, 1);
+    await assertWholeAlert(run.document.getText(), "note", ["Second paragraph."]);
     const bare = fixture({ text: alert });
     await bare.send("previewEditSave", { ...held, editedText: "", final: true });
     assert.equal(bare.document.getText(), emptied, "a text with no line break at all");
@@ -91,6 +105,7 @@ for (const [name, eol] of EOLS) {
     await run.send("previewEditSave",
       { ...erased, line: 5, endLine: 5, originalText: lines("   > - a"), final: true });
     assert.equal(run.document.getText(), lines("- item", "", "   > [!TIP]", "   >", "   >", "   > - b"));
+    await assertWholeAlert(run.document.getText(), "tip", ["b"]);
   });
 
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-047#S4
@@ -103,7 +118,7 @@ for (const [name, eol] of EOLS) {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S4
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-023#S6
 test("previewBlocksDelete of the last block pins nothing, and refusals change nothing", async () => {
   const last = fixture();
   await last.send("previewBlocksDelete", { line: 5, endLine: 5, pinViewportTop: 120 });
@@ -129,7 +144,6 @@ test("previewBlocksDelete of the last block pins nothing, and refusals change no
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S4
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S5
 test("previewBlocksDelete is refused while a block edit is held", async () => {
   const held = fixture();
   await held.send("previewEditSave", { editId: "e1", line: 5, endLine: 5, originalText: "Second paragraph.\n", editedText: "Second A.\n", final: false });

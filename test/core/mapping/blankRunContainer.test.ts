@@ -109,8 +109,7 @@ for (const [name, eol] of EOLS) {
   }
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S7
 test("a quote run has its first line, byte for byte, as the copy of a blank line", () => {
   const text = "> a\n> \n> \n> b\n";
   assert.equal(blankRunIndent(text, 2)?.blank, "> ");
@@ -131,7 +130,6 @@ const refused = (lines: string[], itemLine: number | undefined, containerLine: n
   return blankRunIndent(text, run.line, itemLine, containerLine) === undefined;
 };
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S6
 test("a container line that is not of the shape of a container is refused as stale", () => {
   assert.ok(refused(["a paragraph", "", "", "b"], undefined, 1), "a paragraph line");
@@ -160,7 +158,6 @@ test("a container line at or after the run, in the frontmatter, or out of the te
   assert.equal(blankRunIndent(frontmatter, 4, undefined, 6), undefined, "a line after the run");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S6
 test("quote markers at another depth or other columns than the run's refuse the container line", () => {
   assert.equal(blankRunIndent("> - x\n>\n>\n> y\n", 2, 1)?.quote, "> ");
@@ -175,13 +172,13 @@ test("quote markers at another depth or other columns than the run's refuse the 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S7
 test("a fence in a list item takes its leading spaces and tabs as they are, also for a tab after a quote marker", () => {
   assert.equal(blankRunIndent(">\t```{note}\n>\n>\n> y\n", 2, undefined, 1)?.content, "  ", "the rest of the tab stays");
   assert.equal(blankRunIndent("- a\n  ```{note}\n\n\n  y\n  ```\n", 3, undefined, 2)?.content, "  ");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S7
 test("a block is a new definition entry or a new footnote only by its own lines", () => {
   assert.ok(startsDefinitionEntry(["New", ": dn"]));
   assert.ok(startsDefinitionEntry(["New", "", ": dn"]));

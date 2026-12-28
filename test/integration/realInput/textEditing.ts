@@ -432,7 +432,10 @@ async function crlfTypingUndo(page: Page): Promise<void> {
   });
 }
 
-/** RI-T10: Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z undo typing inside the open inline editor. */
+/**
+ * RI-T10: Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z undo typing inside the open inline editor.
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S6
+ */
 export async function scenarioUndoStaysInEditor(
   page: Page,
   evidence: Evidence,
@@ -499,7 +502,7 @@ export async function scenarioUndoStaysInEditor(
 /**
  * RI-T20: Cmd/Ctrl+B, Cmd/Ctrl+E (inline code) and Ctrl+/ edit the text box, and one Cmd/Ctrl+Z undoes
  * each of them; Cmd/Ctrl+E opens neither the Quick Open nor the find of VS Code.
- * @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S1
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S3
  * @tests_req SwRS-MDOKFSTUDIO-EDIT-088#S1
  * @tests_req SwRS-MDOKFSTUDIO-EDIT-129#S10
  */
@@ -564,9 +567,8 @@ export async function scenarioShortcuts(page: Page, evidence: Evidence): Promise
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-115#S5
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-115#S6
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-116#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-115#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-116#S1
 /** RI-P11: the / command menu: /h2 Enter, /tab Enter (size grid) and an Escape that keeps the text. */
 export async function scenarioSlashMenu(page: Page, evidence: Evidence): Promise<void> {
   await withSmokeDocument("realinput-p11", async (source) => {

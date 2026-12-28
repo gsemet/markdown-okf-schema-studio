@@ -309,6 +309,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
     ...(theme === "dark" ? NARROW : WIDE),
     scroll: { kind: "top" as const },
     fullPage: true,
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S7
     listTypingChecks: true,
     description: "Edit the user's nested plugin list with six literal spaces, Enter, and a new list item. "
       + "Check exact text, caret, focus, and autosave without period substitution or blocked newlines.",
@@ -931,7 +932,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
   },
   {
     // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S3
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S4
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S5
     id: "edit-palette-tall-light",
     fixture: "05-long-chapter",
     theme: "light",
@@ -966,6 +967,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       "360 px preview, a very tall paragraph editor scrolled mid-box: the five-row palette stays stuck to the top of the viewport inside the pane (CR 034) and leaves with the box end. The `end` step keeps the bottom of the box.",
   },
   {
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S7
     id: "palette-slash/v18-palette-sticky-tall-editor-light-460",
     fixture: "05-long-chapter",
     theme: "light",
@@ -1071,6 +1073,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       "Palette mode MyST, dark theme: GFM plus the MyST buttons: admonition, definition list, math, sub/sup, label, ref, doc, cite, dropdown, table caption, figure, {kbd} role. The bar above a paragraph editor and the bar in the editor opened from a + insertion point are both checked; no PNG is kept.",
   },
   {
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-120#S1
     id: "slash-menu-strict-light",
     fixture: "05-long-chapter",
     theme: "light",
@@ -1142,6 +1145,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
     description: "The edition palette above an open paragraph editor on the cream page.",
   },
   {
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S7
     id: "edit-palette-narrow-360",
     fixture: "05-long-chapter",
     theme: "dark",
@@ -1156,8 +1160,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "overflowing it, and its heading list stays inside the box's width.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S1
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S6
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S8
     id: "palette-slash/v27-palette-clears-content-cream-1100",
     fixture: "67-toolbar-cover",
     theme: "dark",
@@ -1190,8 +1193,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "the figure form opens below the palette.",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S2
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S6
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S8
     id: "palette-slash/v28-palette-clears-text-rule-cream-900",
     fixture: "64-rule-edit",
     theme: "dark",
@@ -1219,6 +1221,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
   {
     // @tests_req SwRS-MDOKFSTUDIO-EDIT-017#S5
     // @tests_req SwRS-MDOKFSTUDIO-EDIT-017#S7
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-017#S8
     id: "edit-insert-after-final-figure",
     fixture: "18-figure-at-end",
     theme: "light",
@@ -1233,6 +1236,7 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "figure caption; the insertion message carried the line of the closing fence.",
   },
   {
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-017#S8
     id: "edit-insert-after-final-image",
     fixture: "19-image-at-end",
     theme: "light",

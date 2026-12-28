@@ -25,6 +25,7 @@ test("the Table of contents action writes [TOC] set apart after the line, the ca
   assert.equal(run("a\n\n", 3).text, "a\n\n[TOC]");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-074#S2
 test("the action is a block-scope palette button and a /toc entry in every mode", () => {
   const action = PALETTE_ACTIONS.toc;
   assert.deepEqual(action.modes, ["strict"]);
@@ -33,4 +34,6 @@ test("the action is a block-scope palette button and a /toc entry in every mode"
   assert.ok(Object.hasOwn(PALETTE_ICONS, action.icon));
   assert.ok(PALETTE_ACTION_IDS.includes("toc"));
   assert.equal(registry.byId.get("toc")!.scopes.includes("cell"), false);
+  assert.equal(action.group, "block");
+  assert.equal(PALETTE_ACTION_IDS.indexOf("toc"), PALETTE_ACTION_IDS.indexOf("rule") + 1, "after Horizontal rule");
 });

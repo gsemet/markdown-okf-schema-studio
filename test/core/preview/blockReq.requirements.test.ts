@@ -84,7 +84,6 @@ test("mapped blocks show the text cursor in edit mode only", () => {
   assert.deepEqual(textCursors, edit, "no rule gives a mapped block the text cursor outside edit mode");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-020#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-020#S9
 test("the block actions of a hovered block yield to the keyboard selection, which shows its own bar", () => {
   const keyboard = 'html[data-sphinx-preview-actions-owner="keyboard"]';
@@ -100,9 +99,9 @@ test("the block actions of a hovered block yield to the keyboard selection, whic
   assert.equal(ring[0]!.declarations.get("outline"), "none");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-020#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-020#S5
 test("the Delete block button touches the down arrow, the move status never overlaps it, and it hides while editing", () => {
   const arrow = rulesFor(".sphinx-preview-insert-point button.sphinx-preview-move--down")[0]!;
   const remove = rulesFor(".sphinx-preview-insert-point button.sphinx-preview-delete")[0]!;

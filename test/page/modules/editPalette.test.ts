@@ -6,53 +6,7 @@ import type { EditAction, EditActionMode, EditActionRegistry } from "../../../sr
 import { createEditPalette } from "../../../src/page/modules/editPalette";
 import { createMarkdownTableTools } from "../../../src/page/modules/markdownTable";
 import { isSafeOkfColor } from "../../../src/core/security/spanColors";
-
-type Listener = (event: Record<string, unknown>) => void;
-
-/** The few DOM members the palette uses. */
-class FakeElement {
-  public readonly attributes = new Map<string, string>();
-  public readonly children: FakeElement[] = [];
-  public readonly listeners = new Map<string, Listener[]>();
-  public parent: FakeElement | undefined;
-  public className = "";
-  public textContent = "";
-  public innerHTML = "";
-  public value = "";
-  public offsetLeft = 0;
-  public offsetWidth = 0;
-  public clientWidth = 0;
-  public readonly styles = new Map<string, string>();
-  public readonly style = { setProperty: (name: string, value: string): void => { this.styles.set(name, value); } };
-  public getBoundingClientRect(): { left: number; top: number } { return { left: 100, top: 50 }; }
-  public constructor(public readonly tagName: string) {}
-  public setAttribute(name: string, value: string): void { this.attributes.set(name, value); }
-  public getAttribute(name: string): string | null { return this.attributes.get(name) ?? null; }
-  public removeAttribute(name: string): void { this.attributes.delete(name); }
-  public focusCalls = 0;
-  public focus(): void { this.focusCalls += 1; }
-  public all(): FakeElement[] { return this.children.flatMap((child) => [child, ...child.all()]); }
-  public addEventListener(type: string, listener: Listener): void {
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
-  }
-  public appendChild(child: FakeElement): FakeElement {
-    child.parent = this;
-    this.children.push(child);
-    return child;
-  }
-  public remove(): void {
-    if (!this.parent) return;
-    this.parent.children.splice(this.parent.children.indexOf(this), 1);
-    this.parent = undefined;
-  }
-  public dispatch(type: string, event: Record<string, unknown> = {}): void {
-    for (const listener of this.listeners.get(type) ?? []) listener(event);
-  }
-}
-
-function fakeDocument(): Document {
-  return { createElement: (tag: string) => new FakeElement(tag) } as unknown as Document;
-}
+import { click, FakeElement, fakeDocument, openGfm, options, popover, type Harness } from "./editPaletteDom";
 
 /** The real registry plus one GFM and one MyST action, to exercise the additive filter. */
 function registryWithModes(): EditActionRegistry {
@@ -90,6 +44,7 @@ function selectOf(root: FakeElement): FakeElement {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S10
 test("the palette starts with a labelled select of the four modes", () => {
   const { root } = open("gfm");
   const select = root.children[0];
@@ -128,7 +83,7 @@ test("modes are additive: strict is within GFM, which is within MyST", () => {
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S9
 test("P6: the real registry shows the MyST-specific buttons in MyST mode only, per mode", () => {
   const ids = (mode: EditActionMode): string[] => {
     const textbox = { value: "", selectionStart: 0, selectionEnd: 0, focus: () => undefined };
@@ -156,6 +111,35 @@ test("P6: the real registry shows the MyST-specific buttons in MyST mode only, p
   const full = ids("full");
   assert.deepEqual(full, [...myst, "vegaLite", "vega", "plantuml"]);
   for (const id of ["vegaLite", "vega", "plantuml"]) assert.equal(myst.includes(id), false, id);
+  assert.deepEqual(strict, [
+    "heading", "bold", "italic", "strikethrough", "inlineCode", "color", "colorCode", "link", "image", "codeFence",
+    "bulletList", "numberedList", "quote", "rule", "toc", "table", "emoji", "todo", "thread",
+  ]);
+  for (const mode of ["strict", "gfm", "myst", "full"] as const) {
+    const { root } = open(mode);
+    assert.equal(root.getAttribute("data-palette-mode"), mode);
+    assert.equal(selectOf(root).value, mode);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S3
+test("the first button of each group other than the first starts it, inline to myst, then full", () => {
+  for (const [mode, groups] of [
+    ["myst", ["inline", "block", "insert", "annotation", "github", "myst"]],
+    ["full", ["inline", "block", "insert", "annotation", "github", "myst", "full"]],
+  ] as const) {
+    const palette = createEditPalette(fakeDocument(), {
+      actions: createEditActions(),
+      getControl: () => ({ value: "", selectionStart: 0, selectionEnd: 0, focus: () => undefined }),
+      applyTextEdit: () => undefined,
+      mode,
+    });
+    const buttons = (palette.element as unknown as FakeElement).children.filter((child) => child.tagName === "button");
+    const groupOf = buttons.map((child) => child.getAttribute("data-edit-group")!);
+    const starts = buttons.map((child) => child.getAttribute("data-edit-group-start") === "true");
+    assert.deepEqual(starts, groupOf.map((group, index) => index > 0 && group !== groupOf[index - 1]), mode);
+    assert.deepEqual([...new Set(groupOf)].sort(), [...groups].sort(), mode);
+  }
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-027#S6
@@ -205,15 +189,6 @@ test("setMode changes the buttons and the select without reporting a change", ()
 });
 
 // T24: the size grid and the emoji picker.
-interface Harness {
-  palette: ReturnType<typeof createEditPalette>;
-  root: FakeElement;
-  textbox: { value: string; selectionStart: number; selectionEnd: number; focus: () => void; focused: number };
-  edits: Array<{ start: number; end: number; text: string }>;
-  leaves: number;
-  frame: Set<unknown>;
-}
-
 function openFull(value = "", caret = 0, registry: EditActionRegistry = createEditActions()): Harness {
   const textbox = {
     value, selectionStart: caret, selectionEnd: caret, focused: 0,
@@ -246,10 +221,6 @@ function button(root: FakeElement, id: string): FakeElement {
   return found;
 }
 
-function popover(root: FakeElement): FakeElement | undefined {
-  return root.children.find((child) => child.getAttribute("role") === "menu");
-}
-
 function cell(menu: FakeElement, row: number, col: number): FakeElement {
   const found = menu.all().find((e) =>
     e.getAttribute("data-grid-row") === String(row) && e.getAttribute("data-grid-col") === String(col));
@@ -261,8 +232,6 @@ function lit(menu: FakeElement): number {
   return menu.all().filter((e) => e.getAttribute("data-grid-on") === "true").length;
 }
 
-const click = { preventDefault: () => undefined, stopPropagation: () => undefined };
-
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-087#S1
 test("T24: the Table button opens a 9 x 9 grid of 81 cells", () => {
   const { root } = openFull();
@@ -270,9 +239,11 @@ test("T24: the Table button opens a 9 x 9 grid of 81 cells", () => {
   const menu = popover(root)!;
   assert.equal(menu.getAttribute("data-edit-popover"), "grid");
   assert.equal(menu.all().filter((e) => e.getAttribute("data-grid-row") !== null).length, 81);
+  assert.equal(menu.all().find((e) => e.className === "sphinx-preview-edit-grid-label")!.textContent, "Table size");
   assert.equal(lit(menu), 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-087#S6
 test("T24: hovering a cell lights the rectangle from the top left and shows rows x columns", () => {
   const { root } = openFull();
   button(root, "table").dispatch("click", click);
@@ -288,6 +259,9 @@ test("T24: hovering a cell lights the rectangle from the top left and shows rows
   assert.equal(lit(menu), 1);
   menu.dispatch("mouseover", { target: menu });
   assert.equal(lit(menu), 1, "a hover outside the cells changes nothing");
+  menu.dispatch("mouseover", { target: cell(menu, 3, 4) });
+  menu.dispatch("mouseover", { target: label });
+  assert.equal(lit(menu), 12, "the label leaves the lit rectangle");
 });
 
 test("T24: one click on a cell inserts the table, closes the grid and returns focus", () => {
@@ -301,6 +275,7 @@ test("T24: one click on a cell inserts the table, closes the grid and returns fo
   assert.equal(h.leaves, 0, "no save");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-087#S5
 test("T24: a click that is not on a cell inserts nothing and keeps the grid", () => {
   const h = openFull();
   button(h.root, "table").dispatch("click", click);
@@ -308,8 +283,14 @@ test("T24: a click that is not on a cell inserts nothing and keeps the grid", ()
   menu.dispatch("click", { ...click, target: menu });
   assert.equal(h.edits.length, 0);
   assert.ok(popover(h.root));
+  const label = menu.all().find((e) => e.className === "sphinx-preview-edit-grid-label")!;
+  menu.dispatch("click", { ...click, target: label });
+  assert.equal(h.edits.length, 0, "the label is no cell");
+  assert.ok(popover(h.root), "the grid stays open");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-087#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-087#S6
 test("T24: arrows move the highlight from the text box and Enter inserts", () => {
   const h = openFull();
   const key = (name: string) => {
@@ -332,6 +313,13 @@ test("T24: arrows move the highlight from the text box and Enter inserts", () =>
   for (let i = 0; i < 12; i += 1) key("ArrowLeft");
   key("ArrowUp"); key("ArrowUp");
   assert.equal(lit(menu), 1, "never below 1 x 1");
+  const size = (): string | null => menu.all().find((e) => e.className === "sphinx-preview-edit-grid-label")!.textContent;
+  for (let i = 0; i < 12; i += 1) key("ArrowDown");
+  assert.equal(size(), "9 \u00d7 1", "rows stop at 9");
+  for (let i = 0; i < 12; i += 1) key("ArrowRight");
+  assert.equal(size(), "9 \u00d7 9", "columns stop at 9");
+  for (let i = 0; i < 12; i += 1) key("ArrowLeft");
+  for (let i = 0; i < 12; i += 1) key("ArrowUp");
   key("ArrowDown"); key("ArrowRight");
   key("Enter");
   assert.equal(h.textbox.value, "| Column 1 | Column 2 |\n| --- | --- |\n|  |  |", "2 x 2");
@@ -361,7 +349,6 @@ function openEmoji(h: Harness): { menu: FakeElement; field: FakeElement; emojis:
 const shown = (emojis: FakeElement[]): FakeElement[] => emojis.filter((e) => e.getAttribute("hidden") === null);
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-086#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-086#S3
 test("T24: the emoji picker has about 150 emoji in 6 categories, each with a title", () => {
   const h = openFull();
   const { menu, field, emojis } = openEmoji(h);
@@ -378,6 +365,7 @@ test("T24: the emoji picker has about 150 emoji in 6 categories, each with a tit
   assert.equal((field as unknown as { focusCalls: number }).focusCalls, 1);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-086#S2
 test("T24: the filter matches English names and hides empty categories", () => {
   const h = openFull();
   const { menu, field, emojis } = openEmoji(h);
@@ -385,18 +373,30 @@ test("T24: the filter matches English names and hides empty categories", () => {
   field.dispatch("input");
   assert.deepEqual(shown(emojis).map((e) => e.getAttribute("title")), ["thumbs up like", "thumbs down dislike"]);
   const headings = menu.all().filter((e) => e.className === "sphinx-preview-edit-emoji-heading");
+  const openHeadings = (): number => headings.filter((e) => e.getAttribute("hidden") === null).length;
+  assert.equal(openHeadings(), 1);
   assert.equal(headings.filter((e) => e.getAttribute("hidden") === null).length, 1);
   field.value = "  WARN ";
   field.dispatch("input");
   assert.deepEqual(shown(emojis).map((e) => e.textContent), ["\u26a0\ufe0f"]);
+  assert.equal(openHeadings(), 1, "only its category heading");
   field.value = "zzz";
   field.dispatch("input");
   assert.equal(shown(emojis).length, 0);
+  assert.equal(openHeadings(), 0, "no heading");
+  field.value = "down  thumbs";
+  field.dispatch("input");
+  assert.deepEqual(shown(emojis).map((e) => e.getAttribute("title")), ["thumbs down dislike"], "each word, in any order");
+  field.value = "\u2705";
+  field.dispatch("input");
+  assert.deepEqual(shown(emojis).map((e) => e.textContent), ["\u2705"], "the typed character");
   field.value = "";
   field.dispatch("input");
   assert.equal(shown(emojis).length, emojis.length);
+  assert.equal(openHeadings(), headings.length, "every heading");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-086#S3
 test("T24: clicking an emoji inserts it at the caret, replaces a selection and closes", () => {
   const h = openFull("say foo now", 4);
   h.textbox.selectionEnd = 7;
@@ -409,6 +409,8 @@ test("T24: clicking an emoji inserts it at the caret, replaces a selection and c
   assert.equal(h.leaves, 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-078#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-086#S3
 test("T24: Shift+click keeps the picker open for the next emoji", () => {
   const h = openFull("", 0);
   const { emojis } = openEmoji(h);
@@ -416,10 +418,14 @@ test("T24: Shift+click keeps the picker open for the next emoji", () => {
   emojis[1].dispatch("click", { ...click, shiftKey: true });
   assert.equal(h.textbox.value, emojis[0].textContent + emojis[1].textContent);
   assert.ok(popover(h.root), "still open");
+  const focused = h.textbox.focused;
   emojis[2].dispatch("click", click);
   assert.equal(popover(h.root), undefined);
+  assert.equal(h.textbox.value, emojis[0].textContent! + emojis[1].textContent + emojis[2].textContent);
+  assert.equal(h.textbox.focused, focused + 1, "the focus returns to the text box");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-086#S4
 test("T24: Enter in the filter inserts the first match; Escape returns to the text box", () => {
   const h = openFull();
   const { field, emojis } = openEmoji(h);
@@ -431,6 +437,14 @@ test("T24: Enter in the filter inserts the first match; Escape returns to the te
   assert.equal(h.textbox.value, "\u2705");
   assert.equal(popover(h.root), undefined);
 
+  const shifted = openEmoji(h);
+  shifted.field.value = "check mark button";
+  shifted.field.dispatch("input");
+  shifted.field.dispatch("keydown", { key: "Enter", shiftKey: true, preventDefault: () => undefined });
+  assert.equal(h.textbox.value, "\u2705\u2705");
+  assert.ok(popover(h.root), "Shift keeps the picker open");
+  button(h.root, "emoji").dispatch("click", click);
+
   const again = openEmoji(h);
   const before = h.textbox.focused;
   again.field.dispatch("keydown", { key: "Escape", preventDefault: () => undefined, stopPropagation: () => undefined });
@@ -439,6 +453,7 @@ test("T24: Enter in the filter inserts the first match; Escape returns to the te
   assert.equal(h.leaves, 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-079#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-079#S4
 test("T24: leaving the editor frame from the filter saves once; moving inside does not", () => {
   const h = openFull();
@@ -480,6 +495,7 @@ test("T24: the filter receives mousedown itself; the rest of the popover cancels
   assert.equal(prevented, true);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-086#S4
 test("T24: arrow keys move through the visible emoji and back to the filter", () => {
   const h = openFull();
   const { field, emojis } = openEmoji(h);
@@ -494,43 +510,26 @@ test("T24: arrow keys move through the visible emoji and back to the filter", ()
   assert.equal(focused.at(-1), emojis[9]);
   emojis[0].dispatch("keydown", { key: "ArrowUp", preventDefault: () => undefined });
   assert.equal(focused.at(-1), field);
+  emojis[3].dispatch("keydown", { key: "ArrowUp", preventDefault: () => undefined });
+  assert.equal(focused.at(-1), field, "from any button of the first row");
+  emojis[9].dispatch("keydown", { key: "ArrowUp", preventDefault: () => undefined });
+  assert.equal(focused.at(-1), emojis[1], "eight back");
+  emojis[9].dispatch("keydown", { key: "ArrowLeft", preventDefault: () => undefined });
+  assert.equal(focused.at(-1), emojis[8]);
+
+  // Only the emoji the filter leaves are walked.
+  field.value = "thumbs";
+  field.dispatch("input");
+  const [up, down] = shown(emojis);
+  field.dispatch("keydown", { key: "ArrowDown", preventDefault: () => undefined });
+  assert.equal(focused.at(-1), up);
+  up!.dispatch("keydown", { key: "ArrowRight", preventDefault: () => undefined });
+  assert.equal(focused.at(-1), down);
+  down!.dispatch("keydown", { key: "ArrowLeft", preventDefault: () => undefined });
+  assert.equal(focused.at(-1), up);
 });
 
 // T25: the Alert dropdown at the caret.
-function openGfm(
-  value = "",
-  caret = 0,
-  rect?: { left: number; top: number; bottom: number },
-  mode: EditActionMode = "gfm",
-): Harness {
-  const textbox = {
-    value, selectionStart: caret, selectionEnd: caret, focused: 0,
-    focus() { textbox.focused += 1; },
-  };
-  const harness = { edits: [] as Array<{ start: number; end: number; text: string }>, leaves: 0, frame: new Set<unknown>() } as Harness;
-  harness.textbox = textbox;
-  harness.palette = createEditPalette(fakeDocument(), {
-    actions: createEditActions([], createMarkdownTableTools()),
-    getControl: () => textbox,
-    ...(rect ? { getCaretRect: () => rect } : {}),
-    applyTextEdit: (edit) => {
-      harness.edits.push(edit);
-      textbox.value = textbox.value.slice(0, edit.start) + edit.text + textbox.value.slice(edit.end);
-      textbox.selectionStart = edit.selectionStart;
-      textbox.selectionEnd = edit.selectionEnd;
-      harness.palette.closePopover();
-    },
-    mode,
-    onLeave: () => { harness.leaves += 1; },
-    isInsideFrame: (node) => harness.frame.has(node),
-  });
-  harness.root = harness.palette.element as unknown as FakeElement;
-  return harness;
-}
-
-const options = (menu: FakeElement): FakeElement[] =>
-  menu.all().filter((e) => e.getAttribute("data-edit-option") !== null);
-
 test("T25: strict mode has no GitHub buttons; GFM and MyST show Alert, Checkbox and HTML table", () => {
   const ids = (mode: EditActionMode): string[] => actionIds(open(mode).root);
   for (const id of ["alert", "checkbox", "option", "htmlTable"]) {
@@ -541,7 +540,7 @@ test("T25: strict mode has no GitHub buttons; GFM and MyST show Alert, Checkbox 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-093#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-093#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-093#S4
 test("T25: Alert writes the alert first, then lists the five types, none lit", () => {
   const h = openGfm("Mind the gap", 4);
   button(h.root, "alert").dispatch("click", click);
@@ -554,8 +553,16 @@ test("T25: Alert writes the alert first, then lists the five types, none lit", (
     ["NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION"]);
   assert.deepEqual(options(menu).map((e) => e.textContent), ["Note", "Tip", "Important", "Warning", "Caution"]);
   assert.equal(button(h.root, "alert").getAttribute("aria-expanded"), "true");
+  assert.deepEqual(options(menu).filter((e) => e.getAttribute("data-active") !== null), [], "no type lit");
+
+  const empty = openGfm("", 0);
+  button(empty.root, "alert").dispatch("click", click);
+  assert.equal(empty.textbox.value, "> [!NOTE]\n> ");
+  assert.equal(empty.textbox.selectionStart, empty.textbox.value.length, "the caret is on the quoted empty line");
+  assert.deepEqual(options(popover(empty.root)!).filter((e) => e.getAttribute("data-active") !== null), []);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-093#S2
 test("T25: choosing a type changes the head of the alert the caret is in, in one more edit", () => {
   const h = openGfm("Mind the gap", 4);
   button(h.root, "alert").dispatch("click", click);
@@ -563,10 +570,12 @@ test("T25: choosing a type changes the head of the alert the caret is in, in one
   warning.dispatch("click", click);
   assert.equal(h.textbox.value, "> [!WARNING]\n> Mind the gap");
   assert.equal(h.edits.length, 2);
+  assert.equal(h.textbox.selectionStart, "> [!WARNING]\n> Mind".length, "the caret stays at its place in the text");
   assert.equal(popover(h.root), undefined);
   assert.equal(button(h.root, "alert").getAttribute("aria-expanded"), "false");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-093#S2
 test("T25: the dropdown acts on the live selection, not the one at opening time", () => {
   const h = openGfm("one\n\ntwo", 0);
   button(h.root, "alert").dispatch("click", click);
@@ -602,7 +611,6 @@ test("T25: below another alert, the type list changes the new alert's head only"
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-079#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-079#S3
 test("T25: pressing a type option is cancelled, so the text box keeps the focus and nothing saves", () => {
   const h = openGfm("x", 1);
   button(h.root, "alert").dispatch("click", click);
@@ -628,6 +636,7 @@ test("T25: Escape dismisses the dropdown, keeps NOTE and puts the focus in the t
   assert.equal(h.leaves, 0, "no save");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-093#S3
 test("T25: a second click on Alert closes the list without another edit", () => {
   const h = openGfm("x", 1);
   button(h.root, "alert").dispatch("click", click);
@@ -636,16 +645,21 @@ test("T25: a second click on Alert closes the list without another edit", () => 
   assert.equal(h.edits.length, 1);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-093#S3
 test("T25: Alert on an existing alert only opens the list", () => {
   const h = openGfm("> [!TIP]\n> body", 12);
   button(h.root, "alert").dispatch("click", click);
   assert.equal(h.edits.length, 0);
   assert.ok(popover(h.root));
+  options(popover(h.root)!).find((e) => e.getAttribute("data-edit-option") === "TIP")!.dispatch("click", click);
+  assert.equal(h.edits.length, 0, "the type the alert already has makes no edit");
+  button(h.root, "alert").dispatch("click", click);
   options(popover(h.root)!).find((e) => e.getAttribute("data-edit-option") === "CAUTION")!.dispatch("click", click);
   assert.equal(h.textbox.value, "> [!CAUTION]\n> body");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-078#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-093#S4
 test("T25: the list opens at the caret, in the bar's coordinates", () => {
   const h = openGfm("x", 1, { left: 340, top: 120, bottom: 140 });
   button(h.root, "alert").dispatch("click", click);
@@ -653,14 +667,54 @@ test("T25: the list opens at the caret, in the bar's coordinates", () => {
   assert.equal(menu.getAttribute("data-edit-popover-at"), "caret");
   assert.equal(menu.styles.get("inset-inline-start"), "240px", "340 - 100");
   assert.equal(menu.styles.get("inset-block-start"), "92px", "140 - 50 + 2");
+  // A list that would leave the frame is pulled back inside it.
+  const narrow = openGfm("x", 1, { left: 340, top: 120, bottom: 140 });
+  narrow.root.clientWidth = 200;
+  button(narrow.root, "alert").dispatch("click", click);
+  assert.equal(popover(narrow.root)!.styles.get("inset-inline-start"), "200px");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-096#S1
+test("T28: the Admonition menu lists the eleven types in order", () => {
+  const h = openGfm("x", 1, undefined, "myst");
+  button(h.root, "admonition").dispatch("click", click);
+  const entries = options(popover(h.root)!);
+  assert.deepEqual(entries.map((e) => e.textContent), ["Note", "Tip", "Important", "Warning", "Caution", "Danger",
+    "Attention", "Error", "Hint", "See also", "Custom\u2026"]);
+  assert.deepEqual(entries.map((e) => e.getAttribute("data-edit-option")), ["note", "tip", "important", "warning",
+    "caution", "danger", "attention", "error", "hint", "seealso", "custom"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-098#S1
+test("T28: the Math menu offers inline, display and aligned", () => {
+  const h = openGfm("x", 1, undefined, "myst");
+  assert.equal(button(h.root, "math").getAttribute("title"), "Math (choose inline, display or aligned)");
+  button(h.root, "math").dispatch("click", click);
+  assert.deepEqual(options(popover(h.root)!).map((e) => e.getAttribute("data-edit-option")),
+    ["inline", "display", "aligned"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-078#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-093#S4
 test("T25: without a caret position the list opens under its button like the others", () => {
   const h = openGfm("x", 1);
+  button(h.root, "alert").offsetLeft = 55;
   button(h.root, "alert").dispatch("click", click);
   const menu = popover(h.root)!;
   assert.equal(menu.getAttribute("data-edit-popover-at"), null);
+  assert.equal(menu.styles.get("inset-inline-start"), "55px", "under the Alert button");
   assert.equal(menu.styles.has("inset-block-start"), false);
+  for (const id of ["heading", "table", "emoji", "color"]) {
+    const other = openFull();
+    button(other.root, id).offsetLeft = 340;
+    other.root.clientWidth = 500;
+    button(other.root, id).dispatch("click", click);
+    assert.equal(popover(other.root)!.styles.get("inset-inline-start"), "340px", id + " under its button");
+    button(other.root, id).dispatch("click", click);
+    other.root.clientWidth = 200;
+    button(other.root, id).dispatch("click", click);
+    assert.equal(popover(other.root)!.styles.get("inset-inline-start"), "200px", id + " pulled back inside");
+  }
 });
 
 test("T25: arrows light a type, Enter picks it; moving the caret or typing ends the list", () => {
@@ -688,6 +742,34 @@ test("T25: arrows light a type, Enter picks it; moving the caret or typing ends 
   button(again.root, "alert").dispatch("click", click);
   assert.equal(again.palette.handleKey({ key: "ArrowLeft" }), false, "the caret still moves");
   assert.equal(popover(again.root), undefined, "and the list is gone");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-093#S5
+test("T25: the type list takes only its own keys, and caret keys end it", () => {
+  const h = openGfm("x", 1);
+  const key = (name: string, more: Record<string, boolean> = {}): boolean =>
+    h.palette.handleKey({ key: name, ...more, preventDefault: () => undefined });
+  const lit = (): string[] => options(popover(h.root)!)
+    .filter((e) => e.getAttribute("data-active") === "true").map((e) => e.getAttribute("data-edit-option")!);
+  button(h.root, "alert").dispatch("click", click);
+  for (const modifier of ["altKey", "metaKey", "ctrlKey"]) {
+    assert.equal(key("ArrowDown", { [modifier]: true }), false, modifier);
+    assert.equal(key("ArrowUp", { [modifier]: true }), false, modifier);
+    assert.deepEqual(lit(), [], modifier + " lights nothing");
+  }
+  key("ArrowDown");
+  key("ArrowDown");
+  assert.deepEqual(lit(), ["TIP"]);
+  assert.equal(key("Enter", { shiftKey: true }), false, "Shift+Enter is not the list's");
+  assert.equal(h.textbox.value, "> [!NOTE]\n> x");
+  assert.equal(key("Enter"), true);
+  assert.equal(h.textbox.value, "> [!TIP]\n> x");
+  for (const name of ["ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]) {
+    button(h.root, "alert").dispatch("click", click);
+    assert.ok(popover(h.root), name);
+    assert.equal(key(name), false, name + " keeps its normal effect");
+    assert.equal(popover(h.root), undefined, name + " closes the list");
+  }
 });
 
 test("T25: an option holding the focus gives it back on Escape and saves when the frame is left", () => {
@@ -772,6 +854,7 @@ function openHost(options: {
   caret?: number;
   requestList?: (kind: string, done: (result: { items: Array<{ value: string; label: string; detail?: string }>; truncated?: boolean; error?: string }) => void) => void;
   pickHost?: (kind: string, done: (value: string | undefined) => void) => void;
+  onDone?: () => void;
 } = {}) {
   const h = openFull(options.value ?? "", options.caret ?? 0);
   // openFull builds a strict palette; rebuild a MyST one with the host callbacks.
@@ -788,6 +871,7 @@ function openHost(options: {
     isInsideFrame: (node) => h.frame.has(node),
     ...(options.requestList ? { requestList: options.requestList } : {}),
     ...(options.pickHost ? { pickHost: options.pickHost } : {}),
+    ...(options.onDone ? { onDone: options.onDone } : {}),
   });
   h.palette = palette;
   h.root = palette.element as unknown as FakeElement;
@@ -843,6 +927,63 @@ test("T30: Enter in the filter picks the first match; Escape closes", () => {
   assert.equal(popover(h.root), undefined);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-100#S3
+test("T30: the keys of the picker's filter and of its entries", () => {
+  let done = 0;
+  const h = openHost({
+    value: "see ", caret: 4,
+    onDone: () => { done += 1; },
+    requestList: (_kind, answer) => answer({ items: ["alpha", "beta-one", "beta-two"].map((value) => ({ value, label: value })) }),
+  });
+  let at: FakeElement | undefined;
+  let stopped = 0;
+  const key = (target: FakeElement, name: string, extra: Record<string, unknown> = {}): void => {
+    target.dispatch("keydown", { key: name, preventDefault: () => undefined, stopPropagation: () => { stopped += 1; }, ...extra });
+  };
+  const open = () => {
+    h.palette.closePopover();
+    button(h.root, "ref").dispatch("click", click);
+    const menu = popover(h.root)!;
+    const field = menu.all().find((e) => e.tagName === "input")!;
+    const entries = choiceButtons(menu);
+    for (const element of [field, ...entries]) element.focus = () => { at = element; };
+    const type = (text: string): void => { field.value = text; field.dispatch("input"); };
+    return { field, entries, type };
+  };
+  let list = open();
+  list.type("zzz");
+  key(list.field, "Enter");
+  assert.equal(h.textbox.value, "see ", "no match inserts nothing");
+  assert.notEqual(popover(h.root), undefined, "the list stays open");
+  list.type("beta");
+  key(list.field, "Enter");
+  assert.equal(h.textbox.value, "see {ref}`beta-one`", "the first of the two is inserted");
+  for (const modifier of [{ ctrlKey: true }, { metaKey: true }]) {
+    const before: { value: string; done: number } = { value: h.textbox.value, done };
+    key(open().field, "Enter", modifier);
+    assert.equal(popover(h.root), undefined, "the list closes");
+    assert.deepEqual({ value: h.textbox.value, done }, { value: before.value, done: before.done + 1 }, "the edit is finished instead");
+  }
+  list = open();
+  key(list.field, "ArrowDown");
+  assert.equal(at, list.entries[0]);
+  key(list.entries[0], "ArrowDown");
+  assert.equal(at, list.entries[1]);
+  key(list.entries[1], "ArrowUp");
+  assert.equal(at, list.entries[0]);
+  key(list.entries[0], "ArrowUp");
+  assert.equal(at, list.field, "up from the first entry goes back to the filter");
+  for (const target of ["field", "entry"]) {
+    list = open();
+    const focused = h.textbox.focused;
+    stopped = 0;
+    key(target === "field" ? list.field : list.entries[1], "Escape");
+    assert.equal(popover(h.root), undefined, "Escape closes from the " + target);
+    assert.equal(h.textbox.focused, focused + 1, "the text box has the focus again");
+    assert.equal(stopped, 1, "the editor does not see the key");
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S9
 test("T30: an empty list or a host error is said in the popover; a late answer after closing is ignored", () => {
   const empty = openHost({ requestList: (_kind, done) => done({ items: [] }) });
@@ -859,7 +1000,7 @@ test("T30: an empty list or a host error is said in the popover; a late answer a
   assert.equal(popover(closed.root), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-102#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-102#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-102#S3
 test("T30: Document asks the host for a file and inserts the path; a cancelled pick inserts nothing", () => {
   let done: ((value: string | undefined) => void) | undefined;
@@ -878,7 +1019,6 @@ test("T30: Document asks the host for a file and inserts the path; a cancelled p
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-091#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-091#S2
 test("T31: Image asks the host for an image file and inserts the reference; a failed pick inserts nothing", () => {
   let done: ((value: string | undefined) => void) | undefined;
   let asked = "";
@@ -904,8 +1044,26 @@ function byAttr(menu: FakeElement, name: string): FakeElement[] {
   return menu.all().filter((e) => e.getAttribute(name) !== null);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-084#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-084#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-080#S3
+test("a refused colour keeps the text with the focus in the text box, and a valid selection then gets it", () => {
+  const value = 'ab<span style="color:#c00">cd</span>ef';
+  const h = openColour(value, value.indexOf("cd") + 1, value.length);
+  const openPicker = () => button(h.root, "color").dispatch("click", click);
+  const pickFirst = () => byAttr(popover(h.root)!, "data-color-swatch")[0]!.dispatch("click", click);
+  openPicker();
+  const focused = h.textbox.focused;
+  pickFirst();
+  assert.equal(h.textbox.value, value, "the selection straddles the span");
+  assert.equal(h.textbox.focused, focused + 1);
+
+  h.textbox.selectionStart = 0;
+  h.textbox.selectionEnd = 2;
+  openPicker();
+  pickFirst();
+  assert.match(h.textbox.value, /^<span style="color:#[0-9a-f]{6}">ab<\/span><span/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-084#S1
 test("T34: the Colour button opens a picker with two tabs, 16 swatches, a hex field and Remove", () => {
   const h = openColour("say foo now", 4, 7);
   button(h.root, "color").dispatch("click", click);
@@ -914,12 +1072,23 @@ test("T34: the Colour button opens a picker with two tabs, 16 swatches, a hex fi
   const tabs = byAttr(menu, "data-color-tab");
   assert.deepEqual(tabs.map((tab) => [tab.getAttribute("data-color-tab"), tab.getAttribute("aria-selected")]),
     [["text", "true"], ["background", "false"]]);
+  const swatches = byAttr(menu, "data-color-swatch");
+  assert.equal(swatches.length, 16);
   assert.equal(byAttr(menu, "data-color-swatch").length, 16);
+  assert.equal(new Set(swatches.map((swatch) => swatch.getAttribute("data-color-swatch"))).size, 16, "distinct");
+  for (const swatch of swatches) {
+    assert.equal(swatch.getAttribute("title"), swatch.getAttribute("data-color-swatch"), "titled with its colour");
+    assert.ok(isSafeOkfColor(swatch.getAttribute("data-color-swatch")!), "kept by the sanitizer");
+  }
   assert.equal(byAttr(menu, "data-color-hex").length, 1);
+  assert.equal(byAttr(menu, "data-color-hex")[0]!.getAttribute("aria-label"), "Colour code");
+  assert.equal(byAttr(menu, "data-color-hex")[0]!.getAttribute("placeholder"), "#rrggbb");
   assert.equal(byAttr(menu, "data-color-remove").length, 1);
+  assert.equal(byAttr(menu, "data-color-remove")[0]!.textContent, "Remove");
   assert.equal(h.textbox.focused > 0, true, "the focus stays in the text box");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-084#S2
 test("T34: a swatch applies the colour of the open tab and closes the picker", () => {
   const h = openColour("say foo now", 4, 7);
   button(h.root, "color").dispatch("click", click);
@@ -939,6 +1108,8 @@ test("T34: a swatch applies the colour of the open tab and closes the picker", (
     `say <span style="color:${hex}; background-color:${byAttr(again, "data-color-swatch")[0]!.getAttribute("data-color-swatch")}">foo</span> now`);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-084#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-084#S3
 test("T34: the hex field validates live, refuses invalid values on Enter and applies a valid one", () => {
   const h = openColour("say foo now", 4, 7);
   button(h.root, "color").dispatch("click", click);
@@ -962,6 +1133,20 @@ test("T34: the hex field validates live, refuses invalid values on Enter and app
   assert.equal(popover(h.root), undefined);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-085#S4
+test("T34: an invalid code typed in the code picker replaces nothing and marks the field", () => {
+  const h = openColour("a #c00 b", 4);
+  h.palette.updateAvailability();
+  button(h.root, "colorCode").dispatch("click", click);
+  const menu = popover(h.root)!;
+  const field = byAttr(menu, "data-color-hex")[0]!;
+  field.value = "#12";
+  field.dispatch("keydown", { key: "Enter", ...click });
+  assert.equal(h.textbox.value, "a #c00 b");
+  assert.equal(field.getAttribute("aria-invalid"), "true");
+  assert.equal(popover(h.root), menu);
+});
+
 test("T34: the hex field may hold the focus; leaving the frame saves, moving inside does not", () => {
   const h = openColour("say foo now", 4, 7);
   button(h.root, "color").dispatch("click", click);
@@ -981,15 +1166,39 @@ test("T34: the hex field may hold the focus; leaving the frame saves, moving ins
   assert.equal(popover(h.root), undefined);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-084#S6
 test("T34: Remove unwraps the span of the open tab", () => {
   const h = openColour('say <span style="color:#c00">foo</span> now', 29, 32);
   button(h.root, "color").dispatch("click", click);
   byAttr(popover(h.root)!, "data-color-remove")[0]!.dispatch("click", click);
   assert.equal(h.textbox.value, "say foo now");
+
+  const both = openColour('say <span style="color:#c00; background-color:#ff0">foo</span> now', 52, 55);
+  button(both.root, "color").dispatch("click", click);
+  assert.equal(byAttr(popover(both.root)!, "data-color-tab")[0]!.getAttribute("aria-selected"), "true");
+  byAttr(popover(both.root)!, "data-color-remove")[0]!.dispatch("click", click);
+  assert.equal(both.textbox.value, 'say <span style="background-color:#ff0">foo</span> now');
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-085#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-085#S6
+test("T34: the open code picker stays while the caret moves inside the code and closes when it leaves", () => {
+  const h = openColour("a #c00000 b", 4);
+  h.palette.updateAvailability();
+  button(h.root, "colorCode").dispatch("click", click);
+  assert.ok(popover(h.root), "the picker is open");
+  h.textbox.selectionStart = h.textbox.selectionEnd = 7;
+  h.palette.updateAvailability();
+  assert.ok(popover(h.root), "the caret is still in the code");
+  h.textbox.selectionStart = h.textbox.selectionEnd = 11;
+  h.palette.updateAvailability();
+  assert.equal(popover(h.root), undefined, "the picker is closed");
+  assert.equal(button(h.root, "colorCode").getAttribute("hidden"), "true");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-085#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-085#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-085#S3
 test("T34: the code swatch button shows only with the caret in a colour code and opens on that value", () => {
   const h = openColour("a #c00 b rgb(1, 2, 3) c", 0);
   const swatch = button(h.root, "colorCode");
@@ -1041,6 +1250,7 @@ function openTableConversion(value: string, caret: number) {
   return { palette, root: palette.element as unknown as FakeElement, textbox, notices, edits };
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S2
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S1
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S19
 test("CR038: List table shows with the caret in a pipe table, Pipe table with it in a list-table", () => {
@@ -1067,6 +1277,8 @@ test("CR038: a refused conversion changes nothing and tells why through notify",
   assert.equal(h.textbox.focused > 0, true, "the focus stays in the text box");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-116#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-121#S4
 test("CR038: the slash menu offers the conversion only inside a table of the other form", () => {
   const pipe = openTableConversion("| a |\n| --- |\n| 1 |", 3);
   assert.deepEqual(pipe.palette.menuEntries().map((entry) => entry.id).filter((id) => id.endsWith("Table") && id !== "htmlTable" && id !== "tableCaption"),
@@ -1076,6 +1288,7 @@ test("CR038: the slash menu offers the conversion only inside a table of the oth
   assert.equal(list.palette.menuEntries().some((entry) => entry.id === "listTable"), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-080#S4
 test("CR038: a refused conversion from the slash menu removes the query and tells why", () => {
   const source = "```{list-table} A title\n\n* - a\n/pipe\n```";
   const h = openTableConversion(source, 5);
@@ -1086,85 +1299,13 @@ test("CR038: a refused conversion from the slash menu removes the query and tell
   assert.match(h.notices[0], /title/u);
 });
 
-// CR 244: the type picker, a list of types with their icons that opens when the caret is on the
-// type of an alert or an admonition.
-const pickerOptions = (h: Harness): string[] =>
-  options(popover(h.root)!).map((e) => String(e.getAttribute("data-edit-option")));
-const pick = (h: Harness, value: string): void =>
-  options(popover(h.root)!).find((e) => e.getAttribute("data-edit-option") === value)!.dispatch("click", click);
-
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-124#S1
-test("CR 244: the caret on the type of a GFM alert lists the five types with icons; a pick changes the type only", () => {
-  const h = openGfm("> [!NOTE]\n> Mind the gap", 6);
-  h.palette.updateAvailability();
-  assert.deepEqual(pickerOptions(h), ["NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION"]);
-  for (const item of options(popover(h.root)!)) {
-    assert.ok(item.styles.get("--sphinx-edit-type-icon")?.startsWith("url("), "an icon per type");
-  }
-  assert.equal(h.edits.length, 0, "opening the list edits nothing");
-  pick(h, "WARNING");
-  assert.equal(h.textbox.value, "> [!WARNING]\n> Mind the gap");
-  assert.equal(popover(h.root), undefined);
-  h.palette.updateAvailability();
-  assert.equal(popover(h.root), undefined, "the pick does not reopen the list under the caret");
-});
-
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-124#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-124#S2
-test("CR 244: a caret off the type, or in a plain quote, shows no type list", () => {
-  const h = openGfm("> [!NOTE]\n> Mind the gap", 14);
-  h.palette.updateAvailability();
-  assert.equal(popover(h.root), undefined);
-  const quote = openGfm("> Mind the gap", 6);
-  quote.palette.updateAvailability();
-  assert.equal(popover(quote.root), undefined);
-});
-
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-124#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-124#S2
-test("CR 244: arrows move, Enter picks and Escape closes the list, which stays closed on the same type", () => {
-  const h = openGfm("> [!NOTE]\n> x", 6);
-  h.palette.updateAvailability();
-  assert.equal(h.palette.handleKey({ key: "ArrowDown" }), true);
-  assert.equal(h.palette.handleKey({ key: "ArrowDown" }), true);
-  assert.equal(h.palette.handleKey({ key: "Enter" }), true);
-  assert.equal(h.textbox.value, "> [!TIP]\n> x");
-  const e = openGfm("> [!NOTE]\n> x", 6);
-  e.palette.updateAvailability();
-  assert.equal(e.palette.handleKey({ key: "Escape" }), true);
-  assert.equal(popover(e.root), undefined);
-  assert.equal(e.textbox.value, "> [!NOTE]\n> x");
-  e.palette.updateAvailability();
-  assert.equal(popover(e.root), undefined, "the key release after Escape does not reopen it");
-  e.textbox.selectionStart = e.textbox.selectionEnd = 12;
-  e.palette.updateAvailability();
-  e.textbox.selectionStart = e.textbox.selectionEnd = 5;
-  e.palette.updateAvailability();
-  assert.ok(popover(e.root), "back on the type, the list opens again");
-});
-
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-124#S1
-test("CR 244: the caret on the type of a MyST admonition lists the admonition types; a pick changes the type only", () => {
-  const h = openGfm(":::{note} Title\nBody\n:::", 6, undefined, "myst");
-  h.palette.updateAvailability();
-  assert.deepEqual(pickerOptions(h), [
-    "note", "tip", "important", "warning", "caution", "danger", "attention", "error", "hint", "seealso",
-  ]);
-  assert.ok(options(popover(h.root)!)[0].styles.get("--sphinx-edit-type-icon")?.startsWith("url("));
-  pick(h, "danger");
-  assert.equal(h.textbox.value, ":::{danger} Title\nBody\n:::");
-  assert.equal(h.edits.length, 1);
-  const off = openGfm(":::{note}\nBody\n:::", 14, undefined, "myst");
-  off.palette.updateAvailability();
-  assert.equal(popover(off.root), undefined);
-});
-
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-124#S2
-test("CR 244: the MyST list does not open in GFM mode, nor the GFM list in strict mode", () => {
-  const gfm = openGfm(":::{note}\nBody\n:::", 6);
-  gfm.palette.updateAvailability();
-  assert.equal(popover(gfm.root), undefined);
-  const strict = openGfm("> [!NOTE]\n> x", 6, undefined, "strict");
-  strict.palette.updateAvailability();
-  assert.equal(popover(strict.root), undefined);
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-079#S3
+test("a press on the emoji filter is not cancelled, so the field takes the focus", () => {
+  const h = openFull();
+  const { menu, field } = openEmoji(h);
+  let prevented = false;
+  let stopped = false;
+  menu.dispatch("mousedown", { target: field, preventDefault: () => { prevented = true; }, stopPropagation: () => { stopped = true; } });
+  assert.equal(prevented, false);
+  assert.equal(stopped, true, "the bar does not cancel it either");
 });

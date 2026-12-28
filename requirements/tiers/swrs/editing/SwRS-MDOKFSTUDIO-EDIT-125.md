@@ -29,7 +29,7 @@ implemented_in_files:
 - src/page/modules/directivePanel.ts
 tested_in_files:
 - test/page/modules/cardGridDirectives.test.ts
-- test/page/runtimePaletteActions.test.ts
+- test/page/runtimeDirectiveForms.test.ts
 - test/visual/cardGridFormScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -58,7 +58,7 @@ When the writer chooses Card in the MyST palette or the slash menu, Markdown OKF
 ### Verification notes
 
 - Method: test/page/modules/cardGridDirectives.test.ts (generated MyST of the card for each option and for the empty values)
-- Method: test/page/runtimePaletteActions.test.ts (the form opens from the toolbar button and from the slash menu, Insert writes the card, Escape leaves the text unchanged)
+- Method: test/page/runtimeDirectiveForms.test.ts (the form opens from the toolbar button and from the slash menu, Insert writes the card, Escape or Cancel leaves the text unchanged, typing in the text box closes the form)
 - Criteria: The text written is the {card} directive the renderer draws as a card; the Card button shows in the MyST and Full palette modes only.
 - Details: the directive written is {card}, with a :header:, :footer: and :link: option for each filled field.
 

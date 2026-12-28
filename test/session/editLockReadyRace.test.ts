@@ -85,7 +85,29 @@ test("the report of a newer render still releases an edit that opened before the
   const { run } = loadingPage();
   await run.send("previewEditOpen", FIRST);
   await run.send("previewEditSave", AUTOSAVE);
-  run.preview.stage = { ...run.preview.stage, requestId: 2 } as never;
+  run.preview.stage = { ...run.preview.stage, requestId: 2, activeDocumentRevision: run.document.revision } as never;
+  const ran: string[] = [];
+  run.preview.edits.lock.defer("links", () => ran.push("links"));
   await run.send("previewReady", { requestId: 2, blockEditOpen: false });
   assert.equal(run.preview.edits.active, undefined, "a page of another render has no inline editor");
+  assert.deepEqual(ran, ["links"], "the queued work runs");
+  const before = run.of("previewEditSource").length;
+  await run.send("previewEditOpen", {
+    requestId: 2, revision: run.document.revision, editId: "e2", line: 5, endLine: 5, originalText: "Second paragraph.\n",
+  });
+  assert.deepEqual(run.of("previewEditSource").slice(before).map((entry) => [entry.editId, entry.originalText, entry.error]),
+    [["e2", "Second paragraph.\n", undefined]], "another block can be edited");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S6
+test("time alone releases no lock", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
+  const { run } = loadingPage();
+  run.preview.page.readyRequestId = 1;
+  await run.send("previewEditOpen", FIRST);
+  await run.send("previewEditSave", AUTOSAVE);
+  t.mock.timers.tick(3_600_000);
+  await settle();
+  assert.ok(run.preview.edits.active);
+  assert.equal(run.preview.edits.lock.isHeld, true);
 });

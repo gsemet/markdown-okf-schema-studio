@@ -39,6 +39,7 @@ implemented_in_files:
 - src/core/render/mystGridToctree.ts
 - src/core/security/html-sanitizer.ts
 tested_in_files:
+- test/core/preview/gridCardEditStyles.test.ts
 - test/core/render/gridCardTitleSourceLine.test.ts
 - test/page/linkEditModeClick.test.ts
 - test/security/html-policy.test.ts

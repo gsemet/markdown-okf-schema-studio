@@ -65,6 +65,7 @@ test("a dialog request keeps the editor's blur suspended until it is answered, e
   assert.equal(requests.isDialogOpen(), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S5
 test("a list request never suspends the blur", () => {
   const { requests } = setup();
   requests.ask("previewListTargets", {}, {}, () => undefined);

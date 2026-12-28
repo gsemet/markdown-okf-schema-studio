@@ -11,8 +11,7 @@ from capture_cell_editor_checks import check_cell_editor_chrome, check_cell_end_
 from capture_table_escape import check_cell_escape_keeps_cells_left
 
 
-# @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S1
-# @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S6
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S8
 def check_edit_palette_clearance(page: Page, scenario: dict, failures: list[Failure]) -> None:
   """CR 123: in a narrow pane the palette wraps onto several rows; the text box and the figure form
   inside the frame start below it, at the top of the page and slightly scrolled."""
@@ -149,7 +148,7 @@ TALL_ROW_IN_EDITOR = """(index) => {
 
 
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S3
-# @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S4
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S8
 def check_tall_block_scrolled(page: Page, scenario: dict, failures: list[Failure], close_editor, bring_to_top) -> None:
   """CR 123, the user's rule for a block taller than the pane: opened with its top scrolled above the
   viewport, the row the user clicked stays where it was (the bar sticks at the top of the pane and
@@ -204,6 +203,9 @@ def check_tall_block_scrolled(page: Page, scenario: dict, failures: list[Failure
   close_editor()
 
 
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-078#S1
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-078#S3
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-080#S1
 def check_edit_palette(page: Page, scenario: dict, failures: list[Failure]) -> None:
   """T21: the edition palette above an open block editor."""
   if not scenario.get("editPalette"):
@@ -419,7 +421,8 @@ def check_edit_palette(page: Page, scenario: dict, failures: list[Failure]) -> N
       failures.append(Failure(page_name, f"the alert type list is wrong: {alert_state}"))
     if alert_state["value"] != "> [!NOTE]" or not alert_state["focused"]:
       failures.append(Failure(page_name, f"the alert was not written with the focus kept: {alert_state}"))
-    if alert_state["left"] < alert_state["frameLeft"] - 0.5 or alert_state["top"] < alert_state["areaTop"]:
+    if (alert_state["left"] < alert_state["frameLeft"] - 0.5 or alert_state["right"] > alert_state["frameRight"] + 0.5
+        or alert_state["top"] < alert_state["areaTop"]):
       failures.append(Failure(page_name, f"the alert type list is not next to the text: {alert_state}"))
     save_step(page, scenario, "alert", caret="hide")
     alert_list.locator("[data-edit-option='WARNING']").click()
@@ -501,6 +504,8 @@ def check_edit_palette(page: Page, scenario: dict, failures: list[Failure]) -> N
   page.wait_for_timeout(250)
 
 
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-078#S1
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-078#S3
 # @tests_req SwRS-MDOKFSTUDIO-TABLE-009#S1
 # @tests_req SwRS-MDOKFSTUDIO-TABLE-009#S5
 # @tests_req SwRS-MDOKFSTUDIO-TABLE-009#S7

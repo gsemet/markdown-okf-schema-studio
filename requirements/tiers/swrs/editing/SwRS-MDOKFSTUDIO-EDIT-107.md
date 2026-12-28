@@ -37,7 +37,9 @@ implemented_in_files:
 - src/core/mapping/mystTargets.ts
 tested_in_files:
 - test/core/mapping/mystTargets.test.ts
+- test/core/protocol/pageToHost.test.ts
 - test/integration/mystPickers.test.ts
+- test/session/paletteReq.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

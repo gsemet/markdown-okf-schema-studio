@@ -45,6 +45,7 @@ tested_in_files:
 - test/page/blockReq.requirements.test.ts
 - test/page/fmtableReqFrontmatter.requirements.test.ts
 - test/page/runtimeBlockEditor.test.ts
+- test/page/runtimeEditorScenarios.test.ts
 - test/page/runtimeStructuralNavigation.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
@@ -121,7 +122,7 @@ previous or next block, and otherwise leave the key to the text box.
 ### Verification notes
 
 - Method: test/page/runtimeBlockEditor.test.ts (ArrowUp, ArrowDown, wrapped line, ArrowLeft and ArrowRight, middle line, first body block under a properties table, remembered navigation); unit tests `arrow boundaries transfer block editing in every direction`, `ArrowUp/ArrowDown inside a wrapped logical line move the caret instead of leaving the block`, `ArrowUp/ArrowDown leave the block only on the first/last visual line` and `ArrowUp from the first body block under a properties table keeps the editor open` replace the layout measure by the test-only seam window.okfCaretLineProbe
-- Method: test/integration/realInput/markers.ts (real-input scenario scenarioArrowNavigation, screenshot block-editing/r03); visual scenario block-editing/v03
+- Method: test/integration/realInput/blockKeys.ts (real-input scenario scenarioArrowNavigation, screenshot block-editing/r03); visual scenario block-editing/v03
 - Method: test/page/blockReq.requirements.test.ts (modifiers or a selection stay in the text box; navigation stops at the first and at the last block)
 - Method: test/page/fmtableReqFrontmatter.requirements.test.ts (ArrowUp at the start of the first body block does not step onto the properties table)
 - Method: test/page/runtimeBlockEditor.test.ts (`the arrows at the edge of a list item editor go to the next or previous item, then past the list`: the two list item rows) and test/page/runtimeStructuralNavigation.test.ts (`the arrow at the edge of a block inside a list item goes to the sibling item, then past the list`: the inner block of an item row; `the arrow at the edge of an admonition inner block editor stays with the text box`: the admonition row; `Down at the end of the last item and Up at the start of the first, of a list in an admonition, keep the editor` and `Down and Up between the items of a list in an admonition still open the next or previous item`: the row of a list inside an admonition or an alert). The page runs in the fake DOM of the page runtime; no real-window scenario covers the list rows.

@@ -502,3 +502,17 @@ test("T34: a colour span inside a pipe-table cell renders coloured", async () =>
   assert.deepEqual(spans.map((span) => [textContent(span), attribute(span, "data-okf-color"), attribute(span, "data-okf-background")]),
     [["beta", "#0a0", undefined], ["y", undefined, "#ff0"]]);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-131#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-131#S3
+test("the tab set and the PlantUML diagram inserted by the edition palette render as such", async () => {
+  const tabs = await renderPalette(paletteInsert("tabs", "Intro", 5));
+  assert.deepEqual(findElements(tabs.html, (element) => hasClass(element, "myst-tab")).map((tab) => textContent(tab).trim()),
+    ["Tab 1", "Tab 2"]);
+  assert.deepEqual(findElements(tabs.html, (element) => hasClass(element, "myst-tab-panel")).map((panel) => textContent(panel).trim()),
+    ["Content", "Content"]);
+  const uml = await renderPalette(paletteInsert("plantuml", "Intro", 5));
+  const diagram = findElement(uml.html, (element) => hasClass(element, "myst-plantuml-diagram"));
+  assert.ok(diagram, "no PlantUML diagram node");
+  assert.match(textContent(diagram), /Alice -> Bob: Hello/u);
+});

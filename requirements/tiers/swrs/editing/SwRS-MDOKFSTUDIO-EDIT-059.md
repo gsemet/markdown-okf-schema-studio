@@ -32,6 +32,9 @@ tested_in_files:
 - test/core/mapping/rawCopyTreeCost.test.ts
 - test/core/mapping/rawCopyTreeEquality.test.ts
 - test/page/localPathsInChromium.test.ts
+- test/page/rawCopyChromeInChromium.test.ts
+- test/page/runtimeRawCopy.test.ts
+- test/visual/capture_raw_copy.py
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -62,7 +65,7 @@ of the HTML it puts on the clipboard the text of interface chrome and of an old-
 
 ### Verification notes
 
-- Method: unit tests of the core and the page: test/core/mapping/rawCopy.test.ts (interface chrome inside a block is not part of the text an edge is placed in); test/page/localPathsInChromium.test.ts (S3, in Chromium on the built page).
+- Method: unit tests of the core and the page: test/core/mapping/rawCopy.test.ts (interface chrome inside a block is not part of the text an edge is placed in); test/page/runtimeRawCopy.test.ts (a selection in the old side of a card, or wholly inside chrome, holds the shown text and gives no HTML); test/page/localPathsInChromium.test.ts (S3, in Chromium on the built page).
 - Detail: the interface chrome is comment chips and threads, buttons, handles, toggles, line numbers, toolbars and the find bar.
 - Criteria: the chrome is not in either format
 

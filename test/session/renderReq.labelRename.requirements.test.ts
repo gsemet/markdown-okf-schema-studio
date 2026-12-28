@@ -15,13 +15,15 @@ import type { PageMessageRouter } from "../../src/session/pageMessages";
 import type { PreviewManager } from "../../src/session/previewManager";
 import type { PreviewSession } from "../../src/session/previewSession";
 
-function setup(options: { restrictedReads: boolean; blockEditOpen: boolean; readOnly?: boolean }) {
+function setup(options: { restrictedReads: boolean; blockEditOpen: boolean; readOnly?: boolean; fails?: false | Error }) {
   const applied: unknown[] = [];
   let text = "# Title\n\n(old)=\n## Section\n";
   const posted: Array<Record<string, unknown>> = [];
   const manager = {
     host: { documents: { applyEdits: (...args: unknown[]) => {
         applied.push(args);
+        if (options.fails instanceof Error) return Promise.reject(options.fails);
+        if (options.fails === false) return Promise.resolve(false);
         // A read-only file: VS Code accepts the edit and changes nothing.
         if (!options.readOnly) text = applyTextEdits(text, args[1] as TextEdit[]);
         return Promise.resolve(true);
@@ -52,8 +54,7 @@ test("a rename in a standalone file or in Restricted Mode is not refused for the
   assert.equal(t.applied.length, 1, "the label line is renamed in the document");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S6
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S1
 test("a rename while a block edit is open changes nothing and answers Save or cancel the open Markdown edit", () => {
   const t = setup({ restrictedReads: false, blockEditOpen: true });
   t.run();
@@ -81,4 +82,20 @@ test("a rename for the current render is answered with its edit id and the remai
   assert.deepEqual(t.posted.map((message) => [message.type, message.editId, message.ok, message.remainingRefs]), [
     ["previewLabelRenameResult", "label-1", true, 0],
   ]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-013#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-013#S6
+test("a label rename is its own undo step; a refused or rejected edit is answered with its reason", async () => {
+  const cases = [
+    { fails: undefined, answer: [true, undefined] },
+    { fails: false as const, answer: [false, "VS Code could not apply the rename."] },
+    { fails: new Error("The file is locked."), answer: [false, "The file is locked."] },
+  ];
+  for (const { fails, answer } of cases) {
+    const t = setup({ restrictedReads: false, blockEditOpen: false, fails });
+    await (t.run() as { result?: PromiseLike<unknown> }).result;
+    assert.deepEqual(t.applied.map((args) => (args as unknown[])[2]), [{ ownUndoStep: true }], "one edit, its own undo step");
+    assert.deepEqual(t.posted.map((result) => [result.ok, result.reason]), [answer]);
+  }
 });

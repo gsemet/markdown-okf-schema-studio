@@ -1,5 +1,3 @@
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S5
 /**
  * Source line of a `{grid-item-card}` title that looks like an ordered list item. The title is
  * parsed on its own, so its blocks must still carry the document line of the directive line, since
@@ -51,6 +49,7 @@ function assertTitleMapped(
   );
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S1
 test("a numbered grid card title maps to its directive line, never to line 1", async () => {
   const source = fs.readFileSync(FIXTURE, "utf8");
   const titleLine = source.split("\n").findIndex((line) => line.includes("2. Status projection")) + 1;
@@ -65,6 +64,7 @@ test("a numbered standalone card title maps to its directive line", async () => 
   assertTitleMapped(await titleMappings(source, "Standalone"), titleLine);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S1
 test("a numbered card title is literal inline text: the leading number stays and no list is built", async () => {
   const source = fs.readFileSync(FIXTURE, "utf8");
   const html = (await renderMyst(source)).html;
@@ -79,11 +79,13 @@ test("a numbered card title is literal inline text: the leading number stays and
   );
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S1
 test("a plain grid card title maps to its directive line too", async () => {
   const source = ["# Doc", "", "::::{grid} 2", ":::{grid-item-card} Plain *title*", "Body.", ":::", "::::", ""].join("\n");
   assertTitleMapped(await titleMappings(source, "Plain"), 4);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S3
 // CR 217: the owner changed the rule. A linked title is now mapped like a plain one, so in edit mode
 // a plain click on it opens its directive line (Cmd/Ctrl+click still follows the link).
 test("a card title with a link option maps to its directive line like a plain title", async () => {
@@ -91,6 +93,7 @@ test("a card title with a link option maps to its directive line like a plain ti
   assertTitleMapped(await titleMappings(source, "Linked"), 3);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S3
 test("a linked grid card title maps to its directive line and keeps its link", async () => {
   const source = fs.readFileSync(path.resolve(__dirname, "../../../../test/visual/fixtures/46-grid-cards.md"), "utf8");
   const titleLine = source.split("\n").findIndex((line) => line.includes("{grid-item-card} Linked card")) + 1;
@@ -169,8 +172,8 @@ test("the header, footer and unlinked title lines are marked single-line; the bo
   assert.deepEqual(outside, [], "a one-line paragraph or heading is no single-line part");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S2
 test("a linked card title is marked single-line like any card title", async () => {
   const source = ["# Doc", "", ":::{card} Linked", ":link: https://example.com", "Body text.", ":::", ""].join("\n");
   const tree = parseHtml((await renderMyst(source)).html);
@@ -391,8 +394,8 @@ const CONTAINED_CARD_CASES: Array<{ name: string; source: string; cardClass: str
   },
 ];
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S6
 for (const row of CONTAINED_CARD_CASES) {
   test(`${row.name} maps its card, title and body to their own lines`, async () => {
     const got = await cardMapping(row.source, row.cardClass);
@@ -400,7 +403,6 @@ for (const row of CONTAINED_CARD_CASES) {
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S6
 test("a tab panel of a tab set written in a list item maps to its directive line", async () => {
   const source = "# H\n\n- ::::{tab-set}\n\n  :::{tab-item} A\n  Body.\n  :::\n  ::::\n";
   const root = parseHtml((await renderMyst(source)).html);
@@ -409,7 +411,6 @@ test("a tab panel of a tab set written in a list item maps to its directive line
   assert.equal(Number(attribute(panel, "data-line")), 5);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S4
 test("a tab panel of a tab set behind a tab list marker maps to its directive line", async () => {
   const source = "# H\n\n-\t::::{tab-set}\n\n    :::{tab-item} A\n    Body.\n    :::\n    ::::\n";
   const root = parseHtml((await renderMyst(source)).html);

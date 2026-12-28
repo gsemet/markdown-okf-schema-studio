@@ -29,7 +29,8 @@ implemented_in_files:
 - src/page/modules/editActions.ts
 - src/page/modules/editPalette.ts
 tested_in_files:
-- test/page/modules/editPalette.test.ts
+- test/page/modules/editPaletteTypePicker.test.ts
+- test/page/runtimeEditPalette.test.ts
 - test/visual/admonitionTypePickerScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -60,7 +61,8 @@ When the caret is on the type of a GitHub alert head or of a MyST admonition dir
 
 ### Verification notes
 
-- Method: page test of the palette (`test/page/modules/editPalette.test.ts`) and simulated visual
+- Method: page tests of the type list (`test/page/modules/editPaletteTypePicker.test.ts`), the
+  arrival of the caret by a click, a key or typing (`test/page/runtimeEditPalette.test.ts`) and simulated visual
   scenarios `palette-slash/v36` to `v39` (`test/visual/admonitionTypePickerScenarios.ts`): the GFM
   list and the MyST list in the light and dark themes, with the caret on the type of the opened head.
 - Criteria: the options, their icons, the replaced text and the keys are as above. In the visual

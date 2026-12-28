@@ -153,6 +153,7 @@ test("outside edit mode the anchor is left alone as a link target", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-011#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S2
 test("Enter posts one rename with the label line; Escape cancels", () => {
   const t = harness();
   t.click(t.anchor);
@@ -186,13 +187,13 @@ test("an invalid or unchanged name is not sent", () => {
   assert.equal(t.popover(), undefined, "an unchanged name just closes");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S1
 test("an open block editor blocks the rename", () => {
   const t = harness({ blocked: "Save or cancel the open edit before renaming a label." });
   t.click(t.anchor);
   assert.equal(t.input()!.disabled, true);
   assert.match(t.status()!.textContent, /Save or cancel/u);
+  assert.equal(t.status()!.textContent, "Save or cancel the open edit before renaming a label.");
   t.key("Enter");
   assert.equal(t.posted.length, 0);
 });

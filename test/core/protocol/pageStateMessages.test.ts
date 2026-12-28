@@ -254,7 +254,6 @@ test("the page-state validators accept exactly what the frozen validator accepte
   assert.ok(accepted > 10_000 && checked - accepted > 10_000, `accepted ${accepted} of ${checked}`);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S4
 // @tests_req SwRS-MDOKFSTUDIO-FM-036#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-071#S2
 // Changed for CR-606: the oracle above holds the caps (1 MiB of text, 1024 characters of field name);

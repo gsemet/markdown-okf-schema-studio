@@ -91,7 +91,6 @@ async function leaveTabAndReturn(
     frame.evaluate(() => window.document.hasFocus())), 5_000);
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S3
 /**
  * CR 129: in edit mode the page itself can hold the focus (a click on its margin, a window that comes

@@ -39,7 +39,7 @@ async function saved(text: string, run: Run, typed: string): Promise<{ text: str
 
 for (const [name, eol] of EOLS) {
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S5
   test(`${name}: previewBlankRunDelete on a line of a quote run removes that line only, in one edit`, async () => {
     const text = lines(eol, "# T", "", "> One", ">", ">", ">", "> Two", "");
     const host = fixture({ text });
@@ -49,8 +49,7 @@ for (const [name, eol] of EOLS) {
     assert.match(await render(host.document.getText()), /<blockquote/u);
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S6
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S7
   test(`${name}: "More" typed in a quote run is written in the quote with an empty line on each side`, async () => {
     const text = lines(eol, "# T", "", "> One", ">", ">", ">", "> Two", "");
     const result = await saved(text, { line: 5, endLine: 5 }, "More");
@@ -60,6 +59,7 @@ for (const [name, eol] of EOLS) {
   });
 
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S5
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S7
   test(`${name}: "More" typed in an admonition run inside a list item keeps the item and the admonition indent`, async () => {
     const text = lines(eol, "# T", "", "- a", "", "  ```{note}", "  One", "", "", "", "  Two", "  ```", "");
     const result = await saved(text, { line: 8, endLine: 8, containerLine: 5 }, "More");
@@ -68,7 +68,7 @@ for (const [name, eol] of EOLS) {
     assert.match(await render(result.text), /More/u);
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S5
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S7
   test(`${name}: "More" typed in a panel, a quote directive, a definition and a footnote run stays inside them`, async () => {
     const panel = lines(eol, "# T", "", "```{note}", "One", "", "", "", "Two", "```", "");
     assert.equal(
@@ -92,7 +92,7 @@ for (const [name, eol] of EOLS) {
     );
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S5
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S7
   test(`${name}: a block written between two entries is a new definition entry or a new footnote`, async () => {
     const definitions = lines(eol, "# T", "", "A", ": one", "", "", "", "B", ": two", "");
     const entry = await saved(definitions, { line: 6, endLine: 6, containerLine: 4 }, "C\n: three");
@@ -105,6 +105,7 @@ for (const [name, eol] of EOLS) {
   });
 
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S5
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S7
   test(`${name}: "- c" typed in a list inside a quote is an item, with the quote markers kept`, async () => {
     const text = lines(eol, "# T", "", "> - a", ">", ">", ">", "> - b", "");
     const result = await saved(text, { line: 5, endLine: 5, itemLine: 3 }, "- c");
@@ -113,7 +114,6 @@ for (const [name, eol] of EOLS) {
   });
 
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S3
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S6
   test(`${name}: a save that re-creates the edit, then the cancel, give back the run byte for byte`, async () => {
     const text = lines(eol, "# T", "", "> One", ">", ">", ">", "> Two", "");
     const run = { line: 5, endLine: 5 };
@@ -162,7 +162,8 @@ for (const [name, eol] of EOLS) {
     assert.equal(host.document.getText(), written);
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S7
   test(`${name}: a paste with a container line writes "More" in the quote and in the admonition`, async () => {
     const quote = fixture({ text: lines(eol, "# T", "", "> One", ">", ">", ">", "> Two", "") });
     quote.hooks.readClipboard = () => Promise.resolve("More");

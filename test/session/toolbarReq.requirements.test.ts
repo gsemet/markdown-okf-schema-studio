@@ -846,9 +846,8 @@ test("the host sends the first visible line and the cursor line when the editor 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S6
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-132#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-132#S2
 test("the page does not follow the editor's scroll caused by an edit the preview applied (CR 134)", () => {
   const f = fixture();
   try {

@@ -35,8 +35,7 @@ function mapped(html: string): Array<[string, number, number | undefined, boolea
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-005#S4
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S4
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("included blocks map to the directive lines only", async () => {
   const main = ["# Main", "", "```{include} part.md", "```", "", "Host after."].join("\n");
   const result = await renderMyst(main, context({ [`${root}/part.md`]: twentyLines }));

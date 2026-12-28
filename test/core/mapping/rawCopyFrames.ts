@@ -8,7 +8,7 @@
 import { isChromeProbe } from "../../../src/core/export/chromeMarks";
 import { rawMarkdownForSelection } from "../../../src/core/mapping/rawCopy";
 import { RawCopyTree, type RawCopyTreeAdapter } from "../../../src/core/mapping/rawCopyTree";
-import { renderMyst } from "../../../src/core/render/mystRenderer";
+import { renderMyst, type MystRenderContext } from "../../../src/core/render/mystRenderer";
 import { ResourcePolicy } from "../../../src/core/security/resource-policy";
 import { rewriteSphinxHtml } from "../../../src/core/security/html-sanitizer";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
@@ -48,8 +48,8 @@ const adapter: RawCopyTreeAdapter<HtmlNode> = {
 };
 
 /** The sanitized preview HTML of a source, as the page receives it. */
-export async function previewHtml(source: string): Promise<string> {
-  const { html } = await renderMyst(source);
+export async function previewHtml(source: string, context?: MystRenderContext): Promise<string> {
+  const { html } = await renderMyst(source, context);
   return rewriteSphinxHtml(html, {
     outputRoot: process.cwd(),
     policy: new ResourcePolicy(createNodeFileSystem(), []),

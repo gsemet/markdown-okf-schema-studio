@@ -819,7 +819,7 @@ export async function scenarioImagePaste(page: Page, evidence: Evidence): Promis
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-104#S5
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-104#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-104#S6
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-105#S5
 /**
  * CR 117: Figure with a picked image inserts the directive and opens the figure form right away,

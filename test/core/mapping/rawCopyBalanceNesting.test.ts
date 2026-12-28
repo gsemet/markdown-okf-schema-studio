@@ -71,8 +71,11 @@ const ON: string[][] = [
   ],
 ];
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-066#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-066#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-066#S4
 test("the nesting grid: an admonition, a list item and an admonition, every start level by every end level", async () => {

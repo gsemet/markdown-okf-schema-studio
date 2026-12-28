@@ -39,6 +39,8 @@ implemented_in_files:
 - src/session/previewManager.ts
 tested_in_files:
 - test/integration/editKeys.test.ts
+- test/page/blockEditorInChromium.test.ts
+- test/page/fmtableReqFrontmatter.requirements.test.ts
 - test/page/hostHandBack.test.ts
 - test/page/modules/editCommandKey.test.ts
 - test/page/modules/selectAllKey.test.ts
@@ -46,6 +48,7 @@ tested_in_files:
 - test/page/runtimeBlockEditor.test.ts
 - test/security/package-contract.test.ts
 - test/session/editCommands.test.ts
+- test/session/eventFanOut.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

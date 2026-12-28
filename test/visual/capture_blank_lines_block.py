@@ -39,8 +39,8 @@ READ = """() => {
 
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S6
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
-# @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
 def check_blank_lines_block(page: Page, scenario: dict, failures: list[Failure]) -> None:
   """`edit`: two blank-line blocks between the paragraphs (three blank lines, the first is the hidden
   separator), their label drawn by CSS, the button hidden
@@ -172,11 +172,9 @@ EDITOR_HOME = """() => {
 }"""
 
 
-# @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
-# @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S3
-# @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S5
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S6
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S5
-# @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S3
 def check_blank_lines_in_lists(page: Page, scenario: dict, failures: list[Failure], mode: str) -> None:
   """The fixture `93-blank-lines-in-lists`: a run of three blank lines between the first two items and one between the two

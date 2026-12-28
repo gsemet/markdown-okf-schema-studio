@@ -15,6 +15,8 @@ test("firstHeadingTitle reads the first heading outside front matter and code", 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S4
 test("droppedReference writes a relative, percent-encoded link or image", () => {
   const doc = "/w/doc/a.md";
   assert.equal(droppedReference(doc, { path: "/w/doc/The Guide.md", title: "Getting started" }), "[Getting started](The%20Guide.md)");
@@ -23,6 +25,10 @@ test("droppedReference writes a relative, percent-encoded link or image", () => 
   assert.equal(droppedReference(doc, { path: "/w/doc/a (1).pdf" }), "[a (1).pdf](a%20%281%29.pdf)");
   assert.equal(droppedReference(doc, { path: "/w/doc/x.md", title: "A [b] c" }), "[A \\[b\\] c](x.md)");
   assert.equal(droppedReference("C:\\w\\a.md", { path: "D:\\x\\b.md" }), undefined, "another drive has no relative reference");
+  for (const name of ["a<b>.md", "a\nb.md"]) assert.equal(droppedReference(doc, { path: "/w/doc/" + name }), undefined, name);
+  assert.equal(droppedReference(doc, { path: "/w/doc/x.md", title: "a \\ b" }), "[a \\\\ b](x.md)");
+  assert.equal(droppedReference(doc, { path: "/w/doc/n.mdx" }), "[n](n.mdx)");
+  assert.equal(droppedReference(doc, { path: "/w/doc/n.markdown" }), "[n](n.markdown)");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S2

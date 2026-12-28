@@ -7,8 +7,6 @@ import {
   blockEditorOf,
   cellEditorOf,
   findButton,
-  insertPointAfterLine,
-  insertPointsOf,
   openBlockEditorWithSource,
   openRawEditor,
   openTableCellEditorForTab,
@@ -19,12 +17,13 @@ import {
 } from "./runtimeTestSupport";
 
 /**
- * The raw Markdown block editor: open, autosave, Done and Cancel, keys, marker wrapping and the
- * top spacing of the first block (features/blockEditor.ts, textControls.ts).
+ * The raw Markdown block editor: open, autosave, Done and Cancel, keys and marker wrapping
+ * (features/blockEditor.ts, textControls.ts).
  */
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-008#S7
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-008#S10
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("fenced Markdown editors sit outside the rendered pre and preserve source when saving", () => {
   const harness = createRuntimeHarness();
   const code = harness.mappings[1];
@@ -100,6 +99,7 @@ test("without caretRangeFromPoint a click opens the editor with the caret at the
   assert.equal(textarea.selectionEnd, "First line\nSecond line".length);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-008#S9
 test("active Markdown editors leave repeated spaces and Enter to native text input", () => {
   const harness = createRuntimeHarness();
   harness.editModeButton.dispatch("click");
@@ -115,6 +115,7 @@ test("active Markdown editors leave repeated spaces and Enter to native text inp
   const textarea = harness.createdElements.find((element) => element.tagName === "TEXTAREA");
   assert.ok(textarea);
   textarea.parentElement = harness.mappings[1];
+  assert.equal(textarea.getAttribute("spellcheck"), "false");
   assert.equal(textarea.getAttribute("autocorrect"), "off");
   assert.equal(textarea.getAttribute("autocapitalize"), "off");
   assert.equal(textarea.getAttribute("autocomplete"), "off");
@@ -132,6 +133,7 @@ test("active Markdown editors leave repeated spaces and Enter to native text inp
   assert.equal(harness.messages.length, messageCount);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S4
 test("Enter in a list item continues the list, and Shift+Enter stays native", () => {
   const harness = createRuntimeHarness();
   harness.editModeButton.dispatch("click");
@@ -291,6 +293,7 @@ test("Enter after an option item starts the next option, and Enter on an empty o
   assert.equal(textarea.selectionStart, 11);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-008#S12
 test("block textareas resize on input and preview layout changes", () => {
   const harness = createRuntimeHarness();
   harness.editModeButton.dispatch("click");
@@ -305,6 +308,7 @@ test("block textareas resize on input and preview layout changes", () => {
   });
   const textarea = harness.createdElements.find((element) => element.tagName === "TEXTAREA");
   assert.ok(textarea);
+  assert.equal(textarea.rows, 1, "one row high at creation");
   assert.equal(textarea.style.height, `${textarea.scrollHeight}px`);
   for (const [height, resize] of [
     [3_000, () => textarea.dispatch("input")],
@@ -319,13 +323,17 @@ test("block textareas resize on input and preview layout changes", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-008#S4
 test("edit mode loads raw Markdown and saves changes when the block loses focus", () => {
   const harness = createRuntimeHarness();
   harness.editModeButton.dispatch("click");
   harness.dispatchDocument("click", { target: harness.mappings[1], preventDefault: () => undefined });
   const request = harness.messages.at(-1);
+  assert.deepEqual([request?.type, request?.line, request?.endLine], ["previewEditOpen", 50, 52]);
+  assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-editing"), "true", "the block is hidden");
+  assert.ok(blockEditorOf(harness.mappings[1]), "an editor frame is shown after it");
   const editId = request?.editId;
   const originalText = "**Raw line one**\n\nRaw line two\n";
   harness.dispatchMessage({
@@ -366,6 +374,8 @@ test("edit mode loads raw Markdown and saves changes when the block loses focus"
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-006#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-006#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-002#S5
 // A list item is edited on its own, so the hover marks the item, not the list (it marked the whole
 // list before list items were edited one by one).
 test("edit mode hover marks the list item that a click would edit", () => {
@@ -420,6 +430,8 @@ test("an opened block editor shows its line range, Done and Cancel on one row", 
   const cancel = findButton(harness, "Cancel editing and restore the original text");
   assert.equal(cancel.textContent, "Cancel");
   assert.equal(cancel.disabled, false);
+  assert.equal(cancel.getAttribute("title"), "Cancel (Esc)");
+  assert.deepEqual(cancel.parentElement?.childElements.map((button) => button.textContent), ["Done", "Cancel"]);
 });
 
 test("the status line shares one row with the Done and Cancel buttons", () => {
@@ -470,7 +482,6 @@ test("Cancel cancels only what reached the document", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S2
 test("Done posts a final save and both buttons keep the textarea focused on press", () => {
   const harness = createRuntimeHarness();
   const textarea = openRawEditor(harness);
@@ -530,6 +541,7 @@ test("raw Markdown block edits autosave on input without disabling the textarea"
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-016#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-016#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-016#S3
 test("arrow boundaries transfer block editing in every direction", () => {
   const cases = [
     { key: "ArrowLeft", position: 0, line: 1, source: "Previous block\n", caret: "end" },
@@ -642,6 +654,8 @@ test("Cmd+Enter and Ctrl+Enter finish the block editor like Done", () => {
 // CR 119: the undo, redo, select-all and delete-line keys of the block textarea are VS Code key
 // bindings. The page cancels the native action (so the command never runs twice) and lets the key
 // reach VS Code (no stopPropagation), whose `previewEditCommand` answer applies the command.
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S8
 test("CR 119: the VS Code editing keys cancel the native action in the block textarea and reach VS Code", () => {
   for (const [platform, primary] of [[undefined, "ctrlKey"], ["MacIntel", "metaKey"]] as const) {
     const harness = createRuntimeHarness(platform === undefined ? {} : { platform });
@@ -676,6 +690,8 @@ test("CR 119: the VS Code editing keys cancel the native action in the block tex
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-003#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-003#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S6
 test("CR 119: a previewEditCommand from VS Code undoes, redoes, selects all and deletes a line in the focused text box", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -725,7 +741,6 @@ test("Escape in an unchanged Markdown block editor closes it without a message",
   assert.equal(harness.mappings[1].contains(textarea.parentElement as RuntimeElement), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S4
 test("STAB-03: an editor the host watches reports its close; without a watch the close stays silent", () => {
   const harness = createRuntimeHarness();
@@ -740,8 +755,14 @@ test("STAB-03: an editor the host watches reports its close; without a watch the
   assert.deepEqual(closed.map((message) => message.type), ["previewEditClosed"]);
   assert.equal(closed[0]?.editId, editId);
   assert.equal(closed[0]?.documentId, "file:///active.md");
+  const unwatched = createRuntimeHarness();
+  const silent = openBlockEditorWithSource(unwatched);
+  const before = unwatched.messages.length;
+  silent.dispatch("keydown", { key: "Escape", preventDefault: () => undefined });
+  assert.deepEqual(unwatched.messages.slice(before), [], "an editor the host does not watch closes silently");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S4
 test("STAB-03: a watch for an editor that is already closed is answered at once", () => {
   const harness = createRuntimeHarness();
   const messageCount = harness.messages.length;
@@ -751,6 +772,7 @@ test("STAB-03: a watch for an editor that is already closed is answered at once"
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-012#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S4
 test("STAB-03: a watch sent while the host already follows another document is still answered", () => {
   // The host switched to the next document while this page still shows the previous one: the
   // watch carries the new document id, and the page must answer it by editor id, or the host
@@ -787,7 +809,6 @@ test("typing is saved once after the autosave delay, carrying the last text", ()
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S3
 test("pagehide flushes a pending autosave without waiting for the timer", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -800,8 +821,10 @@ test("pagehide flushes a pending autosave without waiting for the timer", () => 
   assert.equal(saves[0].final, false);
   assert.equal(saves[0].editedText, "Typed\n");
   assert.equal(harness.pendingTimerCount(), 0);
+  assert.equal(textarea.removed, false, "the editor stays open");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S1
 test("visibilitychange to hidden flushes a pending autosave without waiting for the timer", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -815,8 +838,10 @@ test("visibilitychange to hidden flushes a pending autosave without waiting for 
   assert.equal(saves[0].final, false);
   assert.equal(saves[0].editedText, "Typed\n");
   assert.equal(harness.pendingTimerCount(), 0);
+  assert.equal(textarea.removed, false, "the editor stays open");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S1
 test("hide events post nothing when no edit is pending or the page stays visible", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -858,6 +883,7 @@ function arrowAt(
   return result;
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-016#S3
 test("ArrowUp/ArrowDown inside a wrapped logical line move the caret instead of leaving the block", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -922,6 +948,7 @@ test("typing * or _ on a selection wraps it, keeps it selected and wraps again o
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S4
 test("marker wrapping falls back to a direct edit and autosaves when execCommand is unavailable", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -936,6 +963,7 @@ test("marker wrapping falls back to a direct edit and autosaves when execCommand
   assert.equal(save?.editedText, "*foo*\n");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S2
 test("marker keys stay native without a selection, with modifiers or during IME composition", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -946,6 +974,7 @@ test("marker keys stay native without a selection, with modifiers or during IME 
   assert.equal(typeKey(textarea, "*", { isComposing: true }), false);
   assert.equal(typeKey(textarea, "*", { ctrlKey: true }), false);
   assert.equal(typeKey(textarea, "*", { metaKey: true }), false);
+  assert.equal(typeKey(textarea, "*", { altKey: true }), false);
   assert.equal(typeKey(textarea, "a"), false);
   assert.equal(typeKey(textarea, "Dead"), false);
   assert.equal(textarea.value, "foo");
@@ -965,7 +994,7 @@ test("a table cell wraps its selection with the marker too", () => {
   assert.match(String(harness.messages.at(-1)?.editedText ?? ""), /_foo_/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-123#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-123#S1
 test("Cmd/Ctrl+B, Cmd/Ctrl+I and Ctrl+/ (a plain comment) edit the block text box in one native step without saving", () => {
   const cases: [Record<string, unknown>, string, [number, number], string][] = [
     [{ ctrlKey: true, code: "KeyB", key: "b" }, "say foo now", [4, 7], "say **foo** now"],
@@ -1000,6 +1029,7 @@ test("Cmd/Ctrl+B, Cmd/Ctrl+I and Ctrl+/ (a plain comment) edit the block text bo
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-123#S4
 test("editing shortcuts are ignored while composing, with AltGr or with Shift", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -1018,6 +1048,7 @@ test("editing shortcuts are ignored while composing, with AltGr or with Shift", 
   assert.equal(calls.length, 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-123#S4
 test("the editing shortcuts do not touch the table cell editor", () => {
   const harness = createRuntimeHarness();
   const { input } = openTableCellEditorForTab(harness);
@@ -1025,6 +1056,8 @@ test("the editing shortcuts do not touch the table cell editor", () => {
   input().value = "a foo b";
   input().setSelectionRange(2, 5);
   assert.equal(typeKey(input(), "b", { metaKey: true, code: "KeyB" }), false);
+  assert.equal(typeKey(input(), "/", { ctrlKey: true, code: "Slash" }), false);
+  assert.equal(typeKey(input(), "/", { metaKey: true, code: "Slash" }), false);
   assert.equal(input().value, "a foo b");
   assert.equal(calls.length, 0);
 });
@@ -1044,13 +1077,17 @@ test("Enter continuation and Tab indentation use the undo-preserving execCommand
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-003#S1
 // CR 119: as in the block textarea, the keys reach VS Code with the native action cancelled.
-test("CR 119: undo and redo keys of the table cell editor cancel the native action and reach VS Code", () => {
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S8
+test("CR 119: the VS Code editing keys of the table cell editor cancel the native action and reach VS Code", () => {
   const harness = createRuntimeHarness();
   const { input } = openTableCellEditorForTab(harness);
   for (const init of [
     { key: "z", keyCode: 90, ctrlKey: true },
     { key: "Z", keyCode: 90, ctrlKey: true, shiftKey: true },
     { key: "y", ctrlKey: true },
+    { key: "a", ctrlKey: true },
+    { key: "K", ctrlKey: true, shiftKey: true },
   ]) {
     let stopped = 0;
     let prevented = 0;
@@ -1064,6 +1101,7 @@ test("CR 119: undo and redo keys of the table cell editor cancel the native acti
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S2
 test("AltGr (ctrlKey and altKey with AltGraph) still wraps the selection, plain Ctrl+Alt does not", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -1078,185 +1116,9 @@ test("AltGr (ctrlKey and altKey with AltGraph) still wraps the selection, plain 
     getModifierState: (name: string) => name === "AltGraph",
   }), true);
   assert.equal(textarea.value, "~foo~");
-});
-
-const FIRST_EDITOR_CLASS = "sphinx-preview-block-editor--first";
-const FIRST_START_CLASS = "sphinx-preview-insert-point--first";
-
-function openBlockEditorElement(harness: RuntimeHarness): RuntimeElement | undefined {
-  return harness.createdElements.find((element) =>
-    element.getAttribute("data-sphinx-preview-block-editor") === "true" && !element.removed);
-}
-
-function openEmptyDocumentEditor(harness: RuntimeHarness): void {
-  harness.dispatchDocument("keydown", {
-    key: "Enter",
-    target: harness.previewContent,
-    preventDefault: () => undefined,
-  });
-}
-
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-019#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-019#S5
-test("top spacing: the editor of the first block of the document carries the first-block class", () => {
-  const harness = createRuntimeHarness({ savedState: { editMode: true } });
-  harness.dispatchDocument("click", { target: harness.mappings[0], preventDefault: () => undefined });
-  sourceReply(harness, "# Title\n");
-  const editor = openBlockEditorElement(harness);
-  assert.ok(editor);
-  assert.ok(editor.className.split(" ").includes(FIRST_EDITOR_CLASS), editor.className);
-});
-
-test("top spacing: the editor of a later block does not carry the first-block class", () => {
-  const harness = createRuntimeHarness({ savedState: { editMode: true } });
-  harness.dispatchDocument("click", { target: harness.mappings[1], preventDefault: () => undefined });
-  sourceReply(harness, "Editable paragraph.\n");
-  const editor = openBlockEditorElement(harness);
-  assert.ok(editor);
-  assert.equal(editor.className.split(" ").includes(FIRST_EDITOR_CLASS), false);
-});
-
-test("top spacing: an insertion editor below another block is not the first-block editor", () => {
-  const harness = createRuntimeHarness({ savedState: { editMode: true } });
-  insertPointAfterLine(harness, 52).childElements[0].dispatch("click", {
-    preventDefault: () => undefined,
-    stopPropagation: () => undefined,
-  });
-  sourceReply(harness, "", { insertAfterLine: 52 });
-  const editor = openBlockEditorElement(harness);
-  assert.ok(editor);
-  assert.equal(editor.className.split(" ").includes(FIRST_EDITOR_CLASS), false);
-});
-
-test("top spacing: the first body block below a properties table is not the first-block editor", () => {
-  const harness = createRuntimeHarness({
-    mapFrontmatter: true,
-    propertiesMapped: true,
-    savedState: { editMode: true },
-  });
-  const properties = harness.mappings.find((block) => block.getAttribute("data-okf-properties") !== null);
-  const first = harness.mappings.find((block) => block !== properties);
-  assert.ok(first);
-  harness.dispatchDocument("click", { target: first, preventDefault: () => undefined });
-  sourceReply(harness, "First block.\n");
-  const editor = openBlockEditorElement(harness);
-  assert.ok(editor);
-  assert.equal(editor.className.split(" ").includes(FIRST_EDITOR_CLASS), false);
-});
-
-test("top spacing: Start writing of an empty document carries the first class, below properties not", () => {
-  const empty = createRuntimeHarness({
-    emptyBody: true,
-    previewStatus: "success",
-    savedState: { editMode: true },
-  });
-  assert.ok(insertPointsOf(empty)[0].className.split(" ").includes(FIRST_START_CLASS));
-  const withProperties = createRuntimeHarness({
-    emptyBody: true,
-    mapFrontmatter: true,
-    propertiesMapped: true,
-    previewStatus: "success",
-    savedState: { editMode: true },
-  });
-  assert.equal(insertPointsOf(withProperties)[0].className.split(" ").includes(FIRST_START_CLASS), false);
-});
-
-test("top spacing: the editor opened from Start writing carries the first-block class", () => {
-  const harness = createRuntimeHarness({
-    emptyBody: true,
-    previewStatus: "success",
-    savedState: { editMode: true },
-  });
-  insertPointAfterLine(harness, 0).childElements[0].dispatch("click", {
-    preventDefault: () => undefined,
-    stopPropagation: () => undefined,
-  });
-  sourceReply(harness, "", { insertAfterLine: 0 });
-  const editor = openBlockEditorElement(harness);
-  assert.ok(editor);
-  assert.ok(editor.className.split(" ").includes(FIRST_EDITOR_CLASS), editor.className);
-});
-
-test("empty document: Enter in edit mode opens the new-block editor like Start writing", () => {
-  const harness = createRuntimeHarness({
-    emptyBody: true,
-    previewStatus: "success",
-    savedState: { editMode: true },
-  });
-  let prevented = false;
-  harness.dispatchDocument("keydown", {
-    key: "Enter",
-    target: harness.previewContent,
-    preventDefault: () => { prevented = true; },
-  });
-  const open = harness.messages.at(-1);
-  assert.equal(open?.type, "previewEditOpen");
-  assert.equal(open?.line, 1);
-  assert.equal(open?.endLine, 1);
-  assert.equal(open?.insertAfterLine, 0);
-  assert.equal(prevented, true);
-});
-
-test("empty document: Enter with a modifier, in a field, outside edit mode or on a filled document does nothing", () => {
-  const opens = (harness: RuntimeHarness, event: Record<string, unknown>): boolean => {
-    const before = harness.messages.length;
-    harness.dispatchDocument("keydown", {
-      key: "Enter",
-      target: harness.previewContent,
-      preventDefault: () => undefined,
-      ...event,
-    });
-    return harness.messages.slice(before).some((message) => message.type === "previewEditOpen");
-  };
-  const emptyOptions = { emptyBody: true, previewStatus: "success", savedState: { editMode: true } };
-  for (const modifier of ["shiftKey", "altKey", "metaKey", "ctrlKey"]) {
-    assert.equal(opens(createRuntimeHarness(emptyOptions), { [modifier]: true }), false, modifier);
-  }
-  assert.equal(opens(createRuntimeHarness(emptyOptions), { isComposing: true }), false);
-  assert.equal(opens(createRuntimeHarness(emptyOptions), { target: new RuntimeElement({}, { scrollY: 0 }, 0, 20, "textarea") }), false);
-  assert.equal(opens(createRuntimeHarness(emptyOptions), { target: new RuntimeElement({}, { scrollY: 0 }, 0, 20, "input") }), false);
-  assert.equal(opens(createRuntimeHarness({ emptyBody: true, previewStatus: "success" }), {}), false, "reading mode");
-  assert.equal(opens(createRuntimeHarness({ emptyBody: true, previewStatus: "error", savedState: { editMode: true } }), {}), false, "failed render");
-  assert.equal(opens(createRuntimeHarness({ savedState: { editMode: true } }), {}), false, "document with blocks");
-  const harness = createRuntimeHarness(emptyOptions);
-  assert.equal(opens(harness, {}), true);
-  assert.equal(opens(harness, {}), false, "an editor is already open");
-});
-
-test("empty document: Cmd/Ctrl+Enter saves the new block and Escape cancels back to Start writing", () => {
-  const save = createRuntimeHarness({
-    emptyBody: true,
-    previewStatus: "success",
-    savedState: { editMode: true },
-  });
-  openEmptyDocumentEditor(save);
-  sourceReply(save, "", { insertAfterLine: 0 });
-  const textarea = save.createdElements.find((element) => element.tagName === "TEXTAREA");
-  assert.ok(textarea);
-  textarea.value = "# Hello";
-  textarea.dispatch("input");
-  textarea.dispatch("keydown", { key: "Enter", metaKey: true, preventDefault: () => undefined });
-  const saved = save.messages.at(-1);
-  assert.equal(saved?.type, "previewEditSave");
-  assert.equal(saved?.final, true);
-  assert.equal(saved?.insertAfterLine, 0);
-  assert.equal(saved?.editedText, "# Hello");
-
-  const cancel = createRuntimeHarness({
-    emptyBody: true,
-    previewStatus: "success",
-    savedState: { editMode: true },
-  });
-  openEmptyDocumentEditor(cancel);
-  sourceReply(cancel, "", { insertAfterLine: 0 });
-  const field = cancel.createdElements.find((element) => element.tagName === "TEXTAREA");
-  assert.ok(field);
-  field.dispatch("keydown", { key: "Escape", preventDefault: () => undefined });
-  assert.equal(cancel.messages.some((message) => message.type === "previewEditSave"), false);
-  const point = insertPointsOf(cancel)[0];
-  assert.ok(point, "Start writing is still there");
-  assert.equal(point.getAttribute("data-sphinx-preview-editing"), null);
-  assert.equal(openBlockEditorElement(cancel), undefined);
+  textarea.setSelectionRange(1, 4);
+  assert.equal(typeKey(textarea, "`", { ctrlKey: true, altKey: true, getModifierState: () => true }), true);
+  assert.equal(textarea.value, "~`foo`~");
 });
 
 test("ArrowUp from the first body block under a properties table keeps the editor open", () => {
@@ -1290,7 +1152,6 @@ test("ArrowUp from the first body block under a properties table keeps the edito
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-039#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-039#S3
 test("CR 169: a block source that arrives after the find bar took the focus leaves it in the find field", () => {
   const harness = createRuntimeHarness({ trackFocus: true });
   harness.editModeButton.dispatch("click");
@@ -1313,7 +1174,6 @@ test("CR 169: a block source that arrives after the find bar took the focus leav
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-039#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-039#S3
 test("CR 188: text typed after click, find and a late source goes to the find field, not the Markdown", () => {
   const harness = createRuntimeHarness({ trackFocus: true });
   harness.editModeButton.dispatch("click");
@@ -1350,7 +1210,6 @@ test("CR 188: text typed after click, find and a late source goes to the find fi
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-039#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-039#S3
 test("CR 169: a block source that arrives with the focus still on the page takes the focus", () => {
   const harness = createRuntimeHarness({ trackFocus: true });
   harness.editModeButton.dispatch("click");
@@ -1415,7 +1274,6 @@ test("CR 312: Cmd+S and Ctrl+S in the block text box are left to VS Code (not st
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-016#S6
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-016#S7
 test("the arrows at the edge of a list item editor go to the next or previous item, then past the list", () => {
   // The default page has blocks at lines 1, 50 and 100; a list at line 60 holds two items, 60 to 61
   // and 62 to 63.

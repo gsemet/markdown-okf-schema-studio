@@ -48,6 +48,8 @@ tested_in_files:
 - test/integration/realInput/editorWidgets.ts
 - test/page/blockReq.requirements.test.ts
 - test/page/fmtableReqFrontmatter.requirements.test.ts
+- test/page/runtimeEditPinScenarios.test.ts
+- test/page/runtimeFrontmatterEditor.test.ts
 - test/page/runtimeScroll.test.ts
 - test/session/blockReq.requirements.test.ts
 - test/visual/scenarioDefinitions2.ts
@@ -125,12 +127,12 @@ table or properties section at its screen position.
 ### Verification notes
 
 - Method: test/page/runtimeScroll.test.ts with `a final block save carries the edited element's pin; an autosave does not` changes the target geometry when the saving status appears and checks that the final save retains the pre-status pin.
-- Method: test/integration/realInput/editorWidgets.ts with the markers in test/integration/realInput/markers.ts: real-input scenario scenarioSaveKeepsBlockInPlace (screenshot block-editing/r19) checks the block pin and the opening without a jump; the same scenario with the id table-editing/r07-save-keeps-table-in-place checks the table row (drift at most 3 px).
-- Method: test/visual/scenarioDefinitions2.ts: visual scenarios block-editing/v13 (dark, 900 px) and block-editing/v14 (light, 460 px) check the block pin and the opening of an editor; docs/scroll-anchoring.md rule R7.
+- Method: test/integration/realInput/editorWidgets.ts: real-input scenario scenarioSaveKeepsBlockInPlace (screenshot block-editing/r19) checks that a saved list stays in place (drift at most 3 px); the same scenario with the id table-editing/r07-save-keeps-table-in-place checks the table row.
+- Method: test/visual/scenarioDefinitions2.ts: visual scenarios block-editing/v13 (dark, 900 px) and block-editing/v14 (light, 460 px) check the opening of an editor; docs/scroll-anchoring.md rule R7.
 - Method: test/session/blockReq.requirements.test.ts (the host stores the pin, a save without a pin) with `a final save with a pin stores it for five seconds, a save without the two fields stores none`.
 - Method: test/page/blockReq.requirements.test.ts (closing an editor scrolls the page back, close without a shift) with `closing an editor scrolls the page back by the shift applied on opening`.
 - Method: test/page/fmtableReqFrontmatter.requirements.test.ts (properties field save carries the pin) with `a field save carries the source line and viewport top of the properties section`.
-- Criteria: pinFields returns an empty object outside the bounds; storePendingPin ignores messages without both fields; keepTextInPlaceBelowPalette returns the shift and stores it in paletteShift; the target scroll on close is clamped between 0 and the maximum scroll; the hidden-element fallback of the table row is read from pinFields and has no table-specific test; the page at the top case has no test of its own.
+- Criteria: pinFields returns an empty object outside the bounds; storePendingPin ignores messages without both fields; keepTextInPlaceBelowPalette returns the shift and stores it in paletteShift; the target scroll on close is clamped between 0 and the maximum scroll; the hidden-element fallback of the table row is read from pinFields; test/page/runtimeEditPinScenarios.test.ts covers it, the pin of a hidden paragraph and of an insertion, and the out of range values, and test/page/blockReq.requirements.test.ts the page at the top (`opening an editor on a page at its very top does not scroll it`).
 
 <!-- okf:links:start -->
 ### Links

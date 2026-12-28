@@ -6,11 +6,11 @@ import { frontmatterSaves, patchMessage } from "./runtimeTestSupport";
 
 /** A frontmatter save the host ends without a render still ends the field (CR 475, H1). */
 
-// @tests_req SwRS-MDOKFSTUDIO-FM-028#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-053#S3
+// @tests_req SwRS-MDOKFSTUDIO-FM-028#S11
 // @tests_req SwRS-MDOKFSTUDIO-FM-028#S11
 // @tests_req SwRS-MDOKFSTUDIO-FM-028#S3
-// @tests_req SwRS-MDOKFSTUDIO-FM-028#S11
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-053#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-028#S3
 test("an unchanged frontmatter save closes the field instead of waiting for a render", () => {
   const harness = createRuntimeHarness({
     mapFrontmatter: true,
@@ -133,8 +133,6 @@ const SAVES: Array<{ name: string; start: () => Saving }> = [
 
 for (const save of SAVES) {
   // @tests_req SwRS-MDOKFSTUDIO-FM-028#S8
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-053#S2
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-053#S3
   test(`${save.name}: the control is disabled and Escape is ignored while the save is in flight`, () => {
     const { harness, control, cell } = save.start();
     assert.equal(control.disabled, true, "the control is disabled");
@@ -145,17 +143,20 @@ for (const save of SAVES) {
   // @tests_req SwRS-MDOKFSTUDIO-FM-028#S5
   // @tests_req SwRS-MDOKFSTUDIO-FM-028#S11
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-053#S2
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-013#S6
   test(`${save.name}: an error answer gives the control back and Escape closes the field`, () => {
     const { harness, editId, control, cell } = save.start();
+    const typed = control.value;
     harness.dispatchMessage({ type: "previewFrontmatterResult", ...IDENTITY, editId, error: "Not saved." });
+    assert.equal(control.value, typed, "the control still holds the writer's text");
     assert.equal(control.disabled, false, "the control is enabled again");
     assert.ok(harness.createdElements.some((element) => element.textContent === "Not saved." && !element.removed), "the error shows");
+    assert.equal(cell.getAttribute("data-okf-editing"), "true", "the editor stays open with the message");
     control.dispatch("keydown", { key: "Escape", preventDefault: () => undefined });
     assert.equal(cell.getAttribute("data-okf-editing"), null, "Escape closes the field");
   });
 
   // @tests_req SwRS-MDOKFSTUDIO-FM-028#S11
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-053#S1
   test(`${save.name}: saved, then the content patch closes the field`, () => {
     const { harness, editId, cell } = save.start();
     harness.dispatchMessage({ type: "previewFrontmatterResult", ...IDENTITY, editId, saved: true });

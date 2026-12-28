@@ -11,8 +11,8 @@ test("both edges in one admonition body: inside only, no fence line", async () =
   await assertCopy(TWO, at("First one.", 6), at("Second line.", "end"), "one.\n\nSecond line.", "one.\n\nSecond line.");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S4
 test("a start in admonition A and an end after it gets A's opening line", async () => {
   await assertCopy(
     TWO,
@@ -23,7 +23,6 @@ test("a start in admonition A and an end after it gets A's opening line", async 
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S4
 test("a start before admonition A and an end in it gets A's closing line", async () => {
   await assertCopy(
@@ -47,6 +46,8 @@ test("a start in A and an end in the next admonition B gets A's opening and B's 
   );
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S3
 test("a blockquote copied inside only loses its prefix, crossed at the start it keeps it on the first line", async () => {
   const source = "> quoted one\n> quoted two\n\nafter\n";
@@ -54,6 +55,8 @@ test("a blockquote copied inside only loses its prefix, crossed at the start it 
   await assertCopy(source, at("quoted two", 7), at("after", 3), "two\n\naft", "> two\n\naft");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S3
 test("an alert copied inside only loses its prefix, crossed at the start it gets its type line", async () => {
   const source = "> [!NOTE]\n> alert one\n> alert two\n\nafter\n";
@@ -66,6 +69,8 @@ const NESTED = [
 ].join("\n");
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S4
 test("an admonition in an admonition: inner only, inner opening, both openings, both closings", async () => {
   await assertCopy(NESTED, at("Inner text.", 2), at("Inner text.", 7), "ner t", "ner t");
   await assertCopy(
@@ -92,17 +97,18 @@ test("an admonition in an admonition: inner only, inner opening, both openings, 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S4
 test("an unclosed colon fence with the end inside it adds nothing", async () => {
   const source = ":::{note}\nOpen one.\n\nOpen two.\n";
   await assertCopy(source, at("Open one.", 2), at("Open two.", 4), "en one.\n\nOpen", "en one.\n\nOpen");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-062#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-062#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-062#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S4
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-067#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-067#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-067#S3
 test("the base seam cases with the setting on", async () => {
   await assertCopy("Hello **world** again\n", at("world", 1), at(" again", "end"), "orld** again", "**orld** again");
   await assertCopy("## Hello\n", at("Hello", 2), at("Hello", "end"), "llo", "## llo");

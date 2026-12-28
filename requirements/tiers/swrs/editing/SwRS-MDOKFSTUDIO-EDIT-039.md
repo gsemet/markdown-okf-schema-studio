@@ -34,6 +34,7 @@ implemented_in_files:
 - src/page/features/textControls.ts
 tested_in_files:
 - test/page/runtimeBlockEditor.test.ts
+- test/page/runtimeEditorScenarios.test.ts
 - test/page/runtimeTableCellEditor.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []

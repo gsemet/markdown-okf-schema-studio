@@ -5,7 +5,10 @@ import { createRuntimeHarness, RuntimeElement, type RuntimeHarness } from "./run
 import {
   addOkfLink,
   cellMarkup,
+  findButton,
   frontmatterSaves,
+  insertPointAfterLine,
+  insertPointsOf,
   noop,
   openBlockEditorWithSource,
   openFrontmatterValueEditor,
@@ -13,6 +16,7 @@ import {
   openTableCellEditorForTab,
   openTextFieldEditor,
   propertiesMessage,
+  sourceReply,
   t21ClickEvent,
 } from "./runtimeTestSupport";
 
@@ -27,6 +31,32 @@ function slashMenuOf(harness: RuntimeHarness): RuntimeElement | undefined {
     element.getAttribute("data-slash-menu") === "true" && !element.removed);
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-115#S1
+test("a slash at a line start or after a space opens the menu in the insertion, Start writing and table cell editors", () => {
+  const slash = (harness: RuntimeHarness, control: RuntimeElement, value: string): void => {
+    control.value = value;
+    control.setSelectionRange(value.length, value.length);
+    control.dispatch("input", { data: "/", inputType: "insertText" });
+    assert.ok(slashMenuOf(harness), JSON.stringify(value));
+  };
+  const openAt = (harness: RuntimeHarness, line: number): RuntimeElement => {
+    insertPointAfterLine(harness, line).childElements[0].dispatch("click", { preventDefault: noop, stopPropagation: noop });
+    sourceReply(harness, "", { insertAfterLine: line });
+    return harness.createdElements.filter((element) => element.tagName === "TEXTAREA").at(-1)!;
+  };
+  for (const value of ["/", "word /"]) {
+    const between = createRuntimeHarness();
+    between.editModeButton.dispatch("click");
+    slash(between, openAt(between, Number(insertPointsOf(between).at(-1)!.getAttribute("data-sphinx-insert-after-line"))), value);
+    const empty = createRuntimeHarness({ emptyBody: true, previewStatus: "success", savedState: { editMode: true } });
+    slash(empty, openAt(empty, 0), value);
+    const table = createRuntimeHarness();
+    slash(table, openTableCellEditor(table), value);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-115#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-118#S5
 test("P11: typing / in a block editor opens the menu, Enter applies it and Escape keeps the editor", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -61,6 +91,106 @@ test("P11: typing / in a block editor opens the menu, Enter applies it and Escap
   assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-editing"), null, "the next Escape cancels the editor");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-118#S7
+test("a key, a mouse release or a selection that leaves the /query closes the menu and keeps the text", () => {
+  const editors: Array<[string, (harness: RuntimeHarness) => RuntimeElement]> = [
+    ["block", openBlockEditorWithSource], ["table cell", openTableCellEditor],
+  ];
+  for (const [name, open] of editors) {
+    for (const [kind, start, end] of [["keyup", 0, 0], ["mouseup", 0, 0], ["select", 4, 6]] as const) {
+      const harness = createRuntimeHarness();
+      const textarea = open(harness);
+      textarea.value = "a /ta";
+      textarea.setSelectionRange(3, 3);
+      textarea.dispatch("input", { data: "/", inputType: "insertText" });
+      assert.ok(slashMenuOf(harness), name);
+      textarea.setSelectionRange(start, end);
+      textarea.dispatch(kind, { key: "ArrowLeft" });
+      assert.equal(slashMenuOf(harness), undefined, name + " " + kind);
+      assert.equal(textarea.value, "a /ta", name + " " + kind);
+    }
+  }
+});
+
+function slashIdsOf(harness: RuntimeHarness): Array<string | null> {
+  const walk = (element: RuntimeElement): RuntimeElement[] =>
+    element.childElements.flatMap((child) => [child, ...walk(child)]);
+  const options = walk(slashMenuOf(harness)!).filter((element) => element.getAttribute("data-slash-id") !== null);
+  // The harness keeps the rows of the earlier renders: the current list starts at the last row 0.
+  const first = options.map((element) => element.getAttribute("id")?.endsWith("-option-0")).lastIndexOf(true);
+  return options.slice(first).map((element) => element.getAttribute("data-slash-id"));
+}
+
+/** Types `text` after the text already in the box, one input event per character. */
+function typeInto(textarea: RuntimeElement, text: string): void {
+  for (const char of text) {
+    textarea.value += char;
+    textarea.selectionStart = textarea.selectionEnd = textarea.value.length;
+    textarea.dispatch("input", { data: char, inputType: "insertText" });
+  }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-116#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-117#S3
+test("/kbd lists Key (MyST) first in MyST mode, /key the exact label Key; GFM mode lists Key alone", () => {
+  for (const query of ["kbd", "key"]) {
+    for (const [mode, open] of [["myst", openBlockEditorWithSource], ["gfm", openBlockEditorWithSource],
+      ["myst", openTableCellEditor], ["gfm", openTableCellEditor]] as const) {
+      const harness = createRuntimeHarness({ initialPaletteMode: mode });
+      const textarea = open(harness);
+      textarea.value = "";
+      textarea.setSelectionRange(0, 0);
+      typeInto(textarea, "/" + query);
+      const ids = slashIdsOf(harness);
+      assert.equal(ids[0], mode === "myst" && query === "kbd" ? "roleKbd" : "kbd", mode + " /" + query);
+      assert.ok(ids.includes("kbd"), mode + " /" + query);
+      assert.equal(ids.includes("roleKbd"), mode === "myst", mode + " /" + query);
+    }
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-116#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-117#S3
+test("in MyST mode the block editor lists the MyST admonition before the alert of the same name", () => {
+  for (const type of ["warning", "note"]) {
+    const harness = createRuntimeHarness({ initialPaletteMode: "myst" });
+    const textarea = openBlockEditorWithSource(harness);
+    textarea.value = "";
+    typeInto(textarea, "/" + type);
+    assert.deepEqual(slashIdsOf(harness).slice(0, 2), ["admonition:" + type, "alert:" + type.toUpperCase()]);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-118#S8
+test("Ctrl+B with the menu open closes it and reaches the Bold shortcut", () => {
+  const harness = createRuntimeHarness();
+  const textarea = openBlockEditorWithSource(harness);
+  textarea.value = "";
+  typeInto(textarea, "Intro /");
+  assert.ok(slashMenuOf(harness));
+  let prevented = 0;
+  textarea.dispatch("keydown", { key: "b", code: "KeyB", ctrlKey: true, preventDefault: () => { prevented += 1; } });
+  assert.ok(!slashMenuOf(harness), "the menu is closed");
+  assert.equal(prevented >= 1, true, "the shortcut handler takes the key");
+  assert.equal(textarea.value, "Intro /****");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-118#S8
+for (const [name, platform, chord] of [["Ctrl", undefined, { ctrlKey: true }], ["Cmd", "MacIntel", { metaKey: true }]] as const) {
+  test(`the Comment shortcut's slash chord never opens the menu (${name} with /)`, () => {
+    const harness = createRuntimeHarness(platform ? { platform } : {});
+    const textarea = openBlockEditorWithSource(harness);
+    textarea.value = "x ";
+    textarea.selectionStart = textarea.selectionEnd = 2;
+    let prevented = 0;
+    textarea.dispatch("keydown", { key: "/", code: "Slash", ...chord, preventDefault: () => { prevented += 1; } });
+    assert.equal(prevented >= 1, true, "the chord is taken, so no slash is typed");
+    assert.equal(textarea.value, "<!-- x -->");
+    assert.equal(slashMenuOf(harness), undefined);
+  });
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-118#S7
 test("P11: the menu closes when the text box loses the focus", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -70,6 +200,19 @@ test("P11: the menu closes when the text box loses the focus", () => {
   assert.ok(slashMenuOf(harness));
   textarea.dispatch("blur");
   assert.equal(slashMenuOf(harness), undefined);
+  assert.equal(textarea.value, "/");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-118#S7
+test("finishing the editor closes the menu and leaves the text as typed", () => {
+  const harness = createRuntimeHarness();
+  const textarea = openBlockEditorWithSource(harness);
+  textarea.value = "";
+  typeInto(textarea, "Intro /ta");
+  assert.ok(slashMenuOf(harness));
+  findButton(harness, "Cancel editing and restore the original text").dispatch("click", { preventDefault: () => undefined });
+  assert.ok(!slashMenuOf(harness), "the menu is closed");
+  assert.equal(textarea.value, "Intro /ta");
 });
 
 // CR 025: typed text is saved before the preview leaves the document.
@@ -94,6 +237,7 @@ test("CR 025: following a link right after typing posts the final save before th
   assert.equal(harness.pendingTimerCount(), 0, "the autosave timer is gone");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S5
 test("CR 025: an anchor link inside the page keeps the open editor", () => {
   const harness = createRuntimeHarness();
   const link = new RuntimeElement({ "data-sphinx-preview-navigation": "#section" }, harness.windowState, 0, 20, "a");
@@ -104,9 +248,11 @@ test("CR 025: an anchor link inside the page keeps the open editor", () => {
   const before = harness.messages.length;
   harness.dispatchDocument("click", t21ClickEvent(link, { metaKey: true }));
   assert.equal(messageTypesSince(harness, before).includes("previewEditSave"), false);
+  assert.equal(textarea.removed, false, "the editor is kept");
   harness.flushTimers();
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S5
 test("CR 025: Back right after typing posts the final save before previewHistoryGo", () => {
   const harness = createRuntimeHarness();
   const ids = { documentId: "file:///active.md", revision: 7, requestId: 11 };
@@ -121,6 +267,7 @@ test("CR 025: Back right after typing posts the final save before previewHistory
   assert.equal(harness.messages[before].editedText, "Typed just now\n");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S5
 test("CR 025: Back with an untouched editor open posts only the navigation", () => {
   const harness = createRuntimeHarness();
   const ids = { documentId: "file:///active.md", revision: 7, requestId: 11 };
@@ -131,6 +278,8 @@ test("CR 025: Back with an untouched editor open posts only the navigation", () 
   assert.deepEqual(messageTypesSince(harness, before), ["previewHistoryGo"]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S4
 test("CR 025: a host flush request saves the open editor first, then answers", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -141,12 +290,14 @@ test("CR 025: a host flush request saves the open editor first, then answers", (
   assert.deepEqual(messageTypesSince(harness, before), ["previewEditSave", "previewEditFlushed"]);
   assert.equal(harness.messages[before].final, true);
   assert.equal(harness.messages[before].editedText, "Typed just now\n");
+  assert.equal(harness.messages[before].flush, true);
   const answer = harness.messages[before + 1];
   assert.equal(answer.flushId, "flush-1");
   assert.equal(answer.flushed, true);
   assert.equal(harness.pendingTimerCount(), 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S4
 test("CR 025: a host flush request without an open editor only answers", () => {
   const harness = createRuntimeHarness();
   const before = harness.messages.length;
@@ -155,6 +306,7 @@ test("CR 025: a host flush request without an open editor only answers", () => {
   assert.equal(harness.messages[before].flushed, false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S3
 test("CR 025: a host flush request saves the typed text of an open table cell", () => {
   const harness = createRuntimeHarness();
   const input = openTableCellEditor(harness);
@@ -164,7 +316,19 @@ test("CR 025: a host flush request saves the typed text of an open table cell", 
   harness.dispatchMessage({ type: "previewFlushEdit", flushId: "flush-3" });
   assert.deepEqual(messageTypesSince(harness, before), ["previewEditSave", "previewEditFlushed"]);
   assert.equal(harness.messages[before].final, true);
+  assert.equal(harness.messages[before].flush, true);
   assert.match(String(harness.messages[before].editedText), /\| typed\s*\|/u);
+  assert.equal(harness.messages[before + 1].flushId, "flush-3");
+  assert.equal(harness.messages[before + 1].flushed, true);
+
+  // Text the table model has not received yet (no input event) is copied from the text box first.
+  const unsent = createRuntimeHarness();
+  const box = openTableCellEditor(unsent);
+  const start = unsent.messages.length;
+  box.value = "not yet in the model";
+  unsent.dispatchMessage({ type: "previewFlushEdit", flushId: "flush-4" });
+  assert.deepEqual(messageTypesSince(unsent, start), ["previewEditSave", "previewEditFlushed"]);
+  assert.match(String(unsent.messages[start].editedText), /\| not yet in the model\s*\|/u);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-034#S1
@@ -378,18 +542,37 @@ test("CR 025: pagehide and a hidden page save an open frontmatter editor as a fl
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S1
 test("CR 025: pagehide saves the typed text of an open table cell", () => {
-  const harness = createRuntimeHarness();
-  const input = openTableCellEditor(harness);
-  const before = harness.messages.length;
-  input.value = "typed";
-  input.dispatch("input");
-  harness.dispatchWindow("pagehide");
-  const saves = harness.messages.slice(before).filter((message) => message.type === "previewEditSave");
-  assert.equal(saves.length, 1);
-  assert.match(String(saves[0].editedText), /\| typed\s*\|/u);
+  for (const hide of ["pagehide", "visibilitychange"] as const) {
+    const harness = createRuntimeHarness();
+    const input = openTableCellEditor(harness);
+    const before = harness.messages.length;
+    const hidePage = (): void => {
+      if (hide === "pagehide") {
+        harness.dispatchWindow("pagehide");
+      } else {
+        harness.setVisibilityState("hidden");
+        harness.dispatchDocument("visibilitychange", {});
+      }
+    };
+    input.value = "typed";
+    input.dispatch("input");
+    hidePage();
+    const saves = harness.messages.slice(before).filter((message) => message.type === "previewEditSave");
+    assert.equal(saves.length, 1, hide);
+    assert.equal(saves[0].final, false, hide);
+    assert.match(String(saves[0].editedText), /\| typed\s*\|/u);
+    assert.equal(input.removed, false, "the editor is not closed");
+    // The text is already posted: another hide posts nothing.
+    const posted = harness.messages.length;
+    hidePage();
+    harness.flushTimers();
+    assert.equal(harness.messages.slice(posted).some((message) => message.type === "previewEditSave"), false, hide);
+  }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S4
 test("CR 025: a flushed block save carries the flush flag, a normal save does not", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -404,6 +587,15 @@ test("CR 025: a flushed block save carries the flush flag, a normal save does no
   area.dispatch("input");
   other.flushTimers();
   assert.equal(other.messages.filter((m) => m.type === "previewEditSave").at(-1)?.flush, undefined);
+  // The save of Done carries no flush field either.
+  const done = createRuntimeHarness();
+  const box = openBlockEditorWithSource(done);
+  box.value = "Typed";
+  box.dispatch("input");
+  box.dispatch("keydown", { key: "Enter", ctrlKey: true, preventDefault: () => undefined, stopPropagation: () => undefined });
+  const save = done.messages.filter((m) => m.type === "previewEditSave").at(-1);
+  assert.equal(save?.final, true, "Done posts the final save");
+  assert.equal(save?.flush, undefined);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-034#S2

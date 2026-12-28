@@ -186,9 +186,8 @@ function insertion(id: string, value: string, at: number): { value: string; sele
   };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-131#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S9
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-131#S2
 test("CR 248: tabs inserts a tab set of two tabs set apart, first title selected, in MyST and Full", () => {
   const out = insertion("tabs", "Intro\n\nOutro", 5);
   assert.equal(out.value,
@@ -198,13 +197,50 @@ test("CR 248: tabs inserts a tab set of two tabs set apart, first title selected
   for (const mode of ["myst", "full"] as const) assert.equal(keysByMode[mode].has("tabs"), true, mode);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-131#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S9
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-131#S3
 test("CR 248: plantuml inserts a sequence diagram fence set apart, first message selected, in Full only", () => {
   const out = insertion("plantuml", "Intro\n\nOutro", 5);
   assert.equal(out.value, "Intro\n\n```plantuml\n@startuml\nAlice -> Bob: Hello\n@enduml\n```\n\nOutro");
   assert.equal(out.selected, "Hello");
   for (const mode of ["strict", "gfm", "myst"] as const) assert.equal(keysByMode[mode].has("plantuml"), false, mode);
   assert.equal(keysByMode.full.has("plantuml"), true);
+});
+
+/** What each covered entry writes: the argument its list or form gives, and the syntax it must hold. */
+const WRITES: Record<string, { writes: string; arg?: string; text?: string }> = {
+  "heading:2": { writes: "## " }, table: { writes: "| --- |", arg: "2x2" },
+  columnAlign: { writes: ":---:", arg: "center", text: "| a |\n| --- |\n| 1 |" },
+  checkbox: { writes: "- [ ] " }, footnote: { writes: "[^1]: " }, "alert:NOTE": { writes: "> [!NOTE]" },
+  strikethrough: { writes: "~~" }, bold: { writes: "**" }, codeFence: { writes: "```\n" },
+  math: { writes: "$paragraph$", arg: "inline" }, "admonition:note": { writes: ":::{note}" },
+  "admonition:tip": { writes: ":::{tip}" }, "admonition:warning": { writes: ":::{warning}" },
+  "admonition:important": { writes: ":::{important}" }, "admonition:danger": { writes: ":::{danger}" },
+  "admonition:versionadded": { writes: ":::{versionadded}" },
+  "admonition:versionchanged": { writes: ":::{versionchanged}" },
+  "admonition:deprecated": { writes: ":::{deprecated}" }, dropdown: { writes: ":class: dropdown" },
+  card: { writes: ":::{card}" }, grid: { writes: "{grid-item-card}" }, tabs: { writes: "{tab-item}" },
+  figure: { writes: ":::{figure} a.png", arg: "a.png" }, roleKbd: { writes: "{kbd}`" },
+  ref: { writes: "{ref}`", arg: "target" }, deflist: { writes: "\n: " }, mermaid: { writes: "```mermaid" },
+  plantuml: { writes: "```plantuml" }, vegaLite: { writes: "```vega-lite" }, vega: { writes: "```vega\n" },
+  image: { writes: "![", arg: "a.png" }, toc: { writes: "[TOC]" }, details: { writes: "<details>" },
+  kbd: { writes: "<kbd>" }, sub: { writes: "{sub}`" }, option: { writes: "- ( ) " },
+  todo: { writes: "<!-- TODO: " }, thread: { writes: ":thread" },
+};
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-128#S1
+test("each covered entry writes its syntax, by itself or through the form it opens", () => {
+  const actions = createEditActions(["python"], createMarkdownTableTools());
+  for (const row of SYNTAXES.filter(isCovered)) {
+    const [id, variant] = row.slash.split(":");
+    const action = actions.byId.get(id as never)!;
+    // The code-block entry only opens its form, which writes the directive (SwRS-MDOKFSTUDIO-EDIT-127).
+    if (action.panel === "codeBlock") continue;
+    const { writes, arg = variant, text = "A paragraph." } = WRITES[row.slash];
+    const written = action.apply({
+      value: text, selectionStart: 2, selectionEnd: Math.min(11, text.length), scope: "block",
+      ...(arg === undefined ? {} : { arg }),
+    });
+    assert.ok(written?.text.includes(writes), row.syntax + ": " + row.slash + " writes " + writes);
+  }
 });

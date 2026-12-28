@@ -42,7 +42,10 @@ tested_in_files:
 - test/page/modules/editPalette.test.ts
 - test/page/modules/paletteReq.requirements.test.ts
 - test/page/runtimeEditPalette.test.ts
+- test/page/runtimeLinkPanel.test.ts
 - test/page/runtimePaletteActions.test.ts
+- test/page/runtimePalettePopovers.test.ts
+- test/visual/capture_edit_checks.py
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -118,10 +121,12 @@ A button whose action has a popover has aria-haspopup menu and an aria-expanded 
 
 - Method: test/visual/capture_edit_checks.py (placement scenarios: visual scenarios palette-slash/v01-palette-popups-light-900, palette-slash/v15-palette-above-editor-dark-900, palette-slash/v16-palette-above-editor-cream-900, palette-slash/v17-palette-wraps-narrow-dark-360; check_cell_bar_formatting on scenarios table-editing/v02 to v05 for the 460 px and 900 px cell emoji picker, and for Escape after the cell picker)
 - Method: test/page/modules/editPalette.test.ts (T25: the list opens at the caret, in the bar's coordinates; T24: Shift+click keeps the picker open; T24: Escape closes the grid and the popover never leaves the editor stuck; T24: closing the popover while the filter has the focus does not read as leaving; T24: Enter in the filter inserts the first match, Escape returns to the text box)
-- Method: test/page/runtimeEditPalette.test.ts (T21: opening one popover closes the other and a second click closes it; T21: Escape closes an open popover first and only then cancels the editor; T24: a mouse press in the text box closes the picker; T24: typing closes the grid; T24: Escape in the filter closes the picker and keeps the editor; T24: choosing an emoji returns the focus; T22: Escape and Cancel in the link panel; T22: typing and mousedown close the link panel)
+- Method: test/page/runtimeEditPalette.test.ts (T21: opening one popover closes the other and a second click closes it; T21: Escape closes an open popover first and only then cancels the editor; T24: a mouse press in the text box closes the picker; T24: typing closes the grid; T24: Escape in the filter closes the picker and keeps the editor; T24: choosing an emoji returns the focus)
+- Method: test/page/runtimeLinkPanel.test.ts (T22: Escape and Cancel in the link panel; T22: typing and mousedown close the link panel)
+- Method: test/page/runtimePalettePopovers.test.ts (typing or a mouse press in the text box closes each popover and keeps the editor; every button with a popover says so; closing the emoji picker while its filter has the focus)
 - Method: test/page/modules/paletteReq.requirements.test.ts (a button that owns a popover announces it with aria-haspopup and an aria-expanded that follows the popover; Escape in the colour code field closes the picker and gives the focus back)
 - Method: test/page/runtimePaletteActions.test.ts (T32: Escape and Cancel in the figure form; typing in the text box closes the form)
-- Method: test/integration/realInput/editorWidgets.ts (scenarioFigureEditor, via test/integration/realInput/markers.ts: Escape in the figure form)
+- Method: test/integration/realInput/editorWidgets.ts (scenarioFigureEditor: Escape in the figure form)
 - Criteria: The left offset of a popover is the smaller of the button offset and the room left in the bar (the frame width for the alert list), and never negative. After a mousedown or input event of the text box no popover element remains, unless the insertion flag of the popover is set; the link panel closes with restore false. The first Escape closes the popover and posts no cancel; the next one cancels the editor. After closing, the text box is the active element and the leave callback was not called. The mouse press and typing cases of the cell emoji picker, the colour picker and the heading list are not tested separately.
 
 ### Related requirements

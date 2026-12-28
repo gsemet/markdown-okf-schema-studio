@@ -269,8 +269,7 @@ test("a content patch while no option has the focus (an external rewrite) gives 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S1
 test("with a block editor open, a press on an option that blurs the editor before the click writes nothing and keeps the editor open", () => {
   const harness = createRuntimeHarness({
     radioGroup: ["x", " "], captureOrder: true, trackFocus: true, blurOnFocusChange: true,

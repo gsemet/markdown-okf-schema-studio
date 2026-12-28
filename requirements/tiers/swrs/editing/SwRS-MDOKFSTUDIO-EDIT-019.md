@@ -36,8 +36,8 @@ implemented_in_files:
 - src/page/features/blockEditor.ts
 - src/page/features/insertPoints.ts
 tested_in_files:
-- test/page/runtimeBlockEditor.test.ts
 - test/page/runtimeBlockMoves.test.ts
+- test/page/runtimeEmptyDocument.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

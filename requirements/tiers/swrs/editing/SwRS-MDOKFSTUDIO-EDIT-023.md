@@ -52,6 +52,7 @@ implemented_in_files:
 - src/page/features/blockSelectionView.ts
 - src/page/modules/blockSelection.ts
 tested_in_files:
+- test/core/edits/blocksDelete.test.ts
 - test/core/edits/sourceEdits.test.ts
 - test/core/mapping/blockMove.test.ts
 - test/integration/blockClipboard.test.ts
@@ -61,6 +62,8 @@ tested_in_files:
 - test/page/runtimeBlockDelete.test.ts
 - test/page/runtimeBlockMoves.test.ts
 - test/page/runtimeBlockSelection.test.ts
+- test/session/blockReq.requirements.test.ts
+- test/session/emptiedBlockDelete.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

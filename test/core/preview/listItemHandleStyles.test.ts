@@ -26,7 +26,7 @@ test("every list item handle rule is scoped to edit mode", () => {
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S5
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
 test("the list handle layer sits at the page origin and each handle ends left of its column, on its line", () => {
   const rules = listHandleRules();
@@ -36,7 +36,7 @@ test("the list handle layer sits at the page origin and each handle ends left of
   assert.match(body(/\.okf-list-item-handle::before$/u), /transform: translate\(-2\.5px, -5px\);/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S5
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
 test("a block with no room on its left is pushed right by a handle's width, without a max-content width", () => {
   const push = listHandleRules().find(({ selector }) => selector.endsWith('[data-okf-list-shift="true"]'));

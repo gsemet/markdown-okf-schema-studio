@@ -42,8 +42,10 @@ implemented_in_files:
 - src/page/modules/slashMenu.ts
 tested_in_files:
 - test/integration/realInput/textEditing.ts
+- test/page/modules/editPalette.test.ts
 - test/page/modules/inlineCodeAction.test.ts
 - test/page/modules/slashMenu.test.ts
+- test/page/runtimeEditorFlush.test.ts
 - test/visual/gfmClosedGapsScenarios.ts
 - test/visual/slashAdmonitionScenarios.ts
 default_owner_email: gaetan@xeberon.net
@@ -72,11 +74,11 @@ When the slash menu opens, Markdown OKF Studio SHALL list the palette actions of
 ### Scenario S2 (nominal): An empty query groups the commands, a query ranks them
 - GIVEN the MyST mode and the menu just opened
 - WHEN the list is inspected, then the query tab is typed
-- THEN the empty query shows headings Text, Blocks, Insert, Annotations, GFM and MyST in registry order, each row with an icon, the label and the shortcut where there is one, and the query shows one list, the best match first, each row with its category name
+- THEN the empty query shows headings Blocks, Text, Insert, Annotations, GFM and MyST in registry order, each row with an icon, the label and the shortcut where there is one, and the query shows one list, the best match first, each row with its category name
 
 | Query | Outcome |
 | --- | --- |
-| empty | commands under the headings Text, Blocks, Insert, Annotations, GFM and MyST in registry order, each with its icon and its shortcut when it has one |
+| empty | commands under the headings Blocks, Text, Insert, Annotations, GFM and MyST in registry order, each with its icon and its shortcut when it has one |
 | not empty | one list, the best match first, each command with its category name |
 
 ### Scenario S3 (nominal): Variants run an action with a ready-made argument
@@ -123,7 +125,7 @@ When the slash menu opens, Markdown OKF Studio SHALL list the palette actions of
 
 | Palette mode | Outcome |
 | --- | --- |
-| myst | Key and Key (MyST) are both listed; Key (MyST) ranks first for the queries kbd and key |
+| myst | Key and Key (MyST) are both listed; Key (MyST) ranks first for the query kbd, and Key, whose label is the exact match, for the query key |
 | gfm | Key is listed, Key (MyST) is not |
 
 ### Scenario S7 (nominal): Alerts show the icon of their admonition
@@ -150,10 +152,11 @@ When the slash menu opens, Markdown OKF Studio SHALL list the palette actions of
 
 ### Verification notes
 - Method: test/page/modules/inlineCodeAction.test.ts (alert icons equal the admonition icons and are five distinct ones; /h6, /backtick and /code ranking; the list entries and buttons)
-- Method: test/page/modules/slashMenu.test.ts, unit tests "P11: the menu lists exactly the actions of the palette for each mode" (mode lists), "P11: the colour-code button is listed only with the caret inside a colour code" (colour code), "P11: the empty query groups by category, a query lists best match first with the category" (grouping and ranked list), "P11: variants write what choosing the option in the palette popover writes" and "P11: heading is offered as Heading 1 to 6 and Paragraph, alerts and admonitions as their types" (variants), "P11 r2: in MyST the MyST entry ranks before its GFM equivalent; GFM and exact labels are unchanged" (the kbd rows), "P11: no command shows a No command row; Enter and Tab are left to the editor" (No command).
+- Method: test/page/modules/slashMenu.test.ts, unit tests "P11: the menu lists exactly the actions of the palette for each mode" (mode lists), "P11: the colour-code button is listed only with the caret inside a colour code" (colour code), "P11: the empty query groups by category, a query lists best match first with the category" (grouping and ranked list), "P11: variants write what choosing the option in the palette popover writes" and "P11: heading is offered as Heading 1 to 6 and Paragraph, alerts and admonitions as their types" (variants), "P11 r2: in MyST the MyST entry ranks before its GFM equivalent; GFM and exact labels are unchanged" (the kbd rows), "P11: no command shows a No command row; Enter and Tab are left to the editor" (No command), "each heading, alert and admonition variant writes what its popover option writes" (variants against the popovers).
+- Method: test/page/runtimeEditorFlush.test.ts, unit tests "in MyST mode the block editor lists the MyST admonition before the alert of the same name" and "/kbd lists Key (MyST) first in MyST mode, /key the exact label Key; GFM mode lists Key alone".
 - Method: test/page/modules/slashMenu.test.ts, unit tests "P11: the MyST slash menu lists every admonition directive, each with its own icon" and "P11: /versionadded inserts a valid version admonition with the version selected"; visual scenarios palette-slash/v34-slash-myst-admonitions-light-900 and palette-slash/v35-slash-myst-admonitions-dark-900 (the menu scrolled to its last entries, with the icons). The block renders as an admonition titled with the version (see SwRS-MDOKFSTUDIO-MYST-003).
 - Method: test/page/modules/editPalette.test.ts, unit test "CR038: the slash menu offers the conversion only inside a table of the other form" (List table and Pipe table rows of the mode lists).
-- Method: test/integration/realInput/markers.ts and the real-window scenario scenarioSlashMenu in test/integration/realInput/textEditing.ts (palette-slash/r01-slash-no-command) (No command).
+- Method: the real-window scenario scenarioSlashMenu in test/integration/realInput/textEditing.ts (palette-slash/r01-slash-no-command) (No command).
 - Method: visual scenarios palette-slash/v11-slash-strict-light-900, palette-slash/v12-slash-gfm-light-900, palette-slash/v13-slash-myst-light-900 (mode lists and grouping), palette-slash/v14-slash-myst-filtered-dark-900 (ranked list with categories), palette-slash/v12-slash-gfm-light-900 (the nomatch state), palette-slash/v09-mode-myst-light-900 (the kbd role button).
 - Criteria: The entries are those returned by the palette, so the menu rebuilds with the palette mode. The groups follow the first appearance of each palette group; the shortcut text is the one of the palette tooltip. The aliases are h1 title heading1, h2 heading2 and so on up to h6, backtick monospace mono tt and snippet inline for Inline code, text plain p for Paragraph, the type name callout github for alerts and the type name callout admonition for admonitions (see also for See also). The No command row has the role option, aria-disabled true and data-slash-none. SwRS-MDOKFSTUDIO-EDIT-072 states that both Key buttons are offered in MyST mode.
 - Details: the list follows the order of the palette buttons, leaves out the caret-dependent buttons that are hidden, adds the variants and the two list entries, and shows each entry with an icon and a shortcut while the query is empty; a query that matches nothing shows a disabled No command row (scenario A query that matches nothing).

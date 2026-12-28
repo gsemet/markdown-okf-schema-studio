@@ -32,6 +32,7 @@ function fixture(sessionCount: number) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "okf-fanout-"));
   const store = createMemoryDocumentStore();
   const fakeWatchers = fakeWatcherPort();
+  const contexts: boolean[] = [];
   const host = {
     ...nodeHostPorts,
     capabilities: { watch: true },
@@ -41,7 +42,7 @@ function fixture(sessionCount: number) {
     settings: { section: () => ({ get: <T>(_key: string, fallback: T): T => fallback }) },
     workspace: { trusted: true, folders: () => [{ path: root }], folderOf: () => ({ path: root }) },
     watcher: fakeWatchers.port,
-    ui: { setPreviewEditing: () => undefined },
+    ui: { setPreviewEditing: (editing: boolean) => { contexts.push(editing); } },
   } as unknown as HostServices;
   const groups: PanelGroups = { lockNewPanelGroup: () => Promise.resolve(false), release: () => undefined };
   const manager = new PreviewManager(host, groups);
@@ -50,6 +51,7 @@ function fixture(sessionCount: number) {
   manager.rendering.assignWebviewHtml = (() => undefined) as never;
   const noEvent = (): { dispose(): void } => ({ dispose: () => undefined });
   const sessions: PreviewSession[] = [];
+  const viewStateListeners: Array<() => void> = [];
   const panels: Array<{ dispose(): void }> = [];
   for (let index = 0; index < sessionCount; index += 1) {
     const file = path.join(root, `doc${index}.md`);
@@ -58,7 +60,8 @@ function fixture(sessionCount: number) {
     const panel = {
       visible: false, active: false, html: "", title: "", cspSource: "csp", assets: {}, bundleRoot: undefined, column: 1,
       setResourceRoots: () => undefined,
-      onDidReceiveMessage: noEvent, onDidChangeLayout: noEvent, onDidDispose: noEvent, onDidChangeViewState: noEvent,
+      onDidReceiveMessage: noEvent, onDidChangeLayout: noEvent, onDidDispose: noEvent,
+      onDidChangeViewState: (listener: () => void) => { viewStateListeners.push(listener); return noEvent(); },
       dispose: () => undefined,
     };
     panels.push(panel);
@@ -73,7 +76,7 @@ function fixture(sessionCount: number) {
     reason: undefined,
   });
   return {
-    root, manager, sessions, foreign, foreignPath, change, fakeWatchers,
+    root, manager, sessions, foreign, foreignPath, change, fakeWatchers, contexts, viewStateListeners,
     cleanup: () => {
       mock.restoreAll();
       manager.disposeAll(false);
@@ -255,4 +258,22 @@ test("the link target search skips dependency and VCS folders and stops after a 
   assert.equal(searches[0]!.exclude, DISCOVERY_EXCLUDE);
   assert.equal(searches[0]!.maxResults, MAX_DISCOVERED_FILES);
   assert.match(DISCOVERY_EXCLUDE, /node_modules/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-003#S2
+test("a preview that gains or loses the focus sets the editing context at once", () => {
+  const f = fixture(1);
+  try {
+    const session = f.sessions[0]!;
+    const panel = session.panel as unknown as { active: boolean };
+    session.edits.lock.openPageEditor("e1");
+    assert.deepEqual(f.contexts, [], "not focused: the context stays off");
+    for (const active of [true, false]) {
+      panel.active = active;
+      for (const listener of f.viewStateListeners) listener();
+    }
+    assert.deepEqual(f.contexts, [true, false]);
+  } finally {
+    f.cleanup();
+  }
 });

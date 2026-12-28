@@ -47,6 +47,21 @@ function run(id: string, input: string, scope: EditActionScope = "block", arg?: 
 // ---------------------------------------------------------------------------------------------
 // Heading 6
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-083#S2
+test("the code block languages list text first, then each other name once, sorted", () => {
+  const list = createEditActions(["yaml", "text", "python", "yaml", "c", "text"]).byId.get("codeFence")!.options!;
+  assert.deepEqual(list.map((option) => [option.value, option.label]),
+    [["text", "text"], ["c", "c"], ["python", "python"], ["yaml", "yaml"]]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-081#S4
+test("a line of one to six number signs is a heading: level 1 replaces the prefix", () => {
+  for (let signs = 1; signs <= 6; signs += 1) {
+    const line = "#".repeat(signs) + " |word";
+    assert.equal(run("heading", line, "block", "1"), signs === 1 ? undefined : "# |word", line);
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-081#S2
 test("Heading 6: the level list offers 0 to 6 and level 6 writes six number signs", () => {
   assert.deepEqual(
@@ -124,7 +139,7 @@ test("inline code padding is added for a backtick at an edge and removed again",
 // ---------------------------------------------------------------------------------------------
 // The registry: where each addition lives
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S3
 test("inline code sits beside Strikethrough in the inline group, for blocks and cells, with its own icon", () => {
   const ids = registry.actions.map((action) => action.id);
   assert.equal(ids[ids.indexOf("strikethrough") + 1], "inlineCode");
@@ -156,6 +171,24 @@ test("the two list buttons are in the block group, with no shortcut, block scope
 // The shortcut Ctrl+E, Cmd+E
 
 const key = (init: Record<string, unknown>, mac = false) => registry.shortcutFor({ key: "", code: "", ...init }, mac);
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-088#S5
+test("no palette shortcut matches AltGr, a composition, Alt, a plain key or B, I, K or E with Shift", () => {
+  for (const letter of ["b", "i", "k", "e"]) {
+    const init = { key: letter, code: "Key" + letter.toUpperCase() };
+    assert.ok(key({ ...init, ctrlKey: true }), letter + " is a shortcut");
+    for (const [name, refused] of Object.entries({
+      shift: { ctrlKey: true, shiftKey: true },
+      altGr: { ctrlKey: true, altKey: true },
+      altGraph: { ctrlKey: true, getModifierState: (state: string) => state === "AltGraph" },
+      composing: { ctrlKey: true, isComposing: true },
+      alt: { altKey: true },
+      plain: {},
+    })) {
+      assert.equal(key({ ...init, ...refused }), undefined, letter + " " + name);
+    }
+  }
+});
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-088#S1
 test("Ctrl+E on Windows and Cmd+E on macOS run inline code, matched on the typed letter", () => {
@@ -225,7 +258,7 @@ function setup(mode: EditActionMode, scope: EditActionScope = "block") {
   return { palette, slash, buttons, first };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-116#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-116#S8
 test("the `/` menu offers Heading 6 as /h6 and the new inline code entry, and /code still finds the code block", () => {
   const h = setup("strict");
   const keys = h.palette.menuEntries().map((entry) => entry.key);
@@ -236,13 +269,14 @@ test("the `/` menu offers Heading 6 as /h6 and the new inline code entry, and /c
   assert.equal(h.first("heading6"), "heading:6");
   assert.ok(keys.includes("inlineCode"));
   assert.equal(h.first("code"), "codeFence", "/code still lists the code block first");
+  assert.ok(h.slash.match("code", h.palette.menuEntries()).some((entry) => entry.key === "inlineCode"), "and Inline code after it");
   assert.equal(h.first("inline code"), "inlineCode");
   assert.equal(h.first("backtick"), "inlineCode");
   const aliases = h.palette.menuEntries().find((entry) => entry.key === "inlineCode")!.aliases;
   assert.equal(aliases.includes("code"), false, "no alias ties /code with the code block");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S3
 test("the palette shows inline code after Strikethrough and the list buttons in the block group", () => {
   const buttons = setup("strict").buttons();
@@ -266,7 +300,7 @@ test("the table cell palette has inline code but not the lists, in every mode", 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-116#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-116#S7
 test("each alert type of the `/` menu has the icon of the admonition of the same name", () => {
   const entries = setup("myst").palette.menuEntries();
   const icons = new Set<string>();
@@ -278,6 +312,29 @@ test("each alert type of the `/` menu has the icon of the admonition of the same
     icons.add(alert.icon);
   }
   assert.equal(icons.size, 5, "five different icons");
+  const gfm = setup("gfm").palette.menuEntries();
+  for (const type of ["NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION"]) {
+    assert.equal(gfm.find((entry) => entry.key === "alert:" + type)!.icon,
+      entries.find((entry) => entry.key === "alert:" + type)!.icon, type + " in GFM mode");
+  }
   const alertButton = entries.find((entry) => entry.key === "alert")!;
   assert.ok(!icons.has(alertButton.icon));
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S3
+test("every palette mode shows the two list buttons with their icons; a table cell editor offers neither", () => {
+  for (const mode of ["strict", "gfm", "myst"] as const) {
+    const buttons = setup(mode).buttons();
+    const at = buttons.indexOf("bulletList");
+    assert.equal(buttons[at + 1], "numberedList", mode);
+    assert.ok(at > buttons.indexOf("codeFence") && at < buttons.indexOf("quote"), mode);
+    const cell = setup(mode, "cell");
+    const keys = cell.palette.menuEntries().map((entry) => entry.key);
+    for (const id of ["bulletList", "numberedList"]) {
+      assert.equal(cell.buttons().includes(id), false, mode + " cell button " + id);
+      assert.equal(keys.includes(id), false, mode + " cell entry " + id);
+    }
+  }
+  assert.deepEqual(["bulletList", "numberedList"].map((id) => registry.byId.get(id as "bulletList")!.icon),
+    ["bulletList", "numberedList"]);
 });

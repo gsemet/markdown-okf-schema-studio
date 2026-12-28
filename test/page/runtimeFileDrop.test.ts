@@ -2,7 +2,7 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { createRuntimeHarness, type RuntimeHarness } from "./runtimeHarness";
-import { insertPointAfterLine } from "./runtimeTestSupport";
+import { insertPointAfterLine, openBlockEditorWithSource } from "./runtimeTestSupport";
 
 /** Files dragged from the Explorer onto the page: the drop marker and the message to the host (features/fileDrop.ts). */
 
@@ -29,6 +29,7 @@ function marked(harness: RuntimeHarness): Array<string | null> {
     .map((element) => element.getAttribute("data-sphinx-insert-after-line"));
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S1
 test("files dragged over the page mark the nearest insertion bar and the drop posts their addresses", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   const before = harness.messages.length;
@@ -60,6 +61,7 @@ test("a drag without files, or outside edit mode is left to the browser", () => 
   reading.dispatchDocument("dragover", read.event);
   reading.dispatchDocument("drop", read.event);
   assert.equal(read.counts.prevented, 0);
+  assert.deepEqual(marked(reading), []);
   assert.equal(reading.messages.some((message) => message.type === "previewDropFiles"), false);
 });
 
@@ -70,4 +72,31 @@ test("leaving the window takes the marker away", () => {
   assert.equal(marked(harness).length, 1);
   harness.dispatchDocument("dragleave", { relatedTarget: null });
   assert.deepEqual(marked(harness), []);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S3
+test("a drag over the page with a block editor or a property editor open shows no marker and posts nothing", () => {
+  const block = createRuntimeHarness();
+  openBlockEditorWithSource(block);
+  const property = createRuntimeHarness();
+  property.frontmatterRow.setAttribute("data-okf-field", "title");
+  property.frontmatterRow.setAttribute("data-okf-type", "text");
+  property.frontmatterRow.setAttribute("data-okf-value", JSON.stringify("old"));
+  property.frontmatterRow.setAttribute("data-okf-value-yaml", "old\n");
+  property.editModeButton.dispatch("click");
+  property.dispatchDocument("click", {
+    target: property.frontmatterValueCell,
+    preventDefault: () => undefined,
+    stopPropagation: () => undefined,
+  });
+  assert.ok(property.createdElements.some((element) => element.tagName === "TEXTAREA"), "the property editor is open");
+  for (const harness of [block, property]) {
+    const before = harness.messages.length;
+    const drag = explorerDrag(["file:///w/a.md"]);
+    harness.dispatchDocument("dragover", drag.event);
+    harness.dispatchDocument("drop", drag.event);
+    assert.equal(drag.counts.prevented, 0);
+    assert.deepEqual(marked(harness), []);
+    assert.equal(harness.messages.slice(before).some((message) => message.type === "previewDropFiles"), false);
+  }
 });

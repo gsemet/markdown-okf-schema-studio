@@ -1079,6 +1079,11 @@ test("T34: a pending checkbox toggle of the old content cannot revert the new co
     error: "late failure",
   });
   assert.equal(harness.checkbox.checked, true, "the late result did not touch a checkbox");
+  const quiet = createRuntimeHarness();
+  quiet.checkbox.checked = true;
+  quiet.dispatchMessage(patchMessage());
+  assert.equal(quiet.previewContent.innerHTML, "<p>fresh</p>", "with no toggle pending, the patch succeeds");
+  assert.equal(quiet.checkbox.checked, true, "with no toggle pending, the patch leaves the box alone");
 });
 
 function linkElement(harness: RuntimeHarness, request: string, attributes: Record<string, string> = {}): RuntimeElement {
@@ -1229,7 +1234,6 @@ test("T34: pending block navigation resumes after a content patch", () => {
   assert.deepEqual(next.selectionRange, [0, 0], "the caret is at the start");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S6
 test("a click on another block while the first editor holds changes opens it once the save is rendered", () => {
   const harness = createRuntimeHarness();
@@ -1254,6 +1258,8 @@ test("a click on another block while the first editor holds changes opens it onc
   assert.equal(saves().length, 1, "the save in flight is not posted again");
   const pending = harness.getWebviewState().pendingBlockNavigation as Record<string, unknown> | undefined;
   assert.ok(pending, "the click is remembered");
+  assert.equal(harness.messages.filter((message) => message.type === "previewEditOpen").length, 1, "nothing opens yet");
+  assert.notEqual(harness.documentElement.getAttribute("data-sphinx-preview-block-editing"), null, "the first editor stays open");
   const before = harness.messages.length;
   harness.dispatchMessage(patchMessage());
   const open = messagesAfter(harness, before).filter((message) => message.type === "previewEditOpen");
@@ -1302,7 +1308,6 @@ test("T34: when a patch of a chain is rejected, the later ones are ignored and n
 
 // Editor keyboard bugs (hotkey-editing backlog): wrapped-line Up/Down, undo, wrapping markers.
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S6
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("a click on the first item of a list while another editor holds changes opens that item, not the list, once the save is rendered", () => {
   const harness = createRuntimeHarness();

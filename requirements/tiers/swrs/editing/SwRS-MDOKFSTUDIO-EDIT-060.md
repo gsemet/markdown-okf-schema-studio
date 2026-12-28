@@ -29,6 +29,7 @@ implemented_in_files:
 - src/page/features/rawCopy.ts
 tested_in_files:
 - test/page/localPathsInChromium.test.ts
+- test/page/rawCopyChromeInChromium.test.ts
 - test/page/runtimeRawCopy.test.ts
 - test/visual/rawCopyScenarios.ts
 default_owner_email: gaetan@xeberon.net
@@ -66,7 +67,7 @@ an element other than a link keeps a resource address (`src`, `srcset`, `poster`
 
 ### Verification notes
 
-- Method: unit tests of the page in test/page/runtimeRawCopy.test.ts (a copy with the source text of the shown render puts the Markdown on the clipboard and cancels the browser's copy); real VS Code input test; visual scenarios test/visual/rawCopyScenarios.ts; test/page/localPathsInChromium.test.ts (S3, in Chromium on the built page, the copied HTML pasted back into Markdown too).
+- Method: unit tests of the page in test/page/runtimeRawCopy.test.ts (a copy with the source text of the shown render puts the Markdown on the clipboard and cancels the browser's copy; a copy event without clipboard data is left to the browser); real VS Code input test; visual scenarios test/visual/rawCopyScenarios.ts; test/page/localPathsInChromium.test.ts (S3, in Chromium on the built page, the copied HTML pasted back into Markdown too).
 - Detail: the two clipboard formats are text/plain and text/html.
 - Criteria: both formats are set and the native copy is cancelled
 

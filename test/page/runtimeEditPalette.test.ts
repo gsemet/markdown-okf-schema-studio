@@ -7,10 +7,9 @@ import {
   allDescendants,
   findButton,
   insertPointAfterLine,
-  linkField,
-  linkPanelOf,
   messagesAfter,
   openBlockEditorWithSource,
+  openCompensatedEditor,
   openTableCellEditorForTab,
   PALETTE_CLASS,
   paletteButton,
@@ -19,6 +18,7 @@ import {
   shiftKey,
   sourceReply,
   stubExecCommand,
+  trackFocus,
   typeKey,
 } from "./runtimeTestSupport";
 
@@ -27,15 +27,16 @@ import {
  * picker (features/editorChrome.ts; modules/editPalette.ts, linkPanel.ts).
  */
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S7
 test("T21: the palette sits in a host above the block editor frame, not inside it", () => {
   const harness = createRuntimeHarness({ initialPaletteMode: "myst" });
   const textarea = openBlockEditorWithSource(harness);
   const palette = paletteOf(harness);
   assert.ok(palette, "a palette exists while editing");
   assert.equal(palette.getAttribute("role"), "toolbar");
+  assert.equal(palette.getAttribute("aria-label"), "Edition palette");
   const editor = textarea.parentElement!;
   const host = palette.parentElement!;
   assert.equal(host.getAttribute("data-sphinx-preview-block-editor-host"), "true");
@@ -56,6 +57,7 @@ test("T21: the palette sits in a host above the block editor frame, not inside i
   );
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S2
 test("T21: no palette before the source arrives and none after the editor closes", () => {
   const harness = createRuntimeHarness();
   harness.editModeButton.dispatch("click");
@@ -72,6 +74,7 @@ test("T21: no palette before the source arrives and none after the editor closes
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-073#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-073#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-081#S2
 test("T21b: every palette button carries the slide-in tooltip of its title", () => {
   const harness = createRuntimeHarness();
   openBlockEditorWithSource(harness);
@@ -84,9 +87,9 @@ test("T21b: every palette button carries the slide-in tooltip of its title", () 
   }
   assert.equal(paletteButton(harness, "bold").getAttribute("data-tooltip"), "Bold (Ctrl+B)");
   assert.equal(paletteButton(harness, "rule").getAttribute("data-tooltip"), "Horizontal rule");
+  assert.equal(paletteButton(harness, "heading").getAttribute("data-tooltip"), "Heading level");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-073#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-133#S1
 test("T21c: the rule button is three dashes, not the lines of centred text", () => {
   const harness = createRuntimeHarness();
@@ -97,6 +100,8 @@ test("T21c: the rule button is three dashes, not the lines of centred text", () 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-028#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-088#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-088#S6
 test("T21: the palette buttons show the real shortcut in their tooltip", () => {
   const harness = createRuntimeHarness();
   openBlockEditorWithSource(harness);
@@ -107,6 +112,9 @@ test("T21: the palette buttons show the real shortcut in their tooltip", () => {
   const mac = createRuntimeHarness({ platform: "MacIntel" });
   openBlockEditorWithSource(mac);
   assert.equal(paletteButton(mac, "bold").getAttribute("title"), "Bold (Cmd+B)");
+  assert.equal(paletteButton(harness, "bold").getAttribute("aria-label"), "Bold");
+  assert.equal(paletteButton(harness, "inlineCode").getAttribute("title"), "Inline code (Ctrl+E)");
+  assert.equal(paletteButton(harness, "strikethrough").getAttribute("title"), "Strikethrough");
   assert.equal(paletteButton(mac, "todo").getAttribute("title"), "Toggle TODO comment");
 });
 
@@ -125,7 +133,6 @@ test("T21: every palette control keeps the focus in the text box on mousedown", 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-080#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-080#S2
 test("T21: clicking Bold edits the text in one native step and keeps the editor open", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -179,10 +186,12 @@ test("T21: Escape closes an open popover first and only then cancels the editor"
   const textarea = openBlockEditorWithSource(harness);
   paletteButton(harness, "heading").dispatch("click", { preventDefault: () => undefined });
   assert.ok(paletteMenu(harness));
+  const posted = harness.messages.length;
   let prevented = false;
   textarea.dispatch("keydown", { key: "Escape", preventDefault: () => { prevented = true; } });
   assert.equal(prevented, true);
   assert.equal(paletteMenu(harness), undefined, "the popover is closed");
+  assert.equal(harness.messages.length, posted, "no save and no cancel is posted");
   assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-editing"), "true");
   assert.equal(paletteOf(harness)!.removed, false, "the editor is still open");
   textarea.dispatch("keydown", { key: "Escape", preventDefault: () => undefined });
@@ -190,6 +199,7 @@ test("T21: Escape closes an open popover first and only then cancels the editor"
   assert.equal(paletteOf(harness)!.removed, true);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-078#S2
 test("T21: opening one popover closes the other and a second click closes it", () => {
   const harness = createRuntimeHarness();
   openBlockEditorWithSource(harness);
@@ -201,8 +211,50 @@ test("T21: opening one popover closes the other and a second click closes it", (
   assert.equal(open[0].getAttribute("data-edit-popover"), "language");
   paletteButton(harness, "codeFence").dispatch("click", { preventDefault: () => undefined });
   assert.equal(paletteMenu(harness), undefined);
+  const expanded = () => ["heading", "emoji"].map((id) => paletteButton(harness, id).getAttribute("aria-expanded"));
+  const menus = () => harness.createdElements.filter((element) =>
+    element.className.includes("sphinx-preview-edit-palette-menu") && element.parentElement !== undefined && !element.removed);
+  paletteButton(harness, "heading").dispatch("click", { preventDefault: () => undefined });
+  assert.equal(paletteButton(harness, "heading").getAttribute("aria-haspopup"), "menu");
+  assert.equal(paletteButton(harness, "emoji").getAttribute("aria-haspopup"), "menu");
+  assert.deepEqual(expanded(), ["true", "false"]);
+  paletteButton(harness, "emoji").dispatch("click", { preventDefault: () => undefined });
+  assert.deepEqual(expanded(), ["false", "true"], "the heading list is gone, the emoji picker is open");
+  assert.equal(menus().length, 1);
+  assert.equal(paletteMenu(harness)!.getAttribute("data-edit-popover"), "emoji");
+  paletteButton(harness, "emoji").dispatch("click", { preventDefault: () => undefined });
+  assert.deepEqual(expanded(), ["false", "false"]);
+  assert.equal(menus().length, 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-078#S4
+test("Escape closes the colour or emoji picker without a cancel, and the next Escape cancels the editor", () => {
+  const editing = (harness: RuntimeHarness) => harness.mappings[1].getAttribute("data-sphinx-preview-editing");
+  for (const id of ["color", "emoji"]) {
+    const harness = createRuntimeHarness();
+    const textarea = openBlockEditorWithSource(harness);
+    paletteButton(harness, id).dispatch("click", { preventDefault: () => undefined });
+    assert.ok(paletteMenu(harness), id);
+    const count = harness.messages.length;
+    typeKey(textarea, "Escape");
+    assert.equal(paletteMenu(harness), undefined, id);
+    assert.equal(harness.messages.length, count, id + ": no cancel is posted");
+    assert.equal(editing(harness), "true", id);
+    typeKey(textarea, "Escape");
+    assert.equal(editing(harness), null, id + ": the second Escape cancels the editor");
+  }
+  const bare = createRuntimeHarness();
+  typeKey(openBlockEditorWithSource(bare), "Escape");
+  assert.equal(editing(bare), null, "no popover: the editor is cancelled at once");
+  const cell = createRuntimeHarness();
+  const { input } = openTableCellEditorForTab(cell);
+  const control = input();
+  const wrapper = control.parentElement!;
+  typeKey(control, "Escape");
+  assert.equal(wrapper.removed || wrapper.parentElement === undefined, true, "a cell is cancelled");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-083#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-083#S2
 test("T21: the code language list is text plus the highlighter languages and aliases", () => {
   const harness = createRuntimeHarness();
@@ -237,6 +289,7 @@ test("T21: the palette appears in the insertion editor", () => {
   assert.deepEqual(host.childElements, [palette, textarea.parentElement!]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S2
 test("T21: the table cell editor and the frontmatter editors get no palette", () => {
   const cell = createRuntimeHarness();
   openTableCellEditorForTab(cell);
@@ -254,6 +307,7 @@ test("T21: the table cell editor and the frontmatter editors get no palette", ()
   assert.equal(paletteOf(frontmatter), undefined);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S2
 test("P4: the palette's host wraps the frame and goes with it, also on a content patch", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -265,6 +319,7 @@ test("P4: the palette's host wraps the frame and goes with it, also on a content
   assert.equal(palette.removed, true);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-079#S2
 test("T21: the palette root cancels mousedown so a press on its padding keeps the focus", () => {
   const harness = createRuntimeHarness();
   openBlockEditorWithSource(harness);
@@ -294,6 +349,7 @@ test("P4: focus moving from the text box into the palette does not save", () => 
   assert.equal(palette.removed, false, "the editor stays open");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S4
 test("P4: a palette taller than 40% of the viewport is not sticky; a small one is", () => {
   const harness = createRuntimeHarness();
   openBlockEditorWithSource(harness);
@@ -303,13 +359,17 @@ test("P4: a palette taller than 40% of the viewport is not sticky; a small one i
   palette.height = 60;
   harness.dispatchWindow("resize");
   assert.equal(host.getAttribute("data-sphinx-palette-static"), "true");
+  assert.equal(harness.documentElement.style.getPropertyValue("scroll-padding-top"), "", "no scroll padding");
+  host.removeAttribute("data-sphinx-palette-static");
+  harness.dispatchWindow("scroll");
+  assert.equal(host.getAttribute("data-sphinx-palette-static"), "true", "checked again on a scroll");
   palette.height = 30;
   harness.dispatchWindow("resize");
   assert.equal(host.getAttribute("data-sphinx-palette-static"), null);
 });
 
 test("P4: the clearance reserve is uncapped at the page top and capped to one bar height when scrolled", () => {
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S8
   const measure = (scrollY: number): string | undefined => {
     const harness = createRuntimeHarness();
     openBlockEditorWithSource(harness);
@@ -332,14 +392,6 @@ test("P4: the clearance reserve is uncapped at the page top and capped to one ba
   assert.equal(measure(0), "63px", "at the page top the whole distance is reserved");
   assert.equal(measure(200), undefined, "scrolled, a distance past one bar height is already under the bar");
 });
-
-function openCompensatedEditor(harness: RuntimeHarness): RuntimeElement {
-  harness.windowState.scrollY = 200;
-  harness.dispatchWindow("scroll");
-  harness.flushFrames();
-  harness.windowState.paletteHeight = 44;
-  return openBlockEditorWithSource(harness);
-}
 
 test("T21: opening scrolls down by the bar height and every close path scrolls back", () => {
   const closers: [string, (harness: RuntimeHarness, textarea: RuntimeElement) => void][] = [
@@ -374,414 +426,6 @@ test("T21: opening scrolls down by the bar height and every close path scrolls b
     assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-editing"), null, name);
     assert.equal(harness.windowState.scrollY, 200, name + ": the scroll is restored");
   }
-});
-
-function linkButton(harness: RuntimeHarness, name: "insert" | "cancel"): RuntimeElement {
-  const button = harness.createdElements.find((element) =>
-    element.tagName === "BUTTON" && element.getAttribute("data-link-action") === name);
-  assert.ok(button, "link button " + name);
-  return button;
-}
-
-/** Records which element took the focus last, since the fake has no active element. */
-function trackFocus(harness: RuntimeHarness): { last: () => RuntimeElement | undefined } {
-  let last: RuntimeElement | undefined;
-  const wrap = (element: RuntimeElement): void => {
-    const original = element.focus.bind(element);
-    element.focus = (options?: FocusOptions): void => {
-      last = element;
-      original(options);
-    };
-  };
-  harness.createdElements.forEach(wrap);
-  const create = harness.document.createElement as (tagName: string) => RuntimeElement;
-  harness.document.createElement = (tagName: string): RuntimeElement => {
-    const element = create(tagName);
-    wrap(element);
-    return element;
-  };
-  return { last: () => last };
-}
-
-const linkModifier = new WeakMap<RuntimeHarness, Record<string, boolean>>();
-
-function openLinkPanel(harness: RuntimeHarness, textarea: RuntimeElement, selection: [number, number], value = "say foo now") {
-  textarea.value = value;
-  textarea.setSelectionRange(selection[0], selection[1]);
-  const key = linkModifier.get(harness) ?? { ctrlKey: true };
-  let prevented = false;
-  let stopped = false;
-  textarea.dispatch("keydown", {
-    key: "k",
-    code: "KeyK",
-    ...key,
-    preventDefault: () => { prevented = true; },
-    stopPropagation: () => { stopped = true; },
-  });
-  return { prevented, stopped };
-}
-
-function linkHarness(platform?: string) {
-  const harness = createRuntimeHarness(platform === undefined ? {} : { platform });
-  const focus = trackFocus(harness);
-  const textarea = openBlockEditorWithSource(harness);
-  const calls = stubExecCommand(harness, textarea);
-  linkModifier.set(harness, platform === undefined ? { ctrlKey: true } : { metaKey: true });
-  return { harness, textarea, calls, focus };
-}
-
-test("T22: Ctrl+K opens the link panel under the palette with the selection as the text", () => {
-  const { harness, textarea, focus } = linkHarness();
-  const result = openLinkPanel(harness, textarea, [4, 7]);
-  assert.equal(result.prevented, true);
-  assert.equal(result.stopped, true);
-  const panel = linkPanelOf(harness);
-  assert.ok(panel, "the panel opens");
-  assert.equal(panel.getAttribute("aria-label"), "Insert link");
-  const frame = textarea.parentElement!;
-  assert.equal(panel.parentElement, frame);
-  assert.equal(frame.childElements.indexOf(panel), frame.childElements.indexOf(paletteOf(harness)!) + 1);
-  assert.equal(linkField(harness, "text").value, "foo");
-  assert.equal(linkField(harness, "url").value, "");
-  assert.equal(focus.last(), linkField(harness, "url"), "focus goes to the first empty field");
-});
-
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-088#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-088#S4
-test("T22: Cmd+K on macOS opens the panel and Ctrl+K there does not", () => {
-  const mac = linkHarness("MacIntel");
-  assert.equal(openLinkPanel(mac.harness, mac.textarea, [4, 7]).prevented, true);
-  assert.ok(linkPanelOf(mac.harness));
-  const other = linkHarness("MacIntel");
-  linkModifier.set(other.harness, { ctrlKey: true });
-  assert.equal(openLinkPanel(other.harness, other.textarea, [4, 7]).prevented, false);
-  assert.equal(linkPanelOf(other.harness), undefined);
-});
-
-test("T22: a selected URL fills the URL field and focus goes to the empty text", () => {
-  const { harness, textarea, focus } = linkHarness();
-  openLinkPanel(harness, textarea, [4, 23], "see https://example.org ok");
-  assert.equal(linkField(harness, "url").value, "https://example.org");
-  assert.equal(linkField(harness, "text").value, "");
-  assert.equal(focus.last(), linkField(harness, "text"));
-});
-
-test("T22: with no selection both fields are empty and the text takes the focus", () => {
-  const { harness, textarea, focus } = linkHarness();
-  openLinkPanel(harness, textarea, [4, 4]);
-  assert.equal(linkField(harness, "text").value, "");
-  assert.equal(linkField(harness, "url").value, "");
-  assert.equal(focus.last(), linkField(harness, "text"));
-});
-
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-089#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-089#S3
-test("T22: the Link button opens the same panel and keeps the focus rule", () => {
-  const { harness, textarea } = linkHarness();
-  textarea.value = "say foo now";
-  textarea.setSelectionRange(4, 7);
-  const button = paletteButton(harness, "link");
-  assert.equal(button.getAttribute("title"), "Link (Ctrl+K)");
-  assert.equal(button.getAttribute("aria-label"), "Link");
-  button.dispatch("click", { preventDefault: () => undefined });
-  assert.ok(linkPanelOf(harness));
-  assert.equal(linkField(harness, "text").value, "foo");
-  // A second click on the button leaves a single panel.
-  button.dispatch("click", { preventDefault: () => undefined });
-  assert.equal(harness.createdElements.filter((e) => e.getAttribute("role") === "dialog" && !e.removed).length, 1);
-});
-
-test("T22: the panel has labelled fields, Insert and Cancel in the tab order", () => {
-  const { harness, textarea } = linkHarness();
-  openLinkPanel(harness, textarea, [4, 7]);
-  assert.equal(linkField(harness, "text").getAttribute("aria-label"), "Text");
-  assert.equal(linkField(harness, "url").getAttribute("aria-label"), "URL");
-  assert.equal(linkButton(harness, "insert").textContent, "Insert");
-  assert.equal(linkButton(harness, "cancel").textContent, "Cancel");
-  const order = linkPanelOf(harness)!.childElements.flatMap((child) => [child, ...child.childElements])
-    .filter((e) => e.tagName === "INPUT" || e.tagName === "BUTTON");
-  assert.deepEqual(order.map((e) => e.getAttribute("data-link-field") ?? e.getAttribute("data-link-action")),
-    ["text", "url", "insert", "cancel"]);
-});
-
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-090#S1
-test("T22: Enter in the URL field inserts [text](url) as one undo step and returns to the text box", () => {
-  const { harness, textarea, calls, focus } = linkHarness();
-  openLinkPanel(harness, textarea, [4, 7]);
-  linkField(harness, "url").value = "https://x.org";
-  const before = harness.messages.length;
-  let prevented = false;
-  linkField(harness, "url").dispatch("keydown", { key: "Enter", preventDefault: () => { prevented = true; } });
-  assert.equal(prevented, true);
-  assert.equal(textarea.value, "say [foo](https://x.org) now");
-  assert.equal(textarea.selectionStart, 24, "caret after the link");
-  assert.equal(textarea.selectionEnd, 24);
-  assert.equal(calls.length, 1, "one native step");
-  assert.equal(focus.last(), textarea);
-  assert.equal(linkPanelOf(harness), undefined, "the panel closes");
-  assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-editing"), "true");
-  assert.equal(harness.messages.length, before, "no save yet");
-  harness.flushTimers();
-  assert.equal(harness.messages.filter((m) => m.type === "previewEditSave" && m.final === true).length, 0);
-  assert.equal(harness.messages.filter((m) => m.type === "previewEditSave").length, 1, "one autosave");
-});
-
-test("T22: Enter in the Text field and the Insert button also insert", () => {
-  const viaText = linkHarness();
-  openLinkPanel(viaText.harness, viaText.textarea, [4, 7]);
-  linkField(viaText.harness, "text").value = "bar";
-  linkField(viaText.harness, "url").value = "u";
-  linkField(viaText.harness, "text").dispatch("keydown", { key: "Enter", preventDefault: () => undefined });
-  assert.equal(viaText.textarea.value, "say [bar](u) now");
-
-  const viaButton = linkHarness();
-  openLinkPanel(viaButton.harness, viaButton.textarea, [4, 7]);
-  linkField(viaButton.harness, "url").value = "u";
-  linkButton(viaButton.harness, "insert").dispatch("click", { preventDefault: () => undefined });
-  assert.equal(viaButton.textarea.value, "say [foo](u) now");
-  assert.equal(linkPanelOf(viaButton.harness), undefined);
-});
-
-test("T22: an empty URL inserts [text]() with the caret inside the parentheses", () => {
-  const { harness, textarea } = linkHarness();
-  openLinkPanel(harness, textarea, [4, 7]);
-  linkField(harness, "text").dispatch("keydown", { key: "Enter", preventDefault: () => undefined });
-  assert.equal(textarea.value, "say [foo]() now");
-  assert.equal(textarea.selectionStart, 10);
-  assert.equal(textarea.selectionEnd, 10);
-});
-
-test("T22: an IME composition Enter does not insert", () => {
-  const { harness, textarea } = linkHarness();
-  openLinkPanel(harness, textarea, [4, 7]);
-  linkField(harness, "url").dispatch("keydown", { key: "Enter", isComposing: true, preventDefault: () => undefined });
-  assert.equal(textarea.value, "say foo now");
-  assert.ok(linkPanelOf(harness));
-});
-
-test("T22: a selection inside an existing link prefills both fields and replaces that link", () => {
-  const { harness, textarea } = linkHarness();
-  openLinkPanel(harness, textarea, [8, 8], "a [label](https://old.org) b");
-  assert.equal(linkField(harness, "text").value, "label");
-  assert.equal(linkField(harness, "url").value, "https://old.org");
-  linkField(harness, "url").value = "https://new.org";
-  linkField(harness, "url").dispatch("keydown", { key: "Enter", preventDefault: () => undefined });
-  assert.equal(textarea.value, "a [label](https://new.org) b");
-});
-
-test("T22: Escape in the panel returns to the text box without any change and keeps the editor", () => {
-  const { harness, textarea, calls, focus } = linkHarness();
-  openLinkPanel(harness, textarea, [4, 7]);
-  linkField(harness, "url").value = "typed";
-  textarea.setSelectionRange(0, 0);
-  let prevented = false;
-  let stopped = false;
-  linkField(harness, "url").dispatch("keydown", {
-    key: "Escape",
-    preventDefault: () => { prevented = true; },
-    stopPropagation: () => { stopped = true; },
-  });
-  assert.equal(prevented, true);
-  assert.equal(stopped, true, "the editor does not see this Escape");
-  assert.equal(textarea.value, "say foo now");
-  assert.deepEqual(textarea.selectionRange, [4, 7], "the selection is restored");
-  assert.equal(calls.length, 0);
-  assert.equal(focus.last(), textarea);
-  assert.equal(linkPanelOf(harness), undefined);
-  assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-editing"), "true");
-  assert.equal(harness.messages.some((m) => m.type === "previewEditSave" || m.type === "previewEditCancel"), false);
-  harness.flushTimers();
-  assert.equal(harness.messages.some((m) => m.type === "previewEditSave"), false, "nothing changed, nothing saved");
-});
-
-test("T22: Cancel behaves like Escape", () => {
-  const { harness, textarea, focus } = linkHarness();
-  openLinkPanel(harness, textarea, [4, 7]);
-  linkButton(harness, "cancel").dispatch("click", { preventDefault: () => undefined });
-  assert.equal(linkPanelOf(harness), undefined);
-  assert.equal(focus.last(), textarea);
-  assert.deepEqual(textarea.selectionRange, [4, 7]);
-  assert.equal(textarea.value, "say foo now");
-});
-
-test("T22: Tab cycles Text, URL, Insert, Cancel and back, and Shift+Tab goes the other way", () => {
-  const { harness, textarea, focus } = linkHarness();
-  openLinkPanel(harness, textarea, [4, 4]);
-  const text = linkField(harness, "text");
-  const url = linkField(harness, "url");
-  const insert = linkButton(harness, "insert");
-  const cancel = linkButton(harness, "cancel");
-  let prevented = false;
-  cancel.dispatch("keydown", { key: "Tab", preventDefault: () => { prevented = true; } });
-  assert.equal(prevented, true);
-  assert.equal(focus.last(), text, "Tab on Cancel wraps to Text");
-  prevented = false;
-  text.dispatch("keydown", { key: "Tab", shiftKey: true, preventDefault: () => { prevented = true; } });
-  assert.equal(prevented, true);
-  assert.equal(focus.last(), cancel, "Shift+Tab on Text wraps to Cancel");
-  prevented = false;
-  url.dispatch("keydown", { key: "Tab", preventDefault: () => { prevented = true; } });
-  insert.dispatch("keydown", { key: "Tab", preventDefault: () => { prevented = true; } });
-  assert.equal(prevented, false, "the browser moves between the inner stops");
-});
-
-test("T22: a press on the panel's padding or buttons keeps the focus, a press on a field focuses it", () => {
-  const { harness, textarea } = linkHarness();
-  openLinkPanel(harness, textarea, [4, 7]);
-  const press = (target: RuntimeElement | undefined): boolean => {
-    let prevented = false;
-    linkPanelOf(harness)!.dispatch("mousedown", { target, preventDefault: () => { prevented = true; } });
-    return prevented;
-  };
-  assert.equal(press(undefined), true, "padding");
-  assert.equal(press(linkButton(harness, "insert")), true, "button");
-  assert.equal(press(linkField(harness, "url")), false, "the field needs its default so it takes the focus");
-});
-
-test("T22: moving the focus from the text box into the panel does not save", () => {
-  const { harness, textarea } = linkHarness();
-  textarea.value = "say foo now";
-  textarea.setSelectionRange(4, 7);
-  openLinkPanel(harness, textarea, [4, 7]);
-  const before = harness.messages.length;
-  textarea.dispatch("blur", { relatedTarget: linkField(harness, "url") });
-  textarea.dispatch("blur", { relatedTarget: paletteButton(harness, "bold") });
-  assert.equal(harness.messages.length, before);
-  assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-editing"), "true");
-});
-
-test("T22: the text box blur with no target or a target outside the frame still saves", () => {
-  for (const outside of ["none", "null", "body"]) {
-    const harness = createRuntimeHarness();
-    const relatedTarget = outside === "none" ? undefined : outside === "null" ? null : harness.body;
-    const textarea = openBlockEditorWithSource(harness);
-    textarea.value = "Second paragraph. changed";
-    textarea.dispatch("blur", { relatedTarget });
-    const saves = harness.messages.filter((m) => m.type === "previewEditSave");
-    assert.equal(saves.length, 1, outside);
-    assert.equal(saves[0].final, true);
-  }
-});
-
-test("T22: focus leaving the panel for outside the frame runs the final save once", () => {
-  const { harness, textarea } = linkHarness();
-  openLinkPanel(harness, textarea, [4, 7]);
-  textarea.value = "say foo now!";
-  const before = harness.messages.length;
-  linkField(harness, "url").dispatch("blur", { relatedTarget: null });
-  const saves = harness.messages.slice(before).filter((m) => m.type === "previewEditSave");
-  assert.equal(saves.length, 1);
-  assert.equal(saves[0].final, true);
-  assert.equal(saves[0].editedText, "say foo now!\n");
-});
-
-test("T22: focus moving between the panel fields or back to the text box does not save", () => {
-  const { harness, textarea } = linkHarness();
-  openLinkPanel(harness, textarea, [4, 7]);
-  const before = harness.messages.length;
-  linkField(harness, "url").dispatch("blur", { relatedTarget: linkField(harness, "text") });
-  linkField(harness, "text").dispatch("blur", { relatedTarget: linkButton(harness, "insert") });
-  linkButton(harness, "insert").dispatch("blur", { relatedTarget: textarea });
-  assert.equal(harness.messages.length, before);
-});
-
-test("T22: closing the panel never produces a blur save, whatever blur the browser fires", () => {
-  const { harness, textarea } = linkHarness();
-  openLinkPanel(harness, textarea, [4, 7]);
-  const url = linkField(harness, "url");
-  url.value = "u";
-  const before = harness.messages.length;
-  url.dispatch("keydown", { key: "Enter", preventDefault: () => undefined });
-  url.dispatch("blur", { relatedTarget: null });
-  textarea.dispatch("blur", { relatedTarget: null });
-  // The textarea blur above is a real focus loss and saves once; the panel added no second save.
-  const saves = harness.messages.slice(before).filter((m) => m.type === "previewEditSave");
-  assert.equal(saves.length, 1);
-});
-
-test("T22: the panel is removed with the editor", () => {
-  const { harness, textarea } = linkHarness();
-  openLinkPanel(harness, textarea, [4, 7]);
-  const panel = linkPanelOf(harness)!;
-  textarea.dispatch("keydown", { key: "Escape", preventDefault: () => undefined });
-  assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-editing"), null);
-  assert.equal(panel.removed, true);
-});
-
-test("T22: opening and closing the panel keep the edited text in place", () => {
-  const harness = createRuntimeHarness();
-  const textarea = openCompensatedEditor(harness);
-  stubExecCommand(harness, textarea);
-  textarea.value = "say foo now";
-  textarea.setSelectionRange(4, 7);
-  assert.equal(harness.windowState.scrollY, 244);
-  harness.windowState.panelHeight = 30;
-  paletteButton(harness, "link").dispatch("click", { preventDefault: () => undefined });
-  harness.flushFrames();
-  assert.equal(harness.windowState.scrollY, 274, "the page scrolled by the panel height");
-  linkButton(harness, "cancel").dispatch("click", { preventDefault: () => undefined });
-  harness.flushFrames();
-  assert.equal(harness.windowState.scrollY, 244, "closing the panel scrolls back");
-  paletteButton(harness, "link").dispatch("click", { preventDefault: () => undefined });
-  harness.flushFrames();
-  assert.equal(harness.windowState.scrollY, 274);
-  // Escape in the text box closes the editor and the panel with it; the page returns to 200.
-  textarea.dispatch("keydown", { key: "Escape", preventDefault: () => undefined });
-  harness.flushFrames();
-  assert.equal(linkPanelOf(harness), undefined);
-  assert.equal(harness.windowState.scrollY, 200);
-});
-
-test("T22: typing in the text box closes the panel and a later Insert cannot corrupt the text", () => {
-  const { harness, textarea, calls } = linkHarness();
-  openLinkPanel(harness, textarea, [4, 7]);
-  const url = linkField(harness, "url");
-  const insert = linkButton(harness, "insert");
-  url.value = "https://x.org";
-  textarea.value = "NEW say foo now";
-  textarea.setSelectionRange(8, 8);
-  textarea.dispatch("input");
-  assert.equal(linkPanelOf(harness), undefined, "the panel closed on input");
-  assert.deepEqual(textarea.selectionRange, [8, 8], "the caret of the text box was not restored over");
-  insert.dispatch("click", { preventDefault: () => undefined });
-  assert.equal(textarea.value, "NEW say foo now");
-  assert.equal(calls.length, 0);
-});
-
-test("T22: a mousedown in the text box closes the panel without touching the selection", () => {
-  const { harness, textarea } = linkHarness();
-  openLinkPanel(harness, textarea, [4, 7]);
-  textarea.setSelectionRange(1, 1);
-  textarea.dispatch("mousedown", {});
-  assert.equal(linkPanelOf(harness), undefined);
-  assert.deepEqual(textarea.selectionRange, [1, 1]);
-});
-
-test("T22: Insert on a text that changed without an input event aborts without editing", () => {
-  const { harness, textarea, calls } = linkHarness();
-  openLinkPanel(harness, textarea, [4, 7]);
-  linkField(harness, "url").value = "u";
-  textarea.value = "other text";
-  linkButton(harness, "insert").dispatch("click", { preventDefault: () => undefined });
-  assert.equal(textarea.value, "other text");
-  assert.equal(calls.length, 0);
-  assert.equal(linkPanelOf(harness), undefined);
-});
-
-test("T22: Cmd/Ctrl+K inside a panel field is consumed and moves to the URL field", () => {
-  const { harness, textarea, focus } = linkHarness();
-  openLinkPanel(harness, textarea, [4, 4]);
-  let prevented = false;
-  let stopped = false;
-  linkField(harness, "text").dispatch("keydown", {
-    key: "k",
-    ctrlKey: true,
-    preventDefault: () => { prevented = true; },
-    stopPropagation: () => { stopped = true; },
-  });
-  assert.equal(prevented && stopped, true);
-  assert.equal(focus.last(), linkField(harness, "url"));
-  assert.ok(linkPanelOf(harness), "the panel stays open");
 });
 
 // T23: the palette mode select, its persistence and its message.
@@ -823,7 +467,6 @@ test("T23: the stored workspace mode is used, and the saved webview state wins o
   assert.equal(paletteOf(invalid)!.getAttribute("data-palette-mode"), "gfm");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S10
 test("CR 149: the Full mode is a mode of the page: stored, saved, chosen in the select and reported to the host", () => {
   const stored = createRuntimeHarness({ initialPaletteMode: "full" });
@@ -865,6 +508,42 @@ test("T23: choosing a mode posts previewPaletteModeChanged once and keeps the ed
   assert.equal(harness.messages.length, count + 1, "choosing the same mode again posts nothing");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S5
+test("choosing MyST in the strict mode rebuilds the buttons at once and keeps the typed text", () => {
+  const harness = createRuntimeHarness({ initialPaletteMode: "strict" });
+  const textarea = openBlockEditorWithSource(harness);
+  const shown = () => paletteOf(harness)!.childElements.map((child) => child.getAttribute("data-edit-action"));
+  assert.equal(shown().includes("admonition"), false);
+  textarea.value = "Typed text.";
+  textarea.focusOptions = undefined;
+  choosePaletteMode(harness, "myst");
+  assert.ok(shown().includes("admonition"), "the MyST buttons are shown");
+  assert.equal(paletteSelect(harness).value, "myst");
+  assert.equal(textarea.value, "Typed text.");
+  assert.equal((textarea.focusOptions as FocusOptions | undefined)?.preventScroll, true, "the focus stays in the text box");
+  assert.equal(harness.messages.some((message) => message.type === "previewEditSave"), false);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S4
+test("the palette of an editor opened from an insert point lists a paragraph editor's buttons in each mode", () => {
+  const buttonsOf = (harness: RuntimeHarness) => paletteOf(harness)!.childElements
+    .filter((child) => child.tagName !== "SELECT")
+    .map((child) => child.getAttribute("data-edit-action"));
+  for (const mode of ["strict", "gfm", "myst"] as const) {
+    const paragraph = createRuntimeHarness({ initialPaletteMode: mode });
+    openBlockEditorWithSource(paragraph);
+    const inserted = createRuntimeHarness({ initialPaletteMode: mode });
+    inserted.editModeButton.dispatch("click");
+    insertPointAfterLine(inserted, 52).childElements[0].dispatch("click", {
+      preventDefault: () => undefined,
+      stopPropagation: () => undefined,
+    });
+    sourceReply(inserted, "");
+    assert.deepEqual(buttonsOf(inserted), buttonsOf(paragraph), mode);
+    assert.equal(paletteOf(inserted)!.getAttribute("data-palette-mode"), mode);
+  }
+});
+
 test("T23: a mode change does not save the block, and the next editor opens in the new mode", () => {
   const harness = createRuntimeHarness();
   openBlockEditorWithSource(harness);
@@ -886,6 +565,7 @@ function finalSaves(harness: RuntimeHarness): number {
     message.type === "previewEditSave" && message.final === true).length;
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-076#S4
 test("T23: opening and dismissing the select without a change hands the focus back", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -901,6 +581,7 @@ test("T23: opening and dismissing the select without a change hands the focus ba
   select.dispatch("click");
   assert.equal((textarea.focusOptions as FocusOptions | undefined)?.preventScroll, true, "closing the list returns to the text box");
   assert.equal(harness.messages.length, count, "nothing posted, nothing saved");
+  assert.equal(paletteOf(harness)!.getAttribute("data-palette-mode"), "gfm", "the mode is unchanged");
   assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-editing"), "true");
   // Back in the text box, leaving the frame saves as usual: the editor is not stuck.
   textarea.dispatch("blur", { relatedTarget: null });
@@ -919,6 +600,8 @@ test("T23: focus leaving the frame from the select runs one final save; moving i
   assert.equal(finalSaves(harness), 1, "focus leaving the frame saves once");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-076#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-076#S5
 test("T23: Escape on the select returns to the text box, Cmd/Ctrl+Enter finishes the edit", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -926,6 +609,12 @@ test("T23: Escape on the select returns to the text box, Cmd/Ctrl+Enter finishes
   textarea.value = "Second paragraph, changed.";
   select.dispatch("focus");
   textarea.focusOptions = undefined;
+  let composed = false;
+  select.dispatch("keydown", { key: "Escape", isComposing: true, preventDefault: () => { composed = true; } });
+  select.dispatch("keydown", { key: "Enter", ctrlKey: true, isComposing: true, preventDefault: () => { composed = true; } });
+  assert.equal(composed, false, "a key of a composition is left to the browser");
+  assert.equal(textarea.focusOptions, undefined);
+  assert.equal(finalSaves(harness), 0);
   let prevented = false;
   select.dispatch("keydown", { key: "Escape", preventDefault: () => { prevented = true; } });
   assert.equal(prevented, true);
@@ -936,11 +625,15 @@ test("T23: Escape on the select returns to the text box, Cmd/Ctrl+Enter finishes
   select.dispatch("keydown", { key: "Enter", preventDefault: () => undefined });
   assert.equal((textarea.focusOptions as FocusOptions | undefined)?.preventScroll, true, "plain Enter returns to the text box");
   assert.equal(finalSaves(harness), 0);
+  assert.equal(paletteOf(harness)!.getAttribute("data-palette-mode"), "gfm", "the mode is unchanged");
+  assert.equal(harness.messages.some((message) => message.type === "previewPaletteModeChanged"), false);
   select.dispatch("keydown", { key: "Enter", ctrlKey: true, preventDefault: () => undefined });
   assert.equal(finalSaves(harness), 1);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-076#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-076#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-076#S3
 test("T23: Ctrl+Shift+M focuses the select, Cmd+Shift+M on macOS, and the tooltip shows it", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -948,8 +641,12 @@ test("T23: Ctrl+Shift+M focuses the select, Cmd+Shift+M on macOS, and the toolti
   textarea.value = "Second paragraph, changed.";
   assert.equal(select.getAttribute("title"), "Palette buttons (Ctrl+Shift+M)");
   select.focusOptions = undefined;
+  paletteButton(harness, "heading").dispatch("click", { preventDefault: () => undefined });
+  assert.ok(paletteMenu(harness), "a picker is open");
   textarea.dispatch("keydown", { key: "M", code: "KeyM", ctrlKey: true, shiftKey: true, preventDefault: () => undefined });
   assert.equal((select.focusOptions as FocusOptions | undefined)?.preventScroll, true);
+  assert.equal(paletteMenu(harness), undefined, "the open picker is closed");
+  assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-editing"), "true", "the editor stays open");
   const mac = createRuntimeHarness({ platform: "MacIntel" });
   const macArea = openBlockEditorWithSource(mac);
   const macSelect = paletteSelect(mac);
@@ -972,6 +669,31 @@ function litCells(menu: RuntimeElement): number {
   return allDescendants(menu).filter((e) => e.getAttribute("data-grid-on") === "true").length;
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-087#S4
+test("T24: the arrows typed in the text box light the grid and Enter inserts a table of that size", () => {
+  const harness = createRuntimeHarness();
+  const textarea = openBlockEditorWithSource(harness);
+  stubExecCommand(harness, textarea);
+  textarea.value = "Intro";
+  textarea.setSelectionRange(5, 5);
+  paletteButton(harness, "table").dispatch("click", { preventDefault: () => undefined });
+  const menu = paletteMenu(harness)!;
+  assert.equal(litCells(menu), 0);
+  const press = (key: string): boolean => {
+    let prevented = false;
+    textarea.dispatch("keydown", { key, preventDefault: () => { prevented = true; }, stopPropagation: () => undefined });
+    return prevented;
+  };
+  assert.equal(press("ArrowRight"), true);
+  assert.equal(litCells(menu), 1, "1 by 1");
+  press("ArrowRight");
+  press("ArrowDown");
+  assert.equal(litCells(menu), 4, "2 by 2");
+  press("Enter");
+  assert.equal(textarea.value, "Intro\n\n| Column 1 | Column 2 |\n| --- | --- |\n|  |  |");
+  assert.equal(paletteMenu(harness), undefined);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-087#S2
 test("T24: the Table button opens the grid; hovering lights rows x columns and shows the size", () => {
   const harness = createRuntimeHarness();
@@ -988,6 +710,7 @@ test("T24: the Table button opens the grid; hovering lights rows x columns and s
   assert.equal(litCells(menu), 81);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-087#S3
 test("T24: one click on a grid cell inserts the table as one undo step and keeps the editor open", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -1010,6 +733,7 @@ test("T24: one click on a grid cell inserts the table as one undo step and keeps
   assert.equal(textarea.value.slice(textarea.selectionStart, textarea.selectionEnd), "Column 1");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-078#S3
 test("T24: Escape closes the grid first; arrows and Enter drive it from the text box", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -1031,6 +755,7 @@ test("T24: Escape closes the grid first; arrows and Enter drive it from the text
   assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-editing"), "true", "the editor stays");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-078#S3
 test("T24: typing in the text box closes the grid without losing the editor", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -1048,6 +773,7 @@ function emojiField(harness: RuntimeHarness): RuntimeElement {
   return field;
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-079#S1
 test("T24: the emoji filter takes focus without saving; leaving the frame from it saves once", () => {
   const harness = createRuntimeHarness();
   const focus = trackFocus(harness);
@@ -1102,6 +828,7 @@ test("T24: Shift+click on an emoji keeps the picker open, a plain click closes i
   assert.equal(paletteMenu(harness), undefined);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-078#S3
 test("T24: Escape in the filter closes the picker, focuses the text box and keeps the editor", () => {
   const harness = createRuntimeHarness();
   const focus = trackFocus(harness);
@@ -1115,8 +842,18 @@ test("T24: Escape in the filter closes the picker, focuses the text box and keep
   assert.equal(focus.last(), textarea);
   assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-editing"), "true");
   assert.equal(harness.messages.length, count);
+
+  paletteButton(harness, "emoji").dispatch("click", { preventDefault: () => undefined });
+  const emoji = allDescendants(paletteMenu(harness)!).find((element) => element.getAttribute("data-emoji") !== null)!;
+  emoji.focus();
+  emoji.dispatch("keydown", { key: "Escape", preventDefault: () => undefined, stopPropagation: () => undefined });
+  assert.equal(paletteMenu(harness), undefined, "Escape on an emoji closes the picker too");
+  assert.equal(focus.last(), textarea);
+  assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-editing"), "true");
+  assert.equal(harness.messages.length, count);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-078#S3
 test("T24: a mouse press in the text box closes the picker and the editor stays usable", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -1201,6 +938,22 @@ test("T25: Alert writes the head, opens the type list near the caret and picking
   assert.equal(textarea.selectionStart, "> [!WARNING]\n> Mind".length, "the caret stayed on its text");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-124#S1
+test("the type list opens as the caret arrives on the type by a click, an arrow key or typing", () => {
+  const harness = createRuntimeHarness({ initialPaletteMode: "gfm" });
+  const textarea = openBlockEditorWithSource(harness);
+  stubExecCommand(harness, textarea);
+  textarea.value = "> [!NOTE]\n> x";
+  for (const arrival of ["mouseup", "keyup", "input"]) {
+    textarea.setSelectionRange(12, 12);
+    textarea.dispatch(arrival, {});
+    assert.equal(paletteMenu(harness), undefined, arrival + ": off the type");
+    textarea.setSelectionRange(6, 6);
+    textarea.dispatch(arrival, {});
+    assert.equal(paletteMenu(harness)?.getAttribute("data-edit-popover"), "alert", arrival);
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-093#S5
 test("T25: dismissing the type list leaves NOTE, the focus in the text box and the editor open", () => {
   const harness = createRuntimeHarness({ initialPaletteMode: "gfm" });
@@ -1222,6 +975,20 @@ test("T25: dismissing the type list leaves NOTE, the focus in the text box and t
   textarea.dispatch("mousedown");
   assert.equal(paletteMenu(harness), undefined);
   assert.equal(textarea.value, "> [!NOTE]\n> ", "the second click only opened the list on the existing alert");
+  // Typing closes the list and the character stays.
+  paletteButton(harness, "alert").dispatch("click", { preventDefault: () => undefined });
+  assert.equal(typeKey(textarea, "a"), false, "the character is typed");
+  textarea.value = "> [!NOTE]\n> a";
+  textarea.dispatch("input");
+  assert.equal(paletteMenu(harness), undefined);
+  assert.equal(textarea.value, "> [!NOTE]\n> a");
+  // The first Escape is the list's, the second one cancels the editor.
+  paletteButton(harness, "alert").dispatch("click", { preventDefault: () => undefined });
+  assert.ok(paletteMenu(harness));
+  typeKey(textarea, "Escape");
+  assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-editing"), "true");
+  typeKey(textarea, "Escape");
+  assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-editing"), null, "the editor is cancelled");
 });
 
 // CR 180: what the page trace holds when a type is picked, and when the focus leaves the page.
@@ -1254,6 +1021,7 @@ test("T25: a press on a type option is cancelled, traced and never saves; the ty
   assert.equal(events.some((entry) => entry.event === "block editor blur"), false, JSON.stringify(events));
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S4
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S5
 test("T25: a blur to nowhere while the page loses the focus commits the editor and says so in the trace", () => {
   // Characterization of the CI failure's signature: the frame lost the focus (no related target,
@@ -1281,58 +1049,4 @@ test("T25: a blur to nowhere while the page loses the focus commits the editor a
   assert.equal(messagesAfter(other, before).some((message) => message.type === "previewEditSave"), false);
   assert.match(traceOf(other).find((entry) => entry.event === "block editor blur")?.detail ?? "",
     /^related=select kept-in-frame /u);
-});
-
-test("T25: Checkbox and HTML table edit the text box as one undo step each", () => {
-  const harness = createRuntimeHarness({ initialPaletteMode: "gfm" });
-  const textarea = openBlockEditorWithSource(harness);
-  const calls = stubExecCommand(harness, textarea);
-  textarea.value = "buy milk";
-  textarea.setSelectionRange(3, 3);
-  paletteButton(harness, "checkbox").dispatch("click", { preventDefault: () => undefined });
-  assert.equal(textarea.value, "- [ ] buy milk");
-  assert.equal(calls.length, 1);
-  paletteButton(harness, "checkbox").dispatch("click", { preventDefault: () => undefined });
-  assert.equal(textarea.value, "- buy milk");
-  textarea.value = "| a | b |\n| :--- | ---: |\n| 1 | 2 |";
-  textarea.setSelectionRange(2, 2);
-  calls.length = 0;
-  paletteButton(harness, "htmlTable").dispatch("click", { preventDefault: () => undefined });
-  assert.equal(textarea.value.startsWith("<table>\n  <thead>"), true);
-  assert.equal(textarea.value.includes('<td align="right">2</td>'), true);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].command, "insertText");
-  assert.equal(harness.mappings[1].getAttribute("data-sphinx-preview-editing"), "true");
-});
-
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S5
-test("Option turns the line into an option item and back as one undo step each", () => {
-  const harness = createRuntimeHarness({ initialPaletteMode: "gfm" });
-  const textarea = openBlockEditorWithSource(harness);
-  const calls = stubExecCommand(harness, textarea);
-  textarea.value = "pick one";
-  textarea.setSelectionRange(3, 3);
-  paletteButton(harness, "option").dispatch("click", { preventDefault: () => undefined });
-  assert.equal(textarea.value, "- ( ) pick one");
-  assert.equal(calls.length, 1);
-  paletteButton(harness, "option").dispatch("click", { preventDefault: () => undefined });
-  assert.equal(textarea.value, "- pick one");
-  assert.equal(calls.length, 2);
-});
-
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S5
-test("the key release of a typed key does not measure the caret again; a caret move does", () => {
-  const harness = createRuntimeHarness();
-  const textarea = openBlockEditorWithSource(harness);
-  textarea.value = "Second paragraph!";
-  textarea.setSelectionRange(17, 17);
-  textarea.dispatch("input");
-  // The caret is measured with a mirror of the text box, which reads the box itself.
-  const afterInput = textarea.rectReadCount;
-  assert.ok(afterInput > 0, "typing measures the caret");
-  textarea.dispatch("keyup", { key: "!" });
-  assert.equal(textarea.rectReadCount, afterInput, "same text, caret and scroll: no second measure");
-  textarea.setSelectionRange(3, 3);
-  textarea.dispatch("keyup", { key: "ArrowLeft" });
-  assert.ok(textarea.rectReadCount > afterInput, "a caret move measures again");
 });

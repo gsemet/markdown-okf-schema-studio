@@ -33,4 +33,7 @@ test("in forced-colours mode the slash menu uses Canvas and the lit command High
   assert.match(lit, /background: Highlight;/u);
   assert.match(lit, /color: HighlightText;/u);
   assert.match(secondary, /color: HighlightText;/u);
+  // Outside that mode the theme colours are used.
+  assert.match(PREVIEW_THEME_CSS, /\.sphinx-preview-slash-menu \{[^}]*background: var\(--studio-editorWidget-background[^}]*color: var\(--studio-editor-foreground/u);
+  assert.match(PREVIEW_THEME_CSS, /\.sphinx-preview-slash-option\[data-active="true"\] \{[^}]*background: var\(--studio-list-activeSelectionBackground/u);
 });

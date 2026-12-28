@@ -53,7 +53,9 @@ tested_in_files:
 - test/page/runtimeEditPalette.test.ts
 - test/page/runtimeFindFromBlockEditor.test.ts
 - test/page/runtimeGridCardEditorBlur.test.ts
+- test/page/runtimeLinkPanel.test.ts
 - test/page/runtimePaletteActions.test.ts
+- test/page/runtimeSaveEnds.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -124,8 +126,9 @@ close it, sending nothing when the text equals the original and nothing was auto
 - Method: test/page/blockReq.requirements.test.ts (`the status line reads Saving Markdown… from the final save on, and shows an error that refuses it`: status line and refused save).
 - Method: test/page/blockReq.requirements.test.ts (`Done, Ctrl+Enter and the blur post one final save while the first is in flight`: second final save refused).
 - Method: test/page/runtimeBlockMoves.test.ts (`T28: Done on an untouched empty insertion closes without saving`: empty insertion). Done and Ctrl+Enter on an unchanged existing block are untested.
+- Method: test/page/runtimeLinkPanel.test.ts (the moves between the text box and the link panel do not save; a blur out of the frame saves once)
 - Method: test/page/runtimeFindFromBlockEditor.test.ts (Cmd/Ctrl+F in the text box: the blur to the find field posts the final save of the text typed before the key; an unchanged editor closes on that blur without a save).
-- Method: test/integration/realInput/markers.ts (scenarioCtrlEnterCommit, screenshot block-editing/r02; scenarioParagraphBlurCommit, screenshot block-editing/r01).
+- Method: test/integration/realInput/blockKeys.ts (scenarioCtrlEnterCommit, screenshot block-editing/r02; scenarioParagraphBlurCommit, screenshot block-editing/r01).
 - Method: test/page/runtimePaletteActions.test.ts (`T30: the editor stays open while the host's file dialog has the focus, and the answer is inserted`: host dialog; `T31: Done saves while the file dialog is still open, so the editor is never stuck`: Done during a pending dialog); the moves into the palette and the panels have no test in this scope.
 - Method: test/page/modules/hostRequests.test.ts (a dialog request keeps the editor's blur suspended until it is answered, even on a timeout; a list request never suspends the blur: dialog state).
 - Criteria: Done calls postBlockEditSave(true); both modifiers finish the editor and a plain Enter does not; exactly one final save per blur; frameContains(edit, relatedTarget) or an open dialog stops the commit; isDialogOpen is true while at least one pending request carries the dialog mark; edit.status.textContent is set before the message is posted; no previewEditSave and no previewEditCancel is posted for an unchanged editor.

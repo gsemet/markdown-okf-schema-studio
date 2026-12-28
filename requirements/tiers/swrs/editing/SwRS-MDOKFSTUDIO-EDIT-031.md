@@ -48,6 +48,7 @@ tested_in_files:
 - test/host/previewTiming.test.ts
 - test/integration/previewEditing.test.ts
 - test/page/runtimeBlockEditor.test.ts
+- test/session/blockReq.requirements.test.ts
 - test/session/detachedSave.test.ts
 - test/session/editLockReadyRace.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -115,8 +116,8 @@ A first save that does not match the document is refused, see SwRS-MDOKFSTUDIO-E
 | --- | --- |
 | previewEditClosed with detached for the editor of the held edit | The edit completes with no restore and is always answered with previewEditSource done |
 | An open that arrives while the edit is detached | It is held, at most one: a later open replaces it and the replaced one is answered "Another Markdown block is already being edited."; it is handled with its usual checks when the edit succeeds and refused when it fails |
-| A previewReady that reports an open editor while the edit is detached | The lock is kept |
-| A previewReady that reports none, a page replaced or a document switch | The detached edit is released |
+| A previewReady while the edit is detached, whatever it reports about an editor | The lock is kept: a detached edit has no editor and ends with its own answer |
+| A page replaced or a document switch | The detached edit is released |
 | The release of a detached edit while a newer page editor is recorded | Only the host hold is freed; the render keeps waiting for the newer editor |
 | A failure or an outside change of a detached edit | The page editor lock of the failed edit is kept until previewEditReopen; with reopened false the edit is released, the preview renders and the Copy text warning is shown |
 

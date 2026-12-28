@@ -238,7 +238,6 @@ test("previewEditSource and previewFrontmatterResult refuse a payload of the wro
   assert.equal(filter.accepts({ ...message("previewFrontmatterResult", page), saved: true, unchanged: true }, page), true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-034#S5
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-034#S8
 test("the answer to a detached save finds the page after a render moved its identity", () => {
   const moved = { ...page, revision: 9, requestId: 14 };

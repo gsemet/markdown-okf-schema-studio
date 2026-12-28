@@ -134,7 +134,8 @@ const SAMPLE = (): Sample | null => {
  * Each case then scrolls down step by step with the mouse wheel over the text box.
  */
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-132#S1
 export async function run(): Promise<void> {
   assert.ok(process.env.STUDIO_CDP_PORT, "the trusted suite must expose a loopback CDP port");
   await vscode.extensions.getExtension("GaetanSemet.markdown-okf-schema-studio")?.activate();

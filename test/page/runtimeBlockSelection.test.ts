@@ -42,15 +42,18 @@ function shiftClick(harness: RuntimeHarness, block: RuntimeElement, extra: Recor
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-025#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-025#S8
 test("T39: Shift+click on two blocks selects the run between them without opening an editor", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
+  let textSelectionCleared = 0;
+  harness.window.getSelection = () => ({ removeAllRanges: () => { textSelectionCleared += 1; } });
   const before = harness.messages.length;
   const first = shiftClick(harness, harness.mappings[0]);
   assert.deepEqual(selectedLines(harness), [1]);
+  textSelectionCleared = 0;
   shiftClick(harness, harness.mappings[2]);
   assert.deepEqual(selectedLines(harness), [1, 50, 100]);
   assert.equal(first.prevented > 0, true, "the click does not go on to the browser");
+  assert.equal(textSelectionCleared > 0, true, "the browser text selection is cleared");
   assert.equal(selectionAnnouncement(harness), "3 blocks selected");
   assert.equal(harness.messages.slice(before).some((message) => message.type === "previewEditOpen"), false);
   assert.equal(harness.documentElement.getAttribute("data-sphinx-preview-block-editing"), null);
@@ -69,6 +72,7 @@ test("T39: the selection announcer is a polite live region created by the page s
   assert.equal(selectionAnnouncement(harness), "1 block selected");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-025#S6
 test("T39: outside edit mode Shift+click selects nothing", () => {
   const harness = createRuntimeHarness();
   shiftClick(harness, harness.mappings[0]);
@@ -78,6 +82,7 @@ test("T39: outside edit mode Shift+click selects nothing", () => {
   assert.deepEqual(selectedLines(harness), []);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-025#S2
 test("T39: the range starts at the block that was clicked or opened last", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   harness.dispatchDocument("click", { target: harness.mappings[1], preventDefault: () => undefined });
@@ -87,6 +92,7 @@ test("T39: the range starts at the block that was clicked or opened last", () =>
   assert.deepEqual(selectedLines(harness), [50, 100]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-026#S2
 test("T39: an open editor with changes is saved first; the blocks are selected once the patch is in", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   const textarea = openMoveTextarea(harness, "Current block\n");
@@ -120,6 +126,7 @@ test("T39: Shift+Arrow from a focused block extends and shrinks the selection an
   assert.equal(moveMessages(harness, before).length, 0, "a selection key never moves a block");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-025#S7
 test("T39: Shift+Arrow does not collide with the Alt+Arrow move chords", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   const target = harness.mappings[1];
@@ -133,6 +140,7 @@ test("T39: Shift+Arrow does not collide with the Alt+Arrow move chords", () => {
   assert.equal(moveMessages(harness, before).length, 1, "Alt+Arrow still moves");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-025#S7
 test("T39: Shift+Arrow inside the text box, a field or the property table is left alone", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   const textarea = openMoveTextarea(harness, "Current block\n");
@@ -145,6 +153,7 @@ test("T39: Shift+Arrow inside the text box, a field or the property table is lef
   assert.deepEqual(selectedLines(harness), []);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-025#S5
 test("T39: Escape or a plain click clears the selection", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   shiftClick(harness, harness.mappings[0]);
@@ -161,8 +170,6 @@ test("T39: Escape or a plain click clears the selection", () => {
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-002#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-002#S5
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-026#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S6
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S7
 test("T39: a content patch and leaving edit mode clear the selection", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   shiftClick(harness, harness.mappings[0]);
@@ -170,11 +177,15 @@ test("T39: a content patch and leaving edit mode clear the selection", () => {
   harness.dispatchMessage(patchMessage());
   assert.deepEqual(selectedLines(harness), []);
   shiftClick(harness, harness.mappings[0]);
+  shiftClick(harness, harness.mappings[2]);
+  assert.equal(selectionAnnouncement(harness), "3 blocks selected");
   harness.editModeButton.dispatch("click");
   assert.deepEqual(selectedLines(harness), []);
+  assert.equal(selectionAnnouncement(harness), "", "the announcer is emptied");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-023#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-026#S5
 test("T39: included blocks stop the range and the properties table is never selected", () => {
   const harness = createRuntimeHarness({
     mapFrontmatter: true, propertiesMapped: true, firstMappedSourceLine: 5, savedState: { editMode: true },
@@ -192,6 +203,7 @@ test("T39: included blocks stop the range and the properties table is never sele
   harness.dispatchDocument("keydown", shiftKey("ArrowUp", { target: harness.mappings[0] }));
   harness.dispatchDocument("keydown", shiftKey("ArrowUp", { target: harness.mappings[0] }));
   assert.equal(properties.getAttribute(SELECTED), null, "Shift+Up stops at the first body block");
+  assert.deepEqual(selectedLines(harness), [5], "the selection ends at the first body block");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-026#S3
@@ -210,7 +222,7 @@ test("T39 r2: blocks are named by position, so an edit that adds lines selects t
   assert.equal(selectionAnnouncement(harness), "2 blocks selected");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-026#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-026#S3
 test("T39 r2: a save that changes the number of blocks selects nothing instead of another block", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   const textarea = openMoveTextarea(harness, "Current block\n");
@@ -222,7 +234,6 @@ test("T39 r2: a save that changes the number of blocks selects nothing instead o
   assert.deepEqual(selectedLines(harness), []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-026#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-026#S4
 test("T39 r2: a pending selection does not survive its editor closing without the patch", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
@@ -236,6 +247,7 @@ test("T39 r2: a pending selection does not survive its editor closing without th
   assert.deepEqual(selectedLines(harness), [], "a later patch selects nothing");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-025#S7
 test("T39 r2: Shift+Arrow with a selection leaves toolbar buttons alone", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   shiftClick(harness, harness.mappings[0]);
@@ -249,6 +261,7 @@ test("T39 r2: Shift+Arrow with a selection leaves toolbar buttons alone", () => 
   assert.deepEqual(selectedLines(harness), [1, 50], "the page itself still extends it");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-025#S8
 test("T39 r2: Shift+mousedown inside a link keeps the browser default", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   const inner = harness.mappings[0];
@@ -261,8 +274,8 @@ test("T39 r2: Shift+mousedown inside a link keeps the browser default", () => {
   assert.equal(prevented, true, "on plain block text it is cancelled");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-026#S4
 test("T39 r2: Shift+click while the property editor is open selects nothing", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   harness.dispatchDocument("click", {
@@ -271,6 +284,44 @@ test("T39 r2: Shift+click while the property editor is open selects nothing", ()
   assert.ok(harness.createdElements.some((element) => element.tagName === "SELECT"), "the property editor is open");
   shiftClick(harness, harness.mappings[0]);
   assert.deepEqual(selectedLines(harness), []);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S2
+test("a field editor stops Shift+Arrow and the block move shortcut, which work without it", () => {
+  const run = (withFieldEditor: boolean) => {
+    const harness = createRuntimeHarness({ mapFrontmatter: true, savedState: { editMode: true } });
+    if (withFieldEditor) {
+      harness.dispatchDocument("click", {
+        target: harness.frontmatterValueCell, preventDefault: () => undefined, stopPropagation: () => undefined,
+      });
+      assert.ok(harness.createdElements.some((element) => element.tagName === "SELECT"), "the field editor is open");
+    }
+    const before = harness.messages.length;
+    harness.dispatchDocument("keydown", {
+      key: "ArrowDown", altKey: true, target: harness.mappings[1],
+      preventDefault: () => undefined, stopPropagation: () => undefined,
+    });
+    const moves = moveMessages(harness, before).length;
+    harness.dispatchDocument("keydown", shiftKey("ArrowDown", { target: harness.mappings[1] }));
+    return { moves, selected: selectedLines(harness) };
+  };
+  assert.deepEqual(run(false), { moves: 1, selected: [50, 100] });
+  assert.deepEqual(run(true), { moves: 0, selected: [] });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S1
+test("Shift+Arrow is ignored inside a text box and inside the property table, even with blocks selected", () => {
+  const harness = createRuntimeHarness({ mapFrontmatter: true, savedState: { editMode: true } });
+  shiftClick(harness, harness.mappings[1]);
+  const box = new RuntimeElement({}, harness.windowState, 100, 20, "input");
+  harness.mappings[1].appendChild(box as never);
+  for (const target of [box, harness.frontmatterValueCell]) {
+    harness.dispatchDocument("keydown", shiftKey("ArrowDown", { target }));
+    assert.deepEqual(selectedLines(harness), [50]);
+  }
+  harness.dispatchDocument("keydown", shiftKey("ArrowDown", { target: harness.mappings[1] }));
+  assert.deepEqual(selectedLines(harness), [50, 100], "the same key on the block extends the selection");
 });
 
 // T40: copy, cut and paste of the selected blocks as Markdown (the host owns clipboard and edit).
@@ -305,16 +356,23 @@ test("T40: Ctrl+C and Ctrl+X on a selection post its source lines; the keys are 
   assert.equal(sent[0].pinViewportTop, undefined);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-028#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-028#S5
 test("T40: on macOS the chord is Cmd, and Ctrl alone is ignored", () => {
   const harness = createRuntimeHarness({ platform: "MacIntel", savedState: { editMode: true } });
   shiftClick(harness, harness.mappings[1]);
   const before = harness.messages.length;
   harness.dispatchDocument("keydown", clipboardKey("c", { target: harness.mappings[1] }));
   assert.equal(blocksMessages(harness, before).length, 0);
-  harness.dispatchDocument("keydown", clipboardKey("c", { target: harness.mappings[1], ctrlKey: false, metaKey: true }));
+  let prevented = 0;
+  harness.dispatchDocument("keydown", clipboardKey("c", {
+    target: harness.mappings[1], ctrlKey: false, metaKey: true, preventDefault: () => { prevented += 1; },
+  }));
+  assert.equal(prevented, 1);
   assert.deepEqual(blocksMessages(harness, before).map((message) => [message.line, message.endLine]), [[50, 52]]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-028#S5
 test("T40: without a selection, in reading mode or with Shift/Alt the keys stay native", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   const before = harness.messages.length;
@@ -334,6 +392,7 @@ test("T40: without a selection, in reading mode or with Shift/Alt the keys stay 
   assert.equal(blocksMessages(reading).length, 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-028#S5
 test("T40: the keys are ignored inside a text box, a field and the property table", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   const textarea = openMoveTextarea(harness, "Current block\n");
@@ -348,6 +407,7 @@ test("T40: the keys are ignored inside a text box, a field and the property tabl
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-030#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-030#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S6
 test("T40: Ctrl+V pastes after the selection, or after the block of a focused bar", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   const before = harness.messages.length;
@@ -360,15 +420,30 @@ test("T40: Ctrl+V pastes after the selection, or after the block of a focused ba
   ]);
   harness.dispatchMessage({ type: "previewBlocksResult", ...MOVE_IDENTIFIERS, op: "paste", ok: true });
   assert.deepEqual(selectedLines(harness), [], "the selection is gone after a paste");
+  assert.equal(selectionAnnouncement(harness), "", "the announcement is cleared with it");
   const bar = insertPointAfterLine(harness, 52);
   harness.dispatchDocument("keydown", clipboardKey("v", { target: bar.childElements[0] }));
   sent = blocksMessages(harness, before);
   assert.deepEqual(sent.at(-1) && [sent.at(-1)!.insertAfterLine, sent.at(-1)!.pinLine], [52, 50]);
+  // The selection gives the end of its last block to paste after, and that block's first line as the pin.
+  harness.dispatchMessage({ type: "previewBlocksResult", ...MOVE_IDENTIFIERS, op: "paste", ok: true });
+  shiftClick(harness, harness.mappings[0]);
+  shiftClick(harness, harness.mappings[1]);
+  harness.dispatchDocument("keydown", clipboardKey("v", { target: harness.mappings[1] }));
+  sent = blocksMessages(harness, before);
+  assert.deepEqual(sent.at(-1) && [sent.at(-1)!.insertAfterLine, sent.at(-1)!.pinLine], [52, 50]);
+  const empty = createRuntimeHarness({ savedState: { editMode: true }, emptyBody: true, previewStatus: "success" });
+  empty.dispatchDocument("keydown", clipboardKey("v", { target: insertPointAfterLine(empty, 0).childElements[0] }));
+  assert.deepEqual(blocksMessages(empty).map((message) => [message.type, message.insertAfterLine, message.pinLine]), [
+    ["previewBlocksPaste", 0, undefined],
+  ], "the insert point of line 0 pastes at the start of the body");
   const start = createRuntimeHarness({ savedState: { editMode: true }, emptyBody: true });
   start.dispatchDocument("keydown", clipboardKey("v", { target: start.mappings[0] }));
   assert.equal(blocksMessages(start).length, 0, "plain focus on the page pastes nothing");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-028#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S7
 test("T40: a held key sends one request until the host answers; a refusal is announced", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   shiftClick(harness, harness.mappings[1]);
@@ -385,7 +460,8 @@ test("T40: a held key sends one request until the host answers; a refusal is ann
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S6
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-028#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-028#S4
 test("T40: a copy answer says so and a cut answer clears the selection", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   shiftClick(harness, harness.mappings[1]);
@@ -393,9 +469,14 @@ test("T40: a copy answer says so and a cut answer clears the selection", () => {
   harness.dispatchMessage({ type: "previewBlocksResult", ...MOVE_IDENTIFIERS, op: "copy", ok: true });
   assert.equal(selectionAnnouncement(harness), "Copied as Markdown");
   assert.deepEqual(selectedLines(harness), [50], "copy keeps the selection");
+  harness.advanceTimers(3999);
+  assert.equal(selectionAnnouncement(harness), "Copied as Markdown");
+  harness.advanceTimers(1);
+  assert.equal(selectionAnnouncement(harness), "1 block selected", "back to the count after four seconds");
   harness.dispatchDocument("keydown", clipboardKey("x", { target: harness.mappings[1] }));
   harness.dispatchMessage({ type: "previewBlocksResult", ...MOVE_IDENTIFIERS, op: "cut", ok: true });
   assert.deepEqual(selectedLines(harness), []);
+  assert.equal(selectionAnnouncement(harness), "", "no copy is announced for a cut");
 });
 
 // T41: Alt+Up/Down (and the bar arrows of the last selected block) move the whole selection.
@@ -405,7 +486,7 @@ function selectTwo(harness: RuntimeHarness, from = 0): void {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S4
 test("T41: Alt+ArrowDown with a two-block selection posts the span; the selection follows the patch", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   selectTwo(harness);
@@ -430,6 +511,7 @@ test("T41: Alt+ArrowDown with a two-block selection posts the span; the selectio
   assert.equal((harness.mappings[2] as RuntimeElement).focusOptions?.preventScroll, true, "the focus follows the span");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S1
 test("T41: Alt+ArrowUp with a selection posts the span above its neighbour", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   selectTwo(harness, 1);
@@ -442,6 +524,7 @@ test("T41: Alt+ArrowUp with a selection posts the span above its neighbour", () 
   assert.deepEqual(selectedLines(harness), [1, 50]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S5
 test("T41: at either end of the document the span does not move, and the selection stays", () => {
   const bottom = createRuntimeHarness({ savedState: { editMode: true } });
   selectTwo(bottom, 1);
@@ -457,8 +540,16 @@ test("T41: at either end of the document the span does not move, and the selecti
   selectTwo(top, 0);
   top.dispatchDocument("keydown", altKey("ArrowUp", { target: top.mappings[1] }));
   assert.deepEqual(moveMessages(top, 0), []);
+  const included = createRuntimeHarness({ savedState: { editMode: true } });
+  included.mappings[2]!.setAttribute("data-sphinx-preview-included", "true");
+  selectTwo(included, 0);
+  const sent = included.messages.length;
+  included.dispatchDocument("keydown", altKey("ArrowDown", { target: included.mappings[1] }));
+  assert.deepEqual(moveMessages(included, sent), [], "an included block below the selection");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S8
 test("T41: a key repeat does not move the span twice; a refusal keeps the selection and can be retried", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   selectTwo(harness);
@@ -474,8 +565,13 @@ test("T41: a key repeat does not move the span twice; a refusal keeps the select
   assert.equal(reason?.textContent, "Text between.", "the reason shows under the last selected block");
   harness.dispatchDocument("keydown", altKey("ArrowDown", { target }));
   assert.equal(moveMessages(harness, before).length, 2);
+  harness.dispatchMessage({ type: "previewBlockMoveResult", ...MOVE_IDENTIFIERS, ok: true, line: 3 });
+  harness.dispatchMessage(patchMessage());
+  harness.dispatchDocument("keydown", altKey("ArrowUp", { target: harness.mappings[2] }));
+  assert.equal(moveMessages(harness, before).length, 3, "after the answer and the render the chord moves again");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S2
 test("T41: the arrows of the last selected block's bar move the span; other bars move one block", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   selectTwo(harness);
@@ -492,6 +588,7 @@ test("T41: the arrows of the last selected block's bar move the span; other bars
   assert.deepEqual([moved.at(-1)!.line, moved.at(-1)!.endLine, moved.at(-1)!.direction], [100, 100, "up"]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S3
 test("T41: without a selection Alt+Arrow still moves the one focused block", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   const before = harness.messages.length;
@@ -503,6 +600,7 @@ test("T41: without a selection Alt+Arrow still moves the one focused block", () 
   assert.deepEqual(selectedLines(harness), [], "a single-block move selects nothing");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S4
 test("T41: a patch that changes the number of blocks restores nothing instead of another block", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   selectTwo(harness);
@@ -513,6 +611,7 @@ test("T41: a patch that changes the number of blocks restores nothing instead of
   assert.deepEqual(selectedLines(harness), []);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S4
 test("T41: after a full reload the selection is restored from the saved state", () => {
   const savedState = {
     documentId: "file:///active.md",
@@ -532,6 +631,7 @@ function savedPending(harness: RuntimeHarness): unknown {
   return (harness.getWebviewState() ?? {}).pendingMoveSelection;
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S4
 test("T41 r2: a saved pending selection of the same version, or an old one, selects nothing and is dropped", () => {
   const base = { anchor: 1, target: 2, count: 3, documentId: "file:///active.md" };
   for (const pending of [
@@ -560,12 +660,17 @@ test("T41 r2: with a selection, Alt+Arrow on a block outside it moves that one b
   assert.deepEqual([up.line, up.endLine, up.direction], [100, 100, "up"]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-020#S1
 test("T41 r2: the last selected block's arrows are labelled for the selection; a dropped request leaves no pending mark", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   selectTwo(harness, 1);
   const last = moveButton(harness, 100, "down");
   assert.equal(last.getAttribute("aria-label"), "Move the selected blocks down");
   assert.equal(last.getAttribute("title"), "Move the selected blocks down");
+  assert.equal(moveButton(harness, 100, "up").getAttribute("aria-label"), "Move the selected blocks up");
+  assert.equal(moveButton(harness, 100, "up").getAttribute("title"), "Move the selected blocks up");
   assert.equal(moveButton(harness, 52, "down").getAttribute("aria-label"), "Move the block above down");
   // Nothing below the span: the click posts nothing and marks nothing.
   const before = harness.messages.length;
@@ -577,6 +682,8 @@ test("T41 r2: the last selected block's arrows are labelled for the selection; a
   harness.dispatchDocument("keydown", { key: "Escape", preventDefault: () => undefined, target: harness.mappings[1] });
   assert.equal(moveButton(harness, 100, "down").getAttribute("aria-label"), "Move the block above down");
   assert.equal(moveButton(harness, 100, "down").getAttribute("title"), null);
+  assert.equal(moveButton(harness, 100, "up").getAttribute("aria-label"), "Move the block above up");
+  assert.equal(moveButton(harness, 100, "up").getAttribute("title"), null);
 });
 
 // CR 120: keyboard-only block editing. Up / Down select, Enter opens, Esc and Cmd/Ctrl+Enter close
@@ -609,16 +716,40 @@ test("CR 120: plain Up and Down select a block, starting at the block nearest th
   assert.equal(harness.messages.slice(before).some((message) => message.type === "previewEditOpen"), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S2
 test("CR 120: plain Up collapses a block run onto the neighbour of its free end", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   shiftClick(harness, harness.mappings[0]);
   shiftClick(harness, harness.mappings[2]);
   harness.dispatchDocument("keydown", plainKey("ArrowUp"));
   assert.deepEqual(selectedLines(harness), [50]);
+  const down = createRuntimeHarness({ savedState: { editMode: true } });
+  shiftClick(down, down.mappings[0]);
+  shiftClick(down, down.mappings[1]);
+  down.dispatchDocument("keydown", plainKey("ArrowDown"));
+  assert.deepEqual(selectedLines(down), [100], "Down collapses onto the neighbour below the free end");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S2
+test("plain Up on the first block stays, an included neighbour is skipped and Enter on the page opens the free end", () => {
+  const harness = createRuntimeHarness({ savedState: { editMode: true } });
+  harness.dispatchDocument("keydown", plainKey("ArrowDown"));
+  harness.dispatchDocument("keydown", plainKey("ArrowUp"));
+  assert.deepEqual(selectedLines(harness), [1], "the selection stays on the first block");
+  harness.mappings[1]!.setAttribute("data-sphinx-preview-included", "true");
+  harness.dispatchDocument("keydown", plainKey("ArrowDown"));
+  assert.deepEqual(selectedLines(harness), [100], "the included block is skipped");
+  const run = createRuntimeHarness({ savedState: { editMode: true } });
+  shiftClick(run, run.mappings[0]);
+  shiftClick(run, run.mappings[2]);
+  const before = run.messages.length;
+  run.dispatchDocument("keydown", plainKey("Enter", { target: run.body }));
+  assert.deepEqual(run.messages.slice(before).filter((message) => message.type === "previewEditOpen")
+    .map((message) => message.line), [100], "the editor of the free end opens");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S4
 test("CR 120: plain Up and Down do nothing outside edit mode, in a text box or with a modifier", () => {
   const reading = createRuntimeHarness();
   reading.dispatchDocument("keydown", plainKey("ArrowDown"));
@@ -658,7 +789,6 @@ test("CR 120: Enter with no selection opens nothing", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S5
 test("CR 120: Escape closes the editor and leaves its block selected for the arrow keys", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   const textarea = openMoveTextarea(harness, "Current block\n");
@@ -700,7 +830,7 @@ function previewRoot(harness: RuntimeHarness): RuntimeElement {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S3
 test("CR 129: plain Up and Down on the focused content root move the block selection", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   const root = previewRoot(harness);
@@ -712,8 +842,7 @@ test("CR 129: plain Up and Down on the focused content root move the block selec
   assert.deepEqual(selectedLines(harness), [50]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S4
 test("CR 129: Shift+Down on the focused content root extends a selection", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   harness.dispatchDocument("keydown", plainKey("ArrowDown"));
@@ -727,6 +856,7 @@ test("CR 129: the window coming back selects the block nearest the top when noth
   assert.deepEqual(selectedLines(harness), []);
   harness.dispatchWindow("focus");
   assert.deepEqual(selectedLines(harness), [1]);
+  assert.ok(harness.mappings[0]!.focusOptions, "the block holds the focus before any key");
   harness.dispatchDocument("keydown", plainKey("ArrowDown", { target: previewRoot(harness) }));
   assert.deepEqual(selectedLines(harness), [50]);
 });
@@ -744,7 +874,7 @@ test("CR 129: the window coming back restores the last block the keyboard select
   assert.equal(selectionAnnouncement(harness), "1 block selected");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S4
 test("CR 129: the window coming back selects nothing outside edit mode, in an editor or on another control", () => {
   const reading = createRuntimeHarness();
   reading.dispatchWindow("focus");
