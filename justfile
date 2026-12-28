@@ -277,7 +277,7 @@ audit:
     {{ npm }} --prefix examples/embed-vite audit --omit=dev --audit-level=high
     {{ node }} scripts/audit-shipped.mjs
 
-# Validate the okfreq requirements bundle: schemas, links, navigation, generated coverage, the Main paths citations, the wording rules (one SHALL and at most 60 words block, the others warn) and the use case diagrams.
+# Validate the okfreq requirements bundle: schemas, links, navigation, generated coverage, the Main paths steps and citations, the wording rules (one SHALL and at most 60 words block, the others warn) and the use case diagrams.
 requirements-lint:
     {{ okfreq }} validate requirements --check-links --project-root .
     uv run --no-sync --group requirements python scripts/requirements_log.py --check requirements/tiers/log.md

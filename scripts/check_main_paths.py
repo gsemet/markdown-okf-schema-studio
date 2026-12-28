@@ -1,12 +1,18 @@
-"""Check the SwRS cited by the `### Main paths` section of every StRS of the requirements bundle.
+"""Check the `### Main paths` section of every StRS of the requirements bundle.
 
 Usage: check_main_paths.py <bundle root>
 
 Every SwRS ID cited in the section must exist, be active (`draft`, `proposed` or `approved`) and
 either derive from the StRS that cites it (`derives_from`) or be listed in that StRS's
-`depends_on` (a shared rule the use case relies on). Prints one line per problem (`<path>:<line>: <message>`) and
-exits 1, or prints a one-line summary and exits 0. The format is documented in
-`requirements/guidelines/project.guidelines.md` ("Main paths of a StRS").
+`depends_on` (a shared rule the use case relies on).
+
+Every path a StRS declares in `scenarios:` must have, in the section, a `#### Path <id>:` heading
+followed, before the next `#### ` heading, by at least one numbered state (`1. ...`) and at least one
+step: an indented bullet that starts with a SwRS ID (an `Option` bullet is not a step).
+
+Prints one line per problem (`<path>:<line>: <message>`) and exits 1, or prints a one-line summary and
+exits 0. The format is documented in `requirements/guidelines/project.guidelines.md` ("Main paths of a
+StRS").
 """
 
 from __future__ import annotations
@@ -21,6 +27,7 @@ from ruamel.yaml import YAML
 HEADING = "### Main paths"
 LINKS_START = "<!-- okf:links:start -->"
 ACTIVE = {"draft", "proposed", "approved"}
+STATE = re.compile(r"\d+\. +\S")
 
 
 class Swrs(NamedTuple):
@@ -62,6 +69,31 @@ def section_lines(text: str) -> list[tuple[int, str]]:
     return found
 
 
+def paths_without_steps(
+    text: str, lines: list[tuple[int, str]], declared: list[dict], step: re.Pattern[str]
+) -> list[tuple[int, str]]:
+    """The (line number, path id) pairs of the declared paths that lack a numbered state or a step.
+
+    The line is that of the path's heading, else of the Main paths heading, else 1.
+    """
+    section = next((n for n, line in enumerate(text.split("\n"), start=1) if line.strip() == HEADING), 1)
+    blocks: list[tuple[int, str, list[str]]] = []
+    for number, line in lines:
+        if line.startswith("#### "):
+            blocks.append((number, line, []))
+        elif blocks:
+            blocks[-1][2].append(line)
+
+    found: list[tuple[int, str]] = []
+    for entry in declared:
+        path_id = str(entry["id"])
+        heading = f"#### Path {path_id}:"
+        number, _, body = next((b for b in blocks if b[1].startswith(heading)), (section, "", []))
+        if not (any(STATE.match(line) for line in body) and any(step.match(line) for line in body)):
+            found.append((number, path_id))
+    return found
+
+
 def check(root: Path) -> tuple[list[str], int, int]:
     """Return (problems, StRS with a section, citations)."""
     config = load_config(root)
@@ -70,6 +102,7 @@ def check(root: Path) -> tuple[list[str], int, int]:
     swrs_dir = root / "tiers" / tiers["SwRS"]["folder"]
     swrs_prefix = tiers["SwRS"]["prefix"]
     id_pattern = re.compile(re.escape(swrs_prefix) + r"-[A-Za-z0-9]+-\d+")
+    step_pattern = re.compile(r"\s+[-*+] +" + id_pattern.pattern)
 
     index: dict[str, Swrs] = {}
     for path in sorted(swrs_dir.rglob("*.md")):
@@ -86,9 +119,11 @@ def check(root: Path) -> tuple[list[str], int, int]:
     for path in sorted(strs_dir.rglob("*.md")):
         text = read_text(path)
         lines = section_lines(text)
+        strs_meta = frontmatter(text)
+        for number, path_id in paths_without_steps(text, lines, strs_meta.get("scenarios") or [], step_pattern):
+            problems.append(f"{path.as_posix()}:{number}: path {path_id} has no steps in Main paths")
         if not lines:
             continue
-        strs_meta = frontmatter(text)
         strs_id = str(strs_meta.get("id", path.stem))
         depends = strs_meta.get("depends_on") or []
         if isinstance(depends, str):
@@ -119,7 +154,7 @@ def main(argv: list[str]) -> int:
     problems, checked, citations = check(Path(argv[1]))
     if problems:
         print("\n".join(problems))
-        print(f"main paths: {len(problems)} problem(s) in {checked} StRS with a section", file=sys.stderr)
+        print(f"main paths: {len(problems)} problem(s)", file=sys.stderr)
         return 1
     print(f"main paths: {checked} StRS checked, {citations} SwRS citations, all valid")
     return 0
