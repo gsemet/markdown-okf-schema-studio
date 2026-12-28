@@ -199,7 +199,7 @@ export interface Walk {
    * document, else at its end.
    */
   typeInEditor(text: string, line?: number): Promise<void>;
-  /** The user replaces every `find` of the document by `replacement` in the text editor. */
+  /** The user selects the one occurrence of `find` in the text editor and types `replacement` over it. */
   replaceInEditor(find: string, replacement: string): Promise<void>;
   /** Another program creates or changes a file named relative to the workspace folder. */
   changeFile(file: string, content: string): Promise<void>;
@@ -782,13 +782,10 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
         await documents.applyEdits(document, [{ start: at, end: at, text }]);
       },
       replaceInEditor: async (find, replacement) => {
-        const text = document.getText();
-        const edits: Array<{ start: number; end: number; text: string }> = [];
-        for (let at = text.indexOf(find); at >= 0; at = text.indexOf(find, at + find.length)) {
-          edits.push({ start: at, end: at + find.length, text: replacement });
-        }
-        assert.ok(edits.length > 0, `the document does not hold ${find}`);
-        await documents.applyEdits(document, edits);
+        const parts = document.getText().split(find);
+        assert.equal(parts.length, 2, `the document holds ${JSON.stringify(find)} once`);
+        const start = parts[0]!.length;
+        await documents.applyEdits(document, [{ start, end: start + find.length, text: replacement }]);
       },
       changeFile: async (name, content) => {
         const file = pathOf(name);
