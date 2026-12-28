@@ -23,6 +23,8 @@ scenarios:
   title: Every change the Studio makes is reported
 - id: S4
   title: Options that are not valid are refused
+- id: S5
+  title: A Studio created with a list of comment prefixes hides their chips
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -31,7 +33,9 @@ implemented_in_files:
 - src/host-web/webStudio.ts
 tested_in_files:
 - test/embed/loading.test.ts
+- test/embed/rendering.test.ts
 - test/host-web/entry.test.ts
+- test/host-web/hiddenComments.test.ts
 - test/host-web/webStudio.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -64,13 +68,20 @@ that are not valid.
 
 ### Scenario S4 (refusal): Options that are not valid are refused
 
-- GIVEN a call of createStudio with a path outside the root, a text that is no string, an unknown mode or theme, or no onChange, onOpen or files
+- GIVEN a call of createStudio with a path outside the root, a text that is no string, an unknown mode or theme, a list of hidden comments that is not a list of strings, or no onChange, onOpen or files
 - WHEN createStudio is called
 - THEN it rejects with a TypeError that names the option, and nothing is read from the application
+
+### Scenario S5 (nominal): A Studio created with a list of comment prefixes hides their chips
+
+- GIVEN two comments that start with `markspec:` and one other comment
+- WHEN createStudio is called with the list `markspec:`
+- THEN the two comments have no chip (SwRS-MDOKFSTUDIO-REVIEW-024), the other keeps its chip, and the list holds whatever the application does with its array afterwards
 
 ### Verification notes
 
 - Method: automated tests of the web host over a recorded application and a frame that plays the page (`test/host-web/`), with no browser; the browser run is the Chromium tests of this batch.
+- Method: test/host-web/hiddenComments.test.ts (`CR-720 C19` and `CR-720 C20`) and test/embed/rendering.test.ts (scenario 15, in Chromium).
 - Criteria: each scenario above has a test that names it.
 - API names of the statement: createStudio creates the Studio and onChange reports each change of the text.
 

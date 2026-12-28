@@ -49,6 +49,15 @@ Reason: CR-710. Two rows said what the preview does not do; the owner decided to
 - SwRS-MDOKFSTUDIO-MYST-003 S2 (proposed): only an `{admonition}` of no named kind is titled Admonition; a directive name that is not registered makes no panel, it is shown as unresolved with its warning. The criteria and the verification notes follow.
 - Verification: test/core/render/mystScenarios.test.ts, which now marks SwRS-MDOKFSTUDIO-MYST-003 S2.
 
+### HTML comments hidden by a list of prefixes: SwRS-MDOKFSTUDIO-REVIEW-024, EMBED-009 and EMBED-011
+
+Reason: CR-720 (GitHub issue 828). Other tools write technical markers as HTML comments, and each showed a gray chip. The three requirements stay proposed; StRS-MDOKFSTUDIO-REVIEW-004 is unchanged.
+
+- SwRS-MDOKFSTUDIO-REVIEW-024 (proposed): the statement excepts listed comments, those of the new setting markdownOkfSchemaStudio.preview.hiddenComments; S10 to S16 new.
+- SwRS-MDOKFSTUDIO-EMBED-009 (proposed): S5 new, the option hiddenComments of createStudio; S4 also names a list that is not valid.
+- SwRS-MDOKFSTUDIO-EMBED-011 (proposed): retitled, statement widened to the list of hidden comments, S5 new, setHiddenComments; S4 also covers a value that is not valid.
+- Verification: test/core/render/hiddenComments.test.ts, test/session/hiddenComments.test.ts and test/host-web/hiddenComments.test.ts.
+
 ### Use case walks of the gfm area: SwRS-MDOKFSTUDIO-GFM scenarios marked, rows and verification notes corrected
 
 Reason: CR-711. The five paths of the gfm use cases had no walk, scenarios had no test, and markers named another scenario. No behaviour of the product changes, and no approved requirement changes.

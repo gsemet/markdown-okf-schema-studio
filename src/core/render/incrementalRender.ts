@@ -543,6 +543,9 @@ async function renderEachChunk(
   const extensionsKey = context?.enabledMystExtensions
     ? [...context.enabledMystExtensions].sort().join(",")
     : "";
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-024
+  // Quoted, so that two different lists never give the same key.
+  const hiddenKey = context?.hiddenComments?.length ? JSON.stringify(context.hiddenComments) : "";
   const sourcePathKey = context?.sourcePath ?? "";
   // Only cache chunks that don't use custom `listDocuments` globs (rare toctree globs).
   const canCacheBase = !context?.listDocuments;
@@ -563,7 +566,7 @@ async function renderEachChunk(
     // What the chunk takes from the others is part of its key, and only for the chunks that use it.
     const definitionsKey = chunk.definitions === undefined ? "" : contentDigest(chunk.definitions);
     const countsKey = chunk.numbered === true ? contentDigest(JSON.stringify(countsBefore)) : "";
-    const cacheKey = `${sourcePathKey}\0${frontmatterHash}\0${extensionsKey}\0${contentDigest(chunk.text)}\0${definitionsKey}\0${countsKey}`;
+    const cacheKey = `${sourcePathKey}\0${frontmatterHash}\0${extensionsKey}\0${hiddenKey}\0${contentDigest(chunk.text)}\0${definitionsKey}\0${countsKey}`;
     let entry = chunkCache.get(cacheKey);
     if (entry !== undefined) {
       const fresh = await verificationsStillMatch(entry.verifications, context);

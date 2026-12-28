@@ -49,6 +49,8 @@ test("options that cannot work are refused with a TypeError, and nothing is crea
     ["no onOpen", { onOpen: undefined }],
     ["no files", { files: undefined }],
     ["files without url", { files: { read: () => Promise.resolve(null), list: () => Promise.resolve([]) } }],
+    ["hidden comments that are a text", { hiddenComments: "markspec:" }],
+    ["hidden comments that hold a number", { hiddenComments: [1] }],
   ];
   for (const [label, overrides] of bad) {
     const { container } = fakeContainer();

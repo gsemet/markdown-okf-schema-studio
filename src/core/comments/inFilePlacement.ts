@@ -401,7 +401,7 @@ let plainReader: MarkdownIt | undefined;
 
 /**
  * The last pages the check rendered, by their exact text and the context they were rendered with (the
- * source path and the MyST extensions): the page of the text a check wrote is the page it renders as
+ * source path, the MyST extensions and the hidden comments): the page of the text a check wrote is the page it renders as
  * "before" when the next comment is saved on that text, so a save after a save renders the document
  * once. The render is a function of that text and context, so a held page is the page a new render
  * would give; nothing of the check is skipped.
@@ -409,11 +409,13 @@ let plainReader: MarkdownIt | undefined;
 const HELD_PAGES = 2;
 const heldPages = new Map<string, string>();
 
-/** The key of a held page: the context's source path and sorted extensions, then the text. */
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-024
+/** The key of a held page: the context's source path, sorted extensions and hidden comments, then the text. */
 function pageKey(text: string, context: MystRenderContext | undefined): string {
   if (!context) return `:${text}`;
   const extensions = context.enabledMystExtensions ? [...context.enabledMystExtensions].sort().join(",") : "";
-  return `${context.sourcePath ?? ""}\u0000${extensions}\u0000${text}`;
+  const hidden = context.hiddenComments?.length ? JSON.stringify(context.hiddenComments) : "";
+  return `${context.sourcePath ?? ""}\u0000${extensions}\u0000${hidden}\u0000${text}`;
 }
 
 function holdPage(text: string, html: string, context: MystRenderContext | undefined): void {

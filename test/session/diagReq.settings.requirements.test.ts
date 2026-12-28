@@ -26,6 +26,7 @@ function fixture(options: { lastGood?: boolean; activeIsSession?: boolean } = {}
     documentUri: DOCUMENT,
     webview: {},
     page: {},
+    configuration: { hiddenComments: [] },
     settingsDiagnostics: [],
     queue: { getState: () => ({ lastGood: options.lastGood === false ? undefined : { id: "good" } }) },
   };

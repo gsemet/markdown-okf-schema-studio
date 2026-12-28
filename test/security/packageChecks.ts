@@ -85,6 +85,7 @@ export const STUDIO_SETTINGS: readonly string[] = [
   "plantuml.useJar",
   "preview.codeBlocks.darkBackground",
   "preview.codeBlocks.lineNumbers",
+  "preview.hiddenComments",
   "preview.incrementalUpdates",
   "preview.listItemsInToc",
   "preview.markEditorSelection",

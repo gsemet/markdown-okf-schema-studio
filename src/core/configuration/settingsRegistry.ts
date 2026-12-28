@@ -16,7 +16,9 @@
  */
 export interface SettingSchema<T> {
   /** The JSON type of the value. */
-  type: "boolean" | "number" | "string";
+  type: "boolean" | "number" | "string" | "array";
+  /** The schema of each entry of an `array` setting. */
+  items?: { readonly type: "string" };
   /** Allowed values of a string setting, with `enumDescriptions` in the same order. */
   enum?: readonly string[];
   /** One line per `enum` value, shown by the settings editor. */
@@ -154,6 +156,21 @@ export function isPaletteMode(value: unknown): value is PaletteMode {
   return typeof value === "string" && (PALETTE_MODES as readonly string[]).includes(value);
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-024
+/**
+ * The prefixes of a `preview.hiddenComments` value, as a new list: each string entry trimmed, an
+ * entry with nothing left dropped. A value that is not a list gives an empty one.
+ */
+export function normalizeHiddenComments(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value
+    .filter((entry): entry is string => typeof entry === "string")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== "");
+}
+
 /** The `markdownOkfSchemaStudio.preview.*` settings. Table order is the boot context order. */
 export const PREVIEW_SETTINGS = {
   /** The page follows the text editor's scroll position (the anchor button overrides it per panel). */
@@ -257,6 +274,15 @@ export const PREVIEW_SETTINGS = {
     markdownDescription: "Marks the blocks you changed since the last Git commit with a green bar on their left, like the editor gutter. It compares the file, unsaved edits included, with the version in `HEAD` using the built-in Git extension. **On**: changed blocks are marked and the toolbar toggle for the marks is shown. **Off**: no marks and no toggle. Files that are not in Git show nothing.",
     order: 22,
   }, asStored),
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-024
+  /** The starts of the HTML comments that get no gray chip (technical markers of other tools). */
+  hiddenComments: setting<string[]>({
+    type: "array",
+    items: { type: "string" },
+    default: [],
+    markdownDescription: "Hides the gray chips of the HTML comments you list by their start, for the technical markers other tools write. Each entry is a prefix compared with the start of the comment text: `markspec:` hides `<!-- markspec:begin -->` and `<!-- markspec:end -->`. The comparison is case-sensitive, and there is no wildcard. Spaces around an entry are ignored. Green TODO chips and review threads are not affected, and the Markdown file never changes. **Empty** (default): every ordinary comment has its chip.",
+    order: 27,
+  }, normalizeHiddenComments),
 };
 
 /** The `markdownOkfSchemaStudio.editing.*` settings. */

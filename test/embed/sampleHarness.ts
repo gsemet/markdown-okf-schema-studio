@@ -232,6 +232,8 @@ export interface OpenOptions {
   /** The settings of the application's address: the delay, the http fixtures and the expired ones. */
   http?: string[];
   expired?: string[];
+  /** The `hiddenComments` the application passes to `createStudio`. */
+  hiddenComments?: string[];
   delay?: number;
   /** An origin to open instead of the served sample (the Vite dev server of scenario 14). */
   url?: string;
@@ -243,6 +245,7 @@ export function queryOf(assets: string | undefined, options: OpenOptions): strin
   if (assets) query.set("assets", assets);
   if (options.http?.length) query.set("httpFiles", options.http.join(","));
   if (options.expired?.length) query.set("expired", options.expired.join(","));
+  if (options.hiddenComments?.length) query.set("hiddenComments", options.hiddenComments.join(","));
   if (options.delay !== undefined) query.set("delay", String(options.delay));
   const text = query.toString();
   return text === "" ? "" : `?${text}`;

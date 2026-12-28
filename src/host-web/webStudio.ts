@@ -5,6 +5,8 @@
  * gives it fakes; so is the frame. No Node built-ins.
  */
 
+import { PREVIEW_CONFIGURATION_SECTION } from "../core/configuration/previewConfiguration";
+import { normalizeHiddenComments } from "../core/configuration/settingsRegistry";
 import type { TextEdit } from "../core/edits/textEdit";
 import type { PageAssetName } from "../core/preview/standalonePage";
 import type { PageIdentity } from "../core/protocol/envelope";
@@ -81,11 +83,17 @@ const NO_GROUPS: PanelGroups = {
 
 const themeKind = (theme: StudioTheme): number => (theme === "dark" ? 2 : 1);
 
+const isStringList = (value: unknown): value is readonly string[] =>
+  Array.isArray(value) && value.every((entry) => typeof entry === "string");
+
 function assertOptions(options: StudioOptions): void {
   if (typeof options.path !== "string" || options.path === "" || !isAppPath(options.path)) {
     throw new TypeError("createStudio: `path` must be a POSIX path relative to the project root, with no `.` or `..` segment.");
   }
   if (typeof options.text !== "string") throw new TypeError("createStudio: `text` must be a string.");
+  if (options.hiddenComments !== undefined && !isStringList(options.hiddenComments)) {
+    throw new TypeError("createStudio: `hiddenComments` must be a list of strings.");
+  }
   if (options.mode !== undefined && !isStudioMode(options.mode)) throw new TypeError(`createStudio: unknown mode "${String(options.mode)}".`);
   if (options.theme !== "light" && options.theme !== "dark") throw new TypeError("createStudio: `theme` must be \"light\" or \"dark\".");
   if (typeof options.onChange !== "function" || typeof options.onOpen !== "function") throw new TypeError("createStudio: `onChange` and `onOpen` are required.");
@@ -115,6 +123,8 @@ export async function createWebStudioParts(
   const document = store.add(documentId, options.text, documentPath);
   const theme = { kind: themeKind(options.theme) };
   const colorTheme: ColorTheme = theme;
+  // Plain copies, so a reactive array of the application still crosses to the render worker.
+  const hidden = { list: [...(options.hiddenComments ?? [])] };
 
   const frame = environment.frame ?? createIframeFrame(container);
   const panel = createWebPanel({ frame, files, assets: (name) => environment.assets(name), ...(logger ? { logger } : {}) });
@@ -141,6 +151,7 @@ export async function createWebStudioParts(
     files,
     ui,
     theme: colorTheme,
+    hiddenComments: hidden,
     ...(options.userName ? { userName: options.userName } : {}),
     documentFolder: internalPathOf(options.path.includes("/") ? options.path.slice(0, options.path.lastIndexOf("/")) : ""),
     onOpen: (target) => options.onOpen(target),
@@ -282,6 +293,14 @@ export async function createWebStudioParts(
       if (finished || (next !== "light" && next !== "dark")) return;
       theme.kind = themeKind(next);
       manager.events.onThemeChanged();
+    },
+    setHiddenComments(prefixes) {
+      if (finished || !isStringList(prefixes)) return;
+      const next = [...prefixes];
+      // The same list as the page follows: nothing to read again.
+      if (JSON.stringify(normalizeHiddenComments(next)) === JSON.stringify(normalizeHiddenComments(hidden.list))) return;
+      hidden.list = next;
+      manager.events.onSettingsChanged({ affects: (section) => section === PREVIEW_CONFIGURATION_SECTION });
     },
     async setMode(mode: StudioMode) {
       if (finished) return;

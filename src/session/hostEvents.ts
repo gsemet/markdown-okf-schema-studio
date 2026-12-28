@@ -476,8 +476,12 @@ export class HostEvents {
     }
     for (const session of this.manager.sessions()) {
       const plantUmlConfigurationChanged = event.affects(PLANTUML_CONFIGURATION_SECTION);
+      let hiddenCommentsChanged = false;
       if (event.affects(PREVIEW_CONFIGURATION_SECTION)) {
+        // @implements_req SwRS-MDOKFSTUDIO-REVIEW-024
+        const hidden = JSON.stringify(session.configuration.hiddenComments);
         session.configuration = readPreviewConfiguration(host.settings.section(PREVIEW_CONFIGURATION_SECTION));
+        hiddenCommentsChanged = JSON.stringify(session.configuration.hiddenComments) !== hidden;
         // The switch needs no re-render: the open page follows it at once.
         this.manager.view.postShowComments(session);
         // Off posts no thread, on posts them again.
@@ -506,7 +510,9 @@ export class HostEvents {
       if (document && document.id === session.documentUri) {
         this.manager.frontmatter.refresh(session, document);
       }
-      if (plantUmlConfigurationChanged && document && document.id === session.documentUri) {
+      if (hiddenCommentsChanged) {
+        this.renderWithNewHiddenComments(session);
+      } else if (plantUmlConfigurationChanged && document && document.id === session.documentUri) {
         fireAndForget(this.manager.host.logger, this.manager.rendering.refreshPreviewDocument(session, document), "refreshPreviewDocument");
       } else {
         const lastGood = session.queue.getState().lastGood;
@@ -521,6 +527,19 @@ export class HostEvents {
         }
       }
     }
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-024
+  /**
+   * The list of hidden comments changed. The render writes the chips, so the preview renders its own
+   * document again (the active editor may be another file, `settings.json` for one). An open block
+   * editor keeps its text: the render waits until it closes. A hidden preview renders when shown.
+   */
+  private renderWithNewHiddenComments(session: PreviewSession): void {
+    this.manager.edits.deferWhileEditing(session, "hidden-comments-render", () => {
+      if (session.disposed || !session.document) return;
+      fireAndForget(this.manager.host.logger, this.manager.rendering.refreshPreviewDocument(session, session.document), "refreshPreviewDocument");
+    });
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-WORK-007

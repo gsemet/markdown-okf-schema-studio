@@ -430,6 +430,7 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
     run: (state) => convertCommentMarkers(
       state.ast,
       (comment) => sourcePositionProperties(comment, comment.position?.start?.line),
+      state.context?.hiddenComments,
     ),
   },
   // Before the HTML passes replace the HTML the parser found.

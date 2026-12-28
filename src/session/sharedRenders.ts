@@ -30,12 +30,15 @@ export interface SharedRenderKey {
   trusted: boolean;
   plantUmlJarPath: string | undefined;
   plantUmlEngine: string;
+  hiddenComments: readonly string[];
 }
 
 function keyString(key: SharedRenderKey): string {
   return JSON.stringify([
     key.documentId, key.revision, key.workspaceRoot, key.restrictedReads, key.trusted,
     key.plantUmlJarPath ?? null, key.plantUmlEngine,
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-024
+    key.hiddenComments,
   ]);
 }
 

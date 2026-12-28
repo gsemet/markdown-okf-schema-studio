@@ -572,6 +572,8 @@ The setting `markdownOkfSchemaStudio.preview.showComments`, on by default, turns
 no highlight, popover, Orphaned comments box, Comment button, comment shortcut or Thread button, and
 no comment can be created or changed. The markers and thread blocks stay hidden in the preview, and
 the document and the comments file are left as they are. The setting also hides the chips of
-ordinary HTML comments and removes the Comments button.
+ordinary HTML comments and removes the Comments button. To hide the chips of some HTML comments
+only, such as the technical markers of another tool, list their start in
+[`preview.hiddenComments`](settings.md); review comments are not affected.
 
 Comments written with `<!-- THREAD` keep their chip with **Reply** and **Delete thread**.

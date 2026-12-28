@@ -13,8 +13,8 @@ export interface MystRenderContextWithPolicy {
 }
 
 /**
- * The context the shown page was rendered with: the source path, the MyST extensions of the `conf.py`
- * and the reads of includes, diagram files and toctree globs under the preview's resource policy. The
+ * The context the shown page was rendered with: the source path, the MyST extensions of the `conf.py`,
+ * the list of hidden comments and the reads of includes, diagram files and toctree globs under the preview's resource policy. The
  * source render and the placement check of a new comment build it the same way, so that both give the
  * page the preview shows.
  */
@@ -27,6 +27,7 @@ export function createMystRenderContextWithPolicy(
   const context: MystRenderContext = {
     sourcePath: input.documentPath,
     ...(input.enabledMystExtensions ? { enabledMystExtensions: new Set(input.enabledMystExtensions) } : {}),
+    ...(input.hiddenComments?.length ? { hiddenComments: input.hiddenComments } : {}),
     resolveInclude: async (request, sourcePath) => {
       const read = await readBoundedText(policy, request, path.dirname(sourcePath));
       return read.ok ? { path: read.path, source: read.source } : undefined;

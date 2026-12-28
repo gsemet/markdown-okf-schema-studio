@@ -216,6 +216,22 @@ test("contributes only opt-in Markdown OKF-Schema Studio commands", () => {
     assert.equal(codeSetting.order, order, name);
     assert.match(codeSetting.markdownDescription, /\*\*On\*\*.*\*\*Off\*\*/u, name);
   }
+  const hiddenComments = properties["markdownOkfSchemaStudio.preview.hiddenComments"] as {
+    type: string;
+    items: { type: string };
+    default: string[];
+    scope?: string;
+    order: number;
+    markdownDescription: string;
+  };
+  assert.equal(hiddenComments.type, "array");
+  assert.deepEqual(hiddenComments.items, { type: "string" });
+  assert.deepEqual(hiddenComments.default, []);
+  assert.equal(hiddenComments.scope, undefined, "read from the user and workspace settings, not per folder");
+  assert.equal(hiddenComments.order, 27);
+  for (const said of [/prefix/u, /start of the comment/u, /case-sensitive/u, /no wildcard/u, /`markspec:`/u, /TODO chips and review threads are not affected/u]) {
+    assert.match(hiddenComments.markdownDescription, said);
+  }
   const paletteMode = properties[
     "markdownOkfSchemaStudio.editing.defaultPaletteMode"
   ] as {

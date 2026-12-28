@@ -3,10 +3,12 @@
  * application's, mapped under {@link WEB_ROOT} ({@link WebFiles}); the documents live in memory with
  * their own undo ({@link WebDocumentStore}); what the page asks of the reader (notices, questions,
  * the file picker) is shown inside the page (`webUi.ts`); a followed link goes to the application
- * (`onOpen`). There is no editor, no process, no watcher, no repository, no setting and no workspace
- * trust to give: each such port is present and answers "nothing". No host API, no Node built-ins.
+ * (`onOpen`). There is no editor, no process, no watcher, no repository and no workspace trust to
+ * give, and no setting but the application's list of hidden comments: each such port is present and
+ * answers "nothing". No host API, no Node built-ins.
  */
 
+import { PREVIEW_CONFIGURATION_SECTION } from "../core/configuration/previewConfiguration";
 import { BuildQueue } from "../core/render/buildQueue";
 import type { HostCapabilities } from "../host-api/capabilities";
 import type { ColorTheme } from "../host-api/colorTheme";
@@ -40,6 +42,8 @@ export interface WebHostOptions {
   theme: ColorTheme;
   /** The author of a new comment; none (or empty): the session's own "Anonymous". */
   userName?: string;
+  /** The prefixes of the hidden comments (`preview.hiddenComments`); the owner replaces `list`. */
+  hiddenComments?: { list: readonly string[] };
   /** The internal folder of the document: what a link or a glob without a folder is searched in. */
   documentFolder: string;
   /** A followed link: a file below the root, or an address outside it. */
@@ -93,8 +97,14 @@ export function createWebHost(options: WebHostOptions): HostServices {
         };
       },
     },
+    // @implements_req SwRS-MDOKFSTUDIO-EMBED-011
     settings: {
-      section: () => ({ get: (_key, defaultValue) => defaultValue }),
+      section: (name) => ({
+        get: <T>(key: string, defaultValue: T): T =>
+          name === PREVIEW_CONFIGURATION_SECTION && key === "hiddenComments" && options.hiddenComments
+            ? options.hiddenComments.list as unknown as T
+            : defaultValue,
+      }),
       onDidChange: never(),
     },
     workspace: {

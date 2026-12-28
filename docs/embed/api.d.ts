@@ -65,6 +65,14 @@ export interface StudioOptions {
     theme: StudioTheme;
     /** The author of a new comment; absent or empty, "Anonymous". */
     userName?: string;
+    /**
+     * HTML comments to hide, like the tool comments: no chip and no empty row for a comment whose text
+     * starts with one of these prefixes (for example `markspec:`). A prefix is compared with the start
+     * of the comment text, is case-sensitive and takes no wildcard. TODO chips and review threads are
+     * not affected. Absent or empty: every ordinary comment has its chip. `setHiddenComments` changes
+     * the list later.
+     */
+    hiddenComments?: readonly string[];
     files: StudioFiles;
     /**
      * The whole text, after every change the Studio made to the document (an edit, a checkbox, a
@@ -87,6 +95,13 @@ export interface Studio {
     setText(text: string): void;
     /** The application's theme kind changed. */
     setTheme(theme: StudioTheme): void;
+    /**
+     * Replaces the list of hidden comments (see `StudioOptions.hiddenComments`); an empty list shows
+     * every comment again. The document is rendered again in place: the text, the undo history, the
+     * mode and the theme stay, and `onChange` is not called. With a block being edited, the chips
+     * follow when its editor closes. A value that is not a list of strings is ignored.
+     */
+    setHiddenComments(prefixes: readonly string[]): void;
     /**
      * Changes the mode. Leaving `"readwrite"` first writes the text typed in the open block (through
      * `onChange`); rejects, and keeps the mode, when that text could not be written in time.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: the new setting `markdownOkfSchemaStudio.preview.hiddenComments` hides the gray chips of the HTML comments that start with a listed prefix, such as `markspec:`; the embedded Studio takes the same list with the `hiddenComments` option and the `setHiddenComments` method (CR-720 hide-technical-html-comments, issue #828)
 - fix: in the find bar, a match you move to after Replace, once the new content is shown, now stays current when the answer to the replacement arrives late (CR-721 late-replace-answer-moves-the-current-match)
 - fix: what you copy or drag from the preview no longer carries the path of the document, and an exported page with a PlantUML file no longer carries the path of that file; export again a page exported before. A copied local image now pastes as its alternative text (CR-719 raw-copy-leaks-the-local-document-path)
 - fix: a GitHub alert between context tags no longer hides itself or the text after it: it renders in its panel, under a heading, in a list item or a definition, with spaces or indentation around a tag line, or with text right after the closing tag (CR-710 walks-myst)

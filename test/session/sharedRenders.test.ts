@@ -17,6 +17,7 @@ const KEY: SharedRenderKey = {
   trusted: true,
   plantUmlJarPath: undefined,
   plantUmlEngine: "builtin",
+  hiddenComments: [],
 };
 
 function fakeRun(counter: { runs: number; disposed: number }) {
@@ -61,5 +62,18 @@ test("another revision, or an invalidation, starts its own render", async () => 
   await shared.acquire(KEY, 3, signal, fakeRun(counter));
   assert.equal(counter.runs, 3, "an invalidated render is not joined");
   first.stage.dispose();
+  shared.invalidate();
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-024#S16
+test("CR-720 C9: two lists of hidden comments do not share a render", async () => {
+  const shared = new SharedRenders();
+  const counter = { runs: 0, disposed: 0 };
+  const signal = new AbortController().signal;
+  const first = await shared.acquire(KEY, 1, signal, fakeRun(counter));
+  const second = await shared.acquire({ ...KEY, hiddenComments: ["markspec:"] }, 2, signal, fakeRun(counter));
+  assert.equal(counter.runs, 2);
+  first.stage.dispose();
+  second.stage.dispose();
   shared.invalidate();
 });

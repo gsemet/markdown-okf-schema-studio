@@ -14,6 +14,7 @@ function readSettings() {
     assets: query.get("assets") ?? undefined,
     httpFiles: list("httpFiles"),
     expired: list("expired"),
+    hiddenComments: list("hiddenComments"),
   };
 }
 
@@ -27,6 +28,7 @@ export function App() {
   const [mode, setMode] = useState("default");
   const [theme, setTheme] = useState("light");
   const [external, setExternal] = useState("");
+  const [hidden, setHidden] = useState(settings.current.hiddenComments.join(","));
   const [lines, setLines] = useState([]);
   const [saved, setSaved] = useState("");
 
@@ -60,6 +62,7 @@ export function App() {
     ...(mode === "default" ? {} : { mode }),
     theme,
     userName: "Reviewer",
+    ...(settings.current.hiddenComments.length === 0 ? {} : { hiddenComments: settings.current.hiddenComments }),
     files: createFakeFiles(settings.current, calls.current),
     onChange: (text) => {
       texts.current[name] = text;
@@ -107,6 +110,10 @@ export function App() {
         </label>
         <button id="create" onClick={() => void create("a")}>Create Studio</button>
         <button id="create-second" onClick={() => void create("b")}>Create a second Studio</button>
+        <label>Hidden comments
+          <input id="hidden-comments" value={hidden} onChange={(event) => setHidden(event.target.value)} />
+        </label>
+        <button id="set-hidden-comments" onClick={() => void call("setHiddenComments", hidden.split(",").filter((entry) => entry !== ""))}>Set hidden comments</button>
         <button id="refresh" onClick={() => void call("refresh")}>Refresh</button>
         <button id="dispose" onClick={() => void call("dispose")}>Dispose</button>
       </header>

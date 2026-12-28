@@ -16,7 +16,8 @@ import { pagePolicyRoot } from "./rendering";
 /**
  * The sanitized inner HTML of the content container for `baseText`, its blocks numbered by the lines
  * of `baseText`, or undefined when it cannot be rendered, is too large or would carry a script.
- * `shown` is the stage the page shows: the baseline takes its document, identity and paths.
+ * `shown` is the stage the page shows: the baseline takes its document, identity, paths and list of
+ * hidden comments.
  */
 export async function renderBaselineContent(
   manager: PreviewManager,
@@ -42,6 +43,8 @@ export async function renderBaselineContent(
       allowUntrusted: true,
       plantUmlJarPath: preview.plantUmlConfiguration.jarPath,
       plantUmlEngine: manager.plantUml.engineFor(preview),
+      // @implements_req SwRS-MDOKFSTUDIO-REVIEW-024
+      ...(shown.hiddenComments ? { hiddenComments: shown.hiddenComments } : {}),
       ...(host.capabilities.processes ? { plantUmlProcesses: host.processes } : {}),
       renderSource: host.previewRenderer?.render,
       files: host.files,

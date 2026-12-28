@@ -250,6 +250,7 @@ export interface StartOptions {
   mode?: StudioOptions["mode"];
   theme?: StudioOptions["theme"];
   userName?: string;
+  hiddenComments?: StudioOptions["hiddenComments"];
   app?: FakeApp;
   /** The page assets: by default every asset is an empty script. */
   assets?: WebStudioEnvironment["assets"];
@@ -276,6 +277,7 @@ export async function startStudio(options: StartOptions = {}): Promise<StartedSt
     ...(options.mode ? { mode: options.mode } : {}),
     theme: options.theme ?? "light",
     ...(options.userName ? { userName: options.userName } : {}),
+    ...(options.hiddenComments ? { hiddenComments: options.hiddenComments } : {}),
     files: app.files,
     onChange: (next) => { changes.push(next); options.onChange?.(next); },
     onOpen: (target) => { opened.push(target); },
