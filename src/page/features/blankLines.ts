@@ -15,7 +15,7 @@
 import { changedLines, type ContentChange } from "../modules/contentChange";
 import { createDeleteBlockButton } from "../modules/deleteBlockButton";
 import { type BlankLines, type PageRuntime } from "./pageRuntime";
-import { hasClass, locateRun, placeInHost, type Host, type RunLines } from "./blankRunHosts";
+import { hasClass, locateRun, placeInHost, prepareRunBlocks, type Host, type RunLines } from "./blankRunHosts";
 
 const CONTENT_ID = "sphinx-myst-preview-content";
 const RUNS_ATTRIBUTE = "data-okf-blank-runs";
@@ -267,7 +267,7 @@ export function installBlankLines(rt: PageRuntime): BlankLines {
     // One read of the page for every run of this placement: a patch replaces the elements, so nothing
     // is kept for the next one.
     const tree = rt.blocks.readBlockTree();
-    const blocks = tree.topLevelMappedBlocks();
+    const blocks = prepareRunBlocks(rt, tree.topLevelMappedBlocks());
     // The front matter section is looked for at most once: a lookup that finds none reads the whole page.
     let properties: boolean | undefined;
     const hasProperties = (): boolean => (properties ??= Boolean(rt.blocks.propertiesSection()));

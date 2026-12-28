@@ -2,6 +2,14 @@
 
 ## 2026-12-28
 
+### Placing the blank-line blocks does not search every block for each run: SwRS-MDOKFSTUDIO-EDIT-049 S9
+
+Reason: CR-730. On a large document with many runs of blank lines, turning edit mode on, or editing next to a run, froze the preview for seconds: the page went through every top-level block for each run. Where the blocks go does not change. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-EDIT-049 (proposed): new boundary scenario S9 and its verification notes.
+- Sources: src/page/features/blankRunHosts.ts, src/page/features/blankLines.ts.
+- Verification: test/page/runtimeBlankLinesContainers.test.ts and test/page/blankRunSearch.test.ts.
+
 ### The Main paths check refuses a path with no steps: StRS-MDOKFSTUDIO-WORK-009 S1 written as steps
 
 Reason: CR-727. A use case could declare a path and give it no steps, and the lint passed. No behaviour of the product changes, and no approved requirement changes.
