@@ -1,8 +1,8 @@
 /**
  * Walks of the frontmatter use cases on the walk bench (`bench.ts`): one test per use-case path, each
- * from its starting state to its final result, as the writer goes through it, then two checks which
- * are not walks: the table of a workspace that is not trusted, and the YAML box of a field without a
- * schema. The walks with a schema read it from a folder on the disk, as VS Code does. The walks in VS
+ * from its starting state to its final result, as the writer goes through it, then checks which are
+ * not walks: the table of a workspace that is not trusted, the YAML box of a field without a schema,
+ * and the link that has the keyboard. The walks with a schema read it from a folder on the disk, as VS Code does. The walks in VS
  * Code are `frontmatter-schema.acceptance.ts` and the tests of the real window that name the same use
  * cases.
  */
@@ -540,4 +540,154 @@ test("without a schema, an object is edited as YAML in a box of at most 20 rows"
   await tags.waitFor({ state: "detached", timeout: TIMEOUT_MS });
   await until("the document to hold the new key", () => walk.documentText()
     === YAML_BOX_DOCUMENT.replace("  level: high\n", "  level: high\n  owner: platform\n"));
+});
+
+/**
+ * A document of three link fields, `implemented` first. The table lists the schema's fields in its
+ * order: `above` plain fields declared first push the links down.
+ */
+function linksSetup(above = 0): WalkSetup {
+  const plain = Array.from({ length: above }, (_unused, index) => `plain_${index}`);
+  const schema = [
+    "type: object",
+    "properties:",
+    ...plain.flatMap((name) => [`  ${name}:`, "    type: string"]),
+    ...["implemented", "related", "other"].flatMap((name) => [
+      `  ${name}:`,
+      "    type: string",
+      "    x-okf-link: { resolution: document-relative, syntax: plain }",
+    ]),
+    "",
+  ].join("\n");
+  return {
+    files: {
+      "links.md": ["---", "type: note", ...plain.map((name) => `${name}: x`), "implemented: b.md",
+        "related: a.md", "other: c.md", "---", "", "# Links", "", "First line", ""].join("\n"),
+      "_schema/note.schema.yaml": schema,
+      "a.md": "# A\n",
+      "b.md": "# B\n",
+      "c.md": "# C\n",
+      "d.md": "# D\n",
+    },
+    open: "links.md",
+    onDisk: true,
+  };
+}
+
+const resolvedTo = (page: Page, name: string, file: string): Promise<void> => row(page, name)
+  .locator('a[data-okf-link-status="valid"]', { hasText: file }).waitFor({ timeout: TIMEOUT_MS });
+
+/** The body line `from` becomes `to` in the text editor, and the page shows the new render. */
+async function editBody(walk: Walk, from: string, to: string): Promise<void> {
+  const before = await renderIdentity(walk.page);
+  await walk.replaceInEditor(from, to);
+  await walk.page.getByText(to).waitFor({ timeout: TIMEOUT_MS });
+  await until("a new render", async () => await renderIdentity(walk.page) !== before);
+}
+
+const linkTooltip = (page: Page): Locator => page.locator('[role="tooltip"].sphinx-preview-link-tooltip');
+
+const hasFocus = (target: Locator): Promise<boolean> =>
+  target.evaluate((element) => element === element.ownerDocument.activeElement);
+
+async function tabTo(page: Page, target: Locator): Promise<void> {
+  for (let presses = 0; presses < 80 && !await hasFocus(target); presses += 1) await page.keyboard.press("Tab");
+  assert.ok(await hasFocus(target), "the link is reached with Tab");
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S7
+test("the link that has the keyboard keeps it, with its tooltip, when the page updates the table", async (t) => {
+  const walk = await open(t, linksSetup());
+  if (!walk) return;
+  const { page } = walk;
+  const link = row(page, "implemented").locator("a.okf-frontmatter-link");
+  await resolvedTo(page, "implemented", "b.md");
+  await tabTo(page, link);
+  await linkTooltip(page).waitFor({ timeout: TIMEOUT_MS });
+  const kept = async (when: string): Promise<void> => {
+    await resolvedTo(page, "implemented", "b.md");
+    await drawn(page);
+    assert.ok(await hasFocus(link), `${when}, the link has the focus`);
+    assert.equal(await linkTooltip(page).count(), 1, `${when}, one tooltip`);
+    assert.match(await linkTooltip(page).textContent() ?? "", /b\.md/u);
+  };
+
+  // Another link's value changes in the text editor: the table is sent again.
+  const first = await link.elementHandle();
+  await walk.replaceInEditor("other: c.md", "other: d.md");
+  await resolvedTo(page, "other", "d.md");
+  assert.equal(await first?.evaluate((element) => element.isConnected), false, "the link was replaced");
+  await kept("after a frontmatter edit");
+
+  // The body changes: the content is patched, with a new table after the frontmatter edit, then
+  // around the table left in place.
+  await editBody(walk, "First line", "Changed line");
+  await kept("after a body edit");
+  const second = await link.elementHandle();
+  await editBody(walk, "Changed line", "Last line");
+  assert.equal(await second?.evaluate((element) => element.isConnected), true, "the link was left in place");
+  await kept("after a second body edit");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S7
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S8
+test("a tooltip closed with Escape stays closed when the page updates the table", async (t) => {
+  const walk = await open(t, linksSetup());
+  if (!walk) return;
+  const { page } = walk;
+  const link = row(page, "implemented").locator("a.okf-frontmatter-link");
+  await resolvedTo(page, "implemented", "b.md");
+  await tabTo(page, link);
+  await linkTooltip(page).waitFor({ timeout: TIMEOUT_MS });
+  await drawn(page);
+  await page.keyboard.press("Escape");
+  await linkTooltip(page).waitFor({ state: "detached", timeout: TIMEOUT_MS });
+  const closed = async (when: string): Promise<void> => {
+    await resolvedTo(page, "implemented", "b.md");
+    await drawn(page);
+    assert.ok(await hasFocus(link), `${when}, the link has the focus`);
+    assert.equal(await linkTooltip(page).count(), 0, `${when}, no tooltip`);
+  };
+
+  // Every link is resolving for a moment after this edit, the focused one included.
+  await walk.replaceInEditor("other: c.md", "other: d.md");
+  await resolvedTo(page, "other", "d.md");
+  await closed("after a frontmatter edit");
+  await editBody(walk, "First line", "Changed line");
+  await closed("after a body edit");
+  await editBody(walk, "Changed line", "Last line");
+  await closed("after a second body edit");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S7
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S8
+test("a link out of view keeps its tooltip when its focus scrolls the page to it", async (t) => {
+  const walk = await open(t, linksSetup(30));
+  if (!walk) return;
+  const { page } = walk;
+  await page.setViewportSize({ width: 1000, height: 500 });
+  const link = row(page, "implemented").locator("a.okf-frontmatter-link");
+  await resolvedTo(page, "implemented", "b.md");
+  await drawn(page);
+  assert.ok((await boxOf(link)).y > 500, "the link starts out of view");
+
+  await tabTo(page, link);
+  await until("the page to have scrolled to the link", () => page.evaluate(() => window.scrollY > 0));
+  await drawn(page);
+  assert.equal(await linkTooltip(page).count(), 1, "the tooltip is still there");
+  const at = await boxOf(link);
+  const tip = await boxOf(linkTooltip(page));
+  const gap = Math.min(Math.abs(tip.y - (at.y + at.height)), Math.abs(at.y - (tip.y + tip.height)));
+  assert.ok(gap <= 9, `the tooltip is next to the link, ${gap} px away`);
+
+  // A scroll of the reader still closes it, and an update of the table does not bring it back.
+  await page.mouse.wheel(0, -2000);
+  await linkTooltip(page).waitFor({ state: "detached", timeout: TIMEOUT_MS });
+  await drawn(page);
+  await walk.replaceInEditor("other: c.md", "other: d.md");
+  await resolvedTo(page, "other", "d.md");
+  await resolvedTo(page, "implemented", "b.md");
+  await drawn(page);
+  assert.ok(await hasFocus(link), "after the update, the link has the focus");
+  assert.equal(await linkTooltip(page).count(), 0, "after the update, no tooltip");
 });

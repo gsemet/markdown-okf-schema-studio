@@ -52,6 +52,7 @@ export function installFrontmatterEditor(rt: PageRuntime): FrontmatterEditor {
       document.documentElement?.setAttribute?.("data-okf-properties-seq", String(seq));
     }
     editorTrace.record("properties table applied", "seq " + seq);
+    const restoreLinkFocus = rt.parts.linkTooltip.keepFocus();
     rt.parts.linkTooltip.close();
     const main = document.getElementById?.("sphinx-myst-preview-content");
     if (!main) return;
@@ -77,6 +78,7 @@ export function installFrontmatterEditor(rt: PageRuntime): FrontmatterEditor {
     }
     rt.scroll.measure();
     rt.scroll.applyAnchor();
+    restoreLinkFocus?.();
   }
 
   const postFrontmatterAction: FrontmatterEditor["postFrontmatterAction"] = (edit, action, fieldName, fieldValue, afterField) => {

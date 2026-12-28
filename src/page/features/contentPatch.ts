@@ -67,8 +67,10 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
       }
     };
     if (!message.delta) noteHints(Array.from(document.querySelectorAll("a[data-sphinx-preview-navigation]")));
-    // The focused radio option leaves the document with the block it is in; it gets it back below.
+    // The focused radio option or frontmatter link leaves the document with the block it is in; it
+    // gets the focus back below.
     const restoreRadioFocus = parts.checkboxes.keepRadioFocus();
+    const restoreLinkFocus = parts.linkTooltip.keepFocus();
     // Editors are closed without cancelling: the document keeps whatever was already saved.
     editorTrace.record("content patch", "request " + context.requestId + " -> " + next.requestId);
     // Whatever the patch closes or restores appears at once; only the updated blocks glow.
@@ -167,6 +169,7 @@ export function installContentPatch(rt: PageRuntime): ContentPatch {
     postPreviewReady();
     rt.selection.applyPendingBlockSelection();
     restoreRadioFocus?.();
+    restoreLinkFocus?.();
     // Set by the host only when the change came from outside the preview or was an undo / redo.
     parts.motion.glow(message.updatedRanges);
   };
