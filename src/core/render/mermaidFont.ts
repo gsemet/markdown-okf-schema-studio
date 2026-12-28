@@ -1,13 +1,9 @@
 /**
  * The one font Mermaid diagrams measure and draw their labels with.
  *
- * The page shows a diagram as an SVG image, and Mermaid measures each HTML label in the page
- * before it draws it. The page's Content Security Policy blocks the style sheet Mermaid puts in
- * its SVG while it measures, so the label would be measured with the page font and size, then
- * drawn in the image with the font and size of that style sheet: wider, so the end of the label
- * is cut ("Yes|", "Nc", "Hold and inspe"). Both sides use these values instead: Mermaid's
- * configuration and theme for the image, and the page style sheet for the element Mermaid
- * measures in (`MERMAID_MEASURE_CLASS`).
+ * The page shows a diagram as an SVG image. Mermaid measures each label on a canvas of the page
+ * and writes the font and size it measured with into the image, so both sides must name a font
+ * that resolves the same way in each: these values, in Mermaid's configuration and theme.
  *
  * A system font stack only, no web font: an SVG image cannot load the page's fonts.
  */
@@ -35,6 +31,3 @@ export const MERMAID_FONT_SIZE = "20px";
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-001
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-045
 export const MERMAID_DISPLAY_SCALE = 0.7;
-
-/** The class of the element the page gives Mermaid to measure and draw a diagram in. */
-export const MERMAID_MEASURE_CLASS = "myst-mermaid-measure";

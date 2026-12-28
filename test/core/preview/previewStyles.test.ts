@@ -448,11 +448,10 @@ test("Mermaid diagrams keep SVG images contained and source inspectable", () => 
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S4
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S1
-test("the Mermaid measure element has the pinned size and no paragraph margin, as the image has", () => {
+test("Mermaid labels have the pinned size, and the page styles no element for Mermaid to measure in", () => {
   assert.equal(MERMAID_FONT_SIZE, "20px");
-  assert.match(PREVIEW_THEME_CSS, new RegExp(`\\.myst-mermaid-measure\\s*\\{[^}]*font-size: ${MERMAID_FONT_SIZE};`, "u"));
-  assert.match(PREVIEW_THEME_CSS, /\.myst-mermaid-measure p\s*\{\s*margin: 0;\s*\}/u,
-    "a node label is a paragraph: its browser margin would be measured into the box and put the text off centre");
+  // Mermaid 13 measures on a canvas, with the font and size of its configuration.
+  assert.doesNotMatch(PREVIEW_THEME_CSS, /myst-mermaid-measure/u);
 });
 
 test("figure captions are centred and de-emphasised", () => {

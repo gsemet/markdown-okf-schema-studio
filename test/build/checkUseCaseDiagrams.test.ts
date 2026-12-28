@@ -4,6 +4,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 
 import { CHUNKS_DIR, readManifestIfPresent } from "../site/requirementsSite/manifest";
 
@@ -74,8 +75,7 @@ test("refusal: a participant named Box used in a message is reported at its line
   const result = check({ [`${id}.md`]: text });
   assert.equal(result.status, 1);
   assert.ok(result.out.includes(`${file(id)}:${lineOf(text, "Writer->>Box")}: ${id}: ${DOES_NOT_PARSE}`), result.out);
-  assert.match(result.out, /\n {4}Parse error on line 4:/u);
-  assert.match(result.out, /\n {4}Expecting .*got 'box'/u);
+  assert.match(result.out, /\n {4}Error at line 4, column \d+: Expected a participant id, got `Box`/u);
   assert.doesNotMatch(result.out, /use case diagrams:/u);
 });
 
@@ -94,7 +94,7 @@ test("refusal: a state named state is reported, a valid state diagram is not", (
   assert.doesNotMatch(result.out, /DOMPurify/u);
 });
 
-test("every failure is reported, and a message with no line reports the mermaid fence line", () => {
+test("every failure is reported, a diagram of no known type at its first line", () => {
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-015#S3
   const box = "StRS-T-CORE-001";
   const untyped = "StRS-T-CORE-002";
@@ -103,8 +103,18 @@ test("every failure is reported, and a message with no line reports the mermaid 
   assert.equal(result.status, 1);
   assert.equal(result.out.split("\n").filter((line) => line.includes(DOES_NOT_PARSE)).length, 2, result.out);
   assert.ok(result.out.includes(`${file(box)}:`), result.out);
-  assert.ok(result.out.includes(`${file(untyped)}:${lineOf(untypedText, "```mermaid")}: ${untyped}: ${DOES_NOT_PARSE}`), result.out);
+  assert.ok(result.out.includes(`${file(untyped)}:${lineOf(untypedText, "hello world")}: ${untyped}: ${DOES_NOT_PARSE}`), result.out);
   assert.match(result.out, /\n {4}No diagram type detected/u);
+});
+
+test("an error with no line reports the mermaid fence line, one with a line counts from the diagram's first", async () => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-015#S3
+  const { reportedLine } = await import(pathToFileURL(script).href) as {
+    reportedLine(diagram: { bodyLine: number; fenceLine: number }, error: unknown): number;
+  };
+  const diagram = { bodyLine: 14, fenceLine: 13 };
+  assert.equal(reportedLine(diagram, new Error("no line")), 13);
+  assert.equal(reportedLine(diagram, Object.assign(new Error("a line"), { line: 3 })), 16);
 });
 
 test("boundary: no section, no fence, an empty fence or a fence after the section is no diagram; a CRLF file is counted", () => {
@@ -187,7 +197,7 @@ test("every id the guideline lists as reserved is reported", () => {
   assert.deepEqual(accepted, [], `Mermaid accepts these listed ids: ${accepted.join(", ")}`);
 });
 
-test("the reported line skips the comment and directive lines Mermaid removes before numbering", () => {
+test("the reported line is the true file line after comment lines and a directive", () => {
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-015#S3
   const id = "StRS-T-PALETTE-002";
   const text = strs(

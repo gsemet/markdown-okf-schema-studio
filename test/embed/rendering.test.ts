@@ -9,6 +9,7 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { parseSidecar } from "../../src/core/comments/commentModel";
+import { assertDrawnByPlugins, PLUGIN_DOCUMENT } from "../shared/mermaidPluginDrawings";
 import {
   fixtureText, launchSample, openSample, type Session, TIMEOUT_MS, unexpectedProblems, waitForFullDocument,
 } from "./sampleHarness";
@@ -217,6 +218,30 @@ test("scenario 15: the comments that start with a prefix the application gives s
       await chips(0);
       await session.shot("both prefixes");
       assert.equal((await session.log()).filter((entry) => entry.kind === "change").length, 0, "nothing was written");
+      assert.deepEqual(unexpectedProblems(session.problems()), [], "no policy violation in the console");
+    } finally {
+      await session.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S7
+test("the packed package draws with the ELK layouts and the two Mermaid plugins", { timeout: 8 * TIMEOUT_MS }, async (t) => {
+  const browser = await launchSample(t);
+  if (!browser) return;
+  try {
+    const session = await openSample(browser, "mermaid-plugins", { http: [FIGURE] });
+    try {
+      const frame = await session.create();
+      await waitForFullDocument(frame);
+      await session.page.evaluate(async (text) => {
+        const sample = (window as unknown as { __sample: { instance(name: string): { setText(text: string): Promise<void> } } }).__sample;
+        await sample.instance("a").setText(text);
+      }, PLUGIN_DOCUMENT);
+      await assertDrawnByPlugins(frame);
+      await session.shot("diagrams of the layout engine and the plugins");
       assert.deepEqual(unexpectedProblems(session.problems()), [], "no policy violation in the console");
     } finally {
       await session.close();

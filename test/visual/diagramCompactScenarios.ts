@@ -58,7 +58,8 @@ const VARIANTS = [
   ["v39", "light", "light", "Light", {}],
   ["v40", "dark", "dark", "Dark", {}],
   ["v41", "cream", "light", "Cream", { previewThemeMode: "cream" as const }],
-  ["v42", "high-contrast", "light", "High contrast (forced colours)", { forcedColors: true as const }],
+  // A full page capture drops the forced colours, so this one captures a viewport that holds the whole page.
+  ["v42", "high-contrast", "light", "High contrast (forced colours)", { forcedColors: true as const, height: 2600, fullPage: false }],
 ] as const;
 
 export const DIAGRAM_COMPACT_SCENARIOS: ScenarioDefinition[] = VARIANTS.map(([version, slug, theme, label, extra]) => ({
@@ -68,10 +69,10 @@ export const DIAGRAM_COMPACT_SCENARIOS: ScenarioDefinition[] = VARIANTS.map(([ve
   id: `diagrams/${version}-mermaid-compact-${slug}-900`,
   fixture: "106-mermaid-compact",
   theme,
-  ...extra,
   ...WIDE,
   scroll: { kind: "top" as const },
   fullPage: true,
+  ...extra,
   contentAssertions: ASSERTIONS,
   description: `${label}, 900 px pane: a state diagram and a flowchart are drawn compact, with the node text centred, the edge labels on the page `
     + "background and light borders and shadows, and a flowchart whose author sets a 28px label size keeps that size and is larger.",

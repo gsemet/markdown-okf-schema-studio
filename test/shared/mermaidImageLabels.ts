@@ -16,7 +16,7 @@ export interface ImageLabelFit {
   readonly label: string;
   /** The text's line boxes: width, right and bottom edges. */
   readonly text: { readonly width: number; readonly right: number; readonly bottom: number };
-  /** The label's foreignObject box. */
+  /** The box of the shapes around the text: the node's shapes, or the edge label's rectangle. */
   readonly box: { readonly width: number; readonly right: number; readonly bottom: number };
   /** The node shape's width; undefined for an edge label. */
   readonly shapeWidth: number | undefined;
@@ -47,32 +47,27 @@ export function measureMermaidImageLabels(src: string): ImageLabelFit[] {
       if (inline) (element as HTMLElement | SVGElement).style.cssText = inline;
     }
 
+    // Mermaid draws a label as SVG `<text>`, beside the shapes of its node or edge label.
+    const union = (elements: readonly Element[]) => {
+      const rects = elements.map((element) => element.getBoundingClientRect()).filter((rect) => rect.width > 0);
+      const left = Math.min(...rects.map((rect) => rect.left));
+      const right = Math.max(...rects.map((rect) => rect.right));
+      return { width: right - left, right, bottom: Math.max(...rects.map((rect) => rect.bottom)) };
+    };
+    // A label wrapped on several lines is one `<tspan>` for each line.
+    const words = (text: Element) => (text.children.length > 0 ? Array.from(text.children) : [text])
+      .map((line) => line.textContent?.trim()).join(" ");
     const groups = Array.from(svg.querySelectorAll("g.node, g.edgeLabel"));
     return groups.flatMap((group): ImageLabelFit[] => {
-      const box = group.querySelector("foreignObject");
-      const label = box?.textContent?.trim() ?? "";
-      if (!box || !label) return [];
-      // The text alone: the line boxes of its text nodes, not the element boxes around it (a
-      // block or table-cell box takes the width of the box, whatever the text).
-      const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
-      const lines: DOMRect[] = [];
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        lines.push(...Array.from(range.getClientRects()).filter((line) => line.width > 0));
-      }
-      const right = Math.max(...lines.map((line) => line.right));
-      const boxRect = box.getBoundingClientRect();
-      const shape = group.matches("g.node") ? group.querySelector<SVGGraphicsElement>("rect, polygon, path, circle") : null;
+      const texts = Array.from(group.querySelectorAll("text")).filter((text) => text.textContent?.trim());
+      const shapes = Array.from(group.querySelectorAll("rect, polygon, path, circle, ellipse"));
+      if (texts.length === 0 || shapes.length === 0) return [];
+      const box = union(shapes);
       return [{
-        label,
-        text: {
-          width: right - Math.min(...lines.map((line) => line.left)),
-          right,
-          bottom: Math.max(...lines.map((line) => line.bottom)),
-        },
-        box: { width: boxRect.width, right: boxRect.right, bottom: boxRect.bottom },
-        shapeWidth: shape ? shape.getBoundingClientRect().width : undefined,
+        label: texts.map(words).join(" "),
+        text: union(texts),
+        box,
+        shapeWidth: group.matches("g.node") ? box.width : undefined,
       }];
     });
   } finally {

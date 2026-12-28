@@ -105,10 +105,18 @@ RAMP_LOW_ACCENT_SHARE = 0.1
 RGB = re.compile(r"rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?\s*\)")
 
 
+# A mixed colour, as a Mermaid diagram computes some of its own: channels from 0 to 1.
+SRGB = re.compile(r"color\(srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)(?:\s*/\s*([\d.]+%?))?\s*\)")
+
+
 def _rgb(colour: str) -> tuple[float, float, float] | None:
-  """The channels of an `rgb()` or `rgba()` colour as the browser computes it; None for anything else."""
+  """The channels, 0 to 255, of an `rgb()`, `rgba()` or `color(srgb ...)` colour as the browser computes it;
+  None for anything else."""
   found = RGB.fullmatch(colour.strip())
-  return None if found is None else (float(found.group(1)), float(found.group(2)), float(found.group(3)))
+  if found is not None:
+    return (float(found.group(1)), float(found.group(2)), float(found.group(3)))
+  mixed = SRGB.fullmatch(colour.strip())
+  return None if mixed is None else (255 * float(mixed.group(1)), 255 * float(mixed.group(2)), 255 * float(mixed.group(3)))
 
 
 def _luminance(channels: tuple[float, float, float]) -> float:
@@ -217,7 +225,7 @@ def check_mermaid(page: Page, scratch: Page, where: str, background: tuple[float
   for rectangle in drawn:
     fill = _rgb(rectangle["fill"])
     if fill is None:
-      fail(f"{where}: a treemap rectangle has no rgb() fill ({rectangle['fill']!r})")
+      fail(f"{where}: a treemap rectangle has no readable fill ({rectangle['fill']!r})")
       continue
     opacity = rectangle["opacity"]
     composed = tuple(opacity * front + (1 - opacity) * back for front, back in zip(fill, background))

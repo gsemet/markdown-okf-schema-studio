@@ -88,9 +88,13 @@ const drawnElement = (frame: Frame, rank: number, kind: string, name: string): P
   frame.evaluate(({ at, element, wanted }) => {
     const image = document.querySelectorAll<HTMLImageElement>(".myst-diagram img")[at]!;
     const source = decodeURIComponent(image.src.slice(image.src.indexOf(",") + 1));
-    const svg = document.importNode(new DOMParser().parseFromString(source, "image/svg+xml").documentElement, true) as unknown as SVGSVGElement;
+    const root = new DOMParser().parseFromString(source, "image/svg+xml").documentElement;
+    const fonts = root.getAttribute("style") ?? "";
+    const svg = document.importNode(root, true) as unknown as SVGSVGElement;
     for (const styled of Array.from(svg.querySelectorAll("style, script"))) styled.remove();
     for (const styled of [svg, ...Array.from(svg.querySelectorAll("[style]"))]) styled.removeAttribute("style");
+    // The fonts of the text are declared in the root's style: the drawn element is measured with them.
+    svg.style.cssText = fonts;
     const box = image.getBoundingClientRect();
     const host = document.body.appendChild(document.createElement("div"));
     host.style.setProperty("position", "fixed");
@@ -100,10 +104,10 @@ const drawnElement = (frame: Frame, rank: number, kind: string, name: string): P
     svg.setAttribute("height", String(box.height));
     host.attachShadow({ mode: "open" }).appendChild(svg);
     const found = element === "box"
-      ? [Array.from(svg.querySelectorAll("g.node")).find((node) => node.id.replace(/-\d+$/u, "") === `${svg.id}-flowchart-${wanted}`)]
+      ? [svg.querySelector(`g.node[data-id="${wanted}"]`)]
       : element === "subgraph"
-        ? [Array.from(svg.querySelectorAll("g.cluster")).find((node) => node.id === `${svg.id}-${wanted}`)]
-        : [svg.querySelector(`path[data-et="edge"][data-id="${wanted}"]`), svg.querySelector(`g.edgeLabel g.label[data-id="${wanted}"]`)];
+        ? [svg.querySelector(`g.cluster[data-id="${wanted}"]`)]
+        : [svg.querySelector(`g.edge[data-id="${wanted}"] > path:not(.marker)`), svg.querySelector(`g.edgeLabel[data-id="${wanted}"]`)];
     const rects = found.map((node) => node?.getBoundingClientRect()).filter((rect) => rect && rect.width > 0);
     host.remove();
     if (rects.length === 0) return undefined;
@@ -424,7 +428,7 @@ test("an element the drawing does not hold gets the badge and the line, not a hi
       // The same drawing, with the node of the box under another name.
       await frame.evaluate(() => {
         const image = document.querySelector<HTMLImageElement>(".myst-diagram img")!;
-        image.src = image.src.replaceAll("flowchart-B-", "flowchart-Other-");
+        image.src = image.src.replaceAll(encodeURIComponent('data-id="B"'), encodeURIComponent('data-id="Other"'));
       });
       await frame.waitForSelector(badge("t_00000001"), { timeout: TIMEOUT_MS });
       assert.equal(await frame.locator(HIGHLIGHT).count(), 0);

@@ -55,6 +55,25 @@ ignored with a warning.
 
 ![A note names three diagram files with three directives, shown as text beside Studio: Studio draws the Mermaid Sankey, the PlantUML sequence and the Vega-Lite bar chart from them, then the view pans from the drawings to the three directive lines](../demo-video/clips/diagram-files-mermaid-plantuml-vega/diagram-files-mermaid-plantuml-vega.gif)
 
+## Layouts, labels and limits
+
+Studio draws with Mermaid 13. Flowchart, state, class, ER, requirement, use case and agentflow diagrams are
+laid out with ELK, and a swimlane keeps its lanes; a diagram's own `layout` wins. `layout: elk`,
+`flowchart-elk`, the hand-drawn look (`look: handDrawn`) and math in a label (`$$x^2$$`) work. A mindmap with
+no layout of its own is a tree on both sides of its root (Mermaid 12 spread it around the root).
+
+The labels are text in the picture:
+
+- the tags `<br>`, `<b>`, `<strong>`, `<i>`, `<em>`, `<u>`, `<sub>` and `<sup>` work, as do Markdown strings;
+  other tags, such as `<span style="...">`, `<code>` or `<img>`, are shown as written;
+- an icon name such as `fa:fa-car` is shown as written: Studio bundles no icon pack.
+
+A source of more than 50,000 characters, or a flowchart of more than 5,000 arrows, is not drawn: the message
+of Mermaid shows in its place. A flowchart of more than 500 arrows is drawn, but its boxes, arrows and
+subgraphs take no comment of their own: comment it as a whole, with a selection that runs over it. In Windows
+high contrast (forced colours), a diagram looks as it does without it: it keeps the colours of the preview
+theme.
+
 ## Clicks
 
 A diagram of a file is a link to that file: in the reading mode a click opens it, in the edit mode Ctrl or

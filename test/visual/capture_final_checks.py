@@ -707,24 +707,22 @@ def check_mermaid_theme_switch(page: Page, scenario: dict, failures: list[Failur
       const svg = new DOMParser().parseFromString(decodeURIComponent(image.src.split(',')[1]), 'image/svg+xml');
       const host = document.createElement('div');
       host.style.cssText = 'position:fixed;left:-10000px;visibility:hidden';
-      host.appendChild(document.importNode(svg.documentElement, true));
+      const drawing = host.appendChild(document.importNode(svg.documentElement, true));
       document.body.appendChild(host);
+      // Mermaid declares the colours of a diagram in the style attribute of its root, which the
+      // page's Content Security Policy blocks on a copy: set it through the CSSOM.
+      drawing.style.cssText = drawing.getAttribute('style') || '';
+      // A plain node takes its fill from this variable of the root; every node of the fixture has a
+      // classDef, which writes its colour on the shape instead, so a probe reads it.
+      const probe = drawing.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'rect'));
+      probe.style.fill = 'var(--_mb)';
       const expected = document.createElement('span');
       expected.style.backgroundColor = getComputedStyle(document.body).getPropertyValue('--studio-textCodeBlock-background');
       host.appendChild(expected);
       const state = {
         expected: getComputedStyle(expected).backgroundColor,
-        // The theme reaches every node shape through the diagram's own style sheet: a probe node,
-        // with no inline fill of its own, shows the fill that style sheet gives a plain node
-        // (a classDef or style line sets an inline fill and would hide it).
-        fills: [...['rect', 'polygon', 'circle', 'path'].map(tag => {
-          const probe = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-          probe.setAttribute('class', 'node');
-          probe.appendChild(document.createElementNS('http://www.w3.org/2000/svg', tag));
-          host.querySelector('svg').appendChild(probe);
-          return getComputedStyle(probe.firstChild).fill;
-        })],
-        labels: [...host.querySelectorAll('.nodeLabel, .node .label text')].map(node => node.textContent),
+        fills: [getComputedStyle(probe).fill],
+        labels: [...host.querySelectorAll('g.node text')].map(node => node.textContent),
       };
       host.remove();
       return state;

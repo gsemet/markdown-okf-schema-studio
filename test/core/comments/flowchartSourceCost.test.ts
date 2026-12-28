@@ -59,9 +59,12 @@ for (const [name, shape] of SHAPES) {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-088#S6
-test("CR 696 C3: more links than Mermaid draws are not listed", () => {
-  const boxes = Array.from({ length: 30 }, (_, index) => `a${index}`).join(" & ");
-  assert.equal(flowcharts.readFlowchart(`flowchart LR\n  ${boxes} --> ${boxes.replace(/a/gu, "b")}`), undefined);
+test("CR 696 C3: a flowchart of more than 500 links, fewer than Mermaid draws, is not listed", () => {
+  const boxes = (count: number, name: string): string => Array.from({ length: count }, (_, index) => `${name}${index}`).join(" & ");
+  const linked = (from: number, to: number) => flowcharts.readFlowchart(`flowchart LR\n  ${boxes(from, "a")} --> ${boxes(to, "b")}`);
+  assert.equal(linked(20, 25)?.elements.filter((element) => element.element === "arrow").length, 500);
+  assert.equal(linked(3, 167), undefined);
+  assert.equal(linked(30, 30), undefined);
   assert.equal(flowcharts.readFlowchart("flowchart LR\n  a & b --> c & d")?.elements.length, 8);
 });
 

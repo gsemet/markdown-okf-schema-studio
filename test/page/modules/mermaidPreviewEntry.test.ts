@@ -6,34 +6,45 @@ import { pathToFileURL } from "node:url";
 
 import { MERMAID_DISPLAY_SCALE, MERMAID_FONT_SIZE } from "../../../src/core/render/mermaidFont";
 import { bundleEntry, EntryDocument, type EntryElement, runEntry, type EntryRun, THEME_SWITCHING } from "./entryHarness";
+import { MERMAID_PLUGIN_STAND_INS } from "./mermaidStandIn";
 
 /**
  * A stand-in for the `mermaid` package: every `render` call is recorded and stays pending until
  * the test settles it, so the tests decide in which order the drawings finish. Every `initialize`
- * argument is recorded too, as plain data.
+ * argument is recorded too, as plain data, and what was registered before each drawing.
  */
 const MERMAID_STAND_IN = `
 const calls = globalThis.mermaidCalls;
 const initializations = globalThis.mermaidInitializations;
+const registered = [];
 export default {
-  mermaidAPI: { getConfig: () => ({ flowchart: { useMaxWidth: true } }) },
+  registerLayoutLoaders: (loaders) => { registered.push(loaders); },
+  registerPlugins: async (plugins) => { registered.push(...plugins); },
+  detectType: (source) => {
+    if (source === "no diagram") throw new Error("No diagram type detected");
+    return source.startsWith("treemap") ? "treemap" : "flowchart";
+  },
   initialize: (config) => { initializations.push(JSON.parse(JSON.stringify(config))); },
-  render: (id, source, container) => new Promise((resolve, reject) => { calls.push({ id, source, container, resolve, reject }); }),
+  render: (id, source, options) => new Promise((resolve, reject) => {
+    calls.push({ id, source, options: options && JSON.parse(JSON.stringify(options)), registered: [...registered], resolve, reject });
+  }),
 };
 `;
 
 interface MermaidCall {
   readonly id: string;
   readonly source: string;
-  /** The element Mermaid measures and draws in. */
-  readonly container: EntryElement | undefined;
+  /** The configuration of this drawing alone. */
+  readonly options: { readonly config: { readonly themeVariables: Record<string, unknown> } } | undefined;
+  /** What was registered on Mermaid when this drawing started. */
+  readonly registered: string[];
   resolve(result: { svg: string }): void;
   reject(error: Error): void;
 }
 
 let bundle = "";
 before(async () => {
-  bundle = await bundleEntry("src/page/modules/mermaidPreview.ts", { mermaid: MERMAID_STAND_IN });
+  bundle = await bundleEntry("src/page/modules/mermaidPreview.ts", { mermaid: MERMAID_STAND_IN, ...MERMAID_PLUGIN_STAND_INS });
 });
 
 interface Page {
@@ -48,7 +59,6 @@ interface Page {
 
 interface MermaidInitialization {
   readonly themeVariables: Record<string, string>;
-  readonly themeCSS: string;
   /** The per-type spacings and `useMaxWidth`, spread at the top of the configuration. */
   readonly [type: string]: unknown;
 }
@@ -86,16 +96,14 @@ test("Mermaid draws only once the page fonts are loaded", async () => {
   assert.equal(calls.length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S3
-test("Mermaid measures in the page's styled measure element, which goes away once drawn", async () => {
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S7
+test("the ELK layouts and the two plugins are registered before the first drawing, which appends nothing to the page", async () => {
   const { page } = openPage(["graph TD; A-->B"]);
+  const elements = page.document.body.childNodes.length;
   await page.run.settle();
-  const measure = page.calls[0]?.container;
-  assert.equal(measure?.className, "myst-mermaid-measure", "the element the page style sheet gives the image's font");
-  assert.equal(measure?.parentNode, page.document.body, "attached while Mermaid measures");
-  page.calls[0]!.resolve({ svg: "<svg>drawn</svg>" });
-  await page.run.settle();
-  assert.equal(measure?.parentNode, null, "removed once the diagram is drawn");
+  assert.deepEqual([...page.calls[0]!.registered], ["elk-layouts", "hand-drawn", "math"]);
+  assert.equal(page.calls[0]!.options, undefined, "a flowchart is drawn with the page's configuration only");
+  assert.equal(page.document.body.childNodes.length, elements, "Mermaid measures on a canvas: the page styles no element for it");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S2
@@ -228,13 +236,20 @@ test("a dark page gives Mermaid the dark palette (cScale1 is #f0a85c), and the a
   assert.equal(accented.cScale1, "#f0a85c");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S1
-test("Mermaid gets the treemap tints as its diagram style sheet", async () => {
-  const { page } = openPage(["graph TD; A-->B"]);
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S6
+test("a treemap alone is drawn with the treemap tints and label colours; a source with no type is left to Mermaid", async () => {
+  const { page } = openPage(["treemap-beta\n\"A\": 1", "no diagram"]);
+  page.theme.tokens["--studio-editor-foreground"] = "#123456";
   await page.run.settle();
-  const { themeCSS } = page.initializations[0]!;
-  assert.match(themeCSS, /rect\.treemapSection\s*\{\s*fill-opacity:\s*0\.25/u);
-  assert.doesNotMatch(themeCSS, /!important/u);
+  const variables = page.calls[0]!.options!.config.themeVariables;
+  assert.equal(variables.treemapSectionFillOpacity, 0.25);
+  assert.equal(variables.treemapLeafFillOpacity, 0.2);
+  assert.equal(variables.cScaleLabel0, "#123456");
+  assert.equal(variables.treemapLeafLabelColor, "#123456");
+  assert.equal("treemapSectionFillOpacity" in page.initializations[0]!.themeVariables, false, "no other diagram gets them");
+  page.calls[0]!.resolve({ svg: "<svg>drawn</svg>" });
+  await page.run.settle();
+  assert.equal(page.calls[1]!.options, undefined);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-003#S2
@@ -334,34 +349,33 @@ const SPACING_NAMES: Record<string, readonly string[]> = {
 };
 
 /**
- * Mermaid's own spacing defaults, read from the installed package. Most are in its default
- * configuration; the state and class diagrams keep theirs in the code (`conf?.nodeSpacing || 50`),
- * so those are read from the diagram's file.
+ * Mermaid's own spacing defaults, read from the installed packages. The flowchart and
+ * entity-relationship ones are in their generated defaults; a state or class diagram with no spacing
+ * takes the one of the layout, and the sequence diagram keeps its own in its metrics.
  */
 async function mermaidDefaults(): Promise<Record<string, Record<string, number>>> {
-  const dist = path.resolve(__dirname, "../../../../node_modules/mermaid/dist");
-  const loaded = await import(pathToFileURL(path.join(dist, "mermaid.core.mjs")).href) as {
-    default: { mermaidAPI: { getConfig(): Record<string, Record<string, unknown> | undefined> } };
+  const packages = path.resolve(__dirname, "../../../../node_modules/@mermaid-js");
+  const generated = async (section: "flowchart" | "er"): Promise<Record<string, unknown>> => {
+    const file = path.join(packages, `diagram-${section}`, "dist", "generated", "config-defaults.js");
+    const loaded = await import(pathToFileURL(file).href) as Record<string, Record<string, unknown>>;
+    return loaded[`${section}ConfigDefaults`]!;
   };
-  const config = loaded.default.mermaidAPI.getConfig();
-  const chunks = path.join(dist, "chunks", "mermaid.core");
-  const inCode = (prefix: string, name: string): number => {
-    const file = fs.readdirSync(chunks).find((entry) => entry.startsWith(`${prefix}-`) && entry.endsWith(".mjs"));
-    assert.ok(file, `Mermaid's ${prefix} file is in the package`);
-    const found = new RegExp(`data4Layout\\.${name} = conf\\?\\.${name} \\|\\| (\\d+)`, "u").exec(fs.readFileSync(path.join(chunks, file), "utf8"));
-    assert.ok(found, `Mermaid's default ${name} of ${prefix} is in its code`);
+  const inCode = (file: string, name: string): number => {
+    const found = new RegExp(`\\b${name}: (?:xy\\()?(\\d+)`, "u").exec(fs.readFileSync(path.join(packages, file), "utf8"));
+    assert.ok(found, `Mermaid's default ${name} is in ${file}`);
     return Number(found[1]);
   };
-  const defaults: Record<string, Record<string, number>> = {};
-  for (const [type, names] of Object.entries(SPACING_NAMES)) {
-    const own: Record<string, number> = {};
-    for (const name of names) {
-      const value = config[type]?.[name];
-      own[name] = typeof value === "number" ? value : inCode(type === "state" ? "stateDiagram-v2" : "classDiagram-v2", name);
-    }
-    defaults[type] = own;
-  }
-  return defaults;
+  const flowchart = await generated("flowchart");
+  const er = await generated("er");
+  const layout = "core/dist/layout/layered/index.js";
+  const sequence = "diagram-sequence/dist/layout/metrics.js";
+  const read = (type: string, name: string): number => {
+    if (type === "flowchart") return Number(flowchart[name]);
+    if (type === "er") return Number(er[name]);
+    return inCode(type === "sequence" ? sequence : layout, name);
+  };
+  return Object.fromEntries(Object.entries(SPACING_NAMES).map(([type, names]) =>
+    [type, Object.fromEntries(names.map((name) => [name, read(type, name)]))]));
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S4
@@ -371,11 +385,13 @@ test("Mermaid is initialized with the pinned label size and spacings of at most 
   const { page } = openPage(["graph TD; A-->B"]);
   await page.run.settle();
   const initialization = page.initializations[0]!;
+  assert.equal(initialization.layout, undefined, "ELK is named per diagram type, not for every one");
   assert.equal(initialization.themeVariables.fontSize, MERMAID_FONT_SIZE, "the size the page pins is the one Mermaid draws with");
   for (const [type, defaults] of Object.entries(installed)) {
     const config = initialization[type] as Record<string, unknown> | undefined;
     assert.ok(config, `${type} has a configuration`);
     assert.equal(config.useMaxWidth, false, `${type} keeps its natural width`);
+    assert.equal(config.layout, type === "sequence" ? undefined : "elk", `${type} keeps its layout engine`);
     for (const [name, value] of Object.entries(defaults)) {
       const set: unknown = config[name];
       assert.equal(typeof set, "number", `${type}.${name} is set`);
@@ -392,8 +408,6 @@ test("Mermaid gets the page background as its edge label colour and a light shad
   const light = page.initializations[0]!;
   assert.equal(light.themeVariables.edgeLabelBackground, "#fafafa", "the colour of the page, not Mermaid's beige");
   assert.equal(light.themeVariables.dropShadow, "drop-shadow(0px 1px 1px rgba(0, 0, 0, 0.2))", "the fallback shadow colour");
-  assert.match(light.themeCSS, /\.edgeLabel rect[^}]*fill:\s*#fafafa;\s*opacity:\s*1/u, "the label background is whole");
-  assert.doesNotMatch(light.themeCSS, /!important/u);
 
   const shadowed = openPage(["graph TD; A-->B"]);
   shadowed.page.theme.tokens["--studio-widget-shadow"] = "rgb(1, 2, 3)";
@@ -413,7 +427,7 @@ test("a new page background draws the diagram again with its edge label colour",
   await page.run.settle();
   assert.equal(page.initializations.length, 2);
   assert.equal(page.initializations[1]!.themeVariables.edgeLabelBackground, "#202020");
-  assert.match(page.initializations[1]!.themeCSS, /fill:\s*#202020/u);
+  assert.equal(page.calls.length, 2);
 });
 
 // The toolbar's button fades the colours: the computed background is still the old one when the
@@ -436,18 +450,15 @@ test("after the toolbar's theme switch Mermaid draws again with the new page col
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S2
-test("a diagram that sets its own font size is measured at that size, one that does not at the pinned size", async () => {
-  const { page } = openPage([
-    "%%{init: {'themeVariables': {'fontSize': '28px'}}}%%\ngraph TD; A-->B",
-    "graph TD; C-->D",
-  ]);
+test("a diagram that sets its own font size reaches Mermaid as written, with the pinned size for the others", async () => {
+  const sized = "%%{init: {'themeVariables': {'fontSize': '28px'}}}%%\ngraph TD; A-->B";
+  const { page } = openPage([sized, "graph TD; C-->D"]);
   await page.run.settle();
-  const measured = (index: number): Map<string, string> => (page.calls[index]!.container as unknown as { styles: Map<string, string> }).styles;
-  assert.equal(measured(0).get("font-size"), "28px");
+  assert.equal(page.calls[0]!.source, sized);
   page.calls[0]!.resolve({ svg: "<svg>one</svg>" });
   await page.run.settle();
-  assert.equal(measured(1).has("font-size"), false, "the style sheet's pinned size applies");
   assert.equal(page.initializations.length, 1, "the author's size is Mermaid's to merge: the page configuration is the same");
+  assert.equal(page.initializations[0]!.themeVariables.fontSize, MERMAID_FONT_SIZE);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S2

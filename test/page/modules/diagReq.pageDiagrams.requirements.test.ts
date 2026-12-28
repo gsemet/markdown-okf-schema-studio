@@ -13,13 +13,16 @@ import {
 } from "../../../src/page/modules/plantumlDiagram";
 import { bundleEntry, EntryDocument, type EntryElement, runEntry, type EntryRun } from "./entryHarness";
 import { FakeDocument } from "./fakeDom";
+import { MERMAID_PLUGIN_STAND_INS } from "./mermaidStandIn";
 
 /** A `mermaid` stand-in that records each `initialize` options and keeps each `render` pending. */
 const MERMAID_STAND_IN = `
 const calls = globalThis.mermaidCalls;
 const inits = globalThis.mermaidInits;
 export default {
-  mermaidAPI: { getConfig: () => ({ flowchart: { useMaxWidth: true } }) },
+  registerLayoutLoaders: () => {},
+  registerPlugins: async () => {},
+  detectType: () => "flowchart",
   initialize: (options) => { inits.push(options); },
   render: (id, source) => new Promise((resolve, reject) => { calls.push({ id, source, resolve, reject }); }),
 };
@@ -32,7 +35,7 @@ interface MermaidCall {
 
 let bundle = "";
 before(async () => {
-  bundle = await bundleEntry("src/page/modules/mermaidPreview.ts", { mermaid: MERMAID_STAND_IN });
+  bundle = await bundleEntry("src/page/modules/mermaidPreview.ts", { mermaid: MERMAID_STAND_IN, ...MERMAID_PLUGIN_STAND_INS });
 });
 
 function openPage(variables: Record<string, string>): {

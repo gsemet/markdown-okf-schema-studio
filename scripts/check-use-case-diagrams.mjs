@@ -16,18 +16,15 @@
  * `<bundle root>/tiers/<tiers.StRS.folder of config.yml>/`, walked recursively in sorted order.
  * Line endings are normalised to `\n` first.
  *
- * Mermaid runs in plain Node, with no browser: DOMPurify, which Mermaid imports, has no `window`
- * there and exposes no hooks, so no-op hooks are set on it before Mermaid is imported (the check
- * parses and never draws, so sanitising is not needed). A diagram that parses but cannot be drawn
- * still fails only the site build.
+ * Mermaid runs in plain Node, with no browser: the check parses and never draws. A diagram that parses
+ * but cannot be drawn still fails only the site build.
  *
  * Output, on stdout: for each diagram that does not parse
  * `<path>:<line>: <StRS id>: the use case diagram does not parse (see ...)` then Mermaid's message,
  * each line indented by 4 spaces. `<path>` is relative to the current directory with forward
- * slashes; `<line>` is the file line Mermaid names (`Parse error on line <n>`, mapped back through
- * the `%%` comment and `%%{...}%%` directive lines Mermaid removes before numbering), or the line of
- * the ```` ```mermaid ```` fence when Mermaid names none. Known limit: a front matter block inside the
- * fence is not mapped. When every diagram parses: one line
+ * slashes; `<line>` is the file line of the `line` of Mermaid's error, which counts from the top of the
+ * diagram's source, or the line of the ```` ```mermaid ```` fence when the error has none. When every
+ * diagram parses: one line
  * `use case diagrams: <n> StRS checked, all parse (Mermaid <version>)`.
  *
  * Exit: 0 when every diagram parses, 1 when one or more do not, 2 when the check cannot run (missing
@@ -44,11 +41,6 @@ const GUIDELINE = 'see "Use case diagram of a StRS" in requirements/guidelines/p
 const LINKS_START = "<!-- okf:links:start -->";
 const SECTION = /^###\s+Use case diagram\s*$/mu;
 const FENCE = /^```mermaid[^\n]*\n([\s\S]*?)\n```[^\S\n]*$/mu;
-// What Mermaid 12 removes before its parser numbers lines (`preprocessDiagram`): directives, then comment
-// lines. Copied verbatim from Mermaid's source, so without the `u` flag (the directive one is not valid with it).
-const MERMAID_DIRECTIVE = /%{2}{\s*(?:(\w+)\s*:|(\w+))\s*(?:(\w+)|((?:(?!}%{2}).|\r?\n)*))?\s*(?:}%{2})?/gi;
-const MERMAID_COMMENT = /^\s*%%(?!{)[^\n]+\n?/gm;
-
 class CannotRun extends Error {}
 
 /** The 1-based line of a character offset in a text. */
@@ -85,45 +77,10 @@ export function extractUseCaseDiagram(text) {
   return { body, bodyLine: lineAt(text, bodyOffset), fenceLine: lineAt(text, fenceOffset) };
 }
 
-/** Removes every match of `pattern` from `state.text`, keeping in `state.origin` the original offset of each kept character. */
-function remove(state, pattern) {
-  let text = "";
-  const origin = [];
-  let last = 0;
-  for (const match of state.text.matchAll(pattern)) {
-    text += state.text.slice(last, match.index);
-    origin.push(...state.origin.slice(last, match.index));
-    last = match.index + match[0].length;
-  }
-  text += state.text.slice(last);
-  origin.push(...state.origin.slice(last));
-  return { text, origin };
-}
-
-/**
- * The 1-based line of `body` that Mermaid calls line `mermaidLine`: Mermaid numbers the text left
- * after removing its directives and `%%` comment lines and trimming the start.
- */
-export function bodyLineOf(body, mermaidLine) {
-  let state = { text: body, origin: Array.from(body, (_, index) => index) };
-  state = remove(state, MERMAID_DIRECTIVE);
-  state = remove(state, MERMAID_COMMENT);
-  state = remove(state, /^\s+/gu);
-  let position = 0;
-  for (let line = 1; line < mermaidLine; line += 1) {
-    const next = state.text.indexOf("\n", position);
-    if (next < 0) return mermaidLine;
-    position = next + 1;
-  }
-  const offset = position < state.origin.length ? state.origin[position] : body.length;
-  return lineAt(body, offset);
-}
-
 /** The file line to report for a Mermaid error on a diagram from `extractUseCaseDiagram`. */
-export function reportedLine(diagram, message) {
-  const match = /Parse error on line (\d+)/u.exec(message);
-  if (!match) return diagram.fenceLine;
-  return diagram.bodyLine + bodyLineOf(diagram.body, Number(match[1])) - 1;
+export function reportedLine(diagram, error) {
+  const line = error?.line;
+  return Number.isInteger(line) && line > 0 ? diagram.bodyLine + line - 1 : diagram.fenceLine;
 }
 
 /** The `id` of a requirement file's front matter, or undefined. */
@@ -166,14 +123,9 @@ function strsFolder(root) {
   return dir;
 }
 
-/** Imports Mermaid after making DOMPurify usable in plain Node; `{ mermaid, version }`. */
+/** Imports Mermaid; `{ mermaid, version }`. */
 async function loadMermaid() {
   try {
-    const { default: purify } = await import("dompurify");
-    purify.addHook ??= () => {};
-    purify.removeHook ??= () => {};
-    purify.removeAllHooks ??= () => {};
-    purify.sanitize ??= (text) => text;
     const { default: mermaid } = await import("mermaid");
     const { version } = createRequire(import.meta.url)("mermaid/package.json");
     return { mermaid, version };
@@ -204,7 +156,7 @@ export async function checkUseCaseDiagrams(root) {
       const message = String(error?.message ?? error).replace(/\r\n?/gu, "\n");
       const where = path.relative(process.cwd(), file).split(path.sep).join("/");
       const indented = message.split("\n").map((line) => `    ${line}`);
-      failures.push([`${where}:${reportedLine(diagram, message)}: ${id}: the use case diagram does not parse (${GUIDELINE})`, ...indented].join("\n"));
+      failures.push([`${where}:${reportedLine(diagram, error)}: ${id}: the use case diagram does not parse (${GUIDELINE})`, ...indented].join("\n"));
     }
   }
   return { checked, failures, version };

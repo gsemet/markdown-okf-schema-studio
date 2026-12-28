@@ -417,9 +417,9 @@ export async function scenarioToolbarState(page: Page, evidence: Evidence): Prom
           throw error;
         });
         assert.equal(await frame.locator(".myst-mermaid-error").count(), 0);
-        // A label box narrower than its text cuts the text's last characters. Each label is HTML in a
-        // foreignObject: its text must fit its foreignObject and, for a node, the node shape, as the
-        // shown SVG image draws it (no page style sheet, no page font), not as the page would.
+        // A label box narrower than its text cuts the text's last characters. Each label is SVG text:
+        // it must fit its edge label box or, for a node, the node shape, as the shown SVG image draws
+        // it (no page style sheet, no page font), not as the page would.
         const src = await frame.locator("img.myst-mermaid-image").getAttribute("src") ?? "";
         const labels = await frame.evaluate(measureMermaidImageLabels, src);
         assert.deepEqual(labels.map((label) => label.label).sort(),

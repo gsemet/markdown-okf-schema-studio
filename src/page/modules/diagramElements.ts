@@ -113,13 +113,14 @@ function readElements(svg: SVGSVGElement): Map<string, DrawnElement> {
     const y = Math.min(...corners.map((point) => point.y));
     return { x, y, width: Math.max(...corners.map((point) => point.x)) - x, height: Math.max(...corners.map((point) => point.y)) - y };
   };
-  // As Mermaid 12.4.1 names them: a box `<drawing>-flowchart-<name>-<order>`, a subgraph
-  // `<drawing>-<name>`, an arrow and its label by `data-id`.
-  const boxes = byName(svg.querySelectorAll("g.node"),
-    (node) => after(node.id, `${svg.id}-flowchart-`)?.replace(/-\d+$/u, ""));
-  const subgraphs = byName(svg.querySelectorAll("g.cluster"), (cluster) => after(cluster.id, `${svg.id}-`));
-  const arrows = byName(svg.querySelectorAll("path[data-et=\"edge\"][data-id]"), (path) => path.getAttribute("data-id") ?? undefined);
-  const labels = byName(svg.querySelectorAll("g.edgeLabel g.label[data-id]"), (label) => label.getAttribute("data-id") ?? undefined);
+  // As Mermaid 13 names them: a box, a subgraph, an arrow and its label by `data-id`. The line of an
+  // arrow is the path that is not a marker; an invisible link (`~~~`) has none, and is no arrow.
+  const idOf = (element: Element): string | undefined => element.getAttribute("data-id") ?? undefined;
+  const lineOf = (edge: Element): Element | null => edge.querySelector(":scope > path:not(.marker)");
+  const boxes = byName(svg.querySelectorAll("g.node[data-id]"), idOf);
+  const subgraphs = byName(svg.querySelectorAll("g.cluster[data-id]"), idOf);
+  const arrows = byName(Array.from(svg.querySelectorAll("g.edge[data-id]")).filter(lineOf), idOf);
+  const labels = byName(svg.querySelectorAll("g.edgeLabel[data-id]"), idOf);
   for (const [kind, elements] of [["box", boxes], ["subgraph", subgraphs]] as const) {
     for (const [name, element] of elements) {
       const area = element ? areaOf(element) : undefined;
@@ -127,7 +128,7 @@ function readElements(svg: SVGSVGElement): Map<string, DrawnElement> {
     }
   }
   for (const [name, element] of arrows) {
-    const path = element as SVGPathElement | null;
+    const path = element ? (lineOf(element) as SVGPathElement) : null;
     const matrix = path ? matrixOf(path) : undefined;
     const area = path ? areaOf(path) : undefined;
     if (!path || !matrix || !area) continue;
@@ -163,7 +164,9 @@ function layOut(document: Document, window: Window & typeof globalThis, address:
   const root = parsed.documentElement;
   const [x, y, width, height] = (root.getAttribute("viewBox") ?? "").split(/[\s,]+/u).map(Number);
   if (root.localName !== "svg" || !(width! > 0) || !(height! > 0)) return undefined;
-  // No style moves a shape, and the page's policy refuses a style written in markup.
+  // No style moves a shape, and the page's policy refuses a style written in markup. The style of the
+  // root declares the fonts Mermaid draws its text in: it is given back below.
+  const fonts = root.getAttribute("style");
   for (const style of Array.from(parsed.querySelectorAll("style, script"))) style.remove();
   for (const styled of Array.from(parsed.querySelectorAll("[style]"))) styled.removeAttribute("style");
   // The drawing shown as a picture loads nothing: its copy in the page must load nothing either.
@@ -181,6 +184,8 @@ function layOut(document: Document, window: Window & typeof globalThis, address:
   document.body.appendChild(host);
   try {
     const svg = tree.appendChild(document.importNode(root, true)) as unknown as SVGSVGElement;
+    // Through the CSSOM, which the page's policy allows.
+    if (fonts) svg.style.cssText = fonts;
     const elements = readElements(svg);
     return {
       viewBox: { x: x!, y: y!, width: width!, height: height! },

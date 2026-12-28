@@ -42,6 +42,7 @@ tested_in_files:
 - test/core/comments/diagramTarget.test.ts
 - test/core/comments/flowchartSourceCost.test.ts
 - test/core/render/writingSkill.test.ts
+- test/page/diagramPickInChromium.test.ts
 - test/page/flowchartElementsInChromium.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
