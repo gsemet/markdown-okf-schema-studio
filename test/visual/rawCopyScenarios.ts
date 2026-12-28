@@ -19,8 +19,9 @@ export const RAW_COPY_SCENARIOS: ScenarioDefinition[] = [
     rawCopyChecks: true,
     description: "Light theme, 900 px pane, reading mode: a native selection copies the exact Markdown between the "
       + "characters under its edges (thematic break, table, nested admonitions, the diagram, the properties table), "
-      + "Select all copies the whole source, the side-by-side card copies the current side only, and a text area, "
-      + "a field, a comment popover or a render without source text stay native (the `selected` step shows a selection).",
+      + "Select all copies the whole source, the side-by-side card copies the current side only, a text area, "
+      + "a field and a comment popover stay native, and a render without source text gives the shown text (the "
+      + "`selected` step shows a selection).",
   },
   {
     // @tests_req SwRS-MDOKFSTUDIO-EDIT-061#S2

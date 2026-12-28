@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: what you copy or drag from the preview no longer carries the path of the document, and an exported page with a PlantUML file no longer carries the path of that file; export again a page exported before. A copied local image now pastes as its alternative text (CR-719 raw-copy-leaks-the-local-document-path)
 - fix: a GitHub alert between context tags no longer hides itself or the text after it: it renders in its panel, under a heading, in a list item or a definition, with spaces or indentation around a tag line, or with text right after the closing tag (CR-710 walks-myst)
 - fix: a `{csv-table}` with no `:header:` and no `:header-rows:` has no header row (CR-710 walks-myst)
 - fix: a card of a grid shows its header above its title, as a card on its own does and as MyST does (CR-710 walks-myst)

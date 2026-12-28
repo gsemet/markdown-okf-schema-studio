@@ -25,6 +25,9 @@ function readableContent(harness: RuntimeHarness): RuntimeElement {
 const createElement = (harness: RuntimeHarness, tagName: string): RuntimeElement =>
   (harness.document.createElement as (tag: string) => RuntimeElement)(tagName);
 
+/** What the fake selection shows, which a taken copy without Markdown holds as its plain text. */
+const SHOWN = "shown text";
+
 /** Selects the whole content, then copies: what was put on the clipboard, and whether the browser's copy was cancelled. */
 function copy(harness: RuntimeHarness, selectionExtra: Record<string, unknown> = {}): { data: Record<string, string>; prevented: boolean } {
   const content = readableContent(harness);
@@ -34,7 +37,8 @@ function copy(harness: RuntimeHarness, selectionExtra: Record<string, unknown> =
     cloneContents: () => createElement(harness, "div"),
   };
   harness.window.getSelection = () => ({
-    rangeCount: 1, isCollapsed: false, anchorNode: content, focusNode: content, getRangeAt: () => range, ...selectionExtra,
+    rangeCount: 1, isCollapsed: false, anchorNode: content, focusNode: content, getRangeAt: () => range,
+    toString: () => SHOWN, ...selectionExtra,
   });
   const data: Record<string, string> = {};
   let prevented = false;
@@ -133,19 +137,19 @@ test("with the rawCopy.balanceEdges boot setting on or off, a copy of the whole 
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S1
-test("a copy before the page received the source text stays native", () => {
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S3
+test("a copy before the page received the source text holds the shown text, not Markdown", () => {
   const harness = createRuntimeHarness({ emptyBody: true });
   const taken = copy(harness);
-  assert.equal(taken.prevented, false);
-  assert.deepEqual(taken.data, {});
+  assert.equal(taken.prevented, true);
+  assert.equal(taken.data["text/plain"], SHOWN);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-054#S1
 test("the source text of another render is not kept", () => {
   const harness = createRuntimeHarness({ emptyBody: true });
   harness.dispatchMessage(sourceText(SOURCE, { requestId: 12 }));
-  assert.equal(copy(harness).prevented, false);
+  assert.equal(copy(harness).data["text/plain"], SHOWN);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-054#S1
@@ -154,12 +158,12 @@ test("a content patch drops the source text until the host sends the next one", 
   harness.dispatchMessage(sourceText(SOURCE));
   assert.equal(copy(harness).prevented, true);
   harness.dispatchMessage(patchMessage());
-  assert.equal(copy(harness).prevented, false, "the text belongs to the render the patch replaced");
+  assert.equal(copy(harness).data["text/plain"], SHOWN, "the text belongs to the render the patch replaced");
   harness.dispatchMessage(sourceText("# Next\n", { revision: 8, requestId: 12 }));
   assert.equal(copy(harness).data["text/plain"], "# Next\n");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S2
 test("a collapsed selection, a selection outside the content and a selection in a text control stay native", () => {
   const harness = createRuntimeHarness({ emptyBody: true });
   harness.dispatchMessage(sourceText(SOURCE));
@@ -171,16 +175,16 @@ test("a collapsed selection, a selection outside the content and a selection in 
   assert.equal(copy(harness).prevented, false, "the focus is in a text control");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S1
-test("with a block selection in edit mode the copy is the block copy's; in reading mode a leftover block selection does not block it", () => {
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S3
+test("with a block selection in edit mode the browser's copy holds the shown text; in reading mode a leftover block selection does not block the raw copy", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   harness.dispatchMessage(sourceText(SOURCE));
   harness.dispatchDocument("click", {
     target: harness.mappings[0], shiftKey: true, preventDefault: () => undefined, stopPropagation: () => undefined,
   });
   assert.equal(harness.mappings[0]!.getAttribute("data-sphinx-preview-block-selected") !== null, true, "a block is selected");
-  assert.equal(copy(harness).prevented, false, "edit mode with a block selection");
+  assert.equal(copy(harness).data["text/plain"], SHOWN, "edit mode with a block selection");
   harness.editModeButton.dispatch("click");
   assert.equal(harness.documentElement.getAttribute("data-sphinx-preview-edit-mode"), "off");
-  assert.equal(copy(harness).prevented, true, "reading mode, whatever selection is left over");
+  assert.equal(copy(harness).data["text/plain"], SOURCE, "reading mode, whatever selection is left over");
 });

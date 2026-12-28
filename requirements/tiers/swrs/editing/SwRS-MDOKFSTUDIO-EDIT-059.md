@@ -4,8 +4,8 @@ id: SwRS-MDOKFSTUDIO-EDIT-059
 uuid: 513f8612-01c8-4456-92bf-33ffcfec6c2d
 title: A copied selection leaves out interface chrome and old-side cards
 description: When a reader copies a native selection, Markdown OKF Studio SHALL
-  leave out of the clipboard, in plain text and in HTML, the text of interface
-  chrome and of an old-side card.
+  leave out of the Markdown and of the HTML it puts on the clipboard the text of
+  interface chrome and of an old-side card.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -18,16 +18,20 @@ scenarios:
 - id: S1
   title: Chrome is not copied
 - id: S2
-  title: The old side of a card stays native
+  title: The old side of a card gives no Markdown
+- id: S3
+  title: A selection wholly inside chrome gives no HTML
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/mapping/rawCopyTree.ts
+- src/page/features/rawCopy.ts
 tested_in_files:
 - test/core/mapping/rawCopy.test.ts
 - test/core/mapping/rawCopyTreeCost.test.ts
 - test/core/mapping/rawCopyTreeEquality.test.ts
+- test/page/localPathsInChromium.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -35,8 +39,8 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a reader copies a native selection, Markdown OKF Studio SHALL leave out of the clipboard, in
-plain text and in HTML, the text of interface chrome and of an old-side card.
+When a reader copies a native selection, Markdown OKF Studio SHALL leave out of the Markdown and
+of the HTML it puts on the clipboard the text of interface chrome and of an old-side card.
 
 ### Scenario S1 (nominal): Chrome is not copied
 
@@ -44,15 +48,21 @@ plain text and in HTML, the text of interface chrome and of an old-side card.
 - WHEN the copy is taken
 - THEN none of that chrome appears in the text/plain or in the text/html
 
-### Scenario S2 (boundary): The old side of a card stays native
+### Scenario S2 (boundary): The old side of a card gives no Markdown
 
-- GIVEN a selection in the old side of a side-by-side card
+- GIVEN a selection with an edge in the old side of a side-by-side card
 - WHEN the copy is taken
-- THEN the copy stays native
+- THEN text/plain holds the shown text, not Markdown, and text/html nothing of the old side
+
+### Scenario S3 (boundary): A selection wholly inside chrome gives no HTML
+
+- GIVEN a selection that starts and ends inside one element of interface chrome
+- WHEN the copy is taken
+- THEN text/plain holds the shown text, not Markdown, and no text/html is put on the clipboard
 
 ### Verification notes
 
-- Method: unit tests of the core and the page: test/core/mapping/rawCopy.test.ts (interface chrome inside a block is not part of the text an edge is placed in).
+- Method: unit tests of the core and the page: test/core/mapping/rawCopy.test.ts (interface chrome inside a block is not part of the text an edge is placed in); test/page/localPathsInChromium.test.ts (S3, in Chromium on the built page).
 - Detail: the interface chrome is comment chips and threads, buttons, handles, toggles, line numbers, toolbars and the find bar.
 - Criteria: the chrome is not in either format
 

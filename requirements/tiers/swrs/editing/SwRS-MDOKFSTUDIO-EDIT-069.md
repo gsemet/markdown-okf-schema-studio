@@ -56,13 +56,13 @@ it, with the edge-balancing setting off or on.
 
 - GIVEN the start edge lies after the end edge
 - WHEN the reader copies
-- THEN the copy stays native
+- THEN the copy holds the shown text, not the Markdown (SwRS-MDOKFSTUDIO-EDIT-055)
 
 ### Verification notes
 
-- Method: unit tests of the core in test/core/mapping/rawCopyBalanceNesting.test.ts (an unplaced edge snaps to its element, off and on; a reversed cut stays native).
+- Method: unit tests of the core in test/core/mapping/rawCopyBalanceNesting.test.ts (an unplaced edge snaps to its element, off and on; a reversed cut gives no Markdown).
 - Detail: the setting is markdownOkfSchemaStudio.preview.rawCopy.balanceEdges (SwRS-MDOKFSTUDIO-EDIT-061).
-- Criteria: no unplaced edge leaves the copy native unless the start lies after the end
+- Criteria: no unplaced edge leaves the copy without its Markdown unless the start lies after the end
 
 <!-- okf:links:start -->
 ### Links

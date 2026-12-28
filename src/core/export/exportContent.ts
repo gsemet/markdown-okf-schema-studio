@@ -33,6 +33,7 @@ const KEPT_PREVIEW_ATTRIBUTES = new Set([
 
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-049
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-140
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-068
 const REMOVED_ATTRIBUTES = new Set([
   "contenteditable", "tabindex", "draggable", "spellcheck", "data-line", "data-okf-line", "data-okf-end-line",
   "data-okf-fold", "data-okf-folded", "data-okf-value", "data-okf-value-yaml", "data-okf-enums",
@@ -41,6 +42,8 @@ const REMOVED_ATTRIBUTES = new Set([
   "data-okf-marker-line", "data-okf-marker-end-line", "data-okf-frontmatter-end-line",
   "data-okf-definition-line", "data-okf-footnote-line",
   "data-okf-picture-line", "data-okf-picture-end-line",
+  // The path of a PlantUML file or of an included document.
+  "data-plantuml-base",
   // The marks of the handles of a table or a list. Turning edit mode off drops the handles and their marks; a copy of the page
   // taken any other way (a page patched with the mode on) must not carry them.
   "data-okf-row-handles", "data-okf-col-handles", "data-okf-row-shift", "data-okf-list-shift",
