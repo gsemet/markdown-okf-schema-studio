@@ -530,6 +530,8 @@ export function toggleInlineCode(ctx: EditActionContext): TextEdit | undefined {
       };
     }
   }
+  // A bare backtick beside it may belong to another span: a new run would merge with it.
+  if (value.charAt(start - 1) === "`" || value.charAt(end) === "`") return undefined;
   if (start === end) {
     return { start, end, text: "``", selectionStart: start + 1, selectionEnd: start + 1 };
   }
