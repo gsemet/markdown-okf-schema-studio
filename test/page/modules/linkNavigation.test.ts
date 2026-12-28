@@ -6,7 +6,7 @@ import { provideGlobalElement } from "./fakeDom";
 
 const context = { documentId: "file:///active.md", revision: 1, requestId: 2 };
 
-function harness(requests: string[]) {
+function harness(requests: string[], editsInstead?: () => boolean) {
   class Link {
     attributes = new Map<string, string>();
     constructor(request: string) { this.attributes.set("data-sphinx-preview-navigation", request); }
@@ -36,6 +36,8 @@ function harness(requests: string[]) {
     } as never,
     { postMessage: (message: Record<string, any>) => messages.push(message) } as never,
     context as never,
+    undefined,
+    editsInstead,
   );
   return { installed, links, messages, listeners, unobserved,
     intersect: (entries: Array<{ target: Link; isIntersecting: boolean }>) => intersect(entries),
@@ -44,7 +46,7 @@ function harness(requests: string[]) {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S3
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S9
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S1
 test("link discovery waits for the viewport and deduplicates bounded batches", () => {
   const runtime = harness(["references/PROPERTIES.md", "references/PROPERTIES.md", "wiki:Note", "okf-link:identity", "#heading", "https://example.test"]);
   assert.equal(runtime.messages.length, 0);
@@ -164,7 +166,7 @@ test("T33: after a rescan, discovery and target hints apply to the new links", (
   assert.equal(fresh[0].getAttribute("data-sphinx-preview-link-state"), "local");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S6
 test("CR 633: the rescan of a delta observes the links of the blocks it made and lets go of those of the blocks it took out", () => {
   const runtime = rescanHarness(["a.md", "b.md"]);
   const [first, second] = runtime.keepLinksAndAdd([]) as Array<{ getAttribute(name: string): string | undefined }>;
@@ -307,8 +309,8 @@ test("an auxclick with button 2 posts nothing and leaves the default action", ()
   assert.equal(runtime.messages.length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S3
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-053#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S4
 test("an xmpp and a mailto link are never looked up, and a click sends the request to the host", () => {
   const runtime = harness(["xmpp:ana@example.test/room", "mailto:ana@example.test", "https://example.test", "notes.md"]);
   runtime.intersect(runtime.links.map((target) => ({ target, isIntersecting: true })));
@@ -319,4 +321,26 @@ test("an xmpp and a mailto link are never looked up, and a click sends the reque
   }
   const sent = runtime.messages.filter((message) => message.type === "previewLink").map((message) => message.request);
   assert.deepEqual(sent, ["xmpp:ana@example.test/room", "mailto:ana@example.test"]);
+});
+
+// VS Code's webview scrolls to the top for a click on href="#" that reaches the window.
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-053#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-053#S2
+test("a click on a link goes no further than the page, in reading and in edit mode, a key goes on", () => {
+  let edits = false;
+  const runtime = harness(["notes.md"], () => edits);
+  const calls: string[] = [];
+  const activate = (type: string, key?: string) => runtime.listeners.get(type)!({
+    type, key, button: 0, target: runtime.links[0],
+    preventDefault: () => calls.push("cancelled"), stopPropagation: () => calls.push("stopped"),
+  });
+  activate("click");
+  assert.deepEqual(calls.splice(0), ["stopped", "cancelled"]);
+  activate("keydown", "Enter");
+  assert.deepEqual(calls.splice(0), ["cancelled"]);
+  assert.equal(runtime.messages.length, 2);
+  edits = true;
+  activate("click");
+  assert.deepEqual(calls.splice(0), ["stopped", "cancelled"]);
+  assert.equal(runtime.messages.length, 2);
 });

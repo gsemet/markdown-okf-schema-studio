@@ -177,12 +177,19 @@ export function installLinkNavigation(
   // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-053
   const activate = (event: Event): void => {
     if (event.type === "auxclick" && (event as MouseEvent).button !== 1) return;
-    // Edit mode: a plain click, Enter or Space on a link edits its block (CR 217); the page input
-    // opens the editor and keeps the browser from following the link.
-    if (editsInstead?.(event)) return;
     const link = event.target instanceof Element ? event.target.closest(selector) : undefined;
     const request = link?.getAttribute("data-sphinx-preview-navigation");
     if (!request) return;
+    // VS Code's webview listens for a click on the window and scrolls to the top for href="#", its
+    // default action cancelled or not: the click stops here and the reader keeps their place. A key
+    // goes on, the webview forwards it to the workbench.
+    if (event.type !== "keydown") event.stopPropagation?.();
+    // Edit mode: a plain click, Enter or Space on a link edits its block (CR 217); the page input
+    // opens the editor. The browser must not follow the clicked link either.
+    if (editsInstead?.(event)) {
+      if (event.type !== "keydown") event.preventDefault();
+      return;
+    }
     event.preventDefault();
     const navigate = (): void => vscode.postMessage({ type: "previewLink", ...context, request });
     // A link to another file replaces this page: save what the open editor holds first (CR 025);
