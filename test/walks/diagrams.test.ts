@@ -339,7 +339,9 @@ test("Excalidraw scenes are drawn with their fonts, and again on a new theme or 
   await chooseDarkTheme(walk);
   const dark = await drawnAgain(walk, EXCALIDRAW, light);
   assert.match(dark[0]!.text, /Write, then review/u);
-  await walk.replaceInEditor("Write, then review", "Write, then ship");
+  // The scene holds the words twice, as the text it shows and as the text it was typed as.
+  const words = (text: string): string => `"text":"${text}","originalText":"${text}"`;
+  await walk.replaceInEditor(words("Write, then review"), words("Write, then ship"));
   await drawn(walk, EXCALIDRAW, 2, ([first]) => first!.text.includes("Write, then ship"));
 
   assert.deepEqual(walk.workers, [], "a worker was started");
