@@ -347,9 +347,10 @@ function convertBlocks(nodes: Node[]): string[] {
     } else if (tag === "hr") {
       blocks.push("---");
     } else if (tag === "div" && isMonospaceBlock(node)) {
-      // A VS Code copy: the text as copied, never wrapped in a fence (CR 127).
-      const code = monospaceText(node);
-      if (code.trim() !== "") blocks.push(code);
+      // A VS Code copy: the text as copied, never wrapped in a fence (CR 127). Among other blocks its
+      // edge blank lines go: blocks are one blank line apart.
+      const code = monospaceText(node).replace(/^\s*\n/u, "").trimEnd();
+      if (code !== "") blocks.push(code);
     } else {
       blocks.push(...convertBlocks(node.childNodes));
     }
@@ -368,5 +369,6 @@ export function htmlToMarkdown(html: string): string {
     const code = monospaceText(elements[0]);
     if (code.trim() !== "") return code;
   }
-  return convertBlocks(tree.childNodes).join("\n\n").replace(/\n{3,}/gu, "\n\n").trim();
+  // No collapsing of line breaks: blocks are one blank line apart, and code keeps its own blank lines.
+  return convertBlocks(tree.childNodes).join("\n\n").trim();
 }
