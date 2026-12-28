@@ -19,6 +19,7 @@ Reason: CR-713. The four paths of the embed use case had an "Accepted by" and no
 - SwRS-MDOKFSTUDIO-EDIT-015 (proposed): the select-all row says who selects inside a web application.
 - SwRS-MDOKFSTUDIO-EMBED: markers that named another scenario are moved or removed (EMBED-001, 020, 021, 022) and EMBED-011#S4 is marked on the test of an unknown theme.
 - Verification: test/host-web/studioInChromium.test.ts, test/embed/editing.test.ts and test/page/hostHandBack.test.ts.
+
 ### Use case walks of the markdown-extensions area: StRS-MDOKFSTUDIO-MDEXT-001 Main paths, SwRS-MDOKFSTUDIO-MDEXT scenarios marked
 
 Reason: CR-714. The use cases of the markdown-extensions area had no walk of their paths, StRS-MDOKFSTUDIO-MDEXT-001 had no path, and markers named another scenario. No behaviour of the product changes.
