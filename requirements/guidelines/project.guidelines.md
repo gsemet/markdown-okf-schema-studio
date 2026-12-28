@@ -106,8 +106,10 @@ by step, each step backed by the SwRS that moves the user to the next state.
   `### Rationale and constraints`) and before the generated `<!-- okf:links:start -->` block. When
   the StRS also carries a `### Use case diagram` (next section), the diagram comes just before
   Main paths, so Main paths is the last authored section.
-- `just requirements-lint` runs `scripts/check_main_paths.py`, which verifies the cited SwRS only
-  (not the wording of states, the kind in brackets or the shape of the list). Its last line is
+- `just requirements-lint` runs `scripts/check_main_paths.py`, which verifies the cited SwRS, and
+  that every path declared in `scenarios:` has under its heading at least one numbered state and one
+  step (an `Option` bullet is not a step). It verifies neither the wording of states, the kind in
+  brackets nor the rest of the shape of the list. Its last line is
   `main paths: <n> StRS checked, <m> SwRS citations, all valid`, where `<n>` counts the StRS that
   have a section.
 

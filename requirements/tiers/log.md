@@ -2,6 +2,14 @@
 
 ## 2026-12-28
 
+### The Main paths check refuses a path with no steps: StRS-MDOKFSTUDIO-WORK-009 S1 written as steps
+
+Reason: CR-727. A use case could declare a path and give it no steps, and the lint passed. No behaviour of the product changes, and no approved requirement changes.
+
+- StRS-MDOKFSTUDIO-WORK-009 (proposed): the paragraph of path S1 "Open Studio at a line" is replaced by three states whose steps cite SwRS-MDOKFSTUDIO-WORK-049 and WORK-047; the owner agreed on 2026-12-27. Its id, title and test markers are unchanged.
+- Changed: `requirements/guidelines/project.guidelines.md` ("Main paths of a StRS"): every path declared in `scenarios:` has a numbered state and a step.
+- Sources: `scripts/check_main_paths.py`. Tests: `test/build/test_check_main_paths.py`.
+
 ### A Replace all that changes nothing makes the first match current: SwRS-MDOKFSTUDIO-PREVIEW-042 S9
 
 Reason: CR-723. S9 says the first match left is current after Replace all, but a Replace all that left the text as it was kept the current match; the owner confirmed the requirement (2026-12-27). No approved requirement changes.

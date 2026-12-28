@@ -447,7 +447,8 @@ on every OS):
 - `okfreq lint --check` fails on a stale index or generated field, and on a badly headed log entry;
 - `okfreq update-coverage --check` fails when the generated coverage fields are out of date;
 - `scripts/check_main_paths.py` fails when a `### Main paths` section cites a SwRS that does not
-  exist, is not active, or neither derives from the use case nor is one of its `depends_on`;
+  exist, is not active, or neither derives from the use case nor is one of its `depends_on`, and when
+  a path declared in `scenarios:` has no numbered state or no step there;
 - `scripts/check_requirement_wording.py --strict` fails on a description with no SHALL or several
   or over 60 words, unless `scripts/requirement-wording-exceptions.txt` names that requirement for
   that rule, and warns, without failing, on a title over 70 characters or starting with an

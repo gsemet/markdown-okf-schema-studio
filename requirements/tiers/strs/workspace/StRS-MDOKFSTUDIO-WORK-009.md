@@ -85,7 +85,12 @@ flowchart LR
 
 #### Path S1: Open Studio at a line
 
-The reader runs Open in Studio at This Line on a Markdown text editor, or follows a link in a Studio tab; the Studio tab opens at the line and the text tab stays.
+1. A Markdown file shows in a text editor, with the caret on a line
+   - SwRS-MDOKFSTUDIO-WORK-049: the reader runs Open in Studio at This Line and a Studio tab opens in the same group, with the line revealed and marked; the text tab stays
+   - Option SwRS-MDOKFSTUDIO-WORK-049 (boundary): a Studio tab of the file already open in another group is revealed and given the line, and no second tab opens
+2. The Studio tab shows the line
+   - SwRS-MDOKFSTUDIO-WORK-047: the reader follows a link to another Markdown file and the Studio tab that shows it is given the line or the anchor of the target
+3. The Studio tab of the other file shows the target
 
 #### Path S2: Keep the raw text one command away
 
