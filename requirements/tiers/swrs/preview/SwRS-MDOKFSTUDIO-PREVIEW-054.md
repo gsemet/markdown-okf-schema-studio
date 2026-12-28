@@ -175,6 +175,7 @@ kind and its path or reason.
 
 - Known issue: a link name matching more than 50 files under one root is resolved from the first 50 found, not from all of them.
 - Known issue: while the preview stays focused and visible, a file created or deleted meanwhile is not noticed; the links are asked again only when the focus or the visibility comes back, or when the page is replaced.
+- Known issue: the tooltip and the warning icon of a wikilink follow a kept search (SwRS-MDOKFSTUDIO-PREVIEW-058 S7). When VS Code reports a new file only after the links were asked again, or moves a folder without reporting its files, they stay as they were until the next event; a click always searches. Files below files.watcherExclude or behind a symlink may go unreported too (not checked).
 
 ### Related requirements
 
