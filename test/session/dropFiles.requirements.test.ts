@@ -26,8 +26,17 @@ async function settle(): Promise<void> {
   for (let index = 0; index < 20; index += 1) await new Promise<void>((resolve) => setImmediate(resolve));
 }
 
-function fixture(options: { restrictedReads?: boolean; reject?: boolean; readOnly?: boolean; standalone?: boolean } = {}) {
+/** `links` maps a path to the real path it leads to; `folders` are the workspace folders. */
+function fixture(options: {
+  restrictedReads?: boolean;
+  reject?: boolean;
+  readOnly?: boolean;
+  standalone?: boolean;
+  links?: Record<string, string>;
+  folders?: string[];
+} = {}) {
   const store = createMemoryDocumentStore();
+  const lookups: string[] = [];
   const documentFile = options.standalone ? "/lone/doc/a.md" : "/w/doc/a.md";
   const document = store.add(`file://${documentFile}`, MARKDOWN, documentFile);
   const applyCalls: Array<readonly TextEdit[]> = [];
@@ -47,7 +56,11 @@ function fixture(options: { restrictedReads?: boolean; reject?: boolean; readOnl
         : Promise.reject(new Error("missing")),
     },
     documents,
-    workspace: { folderOf: (file: string) => (file.startsWith("/w/") ? { path: "/w" } : undefined) },
+    paths: { canonicalPath: (file: string) => (lookups.push(file), options.links?.[file] ?? file) },
+    workspace: {
+      folderOf: (file: string) => (file.startsWith("/w/") ? { path: "/w" } : undefined),
+      folders: () => (options.folders ?? ["/w"]).map((folder) => ({ path: folder })),
+    },
     ui: { showWarning: () => Promise.resolve(undefined) },
   } as unknown as HostServices;
   const groups: PanelGroups = { lockNewPanelGroup: () => Promise.resolve(false), release: () => undefined };
@@ -86,8 +99,97 @@ function fixture(options: { restrictedReads?: boolean; reject?: boolean; readOnl
     await settle();
   };
   const results = (): Array<Record<string, unknown>> => posted.filter((entry) => entry.type === "previewBlocksResult");
-  return { document, applyCalls, reads, send, results };
+  return { document, applyCalls, reads, lookups, send, results };
 }
+
+const REFUSED = [{ ok: false, reason: "Only files inside a workspace folder can be dropped." }];
+
+/** The drop was answered with the notice of a refusal: no file read, the source unchanged. */
+function assertRefused(drop: ReturnType<typeof fixture>): void {
+  assert.deepEqual(drop.results().map(({ ok, reason }) => ({ ok, reason })), REFUSED);
+  assert.deepEqual(drop.reads, [], "no file is read");
+  assert.equal(drop.document.getText(), MARKDOWN);
+  assert.equal(drop.applyCalls.length, 0);
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S3
+test("a path that leaves the workspace by an encoded .. is refused without a disk access", async () => {
+  const drop = fixture();
+  await drop.send(["file:///w/..%2Foutside/other.md"]);
+  assertRefused(drop);
+  assert.deepEqual(drop.lookups, [], "the path is not looked up");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S3
+test("a path inside the workspace whose real path is outside is refused", async () => {
+  for (const [dropped, real] of [["/w/notes/out.md", "/outside/other.md"], ["/w/img/out.png", "/outside/logo.png"]]) {
+    const drop = fixture({ links: { [dropped]: real } });
+    await drop.send([`file://${dropped}`]);
+    assertRefused(drop);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S3
+test("a link to another workspace folder and a workspace folder that is a link are accepted, titled from the real path", async () => {
+  const cases: Array<{ options: Parameters<typeof fixture>[0]; uri: string; real: string; link: string }> = [
+    {
+      options: { folders: ["/w", "/w2"], links: { "/w/notes/linked.md": "/w2/target.md" } },
+      uri: "file:///w/notes/linked.md",
+      real: "/w2/target.md",
+      link: "[Target](../notes/linked.md)",
+    },
+    {
+      options: { links: { "/w": "/real/w", "/w/notes/linked.md": "/real/w/notes/linked.md" } },
+      uri: "file:///w/notes/linked.md",
+      real: "/real/w/notes/linked.md",
+      link: "[Target](../notes/linked.md)",
+    },
+  ];
+  for (const { options, uri, real, link } of cases) {
+    FILES[real] = "# Target\n";
+    try {
+      const drop = fixture(options);
+      await drop.send([uri]);
+      assert.deepEqual(drop.reads, [real]);
+      assert.equal(drop.document.getText().includes(link), true, drop.document.getText());
+    } finally {
+      delete FILES[real];
+    }
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S3
+test("a name that starts with .. is inside the workspace, a .. segment is not", async () => {
+  FILES["/w/..drafts/note.md"] = "# Draft\n";
+  try {
+    const drop = fixture();
+    await drop.send(["file:///w/..drafts/note.md"]);
+    assert.equal(drop.results()[0]!.ok, true, String(drop.results()[0]!.reason));
+    assert.equal(drop.document.getText().includes("[Draft](../..drafts/note.md)"), true, drop.document.getText());
+  } finally {
+    delete FILES["/w/..drafts/note.md"];
+  }
+  // The real path of a link: beside the root (also under such a name), or the folder above it.
+  for (const real of ["/outside.md", "/..drafts/note.md", "/"]) {
+    const drop = fixture({ links: { "/w/out.md": real } });
+    await drop.send(["file:///w/out.md"]);
+    assertRefused(drop);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S3
+test("a drop of a good file and a refused one writes only the good one", async () => {
+  const drop = fixture({ links: { "/w/notes/out.md": "/outside/other.md" } });
+  await drop.send(["file:///w/notes/out.md", "file:///w/notes/plain.md", "file:////server/share/a.md"]);
+  assert.equal(drop.results()[0]!.ok, true);
+  assert.deepEqual(drop.reads, ["/w/notes/plain.md"]);
+  assert.equal(
+    drop.document.getText(),
+    "# Title\n\nFirst paragraph.\n\n[plain](../notes/plain.md)\n\nSecond paragraph.\n",
+  );
+});
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S1
 test("dropped files are written as relative links and images after the line, titled by the first heading", async () => {

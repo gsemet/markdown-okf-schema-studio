@@ -15,6 +15,7 @@ import type { OpenTarget } from "../../src/host-web/types";
 import { createWebDocumentStore } from "../../src/host-web/webDocumentStore";
 import { createWebFiles, WEB_ROOT } from "../../src/host-web/webFiles";
 import { createWebHost, WEB_CAPABILITIES } from "../../src/host-web/webHost";
+import { isPathWithin } from "../../src/session/sessionDocuments";
 import { fakeApp } from "./harness";
 
 const noUi: HostUi = {
@@ -68,6 +69,15 @@ test("a path is canonical below the root, and a source exists once the applicati
   await files.readFile("/project/docs/a.md");
   assert.equal(host.paths.sourceExists("/project/docs/a.md"), true);
   assert.equal(host.paths.sourceExists("/project/docs/missing.md"), false);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S1
+test("a dropped project file stays inside the workspace folder by its real path too", () => {
+  const { host } = fixture();
+  const file = "/project/docs/The Guide.md";
+  const [folder] = host.workspace.folders();
+  assert.equal(host.workspace.folderOf(file)?.path, WEB_ROOT);
+  assert.equal(isPathWithin(host.paths.canonicalPath(folder!.path), host.paths.canonicalPath(file)), true);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EMBED-013#S1

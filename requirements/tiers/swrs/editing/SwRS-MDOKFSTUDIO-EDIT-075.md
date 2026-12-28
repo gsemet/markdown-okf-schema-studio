@@ -35,6 +35,7 @@ implemented_in_files:
 - src/session/features/sourceEdits.ts
 tested_in_files:
 - test/core/mapping/dropReferences.test.ts
+- test/host-web/webHost.test.ts
 - test/integration/dropFiles.test.ts
 - test/page/modules/dropFiles.test.ts
 - test/page/runtimeFileDrop.test.ts
@@ -67,7 +68,7 @@ block with one relative Markdown reference per file, in one undo step.
 | Case | Outcome |
 | --- | --- |
 | a drag that carries no file addresses, a block editor or property editor open, or edit mode off | no marker, no message; the page does nothing |
-| a file outside every workspace folder (a standalone document takes any file), or an address that is not `file:` | not written; when none is left the host answers with a notice and the source is unchanged |
+| a file outside every workspace folder, also by a path that leads there by `..` or by a symbolic link (a standalone document takes any file), a network address, or an address that is not `file:` | not written; when none is left the host answers with a notice and the source is unchanged |
 | a preview with restricted reads and a Markdown file | the file is not read: its link text is its name without extension |
 | a file that VS Code holds read-only | refused with "This file is read-only in VS Code.", nothing written |
 | a document that is not a saved file, a stale version | refused with a notice, nothing written |
@@ -87,7 +88,7 @@ block with one relative Markdown reference per file, in one undo step.
 
 - Method: test/core/mapping/dropReferences.test.ts (heading, escaping, relative encoding, images)
 - Method: test/page/modules/dropFiles.test.ts and test/page/runtimeFileDrop.test.ts (drag data, nearest bar, marker, message)
-- Method: test/session/dropFiles.requirements.test.ts (host: workspace check, heading read, no read under restricted reads, standalone document, read-only file, edit, refusals)
+- Method: test/session/dropFiles.requirements.test.ts (host: workspace check of the path and of the real path, heading read, no read under restricted reads, standalone document, read-only file, edit, refusals)
 - Method: test/integration/dropFiles.test.ts (real VS Code window: drag events from the Explorer over the preview, marker and written source)
 - Detail: an image (png, jpg, jpeg, gif, svg or webp) becomes ![name](path), any other file [title](path), with the first heading of a Markdown file as its title, which a preview with restricted reads does not read (S3); the page marks the nearest insertion point while the files are over it.
 - Criteria: the text outside the inserted block is identical before and after the drop.
