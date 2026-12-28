@@ -11,6 +11,7 @@ import type { RevealScroll } from "../../core/protocol/hostToPage";
 import { changedLines, type ContentChange } from "../modules/contentChange";
 import { measureLineTops } from "../modules/lineTops";
 import {
+  codeEndLine,
   frontmatterRowFor,
   isCodeBlockItself,
   markerSpanOf,
@@ -146,7 +147,7 @@ export function installLineMarker(rt: PageRuntime): LineMarker {
     // A code block itself: the span of the line, counted back from the closing fence.
     if (isCodeBlockItself(target)) {
       const spans = Array.from(target.querySelectorAll(".myst-code-line"));
-      const index = codeSpanIndex(spans.length, span.end, sourceLine);
+      const index = codeSpanIndex(spans.length, codeEndLine(target, span.end), sourceLine);
       const rectangle = index === undefined ? undefined : spans[index]?.getBoundingClientRect();
       return rectangle
         ? { top: rectangle.top + window.scrollY, height: rectangle.height || height }

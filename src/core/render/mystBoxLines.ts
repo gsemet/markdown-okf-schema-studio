@@ -5,7 +5,7 @@
  */
 
 import { TagEnds } from "./htmlTagScan";
-import { type MystNode, sourcePositionProperties } from "./mystNode";
+import { mergeProperties, type MystNode, sourcePositionProperties } from "./mystNode";
 import { closes } from "./mystUnclosedFences";
 
 /** The nodes whose first and last lines are fences (or tags) around their content. */
@@ -429,12 +429,37 @@ function unmapShiftedBody(directive: MystNode, sourceLines: readonly string[]): 
   for (const built of directive.children ?? []) unmapBlocksUnder(built);
 }
 
+/**
+ * Outside a box, a code or math directive takes its lines when its body holds blank lines the render
+ * would lose or show: they are its own, never blank-line blocks. A code directive drops the blank lines that end its body while its
+ * block still ends on the closing fence, and the line marker counts code lines back from that fence, so
+ * it is then told the line after the last code line instead.
+ */
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-049
+// @implements_req SwRS-MDOKFSTUDIO-WORK-033
+function claimCodeLines(node: MystNode, scope: Scope, sourceLines: readonly string[]): void {
+  const start = scope.owner?.start?.line;
+  const end = scope.owner?.end?.line;
+  if ((node.type !== "code" && node.type !== "math") || start === undefined || end === undefined) return;
+  const last = (node.value ?? "").trimEnd().split("\n").at(-1)!.trim();
+  // An unclosed directive ends on a line of its body, a closed one on its fence.
+  let line = closesOpening(sourceLines[start - 1] ?? "", sourceLines[end - 1] ?? "") ? end - 1 : end;
+  while (line > start && !(sourceLines[line - 1] ?? "").trimEnd().endsWith(last)) line -= 1;
+  const dropped = line > start && line + 1 < end;
+  // Two blank lines together are a run of the source's blocks, wherever they are in the body.
+  const run = sourceLines.slice(start, end).some((text, index, all) => index > 0 && BLANK.test(text) && BLANK.test(all[index - 1]!));
+  if (!scope.inBox && !dropped && !run) return;
+  claimDirectiveLines(node, scope.owner!);
+  if (dropped && node.type === "code") mergeProperties(node, { "data-okf-marker-end-line": line + 1 });
+}
+
 /** What the whole tree is read with. */
 interface Source {
   lines: readonly string[];
   pairs: readonly Lines[];
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-049
 function visit(node: MystNode, scope: Scope, source: Source): void {
   // Before the item's blocks are spanned, so that a formula's wrong line bounds none of them.
   if (scope.inBox && !DIRECTIVE_NODES.has(node.type)) {
@@ -444,8 +469,9 @@ function visit(node: MystNode, scope: Scope, source: Source): void {
   for (const child of node.children ?? []) {
     claimBoxLines(child, node);
     const synthesised = child.position === undefined;
+    if (synthesised) claimCodeLines(child, scope, source.lines);
+    if (scope.inBox && scope.owner) claimDirectiveLines(child, scope.owner);
     if (scope.inBox) {
-      if (scope.owner) claimDirectiveLines(child, scope.owner);
       closeAmsmath(child, source.lines);
       const lines = child.type === "text" ? undefined : renderedLines(child, scope.inherited);
       if (lines) unmapPartial(child, lines, scope.fences, source.pairs);
