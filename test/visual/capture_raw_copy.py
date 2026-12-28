@@ -57,6 +57,15 @@ NATIVE = """({ kind, source }) => {
 CHROME = ("data-okf-comment", "<button", "data-line-number")
 
 
+def _expect_shown(page: Page, name: str, label: str, result: dict, failures: list[Failure]) -> None:
+  """A copy the page takes without Markdown: the shown text, and HTML with no data-* attribute."""
+  shown = page.evaluate("window.getSelection().toString()")
+  if not result["taken"] or result["plain"] != shown:
+    failures.append(Failure(name, f"{label}: the copy does not hold the shown text: {result['plain']!r} != {shown!r}"))
+  if " data-" in result["html"]:
+    failures.append(Failure(name, f"{label}: the copied HTML holds a data-* attribute"))
+
+
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S1
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-056#S1
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-057#S1
@@ -72,10 +81,10 @@ def check_raw_copy(page: Page, scenario: dict, failures: list[Failure]) -> None:
   name = scenario["page"]
   source = _source(scenario)
 
-  # Before the host sent the source text of the shown render, the copy is the browser's own.
+  # Before the host sent the source text of the shown render, the copy holds the shown text.
+  # @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S3
   unsent = _copy(page, None, _text("Intro with"), _text("second", "end"))
-  if unsent["taken"]:
-    failures.append(Failure(name, "a copy without the source text of the shown render was taken"))
+  _expect_shown(page, name, "without the source text of the shown render", unsent, failures)
 
   def at(text: str, offset: int = 0, nth: int = 0) -> int:
     position = -1
@@ -154,7 +163,7 @@ def check_raw_copy_native(page: Page, scenario: dict, source: str, failures: lis
 
 def check_raw_copy_side_by_side(page: Page, scenario: dict, source: str, failures: list[Failure]) -> None:
   """With a changed block shown as a card: the copy holds the current source only, its HTML no
-  old-side text; an edge in the old side leaves the copy native."""
+  old-side text; an edge in the old side gives the shown text and no old side in the HTML."""
   name = scenario["page"]
   button = page.locator("[data-sphinx-preview-sbs-toggle]")
   block = page.locator("#sphinx-myst-preview-content p[data-line]").first
@@ -193,8 +202,9 @@ def check_raw_copy_side_by_side(page: Page, scenario: dict, source: str, failure
     if "<strong>" not in across["html"]:
       failures.append(Failure(name, "the copied HTML lost the rendered bold of the current side"))
     old = _copy(page, source, {"selector": "[data-okf-sbs-side=base]", "at": "start"}, _text("second", "end"))
-    if old["taken"]:
-      failures.append(Failure(name, "a selection with an edge in the old side was taken by the raw copy"))
+    _expect_shown(page, name, "with an edge in the old side", old, failures)
+    if "Words of the last commit" in old["html"]:
+      failures.append(Failure(name, f"the copied HTML holds the old side of a card: {old['html']!r}"))
   finally:
     button.click()
     page.wait_for_timeout(100)

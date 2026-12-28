@@ -66,6 +66,18 @@ Reason: CR-718. okf-schema 0.22.0 warns (W006) about a requirement in force that
 - SwRS-MDOKFSTUDIO-DIAG-047 (proposed): S1 is marked in test/core/render/plantUmlCache.test.ts.
 - SwRS-MDOKFSTUDIO-PREVIEW-072 (proposed): S1 and S2 are marked in test/page/modules/firstClearance.test.ts.
 
+### What is copied, dragged or exported holds no local path: SwRS-MDOKFSTUDIO-EDIT-141 new, EDIT-054, 055, 059, 060, 069 and PREVIEW-068 changed
+
+Reason: CR-719. The HTML of a copy, of a drag and, for a PlantUML file, of an export carried the path of a file on the reader's disk. All requirements stay proposed.
+
+- SwRS-MDOKFSTUDIO-EDIT-141 (proposed, new): a drag of selected content, of an image or of a link gives the cleaned HTML, and no address of a dragged image.
+- SwRS-MDOKFSTUDIO-EDIT-060 (proposed): the copied HTML holds no `data-*` attribute and no local resource address; S3 new.
+- SwRS-MDOKFSTUDIO-EDIT-055 (proposed): where the raw copy has no Markdown, the copy now holds the shown text and the cleaned HTML instead of being the browser's own (S3 new, S2 narrowed).
+- SwRS-MDOKFSTUDIO-EDIT-054 S2, EDIT-059 S2 and EDIT-069 S3 (proposed): the same change, where they said the copy stays native.
+- SwRS-MDOKFSTUDIO-PREVIEW-068 (proposed): the exported file holds no path of the reader's disk that the page holds; S4 new.
+- Verification: test/page/localPathsInChromium.test.ts, test/page/runtimeRawCopy.test.ts, test/core/export/htmlExport.test.ts and test/visual/capture_raw_copy.py.
+- After review: StRS-MDOKFSTUDIO-EDIT-010 (proposed) no longer says that a block selection or a selection only in chrome keeps the browser's copy (main path S1, constraints and diagram corrected to the behaviour); EDIT-059 S3 new, a selection wholly inside chrome puts no chrome text in the HTML; EDIT-141 S5 new and S3 widened, a dragged link gives no address of a file or of the webview.
+
 ## 2026-12-27
 
 ### The JAR pipeline starts Java headless: SwRS-MDOKFSTUDIO-DIAG-016 S1 and DIAG-044 S5 corrected

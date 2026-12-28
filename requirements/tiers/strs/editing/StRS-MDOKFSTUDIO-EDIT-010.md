@@ -40,6 +40,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-067
 - SwRS-MDOKFSTUDIO-EDIT-068
 - SwRS-MDOKFSTUDIO-EDIT-069
+- SwRS-MDOKFSTUDIO-EDIT-141
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -60,7 +61,9 @@ Markdown editor gives the source and not the rendered text.
 
 ### Rationale and constraints
 
-- The text control, the block selection and a selection only in chrome keep the browser's copy.
+- A text control and an open editor keep the browser's copy.
+- Where there is no Markdown to give (no source text yet, a block selection, a selection only in chrome, an edge in an old-side
+  card), the clipboard holds the shown text, and the rendered selection as HTML with no chrome and no local path.
 - The cut is verbatim: Markdown OKF Studio does not rewrite or balance it here.
 
 ### Use case diagram
@@ -75,7 +78,7 @@ sequenceDiagram
     R->>P: selects text of the preview and presses the copy chord
     P->>P: maps each edge of the selection to a character of the source
     P-->>R: the clipboard holds the Markdown under the selection and the rendered selection as HTML
-    Note over R,H: a text control, a block selection or a selection only in chrome keep the browser's copy
+    Note over R,H: a text control keeps the browser's copy, a selection with no Markdown to give is copied as its shown text
 ```
 
 ### Main paths
@@ -86,7 +89,7 @@ sequenceDiagram
    - SwRS-MDOKFSTUDIO-EDIT-054: the host gives the page the source text of that render
 2. The page holds the source text of the render
    - SwRS-MDOKFSTUDIO-EDIT-055: the raw copy takes over the copy of a native selection
-   - Option SwRS-MDOKFSTUDIO-EDIT-055 (boundary): a text control, a block selection or a selection only in chrome keep the browser's copy
+   - Option SwRS-MDOKFSTUDIO-EDIT-055 (boundary): a text control or an open editor keeps the browser's copy, and a selection with no Markdown to give is copied as its shown text
 3. The reader copies a selection
    - SwRS-MDOKFSTUDIO-EDIT-056: each edge of the selection maps to a character of the source and the cut is verbatim
    - Option SwRS-MDOKFSTUDIO-EDIT-057 (nominal): generated content and included blocks are copied whole
@@ -136,4 +139,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-EDIT-067](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-067.md): A heading cut by an edge keeps its marker or its underline
   - [SwRS-MDOKFSTUDIO-EDIT-068](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-068.md): A definition, an HTML block or a footnote cut by an edge is balanced
   - [SwRS-MDOKFSTUDIO-EDIT-069](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-069.md): An edge the alignment cannot place snaps to its whole element
+  - [SwRS-MDOKFSTUDIO-EDIT-141](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-141.md): A drag out of the preview carries no local path
 <!-- okf:links:end -->

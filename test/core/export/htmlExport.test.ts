@@ -314,6 +314,16 @@ test("a THREAD chip with its popover, a TODO chip, source-mapping attributes and
   assert.doesNotMatch(body, /data-sphinx-source|data-sphinx-preview-block|tabindex|TODO|popover|<button|fold<|data-okf-comment/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-068#S4
+test("the path the page holds for a PlantUML file is not exported", () => {
+  const { html } = build(
+    '<div class="myst-diagram myst-plantuml-diagram" data-plantuml-file="flow.puml" data-plantuml-base="/home/me/notes/flow.puml">'
+    + "@startuml\nA -&gt; B\n@enduml</div>",
+  );
+  assert.match(bodyOf(html), /@startuml/u);
+  assert.doesNotMatch(html, /data-plantuml-base|\/home\/me/u);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-068#S1
 test("an image framed by a comment highlight is exported without the highlight and its button role", () => {
   const { html } = build(

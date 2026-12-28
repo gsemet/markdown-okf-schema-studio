@@ -50,11 +50,11 @@ render.
 
 - GIVEN a content patch or another render replaces the shown one
 - WHEN the page receives no new previewSourceText yet
-- THEN the page holds no usable source text and a copy stays native
+- THEN the page holds no usable source text and a copy holds the shown text, not the Markdown
 
 ### Verification notes
 
-- Method: unit tests of the protocol (test/core/protocol/hostToPage.test.ts), the session (test/session/previewSourceText.test.ts: a page ready for the current render gets the text addressed to it, one ready for another render gets nothing) and the page (test/page/runtimeRawCopy.test.ts: a copy before the text arrives stays native, the text of another render is not kept, a content patch drops it).
+- Method: unit tests of the protocol (test/core/protocol/hostToPage.test.ts), the session (test/session/previewSourceText.test.ts: a page ready for the current render gets the text addressed to it, one ready for another render gets nothing) and the page (test/page/runtimeRawCopy.test.ts: a copy before the text arrives holds the shown text, the text of another render is not kept, a content patch drops it).
 - Detail: the host posts previewSourceText with the full text and the identity of the render; the page uses the text only while its shown render has that identity.
 - Criteria: the text is posted once per ready and is dropped on a patch
 

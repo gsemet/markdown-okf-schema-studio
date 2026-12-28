@@ -505,7 +505,7 @@ const clipboard = (walk: Walk): Promise<{ text: string; html: string }> => walk.
 
 /**
  * Copies with the copy key until the clipboard's plain text is `expected` (the host sends the source
- * text of a render after the page is ready, so a first copy may be the browser's own), and answers
+ * text of a render after the page is ready, so a first copy may hold the shown text), and answers
  * what the clipboard holds.
  */
 async function copy(walk: Walk, expected: string): Promise<{ text: string; html: string }> {
