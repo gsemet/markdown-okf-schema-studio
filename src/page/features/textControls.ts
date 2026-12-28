@@ -8,6 +8,7 @@ import type { PreviewEditCommandName } from "../../core/protocol/hostToPage";
 import { editCommandOfKey } from "../modules/editCommandKey";
 import { undoKeyInField } from "../modules/fieldUndoKey";
 import { isApplePlatform } from "../pageSettings";
+import { isEmbeddedPage } from "./hostHandBack";
 import type { CaretPosition, PageRuntime, TextControl, TextControls } from "./pageRuntime";
 
 /** The text styles a hidden mirror copies from a text box to lay its text out the same way. */
@@ -157,10 +158,13 @@ export function installTextControls(rt: PageRuntime): TextControls {
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-003
   // Undo, redo, select all and delete line in a block or cell text box are VS Code key bindings:
   // the page cancels the native action and lets the key reach VS Code, whose `previewEditCommand`
-  // answer (see runEditCommand) applies the command, so a rebound key works.
+  // answer (see runEditCommand) applies the command, so a rebound key works. A page inside an
+  // application has no VS Code to answer: it applies the command of the default key itself.
   function hostEditKey(event: KeyboardEvent): boolean {
-    if (!editCommandOfKey(event, isApplePlatform())) return false;
+    const command = editCommandOfKey(event, isApplePlatform());
+    if (!command) return false;
     event.preventDefault?.();
+    if (isEmbeddedPage(rt.context)) runEditCommand(command);
     return true;
   }
 

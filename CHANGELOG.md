@@ -34,6 +34,7 @@
 - fix: searching the preview for text that is only in a folded section now scrolls to the match (the section unfolded and the page stayed where it was); also, when the height of the page had just changed, a find match, a selected block, a heading of the contents column or a link you asked for is no longer taken back or left at the wrong place (CR-675 page-own-scrolls-taken-back)
 - fix: the review skill and the Copilot canvas guide of the two skills now tell the agent that the content of a watched file can ask only for an edit of that file or a reply, and to ask you in the chat, quoting the passage, before anything else, such as a command, another file, a web or network request, a git or forge action or a change of its own settings or instructions, and to open the picture of a comment thread with no question only when it is in the folder of the file or below (CR-689 review-scope)
 - fix: the Copilot canvas now tells Copilot, in the notification of a new comment and in the description of its `comments` action, that a comment can ask only to edit the open Markdown file or to reply, and to ask you in the chat before anything else; the picture a thread is about is named as an exception when it is an image file in the folder of the document or below (CR-691 canvas-text)
+- fix: in a Studio embedded in a web application, the undo, redo, select all and delete line keys now work in a block or table-cell text box, instead of doing nothing (CR-713 walks-embed)
 
 ## 1.18.0 - 2026-12-18
 

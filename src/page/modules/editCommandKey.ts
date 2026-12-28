@@ -15,8 +15,9 @@ export interface EditCommandKeyEvent {
  * The editing command whose VS Code default key `event` is: undo (Cmd/Ctrl+Z), redo (Cmd+Shift+Z
  * on macOS, Ctrl+Shift+Z or Ctrl+Y elsewhere), select all (Cmd/Ctrl+A) and delete line
  * (Cmd/Ctrl+Shift+K). The primary key is Cmd on macOS and Ctrl elsewhere. `undefined` for any other
- * key and during an IME composition. The page does not run the command itself: VS Code runs the
- * key binding the writer set, which may differ from these defaults, and sends the command back.
+ * key and during an IME composition. In VS Code the page does not run the command itself: VS Code
+ * runs the key binding the writer set, which may differ from these defaults, and sends it back. A
+ * page inside a web application has no VS Code and runs it.
  */
 export function editCommandOfKey(event: EditCommandKeyEvent, mac: boolean): PreviewEditCommandName | undefined {
   if (event.isComposing || event.altKey) return undefined;

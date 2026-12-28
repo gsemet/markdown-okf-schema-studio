@@ -3,10 +3,10 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-003
 uuid: 967ff673-5ba8-49de-a413-c89aed87da48
 title: Edit-mode text boxes follow the VS Code editing key bindings
-description: When a writer presses the VS Code key binding of undo, redo, select
-  all or delete line in an open block or table-cell text box of the focused
-  preview, Markdown OKF Studio SHALL apply that command to the text box, so the
-  key binding the writer set in VS Code applies.
+description: When a writer presses the key of undo, redo, select all or delete line
+  in an open block or table-cell text box of the focused preview, Markdown OKF
+  Studio SHALL apply that command to the text box, with the VS Code key binding
+  in VS Code and the default key in an embedded Studio.
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -22,6 +22,9 @@ scenarios:
   title: The key bindings run the editing commands on the text box
 - id: S2
   title: Where the commands apply
+- id: S3
+  title: A web application has no VS Code, so the page applies the default key
+    itself
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -36,6 +39,7 @@ implemented_in_files:
 - src/session/previewManager.ts
 tested_in_files:
 - test/integration/editKeys.test.ts
+- test/page/hostHandBack.test.ts
 - test/page/modules/editCommandKey.test.ts
 - test/page/modules/selectAllKey.test.ts
 - test/page/modules/textEditing.test.ts
@@ -49,9 +53,9 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer presses the VS Code key binding of undo, redo, select all or delete line in an open
-block or table-cell text box of the focused preview, Markdown OKF Studio SHALL apply that command to
-the text box, so the key binding the writer set in VS Code applies.
+When a writer presses the key of undo, redo, select all or delete line in an open block or table-cell
+text box of the focused preview, Markdown OKF Studio SHALL apply that command to the text box, with
+the VS Code key binding in VS Code and the default key in an embedded Studio.
 
 ### Scenario S1 (nominal): The key bindings run the editing commands on the text box
 
@@ -74,12 +78,19 @@ the text box, so the key binding the writer set in VS Code applies.
 | Cmd+K alone (the start of a VS Code chord) | The page does not take it; delete line is Cmd+Shift+K as in VS Code |
 | A frontmatter field editor | The keys keep their earlier behaviour: undo, redo and select-all stay in the field |
 
+### Scenario S3 (nominal): A web application has no VS Code, so the page applies the default key itself
+
+- GIVEN a block or table-cell editor open in a Studio that a web application embeds
+- WHEN the writer presses Cmd+Z (Ctrl+Z off macOS), Cmd+Shift+Z (Ctrl+Shift+Z or Ctrl+Y off macOS), Cmd+A (Ctrl+A off macOS) or Cmd+Shift+K (Ctrl+Shift+K off macOS)
+- THEN the page cancels the native action and applies the command of that key to the text box at once: undo, redo, select all or delete line
+
 ### Verification notes
 
 - Method: test/page/modules/editCommandKey.test.ts (key to command, platform primary key), test/page/modules/textEditing.test.ts (delete line), test/page/runtimeBlockEditor.test.ts (keys cancel the native action and reach VS Code; the command applies to the focused text box), test/page/modules/selectAllKey.test.ts, test/core/protocol/hostToPage.test.ts (the message and its payload check), test/session/editCommands.test.ts (context and routing), test/security/package-contract.test.ts (commands, key bindings and `when` clause)
 - Method: test/integration/editKeys.test.ts (real-input scenario scenarioEditKeysFollowVscode, real keys through VS Code key bindings)
 - Criteria: preventDefault is called and stopPropagation is not for the four default keys in a block or cell text box; the textarea value after delete line equals the text without the touched lines; setPreviewEditing is called only on a change; the commands are absent from the command palette
 - The commands are contributed by the extension (editUndo, editRedo, editSelectAll, editDeleteLine, named in scenario S1); the key reaches VS Code, which runs the command bound to it, and the page applies the command to the focused text box.
+- Method: scenarios S1 and S3, for the block and the table-cell text box: test/page/hostHandBack.test.ts (a VS Code page only cancels the keys, a page inside an application applies the command at once); the walks of StRS-MDOKFSTUDIO-EMBED-001 select a text box with Ctrl+A in Chromium (test/host-web/studioInChromium.test.ts, test/embed/editing.test.ts).
 
 ### Related requirements
 
