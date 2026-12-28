@@ -752,17 +752,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    # The job's limit is about twice the slowest shard's measured healthy duration (run
-    # 52210988539, trust-security: job 142 s, test step 98 s), the test step's one minute less. The
-    # diagrams shard has its own limits, about twice its healthy duration (run 52141737466: job 4m02
-    # and test step 3m11, both with a wait of 22 s that failed), and room for it to install from a slow
-    # mirror when no package archive is cached. Never above 30 for the job and 20 for the test step.
-    timeout-minutes: ${{ matrix.group == 'diagrams' && 12 || 5 }}
+    # The ceiling (30 for the job, 20 for the test step) until a heavy run has measured the
+    # frontmatter-schema shard; then about twice the slowest shard's measured healthy duration.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         # Every group with an acceptance file, in the order of test/shared/e2eGroups.ts.
-        group: [rendering-core, code-blocks, gfm, myst, diagrams, layout-width, theme-zoom, toolbar-navigation, block-editing, palette-slash, table-editing, review-annotations, lifecycle-sync, trust-security]
+        group: [rendering-core, code-blocks, gfm, myst, diagrams, frontmatter-schema, layout-width, theme-zoom, toolbar-navigation, block-editing, palette-slash, table-editing, review-annotations, lifecycle-sync, trust-security]
     outputs:
       artifact: e2e-acceptance-*-attempt-*
     steps:
@@ -799,9 +796,9 @@ jobs:
         if: matrix.group != 'diagrams'
       - run: just dev-ci plantuml
         if: matrix.group == 'diagrams'
-      # Below the job's limit, with the screen of the integration job (CR 326).
+      # Below the job's 30 minutes, with the screen of the integration job (CR 326).
       - run: xvfb-run --auto-servernum -s "-screen 0 2600x1440x24" just ci-acceptance "${{ matrix.group }}"
-        timeout-minutes: ${{ matrix.group == 'diagrams' && 7 || 4 }}
+        timeout-minutes: 20
         env:
           STUDIO_VIEWPORT_GUARD: strict
       - name: Collect hang diagnostics
