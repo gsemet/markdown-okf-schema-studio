@@ -771,6 +771,38 @@ test("a regular expression replacement that gives the same text (\"$&\") moves o
   assert.equal(text(harness, COUNT), "2 of 3");
 });
 
+/** Replaces all from the second match of three, the host answering `answer` (or holding it). */
+function replaceAllFromSecond(harness: ReturnType<typeof replacing>, replacement: string): void {
+  harness.bar.next();
+  assert.equal(text(harness, COUNT), "2 of 3");
+  harness.answers.push({ ok: true, replaced: 3, skipped: 0, unchanged: true });
+  harness.type("[data-find-replace-input]", replacement);
+  harness.click("[data-find-replace-all]");
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("a Replace all that changes nothing makes the first match current", () => {
+  for (const replacement of ["zebra", "$&"]) {
+    const harness = replacing("a zebra, a zebra, a zebra");
+    if (replacement === "$&") harness.click("[data-find-regex]");
+    replaceAllFromSecond(harness, replacement);
+    assert.equal(text(harness, COUNT), "1 of 3", replacement);
+    const paint = harness.painted.at(-1)!;
+    assert.equal(paint.current, paint.ranges[0], "the first match is painted as current");
+    assert.equal(text(harness, "[data-find-note]"), "Replaced 3 matches");
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
+test("a Replace all that changes nothing, answered after the reader moved, keeps their match", () => {
+  const harness = replacing("a zebra, a zebra, a zebra", "zebra", { holdAnswers: true });
+  replaceAllFromSecond(harness, "zebra");
+  harness.bar.next();
+  harness.held.at(-1)!.done({ ok: true, replaced: 3, skipped: 0, unchanged: true });
+  assert.equal(text(harness, COUNT), "3 of 3");
+  assert.equal(text(harness, "[data-find-note]"), "Replaced 3 matches");
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
 test("a replacement that changes the source but not the matches moves on by one match, not two", () => {
   // The match spans a wrapped line break: the same words with a space change the source.

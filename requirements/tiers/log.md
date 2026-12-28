@@ -2,6 +2,13 @@
 
 ## 2026-12-28
 
+### A Replace all that changes nothing makes the first match current: SwRS-MDOKFSTUDIO-PREVIEW-042 S9
+
+Reason: CR-723. S9 says the first match left is current after Replace all, but a Replace all that left the text as it was kept the current match; the owner confirmed the requirement (2026-12-27). No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-PREVIEW-042 (proposed): the Replace all row of S9 says that it includes a Replace all that changes nothing, where the first match is current as soon as the answer comes and that answer opens no folded section; the verification notes follow.
+- Verification: test/page/modules/findBar.test.ts and test/page/ownScroll.test.ts.
+
 ### A move made between the new content and a late Replace answer is kept: SwRS-MDOKFSTUDIO-PREVIEW-042 S9
 
 Reason: CR-721. When the host's answer to Replace came after the new content, a match reached in between was left for the one before it. No approved requirement changes.
