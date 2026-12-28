@@ -71,8 +71,7 @@ test("an edit that is its own undo step goes through the visible editor, with un
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-013#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-013#S3
-// @tests_req SwRS-MDOKFSTUDIO-MDEXT-003#S1
-// @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S3
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S1
 test("an own undo step without a visible editor, and a plain edit, go through a workspace edit", async () => {
   const { store, document, window, editor, workspaceEdits, editorEdits } = setup();
   const view = store.of(document as never);

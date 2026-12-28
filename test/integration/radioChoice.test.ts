@@ -206,6 +206,8 @@ export async function run(): Promise<void> {
 }
 
 /** Clicks, undo, the selected no-op, Tab entry, arrows, Space and Enter on SOURCE. */
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S1
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S2
 async function choices(page: Page, document: vscode.TextDocument, first: Frame): Promise<void> {
   let frame = first;
 

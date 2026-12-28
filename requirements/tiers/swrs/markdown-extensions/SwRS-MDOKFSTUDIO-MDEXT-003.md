@@ -36,7 +36,7 @@ implemented_in_files:
 - src/page/features/checkboxes.ts
 - src/session/features/sourceEdits.ts
 tested_in_files:
-- test/host-vscode/documents.test.ts
+- test/integration/checkboxToggle.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -55,8 +55,7 @@ When a writer clicks a checkbox in a table cell in edit mode, Markdown OKF Studi
 
 ### Verification notes
 
-- Method: test/core/edits/sourceEdits.test.ts (toggle in a table cell: unit test of the one-character edit).
-- Method: test/host-vscode/documents.test.ts (the test "an own undo step without a visible editor, and a plain edit, go through a workspace edit": the host applies the toggle, one undo step, through workspace.applyEdit).
+- Method: test/integration/checkboxToggle.test.ts (real VS Code window: in edit mode, a click on the checkbox of a table cell changes that character only and opens no block editor).
 - Shared rules: the refusals, the message validation and the revert of the box are those of SwRS-MDOKFSTUDIO-EDIT-001, verified there.
 - Criteria: The edit replaces exactly one character, the one between the brackets of the checkbox of the cell, and opens no block editor.
 

@@ -325,7 +325,6 @@ test("keeps deferred relative navigation inert and host-routable", () => {
   assert.match(result.html, /href="#"[^>]+data-sphinx-preview-navigation="chapter-two\.md"/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MDEXT-005#S1
 // @tests_req SwRS-MDOKFSTUDIO-MDEXT-005#S3
 test("a mapped block that already carries a tabindex keeps it, so a radio group list stays out of the Tab order", () => {
   const result = rewriteSphinxHtml(
@@ -463,6 +462,8 @@ test("table styles share the colour grammar and refuse every injection shape", (
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MDEXT-004#S1
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-004#S2
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-004#S3
 test("span style keeps only named, hex, rgb and hsl colour and background-color as data attributes", () => {
   const output = fs.mkdtempSync(path.join(os.tmpdir(), "liveview-html-test-"));
   temporaryDirectories.push(output);

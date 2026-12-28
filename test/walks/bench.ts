@@ -177,6 +177,8 @@ export interface Walk {
   documentText(): string;
   /** How many times the opened document changed since the walk opened it: one per applied edit. */
   documentChanges(): number;
+  /** Every change the host applied to the opened document, oldest first, with the options it asked for. */
+  appliedEdits(): ReturnType<typeof createMemoryDocumentStore>["applied"];
   /**
    * The user types `text` in the text editor beside the preview: before line `line` (from 1) of the
    * document, else at its end.
@@ -739,6 +741,7 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
       bytesOf: (file) => files.readFile(pathOf(file)),
       documentText: () => document.getText(),
       documentChanges: () => changeCounts.get(document.id) ?? 0,
+      appliedEdits: () => store.applied.filter((entry) => entry.id === document.id),
       typeInEditor: async (text, line) => {
         const at = line === undefined ? document.getText().length
           : document.getText().split("\n").slice(0, line - 1).reduce((offset, before) => offset + before.length + 1, 0);

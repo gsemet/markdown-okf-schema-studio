@@ -77,7 +77,6 @@ test("clicking an unselected radio option selects it at once and asks the host t
   assert.equal(states(radios), "  x");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S1
 // @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S2
 test("clicking the selected option writes nothing", () => {
   const harness = createRuntimeHarness({ radioGroup: [" ", "x", " "] });
@@ -87,7 +86,7 @@ test("clicking the selected option writes nothing", () => {
   assert.equal(states(harness.radios), " x ");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S1
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S2
 test("with two selected options in the source, a click on one of them normalises the group", () => {
   const harness = createRuntimeHarness({ radioGroup: ["x", " ", "x"] });
   const before = harness.messages.length;
@@ -226,7 +225,6 @@ function dropFocusOnContentPatch(harness: ReturnType<typeof createRuntimeHarness
   });
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-MDEXT-005#S1
 // @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S1
 // @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S2
 test("after a choice with Space or a click and the content patch that follows, the option of the same line and column has the focus", () => {
@@ -261,6 +259,7 @@ test("after a choice with Space or a click and the content patch that follows, t
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S2
 test("a content patch while no option has the focus (an external rewrite) gives the focus to no option", () => {
   const harness = createRuntimeHarness({ radioGroup: ["x", " "], trackFocus: true });
   const focused = (): unknown => (harness.document as { activeElement?: unknown }).activeElement;
@@ -269,7 +268,6 @@ test("a content patch while no option has the focus (an external rewrite) gives 
   assert.equal(harness.radios.includes(focused() as RuntimeElement), false, "the focus stays where the author left it");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S2
 // @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S6

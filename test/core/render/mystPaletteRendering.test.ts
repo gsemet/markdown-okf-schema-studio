@@ -440,8 +440,8 @@ test("T30: a {kbd} role inserted by the edition palette renders a kbd element", 
   assert.equal(textContent(key), "Ctrl+K");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MDEXT-004#S4
-// @tests_req SwRS-MDOKFSTUDIO-MDEXT-004#S5
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-004#S1
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-004#S2
 test("a span with a colour style renders as data attributes, anything else is dropped", async () => {
   const document = inlineDocument(
     "A <span style=\"color: #c00; background-color: rgb(1, 2, 3)\">red **bold**</span> and "
