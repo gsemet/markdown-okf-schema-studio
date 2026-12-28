@@ -41,6 +41,7 @@ tested_in_files:
 - test/core/preview/previewStyles.test.ts
 - test/core/render/mystFeatures.test.ts
 - test/core/render/mystPaletteRendering.test.ts
+- test/core/render/renderReq.renderingCore.requirements.test.ts
 - test/visual/scenarioDefinitions1.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
@@ -81,8 +82,9 @@ warning for a directive, a notebook output or a code cell output while the rende
 ### Scenario S4 (nominal): Bibliography directive
 - GIVEN a `{bibliography}` directive
 - WHEN the preview renders
-- THEN the placeholder says "Bibliography resolves at build time."
-- AND a document without the directive shows no such note
+- THEN a placeholder shows `{bibliography}`, mapped to its line
+- AND the status region lists the warning "Directive {bibliography} is not available outside a full build." with that line
+- AND a document without the directive shows no such placeholder and no such warning
 
 ### Scenario S5 (nominal): Notebook output and code cell output
 - GIVEN an unexecuted `{code-cell}` output
@@ -103,7 +105,7 @@ warning for a directive, a notebook output or a code cell output while the rende
 - Method: test/integration/projectFeatures.test.ts, suite run() (unknown directive warning with its line and "Preview ready"; no warning without an unresolved directive)
 - Method: test/core/render/gridToctree.test.ts, test "a toctree lists links labelled by the target H1, the file name or an explicit title" (supported directives show no placeholder)
 - Method: test/core/render/mystPaletteRendering.test.ts, test "T30: a {cite} inserted by the edition palette renders the citation placeholder" (citations)
-- Method: visual scenario unresolved-dark-full in test/visual/scenarioDefinitions1.ts (bibliography directive note, exact text)
+- Method: test/core/render/renderReq.renderingCore.requirements.test.ts, test "a {bibliography} directive shows the generic placeholder with its warning, a document without it none" (bibliography directive: placeholder, its line, the exact warning)
 - Method: test/core/preview/previewStyles.test.ts, test "MyST table alignment and notebook output placeholders are styled" (inert styling)
 - Criteria: One warning per placeholder with its line and a ready status; a citation yields a placeholder and no added section or warning; the placeholder classes carry the muted, dashed and dotted styles.
 - Constructs: an unknown directive, toc, an unexpanded include, embed, glossary, a known directive that renders nothing, a cite role, a bibliography directive, a #tbl: notebook output reference and an unexecuted code-cell output.
