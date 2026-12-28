@@ -692,6 +692,7 @@ test("T16: previewIncomingChanges marks blocks and reports enabled, stale ids ar
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-035#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-035#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-041#S3
 test("T17: the Diff button flips the marks, posts the preference and keeps the state", () => {
   const harness = createRuntimeHarness();
   const root = harness.documentElement;

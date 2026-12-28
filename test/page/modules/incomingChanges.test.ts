@@ -321,7 +321,8 @@ function pageWithLayer(onActivate: (target: ChangeTarget) => void) {
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-041#S2
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-041#S3
 test("CR 463: a removal between two blocks gets a marker above the next block with the removed lines as tooltip", () => {
-  const page = pageWithLayer(() => undefined);
+  const clicked: ChangeTarget[] = [];
+  const page = pageWithLayer((target) => clicked.push(target));
   page.marks.setRanges([{ start: 1, end: 1 }], [{ baseStart: 3, baseEnd: 4, start: 5 }]);
   const bars = page.layer().children as unknown as Array<FakeElement & { style: { props: Map<string, string> } }>;
   const marker = bars.find((bar) => bar.hasAttribute("data-removed"))!;
@@ -331,9 +332,28 @@ test("CR 463: a removal between two blocks gets a marker above the next block wi
   assert.equal(marker.style.props.get("top"), "86px");
   const bar = bars.find((candidate) => !candidate.hasAttribute("data-removed"))!;
   assert.equal(bar.getAttribute("data-tooltip"), "Changed line 1 since last commit");
+  // Edit mode keeps the marker and ignores a click on it (the stylesheet takes its pointer and bubble).
+  page.html.setAttribute("data-sphinx-preview-edit-mode", "on");
+  page.marks.layout();
+  assert.ok(marker.hasAttribute("data-removed"));
+  // Every mark of the column stays, the bar as the marker.
+  assert.deepEqual(bars.map((mark) => (mark as never as { hidden: boolean }).hidden), [false, false]);
+  page.layer().listeners.get("click")!({ target: marker });
+  assert.deepEqual(clicked, []);
+  page.html.removeAttribute("data-sphinx-preview-edit-mode");
   // Malformed removals are ignored.
-  page.marks.setRanges([], [{ baseStart: 4, baseEnd: 3, start: 5 }, null, { baseStart: 1, baseEnd: 1 }]);
-  assert.equal(page.layer().children.filter((candidate) => candidate.hasAttribute("data-removed") && !(candidate as never as { hidden: boolean }).hidden).length, 0);
+  const markers = () => page.layer().children.filter((candidate) => candidate.hasAttribute("data-removed") && !(candidate as never as { hidden: boolean }).hidden).length;
+  for (const entry of [
+    { baseStart: 4, baseEnd: 3, start: 5 }, null, { baseStart: 1, baseEnd: 1 },
+    { baseStart: 0, baseEnd: 1, start: 5 }, { baseStart: 1, baseEnd: 0, start: 5 }, { baseStart: 1, baseEnd: 1, start: 0 },
+    { baseStart: 1.5, baseEnd: 2, start: 5 }, { baseStart: 1, baseEnd: 2.5, start: 5 }, { baseStart: 1, baseEnd: 2, start: 5.5 },
+  ]) {
+    // A good entry first, so that each refusal is seen to take the marker away.
+    page.marks.setRanges([], [{ baseStart: 3, baseEnd: 4, start: 5 }]);
+    assert.equal(markers(), 1);
+    page.marks.setRanges([], [entry]);
+    assert.equal(markers(), 0, JSON.stringify(entry));
+  }
   // A removal at the end of the page sits below the last block.
   page.marks.setRanges([], [{ baseStart: 9, baseEnd: 9, start: 9 }]);
   const end = page.layer().children.find((candidate) => candidate.hasAttribute("data-removed")) as unknown as { style: { props: Map<string, string> }; getAttribute(name: string): string | null };

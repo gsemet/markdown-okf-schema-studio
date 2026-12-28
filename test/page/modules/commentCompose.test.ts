@@ -451,7 +451,6 @@ test("T43 r2: results of other kinds, or without a pending save, are ignored", (
   assert.ok(box());
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S7
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S1
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S4
 test("the box is a dialog with the quote and an empty text area; Cancel closes it and sends nothing", (t) => {
@@ -493,6 +492,7 @@ test("an accepted comment clears the selection; a refusal without a reason says 
   assert.deepEqual([shortcut.prevented, refused.box()], [0, null]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-016#S7
 test("a comment save waits 15 seconds for the host's answer", () => {
   const { click, save, delays, posted } = openAndType();
   click(save());

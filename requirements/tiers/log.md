@@ -22,6 +22,14 @@ Reason: CR-711. The five paths of the gfm use cases had no walk, scenarios had n
 - SwRS-MDOKFSTUDIO-GFM-001, GFM-002, GFM-015 and GFM-017 (proposed): verification notes corrected.
 - SwRS-MDOKFSTUDIO-GFM: the scenarios that no test marked now have one, and markers that named another scenario are moved or removed.
 
+### Review rows that contradicted the product: SwRS-MDOKFSTUDIO-REVIEW-009 S8, 013 S9 and 041 corrected
+
+Reason: CR-707. The behaviour is kept and the rows now describe it. No product change.
+
+- SwRS-MDOKFSTUDIO-REVIEW-009 (proposed): S8, a resolved orphaned comments entry is marked with the words ", resolved" and its attribute, and has no style of its own.
+- SwRS-MDOKFSTUDIO-REVIEW-013 (proposed): S9, the row of the invalid anchor is removed (such a message is dropped with no answer, SwRS-MDOKFSTUDIO-REVIEW-015 S10); a body of no character or over 10 000 is dropped by the protocol with no answer, only a blank one is answered; title and marked tests follow.
+- SwRS-MDOKFSTUDIO-REVIEW-041 (proposed): normative statement and S3, in edit mode the removed-lines marker stays visible but inert; there is none with Diff off or for malformed data.
+
 ## 2026-12-27
 
 ### The JAR pipeline starts Java headless: SwRS-MDOKFSTUDIO-DIAG-016 S1 and DIAG-044 S5 corrected

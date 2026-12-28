@@ -38,7 +38,7 @@ scenarios:
 - id: S8
   title: No answer from the host after 15 seconds
 - id: S9
-  title: The host answers a blank or invalid comment as empty
+  title: "A blank comment is answered as empty, a longer one is dropped"
 - id: S10
   title: "Reply box: the popover of a preview ends with the reply box"
 - id: S11
@@ -64,6 +64,7 @@ implemented_in_files:
 - src/session/features/comments.ts
 tested_in_files:
 - test/core/comments/commentEditing.test.ts
+- test/core/protocol/pageToHost.test.ts
 - test/page/modules/commentCompose.test.ts
 - test/page/modules/commentThreads.test.ts
 - test/session/documentComments.requirements.test.ts
@@ -141,15 +142,15 @@ When the comment box opens, the page shows a dialog named New comment holding th
 - THEN the alert reads "No answer from the editor. Your text is kept: try Save again.", the box and the text stay and Save is enabled
 - AND WHEN the host answers ok true later, THEN the box closes
 
-### Scenario S9 (refusal): The host answers a blank or invalid comment as empty
+### Scenario S9 (refusal): A blank comment is answered as empty, a longer one is dropped
 
-When a create or reply message passes the protocol with a body that is blank or over 10 000 characters, the host answers ok false and writes nothing.
+A create or reply message passes the protocol only when its body holds 1 to 10 000 characters. One with no character or more than 10 000 is dropped with no answer; one that is blank within that length reaches the host, which answers ok false. Nothing is written in either case.
 
 | Input | Outcome |
 | --- | --- |
 | A create message with the body of three spaces | The page is told "the comment is empty or too long." and no thread is written |
 | A reply message with the body of three spaces | The page is told "the reply is empty or too long." |
-| A create message whose anchor is not valid (lines, quote of at most 500 characters, prefix and suffix of at most 32 characters) | The page is told "the comment is empty or too long." |
+| A create or reply message with a body of 0 or of 10 001 characters | dropped without an answer |
 
 ### Scenario S10 (nominal): Reply box: the popover of a preview ends with the reply box
 
@@ -213,7 +214,7 @@ When a create or reply message passes the protocol with a body that is blank or 
 
 - Method: test/page/modules/commentCompose.test.ts, unit tests `T43: typing in the box is not seen by other key handlers, and the box text is data` (Box content, Keys typed in the box stay in the box), `T43: Escape cancels the box, Cmd/Ctrl+Enter saves, an empty body posts nothing` (Save or Cmd/Ctrl+Enter sends the comment, Empty or blank text is not sent, Escape on a blank box closes it), `T43 r2: results of other kinds, or without a pending save, are ignored` (A saved comment closes the box), `T43 r2: a refused save keeps the box and the text, shows the reason as text and allows a retry` (A refused comment), `an accepted comment clears the selection; a refusal without a reason says it was not saved` (the default text), `T43 r2: no answer in time keeps the text, says so, and a late ok still closes the box` (No answer from the host).
 - Method: real window review-annotations/r04-thread-created (Box content, Save sends the comment, A saved comment closes the box).
-- Method: test/core/comments/commentEditing.test.ts, unit test `T43: normalizeBody trims and enforces 1 to 10000 characters` (the trimming and length rule of The host answers a blank or invalid comment as empty); the handler answers are asserted by test/session/documentComments.requirements.test.ts `a blank or too long comment or reply is answered as empty and nothing is written`.
+- Method: test/core/comments/commentEditing.test.ts, unit test `T43: normalizeBody trims and enforces 1 to 10000 characters` (the trimming and length rule of A blank comment is answered as empty, a longer one is dropped); the handler answers are asserted by test/session/documentComments.requirements.test.ts `a blank or too long comment or reply is answered as empty and nothing is written`; the messages that pass or are dropped are asserted by test/core/protocol/pageToHost.test.ts `T43: previewCommentCreate and previewCommentReply validate selection, id and body limits`.
 - Criteria: The dialog holds a textarea with maxlength 10000 and two buttons; the quote is set with textContent. Exactly one create message is posted per save and the post hook is not called for a trimmed empty body. stopImmediatePropagation is called for keydown inside the box only. The result handler returns true and closes only for a create answer while a save is pending. The error line has role alert and holds the reason cut at 500 characters. The no-answer message appears after ANSWER_TIMEOUT_MS = 15000 and a late answer closes the box. The placeholder is Write a comment and the textarea carries maxlength 10000. normalizeBody returns undefined for a blank body and the host answers with the reason, without a warning.
 - Method: test/page/modules/commentThreads.test.ts, `T43: the popover has a reply box that posts the thread id and the trimmed body` (popover with a reply hook, Reply sends the trimmed text), `T43: no reply box without a reply hook (read-only previews)` (no hook), `T43: Cmd/Ctrl+Enter sends a reply and keys typed in the reply box stay there` (keyboard, keys stay in the box), `T43: a reply over 10000 characters is cut by the box and refused by the page` (length), `T43 r2: a refused reply keeps the text and shows the reason as text` (refusal with a reason; the default text "The reply was not saved." is not asserted), `T43 r2: no answer keeps the text, says so, and a late ok still empties the box` (timeout and late ok true).
 - Method: real window review-annotations/r05-thread-reply (reply sent, immediate ok true empties the box).

@@ -626,6 +626,7 @@ test("a blank or too long comment or reply is answered as empty and nothing is w
   const source = `${SOURCE}\n${block("t_0")}`;
   const document = s.openDocument(source);
   const preview = s.preview();
+  // The protocol drops an over-long body before the host; the handler still refuses one.
   for (const body of ["   ", "x".repeat(10001)]) {
     await s.send("previewCommentCreate", createBeta(document, { body }), preview);
     await s.send("previewCommentReply", { threadId: "t_0", body }, preview);
@@ -633,6 +634,7 @@ test("a blank or too long comment or reply is answered as empty and nothing is w
   const create = [false, "the comment is empty or too long."];
   const reply = [false, "the reply is empty or too long."];
   assert.deepEqual(results(s), [create, reply, create, reply]);
+  assert.deepEqual(s.warnings, []);
   assert.equal(document.getText(), source);
   assert.deepEqual(s.writes, []);
   s.controller.clear(preview);
