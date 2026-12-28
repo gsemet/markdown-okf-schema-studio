@@ -1,5 +1,17 @@
 # Update Log
 
+## 2026-12-28
+
+### Use case walks of the gfm area: SwRS-MDOKFSTUDIO-GFM scenarios marked, rows and verification notes corrected
+
+Reason: CR-711. The five paths of the gfm use cases had no walk, scenarios had no test, and markers named another scenario. No behaviour of the product changes, and no approved requirement changes.
+
+- StRS-MDOKFSTUDIO-GFM-001 and GFM-003: test/walks/gfm.test.ts walks their four paths, and test/integration/acceptance/code-blocks.acceptance.ts and gfm.acceptance.ts accept them in real VS Code. StRS-MDOKFSTUDIO-GFM-002 S1 is walked and accepted by the completed trust walks.
+- SwRS-MDOKFSTUDIO-GFM-009 (proposed): S3 and S4 state the panel the product draws, a 1 px border and 4 px corners with the dark code background and none without it; S5 states the system colours the product uses, Highlight for additions and Mark for deletions.
+- SwRS-MDOKFSTUDIO-GFM-013 (proposed): the title of S4 in the frontmatter takes the text of its heading.
+- SwRS-MDOKFSTUDIO-GFM-001, GFM-002, GFM-015 and GFM-017 (proposed): verification notes corrected.
+- SwRS-MDOKFSTUDIO-GFM: the scenarios that no test marked now have one, and markers that named another scenario are moved or removed.
+
 ## 2026-12-27
 
 ### Wiki links and citations of a long line are read in linear time: SwRS-MDOKFSTUDIO-PREVIEW-004 S4 and PREVIEW-011 S4 new

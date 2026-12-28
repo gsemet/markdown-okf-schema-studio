@@ -9,6 +9,7 @@ import {
   splitCheckboxPlaceholders,
 } from "../../../src/core/render/checkboxMarkers";
 
+// @tests_req SwRS-MDOKFSTUDIO-GFM-016#S2
 test("markers are found with document line and UTF-16 column, and line breaks are preserved", () => {
   const source = "- [ ] open\r\n- [x] done\n\n| [X] | é [ ] |\n";
   const prepared = prepareCheckboxMarkers(source, 4);
@@ -22,6 +23,8 @@ test("markers are found with document line and UTF-16 column, and line breaks ar
   assert.ok(prepared.text.includes("\r\n"), "CRLF line endings are kept");
   assert.doesNotMatch(prepared.text, /\[[ xX]\]/u);
   assert.ok(hasCheckboxPlaceholder(prepared.text));
+  // A character outside the basic plane counts two UTF-16 units.
+  assert.deepEqual(prepareCheckboxMarkers("\u{1F4E6} [ ] parcel\n").markers.map(({ column }) => column), [3]);
 });
 
 test("placeholders contain no character Markdown could interpret", () => {
@@ -30,7 +33,7 @@ test("placeholders contain no character Markdown could interpret", () => {
   assert.doesNotMatch(prepared.text.replace(/ /gu, ""), /[\x00-\x7f]/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-016#S1
+// @tests_req SwRS-MDOKFSTUDIO-GFM-016#S4
 // @tests_req SwRS-MDOKFSTUDIO-MDEXT-002#S1
 test("link syntax, escapes, wikilinks, images and headings are not checkboxes", () => {
   const cases = [

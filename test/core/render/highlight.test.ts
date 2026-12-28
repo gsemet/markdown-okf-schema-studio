@@ -24,7 +24,7 @@ test("resolves the fence label through aliases", () => {
   assert.match(html, /<span class="sd-ce9178 sl-a31515">"value"<\/span>/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-007#S4
+// @tests_req SwRS-MDOKFSTUDIO-GFM-007#S2
 test("every bundled language colours its tokens, and a token never carries an inline style", () => {
   const samples: Record<string, string> = {
     python: 'def f(x):\n    return "a"\n',
@@ -67,9 +67,10 @@ test("the palette languages are the bundled grammars and their aliases", () => {
   assert.equal(new Set(names).size, names.length);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-009#S4
+// @tests_req SwRS-MDOKFSTUDIO-GFM-009#S1
+// @tests_req SwRS-MDOKFSTUDIO-GFM-009#S2
 test("renders diff and patch fences with signed-line treatments", () => {
-  const source = "--- a/settings.ini\n+++ b/settings.ini\n@@ -1 +1 @@\n value=true\n-old=true\n+old=false\n\n";
+  const source = "diff --git a/settings.ini b/settings.ini\n--- a/settings.ini\n+++ b/settings.ini\n@@ -1 +1 @@\n value=true\n-old=true\n+old=false\n\n";
 
   for (const label of ["diff", "patch"]) {
     const html = highlightCodeBlocks(
@@ -78,12 +79,20 @@ test("renders diff and patch fences with signed-line treatments", () => {
 
     assert.match(html, /<pre class="myst-code-block-diff"><code/u);
     assert.match(html, new RegExp(`<code class="shiki language-${label}"`, "u"));
-    assert.equal((html.match(/class="myst-code-line myst-diff-line-deletion"/gu) ?? []).length, 2);
-    assert.equal((html.match(/class="myst-code-line myst-diff-line-addition"/gu) ?? []).length, 2);
-    assert.equal((html.match(/class="myst-code-line"/gu) ?? []).length, 3);
-    for (const line of source.trimEnd().split("\n")) {
-      assert.ok(renderedText(html).includes(line), `missing literal line: ${line}`);
-    }
+    const lines = Array.from(
+      html.matchAll(/<span class="myst-code-line(?: myst-diff-line-(addition|deletion))?" data-line-number="\d+">([^\n]*)\n<\/span>/gu),
+      (line) => [line[1] ?? "unmarked", unescaped(line[2]!)],
+    );
+    assert.deepEqual(lines, [
+      ["unmarked", "diff --git a/settings.ini b/settings.ini"],
+      ["deletion", "--- a/settings.ini"],
+      ["addition", "+++ b/settings.ini"],
+      ["unmarked", "@@ -1 +1 @@"],
+      ["unmarked", " value=true"],
+      ["deletion", "-old=true"],
+      ["addition", "+old=false"],
+      ["unmarked", ""],
+    ]);
   }
 });
 
@@ -116,6 +125,20 @@ test("decodes numeric references before highlighting and does not double-escape"
   assert.ok(!html.includes("&#x26;amp;"), "the ampersand was escaped twice");
   assert.match(html, /&lt;&amp;/u);
   assert.equal(renderedText(html), "let a: Option&lt;&amp;str&gt; = None;\n");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-GFM-007#S8
+test("special characters of a highlighted block are shown once each", () => {
+  const html = highlightCodeBlocks('<pre><code class="language-javascript">a &lt; b &amp;&amp; c\n&#60;\n</code></pre>');
+  assert.match(html, /<code class="shiki language-javascript"/u);
+  assert.equal(unescaped(html), "a < b && c\n<\n");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-GFM-007#S9
+test("an unknown named reference is shown as written", () => {
+  const html = highlightCodeBlocks('<pre><code class="language-javascript">const ref = "&bogus;";\n</code></pre>');
+  assert.match(html, /<code class="shiki language-javascript"/u);
+  assert.equal(unescaped(html), 'const ref = "&bogus;";\n');
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-007#S10

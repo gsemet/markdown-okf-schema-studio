@@ -102,15 +102,14 @@ test("a bold marker followed by more text on its line stays a plain block quote"
   assert.ok(findElement(doc, (e) => e.tagName === "blockquote"), "the block quote stays");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S2
+// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S6
 test("an alert between context tags keeps a heading in the body", async () => {
   const tip = admonitionOf(await render("<example-ctx>\n\n> [!TIP]\n> ### h\n\n</example-ctx>\n"), "tip");
   assert.equal(titleOf(tip), "Tip");
   assert.deepEqual(bodyOf(tip), [["h3", "h"]]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S10
+// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S6
 test("the heading inside an alert sits in the admonition, which the TOC column and sticky band exclude", async () => {
   const doc = await render("# Top\n\n> [!NOTE]\n> ## Inside\n");
   const inside = findElement(doc, (e) => e.tagName === "h2");
@@ -156,4 +155,13 @@ test("a MyST admonition still takes its title from a leading heading", async () 
   const note = admonitionOf(await render(":::{note}\n# h\nb\n:::\n"), "note");
   assert.equal(titleOf(note), "h");
   assert.equal(findElement(note, (e) => e.tagName === "h1"), undefined);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-GFM-015#S2
+test("a block quote with an unknown alert type stays a plain block quote", async () => {
+  const doc = await render("> [!FOO]\n> body\n");
+  assert.equal(findElements(doc, (e) => hasClass(e, "admonition")).length, 0);
+  const quotes = findElements(doc, (e) => e.tagName === "blockquote");
+  assert.equal(quotes.length, 1);
+  assert.equal(textContent(quotes[0]!).trim(), "[!FOO]\nbody");
 });

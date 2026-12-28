@@ -54,6 +54,7 @@ tested_in_files:
 - test/core/render/mystPaletteRendering.test.ts
 - test/integration/realInput/qa210Replays.ts
 - test/session/alertBlockEditOpen.test.ts
+- test/visual/scenarioAssertions.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -165,14 +166,14 @@ its own, and a container nested in another must use a shorter fence than the out
 
 ### Verification notes
 
-- Method: test/core/render/mystFeatures.test.ts (alert types, unknown type, title: unit tests on the render pipeline output).
+- Method: test/core/render/mystFeatures.test.ts (alert types, title: unit tests on the render pipeline output).
 - Method: test/core/render/mystPaletteRendering.test.ts (an alert written by the edition palette renders as an admonition of the chosen type: unit test on the render pipeline output).
 - Method: test/core/render/crlfAlerts.test.ts (fence scenario and CRLF scenario: unit tests on the render pipeline output).
 - Method: test/core/render/alertSourceLines.test.ts (every block keeps the lines of the document, for the GitHub markers: unit tests on the `data-line` and `data-end-line` of the rendered blocks, including a README-shaped synthetic fixture with an important alert then a note alert, an alert ending on a lazy line and an alert followed by a list item).
 - Method: test/session/alertBlockEditOpen.test.ts (the host answers `previewEditOpen` for the paragraph of the second alert of that README with that paragraph's lines, through the real `PreviewManager`). The click in the body of an alert is a scenario of SwRS-MDOKFSTUDIO-EDIT-005.
 - Method: test/core/render/alertLazyContinuation.test.ts (the admonition ends where its block quote ends: `> [!NOTE]`, `> a`, `b` gives one admonition on lines 1 to 3 whose paragraph holds `b`; a table of the inside and outside rows (list markers, lazy setext underlines, delimiter rows and MyST block breaks, tables, HTML blocks), one test per row, checked against GitHub's rendering; a lazy setext underline or delimiter row adds no heading, title or table; a lazy line of an alert in a list item and of a CRLF alert: unit tests on the rendered admonitions, their titles, their text and their `data-line` and `data-end-line`).
 - Method: test/core/render/alertInsideColonContainer.test.ts (alerts inside a card, a tab item and a nested grid card, and a `::::{grid}` of cards inside an alert with either head, one note holding both cards and `After.` outside it, no code block, the lines of the note, grid and cards, and the plain alert still expanding to `:::{note}`: unit tests on the rendered structure and on the `data-line` and `data-end-line` of the blocks).
-- Method: test/core/render/alertTitle.test.ts (the first body line never becomes the title: a heading or a lone bold first line, a titled alert and an alert between context tags keep their title and their body; the committed GitHub HTML in test/core/render/alert-fixtures/ (`heading-first-line.github.html`, `bold-first-line.github.html`) has the same title and body order as Studio; a MyST admonition still takes its title from a leading heading: unit tests on the rendered admonitions, no network call).
+- Method: test/core/render/alertTitle.test.ts (the first body line never becomes the title: a heading or a lone bold first line, a titled alert and an alert between context tags keep their title and their body; the committed GitHub HTML in test/core/render/alert-fixtures/ (`heading-first-line.github.html`, `bold-first-line.github.html`) has the same title and body order as Studio; a MyST admonition still takes its title from a leading heading; a block quote with an unknown alert type stays a block quote: unit tests on the rendered admonitions, no network call).
 - Criteria: One admonition per known type and none for unknown types; the title equals the marker trailing text, else the default, never the first body line; no admonition inside a fence while alerts outside are unaffected; the admonition body contains the quoted lines and the lazy continuation lines of its block quote, and nothing after a blank line or a line that starts a block; CRLF and LF outputs are identical; every rendered block's `data-line` and `data-end-line` are the lines of the file as written; an alert inside a colon container is a backtick directive whose fence is longer than any backtick fence of its body, so neither the body nor its closing line ends the container; an alert outside a colon container whose body holds a colon container is a colon-fence admonition whose fence is longer than every colon fence of its body, so the container stays inside it and the text after the alert stays outside.
 
 <!-- okf:links:start -->

@@ -22,7 +22,7 @@ scenarios:
 - id: S2
   title: The first character decides the mark
 - id: S3
-  title: The panel is full width, square and borderless
+  title: The panel is full width, bordered on the dark code background
 - id: S4
   title: A nested diff block keeps the look
 - id: S5
@@ -38,6 +38,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/preview/previewStyles.test.ts
 - test/core/render/highlight.test.ts
+- test/page/gfmLayoutInChromium.test.ts
 - test/visual/scenarioDefinitions1.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
@@ -70,23 +71,23 @@ When a diff or patch block is shown, Markdown OKF Studio SHALL mark each line th
 
 A two-file diff has two deletion and two addition lines; `patch` blocks are marked the same way as `diff` blocks.
 
-### Scenario S3 (nominal): The panel is full width, square and borderless
+### Scenario S3 (nominal): The panel is full width, bordered on the dark code background
 
 - GIVEN a `diff` block in a prose paragraph context
 - WHEN the preview renders it
-- THEN the panel spans the block width with square corners and no border
+- THEN the panel spans the block width; with the dark code background, the default, it has a 1 px border and 4 px corners, and with the dark code background off it has square corners and no border
 
 ### Scenario S4 (boundary): A nested diff block keeps the look
 
 - GIVEN a `diff` block nested in a list or admonition
 - WHEN the preview renders it
-- THEN the panel spans its container width with the same square, borderless look
+- THEN the panel spans its container width with the same look as in S3
 
 ### Scenario S5 (nominal): Forced-colours mode uses system colours
 
 - GIVEN forced-colours mode is active and a diff block is shown
 - WHEN the preview renders it
-- THEN additions use the system Mark colours and deletions the system Highlight colours
+- THEN additions use the system Highlight colours and deletions the system Mark colours
 
 ### Scenario S6 (boundary): Outside forced-colours mode the theme colours apply
 
@@ -97,9 +98,10 @@ A two-file diff has two deletion and two addition lines; `patch` blocks are mark
 ### Verification notes
 
 - Method: test/core/render/highlight.test.ts (marks per line, file header lines, literal markers, `diff` and `patch` fences)
-- Method: test/core/preview/previewStyles.test.ts (square borderless panel, forced-colours rules)
+- Method: test/core/preview/previewStyles.test.ts (the base rules of the panel, the theme tints, forced-colours rules)
+- Method: test/page/gfmLayoutInChromium.test.ts, a real Chromium page (width, border and corners of a top-level, a list and an admonition diff block, with the dark code background on and off)
 - Method: test/visual/scenarioDefinitions1.ts (diff visual scenarios: marks and panel)
-- Criteria: line classes match the first character and the markers stay in the text; two deletion and two addition lines for a two-file diff; computed radius 0, border none, width equal to the container; the Mark and Highlight rules exist inside the forced-colours media query for both line classes
+- Criteria: line classes match the first character and the markers stay in the text; two deletion and two addition lines for a two-file diff; width equal to the container; computed border 1 px and radius 4 px with the dark code background, none and 0 without it; the Highlight and Mark rules exist inside the forced-colours media query for both line classes
 
 ### Related requirements
 

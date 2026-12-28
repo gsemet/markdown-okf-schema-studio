@@ -33,6 +33,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/preview/previewStylesGutter.test.ts
 - test/core/render/renderReq.renderingCore.requirements.test.ts
+- test/page/gfmLayoutInChromium.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -64,7 +65,8 @@ When a word, a URL, an inline code identifier or a Japanese, Chinese or Korean p
 - THEN it neither overflows nor wraps needlessly
 
 ### Verification notes
-- Method: test/core/preview/previewStyles.test.ts, test "K1: long words and bare URLs wrap inside text blocks, links and table cells" (words, URLs, identifiers, identifier as wide as the viewport)
+- Method: test/core/preview/previewStylesGutter.test.ts, test "K1: long words and bare URLs wrap inside text blocks, links and table cells" (words, URLs)
+- Method: test/page/gfmLayoutInChromium.test.ts, a real Chromium page (an identifier as wide as its column stays on one line with no overflow, and wraps in a narrower column)
 - Method: test/core/render/renderReq.renderingCore.requirements.test.ts, test "the content stylesheet lets paragraphs, including CJK text, wrap inside the pane" (CJK text)
 - Criteria: No horizontal overflow from a long word, URL or identifier at 460 px; CJK paragraphs stay within the pane width; links are covered by the wrap rule.
 

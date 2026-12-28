@@ -12,7 +12,7 @@ test("frontmatter link tooltips wrap text in a fixed theme-aware pointer-transpa
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-001#S5
+// @tests_req SwRS-MDOKFSTUDIO-GFM-001#S1
 test("typography is driven by VS Code markdown preview variables", () => {
   for (const variable of [
     "--studio-markdown-font-family",
@@ -392,6 +392,8 @@ test("MyST numbered and emphasized code lines are styled", () => {
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-009#S1
 // @tests_req SwRS-MDOKFSTUDIO-GFM-009#S3
+// @tests_req SwRS-MDOKFSTUDIO-GFM-009#S5
+// @tests_req SwRS-MDOKFSTUDIO-GFM-009#S6
 test("diff lines use full-width theme-aware add and delete treatments", () => {
   assert.match(
     PREVIEW_THEME_CSS,
@@ -409,8 +411,10 @@ test("diff lines use full-width theme-aware add and delete treatments", () => {
     PREVIEW_THEME_CSS,
     /#sphinx-myst-preview-content \.myst-diff-line-deletion\s*\{[^}]*border-inline-start: 3px solid var\(--sphinx-preview-diff-deletion\);[^}]*background: color-mix\(in srgb, var\(--sphinx-preview-diff-deletion\) 18%, transparent\);/u,
   );
-  assert.match(PREVIEW_THEME_CSS, /@media \(forced-colors: active\)[\s\S]*?\.myst-diff-line-addition/u);
-  assert.match(PREVIEW_THEME_CSS, /@media \(forced-colors: active\)[\s\S]*?\.myst-diff-line-deletion/u);
+  assert.match(
+    PREVIEW_THEME_CSS,
+    /@media \(forced-colors: active\) \{\s*#sphinx-myst-preview-content \.myst-diff-line-addition \{[^}]*background: Highlight;\s*color: HighlightText;\s*\}\s*#sphinx-myst-preview-content \.myst-diff-line-deletion \{[^}]*background: Mark;\s*color: MarkText;/u,
+  );
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-001#S2
@@ -950,7 +954,6 @@ function outranks(left: [number, number, number], right: [number, number, number
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-001#S4
-// @tests_req SwRS-MDOKFSTUDIO-GFM-001#S5
 test("CR 107: the preview block quote background outranks the VS Code webview default rule", () => {
   const defaults = /^(\S[^{]*)\{([^}]*)\}/u.exec(VSCODE_WEBVIEW_BLOCKQUOTE_RULE);
   assert.ok(defaults);
@@ -1097,8 +1100,8 @@ test("CR147: the side-by-side cards are two columns, switch off with the page at
   assert.match(css, /html\[data-okf-incoming-changes="false"\] \[data-sphinx-preview-sbs-toggle\] \{\s*display: none;/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-008#S3
-// @tests_req SwRS-MDOKFSTUDIO-GFM-008#S4
+// @tests_req SwRS-MDOKFSTUDIO-GFM-008#S1
+// @tests_req SwRS-MDOKFSTUDIO-GFM-008#S2
 test("code blocks use one font scale, one box, and scroll a long line only when it does not fit", () => {
   const rule = (selector: string): string => {
     const start = PREVIEW_THEME_CSS.indexOf(`\n${selector} {`);

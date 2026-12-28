@@ -10,6 +10,7 @@ import { test } from "node:test";
 
 import { hintOver } from "../page/chromiumPage";
 import { recordConnections } from "../shared/connectionRecorder";
+import { assertCopiesByKeyboard, assertCopyButtonInCorner } from "../shared/gfmReading";
 import { readStudioTexts } from "../shared/studioTexts";
 import { fixtures, openWalk, TIMEOUT_MS, until, type Walk } from "./bench";
 
@@ -103,16 +104,24 @@ test("a document with scripts and unsafe HTML is shown without running or loadin
 });
 
 // @tests_req StRS-MDOKFSTUDIO-TRUST-004#S1
+// @tests_req StRS-MDOKFSTUDIO-GFM-002#S1
 test("the Copy button of a code block makes the host write the clipboard", async (t) => {
   const walk = await openWalk(t, { files: fixtures(GROUP, "copy-code.md"), open: "copy-code.md" });
   if (!walk) return;
   const button = walk.page.locator("[data-sphinx-preview-code-copy]");
   await hintOver(walk.page);
   await walk.page.locator(`${CONTENT} pre`).first().hover();
+  await assertCopyButtonInCorner(walk.page);
   await button.click();
   await until("the host to write the code and the page to say Copied", async () =>
     walk.host.clipboard.length > 0 && await button.getAttribute("aria-label") === "Copied");
-  assert.deepEqual(walk.host.clipboard, ["const answer = 42;\nconsole.log(answer);\n"]);
+  const code = "const answer = 42;\nconsole.log(answer);\n";
+  assert.deepEqual(walk.host.clipboard, [code]);
+  await assertCopiesByKeyboard(walk.page, walk.page.keyboard, {
+    empty: () => Promise.resolve(void walk.host.clipboard.splice(0)),
+    read: () => Promise.resolve(walk.host.clipboard.at(-1) ?? ""),
+  }, code);
+  assert.deepEqual(walk.host.clipboard, [code]);
 });
 
 // @tests_req StRS-MDOKFSTUDIO-TRUST-004#S2

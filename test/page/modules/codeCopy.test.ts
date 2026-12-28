@@ -205,6 +205,7 @@ function harness(options: { band?: ReturnType<typeof rect> } = {}) {
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-010#S1
 // @tests_req SwRS-MDOKFSTUDIO-GFM-010#S2
+// @tests_req SwRS-MDOKFSTUDIO-GFM-010#S6
 test("hovering a code block shows the copy button inside its top right corner", () => {
   const t = harness();
   const { pre, code } = t.makePre("print('hi')\n", 100);
@@ -219,6 +220,7 @@ test("hovering a code block shows the copy button inside its top right corner", 
   assert.equal(t.button().hidden, true);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-GFM-010#S6
 test("the button stays while the pointer moves from the block to the button", () => {
   const t = harness();
   const { pre, code } = t.makePre("a\n", 100);
@@ -230,7 +232,6 @@ test("the button stays while the pointer moves from the block to the button", ()
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-011#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-018#S4
 test("a click posts the raw code only, without filename or line numbers, and shows a check mark", () => {
   const t = harness();
   const { code } = t.makePre("line one\nline two\n", 100);
@@ -294,6 +295,7 @@ test("the source panel of a diagram of a registered kind gets no copy button, as
   assert.equal(t.button(), null);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-GFM-010#S4
 test("a block under the sticky band or visible for less than 30 px hides the button", () => {
   const t = harness({ band: rect(0, 0, 900, 90) });
   const { pre, code } = t.makePre("a", 100);
@@ -311,10 +313,14 @@ test("a block under the sticky band or visible for less than 30 px hides the but
   assert.equal(t.button().hidden, true);
 });
 
-test("after scrolling stops outside the block the button is hidden", () => {
+// @tests_req SwRS-MDOKFSTUDIO-GFM-010#S6
+test("after scrolling stops outside the block the button is hidden, over the block it stays", () => {
   const t = harness();
   const { code } = t.makePre("a", 100);
   t.over(code);
+  t.scroll();
+  t.timers.at(-1)!.callback();
+  assert.equal(t.button().hidden, false);
   t.pointFrom(null);
   t.scroll();
   const settle = t.timers.at(-1)!;
@@ -322,7 +328,11 @@ test("after scrolling stops outside the block the button is hidden", () => {
   assert.equal(t.button().hidden, true);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-GFM-010#S6
 test("hide() hides the button, resets the check mark and ignores a detached block", () => {
+  const none = harness();
+  none.runtime.hide();
+  assert.equal(none.button(), null, "nothing to hide, nothing added");
   const t = harness();
   const { pre, code } = t.makePre("a", 100);
   t.over(code);
@@ -337,6 +347,7 @@ test("hide() hides the button, resets the check mark and ignores a detached bloc
   assert.equal(t.button().hidden, true);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-GFM-010#S6
 test("a click inside the block hides the button until the pointer moves again", () => {
   const t = harness();
   const { pre, code } = t.makePre("a", 100);
@@ -359,6 +370,7 @@ const SHAPES: Array<{ name: string; language?: string; attributes?: string; file
   { name: "line numbers", language: "python", attributes: ' data-myst-line-numbers="true"', code: "a = 1\n\nb = 2\n" },
   { name: "line numbers from 7", language: "python", attributes: ' data-myst-line-numbers="true" data-myst-line-start="7"', code: "a\nb\n" },
   { name: "emphasized lines", language: "typescript", attributes: ' data-myst-emphasize-lines="2"', code: "one();\ntwo();\nthree();\n" },
+  // @tests_req SwRS-MDOKFSTUDIO-GFM-011#S2
   { name: "diff", language: "diff", code: "-a\n+b\n c\n\n+d\n" },
   { name: "diff with line numbers", language: "diff", attributes: ' data-myst-line-numbers="true"', code: "-a\n+b\n c\n" },
   { name: "filename label", filename: "src/example.ts", code: "plain in a labelled block\nsecond\n" },
@@ -454,6 +466,7 @@ test("keyboard: scrolling stops with the pointer elsewhere, the focused block ke
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-011#S3
+// @tests_req SwRS-MDOKFSTUDIO-GFM-011#S4
 test("the button says Copied only after the host answers ok, and shows the refusal otherwise", () => {
   const saved = reply;
   try {
@@ -468,6 +481,7 @@ test("the button says Copied only after the host answers ok, and shows the refus
     assert.equal(t.button().getAttribute("aria-label"), "Too large to copy.");
     assert.equal(t.button().getAttribute("title"), "Too large to copy.");
     assert.equal(t.button().innerHTML.includes("M4 4l8 8"), true, "the refusal mark shows");
+    assert.equal(t.timers.at(-1)!.delay, 3000, "the refusal stays 3 s");
     t.timers.at(-1)!.callback();
     assert.equal(t.button().getAttribute("aria-label"), "Copy code");
     assert.equal(t.button().getAttribute("title"), null);
@@ -496,7 +510,7 @@ test("a click the user made carries the gesture flag, a dispatched click does no
   assert.deepEqual(t.gestures, [true, false]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-GFM-010#S6
+// @tests_req SwRS-MDOKFSTUDIO-GFM-010#S5
 test("P-08: scroll events within one frame place the button once, for the position of that frame", () => {
   const t = harness();
   const { pre, code } = t.makePre("a\n", 100);

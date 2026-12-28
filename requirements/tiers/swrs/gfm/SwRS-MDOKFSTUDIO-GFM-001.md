@@ -40,6 +40,7 @@ tested_in_files:
 - test/core/preview/creamTheme.test.ts
 - test/core/preview/previewStyles.test.ts
 - test/core/render/renderReq.renderingCore.requirements.test.ts
+- test/page/gfmLayoutInChromium.test.ts
 - test/visual/capture_page_checks.py
 - test/visual/scenarioDefinitions1.ts
 default_owner_email: gaetan@xeberon.net
@@ -99,6 +100,7 @@ When the preview shows body text, headings, lists or block quotes, Markdown OKF 
 - Method: test/core/preview/creamTheme.test.ts, test "cream mirrors the white-mode code colouring" (no YAML override)
 - Method: visual scenarios theme-zoom/v04, v05 and v07 in test/visual/capture_page_checks.py (check_frontmatter_rendering, check_forced_cream_theme) (no link colour on code blocks in the forced themes)
 - Method: visual scenario handbook-dark-bottom in test/visual/scenarioDefinitions1.ts (reach the end of the document)
+- Method: test/page/gfmLayoutInChromium.test.ts, a real Chromium page (body and table text follow the font variables at 120% zoom)
 - Criteria: Computed styles of body text, headings, list margins and indent match the values above; the last block bottom is at least 30 px from the frame bottom. Fenced blocks in the forced modes are specified in SwRS-MDOKFSTUDIO-GFM-008.
 
 <!-- okf:links:start -->

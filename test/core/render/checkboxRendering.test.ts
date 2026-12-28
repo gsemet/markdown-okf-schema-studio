@@ -65,9 +65,13 @@ test("task lists, paragraphs and table cells render interactive checkboxes mappe
   assert.equal(textContent(firstItem), " open task");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-GFM-016#S2
 test("CRLF documents keep exact columns", async () => {
-  const { html } = await renderMyst("Before\r\n\r\n| a [ ] | [x] |\r\n|---|---|\r\n| [ ] | b |\r\n");
-  assert.deepEqual(checkboxes(html).map(position), ["3:4: ", "3:10:x", "5:2: "]);
+  const source = "Before\r\n\r\n| a [ ] | [x] |\r\n|---|---|\r\n| [ ] | b |\r\n";
+  for (const text of [source, source.replaceAll("\r\n", "\n")]) {
+    const { html } = await renderMyst(text);
+    assert.deepEqual(checkboxes(html).map(position), ["3:4: ", "3:10:x", "5:2: "]);
+  }
 });
 
 // Raw HTML blocks are dropped by the writer; the case only checks that no placeholder leaks.
@@ -105,8 +109,9 @@ test("markers inside directives and their titles become checkboxes", async () =>
   assert.deepEqual(checkboxes(html).map(position), ["1:15: ", "2:2:x"]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-GFM-016#S6
 test("the webview sanitizer keeps checkbox inputs and their source attributes", async () => {
-  const { html } = await renderMyst("- [x] keep me\n");
+  const { html } = await renderMyst("- [x] keep me\n- [ ] and me\n");
   const rewritten = rewriteSphinxHtml(html, {
     outputRoot: workspaceRoot,
     policy: new ResourcePolicy(createNodeFileSystem(), []),
@@ -117,5 +122,5 @@ test("the webview sanitizer keeps checkbox inputs and their source attributes", 
   const [checkbox] = checkboxes(rewritten.html);
   assert.ok(checkbox, "the sanitizer removed the checkbox");
   assert.equal(attribute(checkbox, "type"), "checkbox");
-  assert.equal(position(checkbox), "1:2:x");
+  assert.deepEqual(checkboxes(rewritten.html).map(position), ["1:2:x", "2:2: "]);
 });

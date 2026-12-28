@@ -276,8 +276,12 @@ while a document is shown. `lifecycle-sync` accepts, in a trusted window, the pa
 use cases that no integration suite walks, the settings editor of WORK-007 included.
 `rendering-core` accepts path `S1` of StRS-MDOKFSTUDIO-DELIV-001 in a trusted
 window: every complete example of the installed writing skill is shown with no failure and no problem.
+`code-blocks` accepts, in a trusted window, the paths of StRS-MDOKFSTUDIO-GFM-001: highlighted code
+and a diff, as the reader sees them. `gfm` accepts, in a trusted window, the paths of
+StRS-MDOKFSTUDIO-GFM-003: a pasted address with struck text, a footnote and a table, then an alert
+and a raw HTML table.
 
-Groups with acceptance files: `rendering-core`, `lifecycle-sync`, `trust-security`.
+Groups with acceptance files: `rendering-core`, `code-blocks`, `gfm`, `lifecycle-sync`, `trust-security`.
 The other groups have no acceptance file yet.
 
 - Command: `just ci-acceptance [GROUP]`; with no group, it runs every group that has a file.

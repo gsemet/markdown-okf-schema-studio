@@ -66,7 +66,6 @@ test("line numbers are generated content gated by the setting, and MyST options 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-007#S1
-// @tests_req SwRS-MDOKFSTUDIO-GFM-007#S4
 test("every token class the highlighter writes has a colour rule", () => {
   const sources = [
     'def f(x):\n    return "a" + str(1)  # note\n',
