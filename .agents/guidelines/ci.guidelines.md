@@ -73,8 +73,9 @@ The CI only runs what a developer can run locally. All logic lives in the task r
     where it stopped, never run to the platform default of six hours. Never raise a timeout to
     make a slow or flaky run pass: find what waits.
     - **A hang names its step and leaves a dump.** The step that runs the tests has its own
-      `timeout-minutes` below the job's (20 for each `integration` part, 7 for the `diagrams` shard of `acceptance` and 3 for each other one, 25 for each `stress` shard, under
-      the job's limit), so a hang cancels that step and the `if: always()` steps still collect diagnostics
+      `timeout-minutes` below the job's (20 for each `integration` part and 25 for each `stress` shard, under
+      the job's 30; in `acceptance`, 7 for the `diagrams` shard under its job's 12, and 4 for each other one
+      under its job's 5), so a hang cancels that step and the `if: always()` steps still collect diagnostics
       (`just ci-hang-dump`) and upload the reports. These three jobs, `integration`, `acceptance` and
       `stress`, are the ones with a third target, and it only collects files.
     - **Real-window tests run under the hang watchdog** (`test/shared/hangWatchdog.ts`, one module
