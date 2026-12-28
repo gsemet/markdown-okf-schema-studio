@@ -665,16 +665,11 @@ async function pagePalette(page: Page): Promise<{ categories: string[]; foregrou
   return { categories: chartCategories(theme), foreground: theme.foreground };
 }
 
-/**
- * Mermaid draws in the page with inline styles the policy refuses (it measures there, see
- * `mermaidLabelFit.test.ts`): those are the only reports allowed. Anything else, a script, an image
- * or a connection, is a violation.
- */
-async function assertOnlyMeasureStyleReports(opened: ChartPage, label: string): Promise<void> {
+/** Mermaid measures on a canvas and draws no style in the page: the policy has nothing to refuse. */
+async function assertNoViolation(opened: ChartPage, label: string): Promise<void> {
   const violations = await opened.page.evaluate(() => (window as unknown as { __violations: string[] }).__violations);
-  assert.deepEqual(violations.filter((violation) => !/^style-src/u.test(violation)), [], `${label}: no violation but the style ones of the measuring`);
-  assert.deepEqual(opened.problems.filter((problem) => !problem.startsWith("console: Applying inline style violates")), [],
-    `${label}: no console error and no exception but the style reports of the measuring`);
+  assert.deepEqual(violations, [], `${label}: no Content Security Policy violation`);
+  assert.deepEqual(opened.problems, [], `${label}: no console error and no exception`);
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S7
@@ -713,7 +708,7 @@ test("a Mermaid Sankey is drawn in the chart palette, with no Tableau10 colour a
       assert.equal(parsed.linkStyles.length, 4);
       assert.ok(parsed.linkStyles.every((style) => !/multiply/u.test(style)), `${themeId}: no link style multiplies: ${parsed.linkStyles.join(" | ")}`);
       assert.deepEqual(parsed.linkBlend, ["normal", "normal", "normal", "normal"], `${themeId}: no link is blended as shown`);
-      await assertOnlyMeasureStyleReports(opened, themeId);
+      await assertNoViolation(opened, themeId);
     } finally {
       fs.rmSync(folder, { recursive: true, force: true });
       await opened.close();
@@ -750,8 +745,8 @@ test("a Mermaid treemap has its default labels in the foreground, its author's c
       const { foreground, categories } = await pagePalette(page);
       assert.match(svg!, /<svg\b[^>]*aria-roledescription="treemap"/u, `${themeId}: the image is a treemap`);
 
-      // The image as its own document, like the image the page shows: its inline styles and its own
-      // style sheet apply, the page's do not. What each text and rectangle shows is its computed style.
+      // The image as its own document, like the image the page shows: the page's styles do not apply.
+      // What each text and rectangle shows is its computed style.
       const imagePath = path.join(folder, "treemap.svg");
       fs.writeFileSync(imagePath, svg!);
       const image = await opened.browser.newPage();
@@ -762,8 +757,6 @@ test("a Mermaid treemap has its default labels in the foreground, its author's c
           kind: ["treemapLabel", "treemapValue", "treemapSectionLabel", "treemapSectionValue"].find((name) => element.classList.contains(name)) ?? "",
           text: element.textContent?.trim() ?? "",
           fill: getComputedStyle(element).fill,
-          // The inline fills the text carries, in order, with their `!important` flag as written.
-          inline: [...(element.getAttribute("style") ?? "").matchAll(/(?:^|;)\s*fill\s*:\s*([^;]*)/giu)].map((match) => match[1]!.trim()),
         }));
         const rects = [...document.querySelectorAll("rect.treemapSection, rect.treemapLeaf")].filter(visible).map((rect) => ({
           section: rect.classList.contains("treemapSection"),
@@ -777,13 +770,13 @@ test("a Mermaid treemap has its default labels in the foreground, its author's c
       const colourOf = async (colour: string): Promise<string> => `rgb(${(await rgbOf(page, colour)).join(", ")})`;
       const wanted = await colourOf(foreground);
 
-      // The default labels, of the four kinds, are in the foreground; the author's section keeps its colour.
+      // The default labels, of the four kinds, are in the foreground; the author's section and leaf keep their colour.
       const byText = (text: string) => shown.texts.filter((entry) => entry.text === text);
-      const authors = shown.texts.filter((entry) => entry.text === "Vegetables" || (entry.kind === "treemapSectionValue" && entry.text === "25"));
-      assert.equal(authors.length, 2, `${themeId}: the label and the value of the author's section are drawn`);
+      const authors = shown.texts.filter((entry) => ["Vegetables", "Pear"].includes(entry.text)
+        || (entry.kind === "treemapSectionValue" && entry.text === "25") || (entry.kind === "treemapValue" && entry.text === "20"));
+      assert.equal(authors.length, 4, `${themeId}: the labels and values of the author's section and leaf are drawn`);
       for (const entry of authors) {
         assert.equal(entry.fill, "rgb(255, 255, 255)", `${themeId}: the author's colour of "${entry.text}" is kept: ${JSON.stringify(entry)}`);
-        assert.ok(entry.inline.some((fill) => /!\s*important/iu.test(fill)), `${themeId}: it is kept as the !important fill Mermaid wrote: ${entry.inline}`);
       }
       const defaults = shown.texts.filter((entry) => !authors.includes(entry));
       for (const kind of ["treemapLabel", "treemapValue", "treemapSectionLabel", "treemapSectionValue"]) {
@@ -791,7 +784,6 @@ test("a Mermaid treemap has its default labels in the foreground, its author's c
       }
       for (const entry of defaults) {
         assert.equal(entry.fill, wanted, `${themeId}: the default ${entry.kind} "${entry.text}" is in the foreground: ${JSON.stringify(entry)}`);
-        assert.ok(entry.inline.every((fill) => fill === foreground), `${themeId}: no other fill is left inline on the default ${entry.kind} "${entry.text}": ${entry.inline}`);
       }
       assert.equal(byText("Apple").length, 1);
 
@@ -799,13 +791,13 @@ test("a Mermaid treemap has its default labels in the foreground, its author's c
       const sections = shown.rects.filter((rect) => rect.section);
       assert.equal(sections.length, 2, `${themeId}: two visible sections`);
       const palette = new Set(await Promise.all(categories.map((colour) => colourOf(colour))));
-      const started = await Promise.all(sections.map((rect) => colourOf(rect.attribute)));
-      assert.ok(started.every((colour) => palette.has(colour)), `${themeId}: each section starts from a palette colour: ${started}`);
+      // Mermaid 13 writes an author's fill as the attribute itself: only the default section carries a palette colour.
+      assert.ok(palette.has(await colourOf(sections[0]!.attribute)), `${themeId}: the default section takes a palette colour: ${sections[0]!.attribute}`);
       assert.deepEqual(sections.map((rect) => rect.fill), [sections[0]!.fill, "rgb(170, 0, 0)"], `${themeId}: the author's section keeps its fill`);
       assert.ok(shown.rects.some((rect) => !rect.section && rect.fill === "rgb(0, 170, 0)"), `${themeId}: the author's leaf keeps its fill: ${JSON.stringify(shown.rects)}`);
       assert.deepEqual(sections.map((rect) => rect.opacity), ["0.25", "0.25"], `${themeId}: the section tint is the lighter one`);
       assert.ok(shown.rects.filter((rect) => !rect.section).every((rect) => rect.opacity === "0.2"), `${themeId}: the leaf tint is the lighter one`);
-      await assertOnlyMeasureStyleReports(opened, themeId);
+      await assertNoViolation(opened, themeId);
     } finally {
       fs.rmSync(folder, { recursive: true, force: true });
       await opened.close();

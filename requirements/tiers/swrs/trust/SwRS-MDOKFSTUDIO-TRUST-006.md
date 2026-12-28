@@ -38,6 +38,7 @@ implemented_in_files:
 - src/session/webview.ts
 tested_in_files:
 - test/page/chartCsp.test.ts
+- test/page/mermaidPlugins.test.ts
 - test/security/cspInjection.test.ts
 - test/security/html-policy.test.ts
 - test/security/trustReq.pageBuild.requirements.test.ts

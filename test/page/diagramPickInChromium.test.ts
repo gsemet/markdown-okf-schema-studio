@@ -91,9 +91,13 @@ async function measure(frame: Frame, rank: number, kind: string, name: string): 
   const found = await frame.evaluate(({ at, element, wanted }) => {
     const image = document.querySelectorAll<HTMLImageElement>(".myst-diagram img")[at]!;
     const source = decodeURIComponent(image.src.slice(image.src.indexOf(",") + 1));
-    const svg = document.importNode(new DOMParser().parseFromString(source, "image/svg+xml").documentElement, true) as unknown as SVGSVGElement;
+    const root = new DOMParser().parseFromString(source, "image/svg+xml").documentElement;
+    const fonts = root.getAttribute("style") ?? "";
+    const svg = document.importNode(root, true) as unknown as SVGSVGElement;
     for (const styled of Array.from(svg.querySelectorAll("style, script"))) styled.remove();
     for (const styled of [svg, ...Array.from(svg.querySelectorAll("[style]"))]) styled.removeAttribute("style");
+    // The fonts of the text are declared in the root's style: the drawn element is measured with them.
+    svg.style.cssText = fonts;
     const box = image.getBoundingClientRect();
     const host = document.body.appendChild(document.createElement("div"));
     host.style.setProperty("position", "fixed");
@@ -102,12 +106,12 @@ async function measure(frame: Frame, rank: number, kind: string, name: string): 
     svg.setAttribute("width", String(box.width));
     svg.setAttribute("height", String(box.height));
     host.attachShadow({ mode: "open" }).appendChild(svg);
-    const line = element === "arrow" ? svg.querySelector<SVGPathElement>(`path[data-et="edge"][data-id="${wanted}"]`) : null;
+    const line = element === "arrow" ? svg.querySelector<SVGPathElement>(`g.edge[data-id="${wanted}"] > path:not(.marker)`) : null;
     const nodes = element === "box"
-      ? [Array.from(svg.querySelectorAll("g.node")).find((node) => node.id.replace(/-\d+$/u, "") === `${svg.id}-flowchart-${wanted}`)]
+      ? [svg.querySelector(`g.node[data-id="${wanted}"]`)]
       : element === "subgraph"
-        ? [Array.from(svg.querySelectorAll("g.cluster")).find((node) => node.id === `${svg.id}-${wanted}`)]
-        : [line, svg.querySelector(`g.edgeLabel g.label[data-id="${wanted}"]`)];
+        ? [svg.querySelector(`g.cluster[data-id="${wanted}"]`)]
+        : [line, svg.querySelector(`g.edgeLabel[data-id="${wanted}"]`)];
     const rects = nodes.map((node) => node?.getBoundingClientRect()).filter((rect) => rect && rect.width > 0);
     let middle = { x: 0, y: 0 };
     let rise = 0;
@@ -294,7 +298,7 @@ test("the element under the pointer is outlined where it is drawn, at three zoom
           const image = document.querySelectorAll<HTMLImageElement>(".myst-diagram img")[at]!;
           const svg = new DOMParser().parseFromString(decodeURIComponent(image.src.slice(image.src.indexOf(",") + 1)), "image/svg+xml");
           const cluster = Array.from(svg.querySelectorAll("g.cluster")).find((node) => node.textContent!.includes(title))!;
-          return cluster.id.slice(svg.documentElement.id.length + 1);
+          return cluster.getAttribute("data-id")!;
         }, { at: rank, title: name }) : name;
         const element = await drawn(frame, rank, kind, drawnName);
         await hover(page, frame, element.middle);
@@ -416,7 +420,7 @@ test("a click picks the element, and Comment or the shortcut writes it", { timeo
     const element = await frame.evaluate(({ at }) => {
       const image = document.querySelectorAll<HTMLImageElement>(".myst-diagram img")[at]!;
       const svg = new DOMParser().parseFromString(decodeURIComponent(image.src.slice(image.src.indexOf(",") + 1)), "image/svg+xml");
-      return svg.querySelector("g.cluster")!.id.slice(svg.documentElement.id.length + 1);
+      return svg.querySelector("g.cluster")!.getAttribute("data-id")!;
     }, { at: rank });
     await click(page, frame, (await drawn(frame, rank, "subgraph", element)).middle);
     await frame.click(COMMENT);
@@ -587,7 +591,7 @@ for (const turned of [false, true]) {
     const cluster = await frame.evaluate(() => {
       const image = document.querySelector<HTMLImageElement>(".myst-diagram img")!;
       const svg = new DOMParser().parseFromString(decodeURIComponent(image.src.slice(image.src.indexOf(",") + 1)), "image/svg+xml");
-      return svg.querySelector("g.cluster")!.id.slice(svg.documentElement.id.length + 1);
+      return svg.querySelector("g.cluster")!.getAttribute("data-id")!;
     });
     // Every click but the first is made with the popover of another thread open, in an order in which
     // that popover does not cover the element.
@@ -1006,4 +1010,57 @@ test("a pick is in no copy and no export, and a diagram never entered is not rea
     assert.equal(await count(frame, PICKED), 1);
     assert.equal(await exported(frame), before.file);
     assert.equal(await copied(frame), before.copy);
+  }));
+
+// 501 links in one statement, one more than the elements of a flowchart are listed for.
+const many = (name: string, total: number): string => Array.from({ length: total }, (_unused, index) => `${name}${index}`).join(" & ");
+const LARGE = ["```mermaid", "flowchart LR", `  ${many("a", 3)} --> ${many("b", 167)}`, "```"];
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-088#S6
+test("a flowchart of 501 arrows is drawn, offers no element, is not read and takes a comment as a whole",
+  { timeout: 8 * TIMEOUT_MS }, async (t) => inHost(t, async (page) => {
+    const text = ["# Review", "", "Before the chart.", "", ...LARGE, "", "After the chart.", ""].join("\n");
+    const frame = await studio(page, text, 1);
+    assert.equal(await frame.evaluate(() => {
+      const source = document.querySelector<HTMLImageElement>(".myst-diagram img")!.src;
+      const svg = new DOMParser().parseFromString(decodeURIComponent(source.slice(source.indexOf(",") + 1)), "image/svg+xml");
+      return svg.querySelectorAll("g.edge[data-id]").length;
+    }), 501, "Mermaid draws every arrow");
+    await frame.evaluate(() => {
+      (window as unknown as { __layouts: number }).__layouts = 0;
+      const attach = Element.prototype.attachShadow;
+      Element.prototype.attachShadow = function (init) {
+        (window as unknown as { __layouts: number }).__layouts += 1;
+        return attach.call(this, init);
+      };
+      document.querySelector(".myst-diagram img")!.scrollIntoView({ block: "center" });
+    });
+    await settle(frame);
+    const image = await rectOf(frame, ".myst-diagram img");
+    const middle = { x: image.left + image.width / 2,
+      y: Math.min(image.top + image.height / 2, await frame.evaluate(() => window.innerHeight / 2)) };
+    await offersNothing(page, frame, middle, "a large flowchart");
+    assert.equal(await frame.evaluate(() => (window as unknown as { __layouts: number }).__layouts), 0,
+      "its drawing is not laid out to read its elements");
+
+    // A selection that runs over the diagram comments it as a whole: the thread is written around it.
+    await frame.evaluate(() => {
+      const [before, after] = ["Before the chart.", "After the chart."].map((words) =>
+        Array.from(document.querySelectorAll("p")).find((paragraph) => paragraph.textContent === words)!);
+      const range = document.createRange();
+      range.setStart(before!.firstChild!, 0);
+      range.setEnd(after!.firstChild!, "After".length);
+      window.getSelection()!.removeAllRanges();
+      window.getSelection()!.addRange(range);
+    });
+    await settle(frame);
+    await frame.click("button[data-okf-comment-create]");
+    await frame.waitForSelector(BOX, { timeout: TIMEOUT_MS });
+    await frame.fill(`${BOX} textarea`, "On the whole chart");
+    await frame.press(`${BOX} textarea`, "Control+Enter");
+    const written = await changed(page, frame, 1);
+    assert.match(written, /<!-- COMMENT:(t_\w+):start -->[\s\S]*?```mermaid\nflowchart LR\n[\s\S]*?\n```\n[\s\S]*?<!-- COMMENT:\1:end -->/u);
+    assert.match(written, /On the whole chart/u);
+    await frame.waitForSelector(BOX, { state: "detached", timeout: TIMEOUT_MS });
+    assert.doesNotMatch(written, /element="/u);
   }));

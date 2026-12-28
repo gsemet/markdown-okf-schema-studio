@@ -63,7 +63,8 @@ test("a broken .mmd file is an error figure with the shared error box, its reaso
     assert.equal(figure.errorBoxes.length, 1);
     assert.match(figure.errorBoxes[0]!.classes, /\bmyst-mermaid-error\b.*\bmyst-diagram-error\b|\bmyst-diagram-error\b.*\bmyst-mermaid-error\b/u);
     assert.equal(figure.errorBoxes[0]!.reasonOpen, false, "the reason starts closed");
-    assert.ok((figure.errorBoxes[0]!.reason ?? "").length > 0, "the engine's reason is there");
+    assert.match(figure.errorBoxes[0]!.reason ?? "", /^Error at line 1, column 15: Expected a node id/u, "Mermaid's message is there");
+    assert.equal(await page.locator(".myst-mermaid-error summary").textContent(), "Show the parser error");
     assert.equal(figure.pictures, 0);
     assert.deepEqual(figure.sourcePanel, { present: true, open: false, display: figure.sourcePanel.display });
     assert.notEqual(figure.sourcePanel.display, "none", "the source panel is shown beside the error");

@@ -70,13 +70,13 @@ test("CR 696 C2: what the lister finds is what Mermaid draws, for the samples an
     const address = diagram.querySelector("img")?.getAttribute("src");
     if (!address) return null;
     const svg = new DOMParser().parseFromString(decodeURIComponent(address.slice(address.indexOf(",") + 1)), "image/svg+xml");
-    // A box is `<drawing>-flowchart-<name>-<order>`, a subgraph `<drawing>-<name>`, an arrow carries its name; `~~~` is not one.
-    const drawing = svg.documentElement.id;
+    // A box, a subgraph and an arrow carry their name in `data-id`; an arrow's line is its path that is
+    // not a marker, and `~~~` has none.
     const names = (selector: string, name: (element: Element) => string): string[] => [...svg.querySelectorAll(selector)].map(name);
     return [
-      ...names("g.node", (node) => `box ${node.id.slice(`${drawing}-flowchart-`.length).replace(/-\d+$/u, "")}`),
-      ...names("g.cluster", (cluster) => `subgraph ${cluster.id.slice(drawing.length + 1)}`),
-      ...names("path[data-et='edge'][data-id]:not(.edge-thickness-invisible)", (path) => `arrow ${path.getAttribute("data-id")}`),
+      ...names("g.node", (node) => `box ${node.getAttribute("data-id")}`),
+      ...names("g.cluster", (cluster) => `subgraph ${cluster.getAttribute("data-id")}`),
+      ...[...new Set(names("g.edge[data-id] > path:not(.marker)", (path) => `arrow ${path.parentElement!.getAttribute("data-id")}`))],
     ].sort();
   }));
   samples.forEach((source, index) => {

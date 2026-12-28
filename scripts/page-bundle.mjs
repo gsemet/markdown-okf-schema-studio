@@ -93,8 +93,8 @@ export function lazyModuleOptions({ katexEntry, minify = true }) {
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-001
 /**
  * The Mermaid renderer of the page: an ES module with code splitting, so the diagram types a
- * document does not use (and the ELK layout engine) are separate chunks fetched when needed
- * instead of one 5 MB script. Loaded with `<script type="module">`.
+ * document does not use, the ELK layout engine and the plugins (`@mermaid-js/*`) are separate chunks
+ * fetched when needed instead of one script of several megabytes. Loaded with `<script type="module">`.
  *
  * @param {{ minify?: boolean }} [options]
  * @returns {import("esbuild").BuildOptions}

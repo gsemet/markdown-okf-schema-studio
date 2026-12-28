@@ -62,6 +62,15 @@ Reason: CR-710. Two rows said what the preview does not do; the owner decided to
 - SwRS-MDOKFSTUDIO-MYST-002 S2 (proposed): `:emphasize-lines:` lists the displayed line numbers, so with `:lineno-start: 10` the second line is 11, not 2.
 - SwRS-MDOKFSTUDIO-MYST-003 S2 (proposed): only an `{admonition}` of no named kind is titled Admonition; a directive name that is not registered makes no panel, it is shown as unresolved with its warning. The criteria and the verification notes follow.
 - Verification: test/core/render/mystScenarios.test.ts, which now marks SwRS-MDOKFSTUDIO-MYST-003 S2.
+### Mermaid 13: SwRS-MDOKFSTUDIO-DIAG-001 S7 new, DIAG-035 S3 changed, markup of Mermaid 12 removed
+
+Reason: CR-717. Studio moves to Mermaid 13, which draws labels as SVG text, has no diagram style sheet, measures on a canvas and needs a registered layout engine and plugins. All rows below stay proposed; no approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-DIAG-001 (proposed): S4 states the SVG text labels and the pinned font in the configuration, with no measure element; S7 new, ELK as the default layout of the types that used it (agentflow and use case included), a swimlane's lanes, the hand-drawn look and `$$` labels.
+- SwRS-MDOKFSTUDIO-DIAG-002 (proposed): author styles win with no style sheet of Studio in the picture, the labels of an author's treemap leaf keep their colour, S8 asks for readable attribute rows of an entity (a dark theme left every other one unreadable), known issue added on forced colours.
+- SwRS-MDOKFSTUDIO-DIAG-003 (proposed): the drawing key holds the layouts and no style sheet.
+- SwRS-MDOKFSTUDIO-DIAG-035 (proposed): S3 changed, a Mermaid text over its 50,000 characters now shows the error box with Mermaid's limit, because Mermaid refuses to draw it.
+- SwRS-MDOKFSTUDIO-DIAG-045 (proposed): no measure element; the known issue on ELK ignoring the spacings is closed, ELK of Mermaid 13 reads them.
 
 ### HTML comments hidden by a list of prefixes: SwRS-MDOKFSTUDIO-REVIEW-024, EMBED-009 and EMBED-011
 

@@ -44,6 +44,11 @@ targetRules = ["generic-api-key"]
 paths = ['''^plantuml-[A-Z0-9]+\.js$''']
 
 [[allowlists]]
-description = "Minified Mermaid engine code (a property named keyCount of the bundled graph library) in its chunk of the embed package, not a secret."
+description = "Minified Mermaid parser code (reads of a property named tokens) in its chunk of the embed package, not a secret."
 targetRules = ["generic-api-key"]
 paths = ['''^mermaid-[A-Z0-9]+\.js$''']
+
+[[allowlists]]
+description = "The same minified Mermaid parser code in the Mermaid chunks of the VSIX, not a secret."
+targetRules = ["generic-api-key"]
+paths = ['''^out/bundle/mermaid-chunks/chunk-[A-Z0-9]+\.js$''', '''^out/bundle/mermaid-chunks/dist-[A-Z0-9]+\.js$''']

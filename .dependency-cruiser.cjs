@@ -51,7 +51,7 @@ const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 // The check cruises the transpiled copy of src/ (.js files at the same paths): match both.
 const exactly = (files) => files.map((file) => `^${escape(file.replace(/\.ts$/u, ""))}\\.(ts|js)$`);
 const builtins = (names) => `^(node:)?(${names.join("|")})$`;
-const DOM_ONLY_PACKAGES = "(^|/node_modules/)(mermaid|@plantuml/core)(/|$)";
+const DOM_ONLY_PACKAGES = "(^|/node_modules/)(mermaid|@mermaid-js/[^/]+|@plantuml/core)(/|$)";
 const HOSTS = "^src/(host-vscode|host-memory|host-web)/|^src/extension\\.(ts|js)$";
 
 /** @type {import("dependency-cruiser").IConfiguration} */

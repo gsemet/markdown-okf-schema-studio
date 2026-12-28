@@ -47,6 +47,9 @@ const FLOW = [
   "  F --> G",
 ].join("\n");
 
+/** The labels of each diagram: its nodes with a text and its edge labels. */
+const LABELS = { state: 9, flow: 11 } as const;
+
 /**
  * The size (px) of the two diagrams on `main` at commit 970f3d09, before this change (labels
  * at 16px, Mermaid's own spacings), as Chromium draws them on Windows with the pinned system font
@@ -81,7 +84,7 @@ interface Drawing {
     readonly covers: boolean;
     readonly offset: { readonly x: number; readonly y: number };
   }>;
-  /** The computed stroke width (px) of every node shape and cluster that has a stroke. */
+  /** The computed stroke width (px) of every node shape, cluster and edge label box that has a stroke. */
   readonly strokes: readonly number[];
   /** The computed `filter` values that apply to each node: on the node, its shapes or an element above it. */
   readonly nodeFilters: ReadonlyArray<{ readonly label: string; readonly filters: readonly string[] }>;
@@ -89,6 +92,8 @@ interface Drawing {
   readonly contrasts: readonly EdgeLabelContrast[];
   /** The computed font size (px) of the node labels. */
   readonly fontSizes: readonly number[];
+  /** How many labels were measured for {@link cut}: none cut says nothing when none is found. */
+  readonly labels: number;
   readonly cut: readonly unknown[];
   readonly unexpected: readonly string[];
 }
@@ -146,55 +151,54 @@ async function draw(
       };
       const px = (value: string) => Number.parseFloat(value);
 
+      const labelOf = (group: Element) => [...group.querySelectorAll("text")].map((text) => text.textContent?.trim()).join(" ").trim();
+      const shapesOf = (group: Element) => [...group.querySelectorAll(shapeSelector)];
       const nodes = [...document.querySelectorAll("g.node")].flatMap((group) => {
-        const label = group.querySelector("foreignObject");
-        const text = label ? textBox(label) : undefined;
-        if (!label || !text) return [];
-        const shapes = [...group.querySelectorAll(shapeSelector)].filter((shape) => !label.contains(shape) && getComputedStyle(shape).display !== "none");
-        const left = Math.min(...shapes.map((shape) => shape.getBoundingClientRect().left));
-        const top = Math.min(...shapes.map((shape) => shape.getBoundingClientRect().top));
-        const right = Math.max(...shapes.map((shape) => shape.getBoundingClientRect().right));
-        const bottom = Math.max(...shapes.map((shape) => shape.getBoundingClientRect().bottom));
+        const text = textBox(group);
+        if (!text) return [];
+        const boxes = shapesOf(group).filter((shape) => getComputedStyle(shape).display !== "none").map((shape) => shape.getBoundingClientRect());
+        const left = Math.min(...boxes.map((box) => box.left));
+        const top = Math.min(...boxes.map((box) => box.top));
+        const right = Math.max(...boxes.map((box) => box.right));
+        const bottom = Math.max(...boxes.map((box) => box.bottom));
         const shape = middle(new DOMRect(left, top, right - left, bottom - top));
         const at = middle(text);
-        return [{ label: label.textContent?.trim() ?? "", offsetX: at.x - shape.x, offsetY: at.y - shape.y }];
+        return [{ label: labelOf(group), offsetX: at.x - shape.x, offsetY: at.y - shape.y }];
       });
 
-      // Mermaid 12 draws an edge label as an HTML box (`.labelBkg`) in a foreignObject; an older
-      // one drew a `rect`: either is the background of the label.
+      // Mermaid 13 draws an edge label as a `rect` behind a `<text>`.
       const edgeLabels = [...document.querySelectorAll("g.edgeLabel")].flatMap((group) => {
-        const label = group.querySelector("foreignObject");
-        const box = group.querySelector(".labelBkg, rect");
-        const text = label ? textBox(label) : undefined;
-        if (!label || !box || !text) return [];
+        const box = group.querySelector("rect");
+        const text = textBox(group);
+        if (!box || !text) return [];
         const style = getComputedStyle(box);
         const area = box.getBoundingClientRect();
         const offset = { x: middle(area).x - middle(text).x, y: middle(area).y - middle(text).y };
         return [{
-          label: label.textContent?.trim() ?? "",
-          colour: box.matches("rect") ? style.fill : style.backgroundColor,
-          opacity: Number.parseFloat(style.opacity),
+          label: labelOf(group),
+          colour: style.fill,
+          opacity: Number.parseFloat(style.opacity) * Number.parseFloat(style.fillOpacity),
           covers: area.left <= text.left + 0.5 && area.right >= text.right - 0.5 && area.top <= text.top + 0.5 && area.bottom >= text.bottom - 0.5,
           offset,
         }];
       });
 
-      const strokes = [...document.querySelectorAll("g.node, g.cluster")].flatMap((group) =>
-        [...group.querySelectorAll(shapeSelector)].filter((shape) => !group.querySelector("foreignObject")?.contains(shape))
+      const strokes = [...document.querySelectorAll("g.node, g.cluster, g.edgeLabel")].flatMap((group) =>
+        shapesOf(group)
           .map((shape) => getComputedStyle(shape))
           .filter((style) => style.stroke !== "none" && px(style.strokeWidth) > 0)
           .map((style) => px(style.strokeWidth)));
 
       // The filter of a node: its own, its shapes' and those of the groups above it, up to the diagram.
       const nodeFilters = [...document.querySelectorAll("g.node")].map((group) => {
-        const elements = [...group.querySelectorAll(shapeSelector)].filter((shape) => !group.querySelector("foreignObject")?.contains(shape));
+        const elements = shapesOf(group);
         for (let up: Element | null = group; up && up.tagName.toLowerCase() !== "svg"; up = up.parentElement) elements.push(up);
         return {
-          label: group.querySelector("foreignObject")?.textContent?.trim() || group.id,
+          label: labelOf(group) || group.getAttribute("data-id") || "",
           filters: [...new Set(elements.map((element) => getComputedStyle(element).filter).filter((filter) => filter !== "none"))],
         };
       });
-      const fontSizes = [...document.querySelectorAll("g.node foreignObject p, g.node foreignObject span")]
+      const fontSizes = [...document.querySelectorAll("g.node text")]
         .filter((element) => element.textContent?.trim())
         .map((element) => px(getComputedStyle(element).fontSize));
       return { nodes, edgeLabels, strokes, nodeFilters, fontSizes };
@@ -210,6 +214,7 @@ async function draw(
       pageBackground,
       ...measured,
       contrasts,
+      labels: inPage.length,
       cut: cutLabels(inPage),
       unexpected: problems.filter((problem) => !problem.startsWith("console: Applying inline style violates")),
     };
@@ -245,8 +250,7 @@ test(`a diagram is drawn at ${MERMAID_FONT_SIZE} and its text reads at 14px once
 });
 
 // CR-572 asks for the size the reader sees to be at least 20 % smaller than on `main`, in width and in
-// height. The drawing is made larger and shown at one constant scale (the layout stays Mermaid's
-// default, elk: it ignores the spacings, so the label size alone cannot do it).
+// height. The drawing is made larger and shown at one constant scale, with compact spacings.
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-045#S1
 test(`a diagram is shown at least 20 % smaller than on main (${MAIN_COMMIT}) in width and in height`, async (t) => {
   if (process.platform !== MEASURED_ON) {
@@ -310,6 +314,66 @@ test("the text of every edge label reaches a 4.5:1 contrast on its background, i
   }
 });
 
+const ENTITY = ["erDiagram", "  ORDER {", "    int id PK", "    string name", "    date due", "  }"].join("\n");
+
+/** The contrast of each text of an attribute row on the row, in the picture opened as a document. */
+async function rowContrasts(
+  t: TestContext, themeId: "light" | "dark",
+): Promise<Array<{ text: string; ratio: number; paint: string }> | undefined> {
+  const opened = await openPreviewPage(markdownOf(ENTITY), {}, themeId, undefined, "mermaid");
+  if (!opened) {
+    t.skip("no Chromium can start here (run `just dev` to install it)");
+    return undefined;
+  }
+  try {
+    await opened.page.waitForFunction(() => document.querySelector<HTMLElement>(".myst-mermaid-diagram")?.dataset.renderState !== undefined,
+      undefined, { timeout: 60_000 });
+    const src = await opened.page.locator("img.myst-mermaid-image").getAttribute("src") ?? "";
+    const own = await opened.browser.newPage();
+    await own.setContent(decodeURIComponent(src.slice(src.indexOf(",") + 1)));
+    return await own.evaluate(() => {
+      // A computed colour, painted on a pixel: any syntax the browser computes, as red, green, blue, alpha.
+      const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+      const channels = (colour: string): number[] => {
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = colour;
+        context.fillRect(0, 0, 1, 1);
+        return [...context.getImageData(0, 0, 1, 1).data];
+      };
+      const luminance = (colour: number[]): number => {
+        const [red, green, blue] = colour.slice(0, 3).map((channel) => {
+          const unit = channel / 255;
+          return unit <= 0.03928 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+        }) as [number, number, number];
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+      };
+      return [...document.querySelectorAll("g.row-rect-odd, g.row-rect-even")].flatMap((row) => {
+        const behind = getComputedStyle(row.querySelector("rect")!).fill;
+        return [...row.querySelectorAll("text")].filter((text) => text.textContent?.trim()).map((text) => {
+          const fill = getComputedStyle(text).fill;
+          const [top, below] = [channels(fill), channels(behind)];
+          const alpha = top[3]! / 255;
+          const shown = [0, 1, 2].map((index) => top[index]! * alpha + below[index]! * (1 - alpha));
+          const [light, dark] = [luminance(shown), luminance(below)].sort((a, b) => b - a) as [number, number];
+          return { text: text.textContent!.trim(), ratio: (light + 0.05) / (dark + 0.05), paint: `${fill} on ${behind}` };
+        });
+      });
+    });
+  } finally {
+    await opened.close();
+  }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S8
+test("the text of every attribute row of an entity reaches a 4.5:1 contrast on its row, in both themes", async (t) => {
+  for (const themeId of ["light", "dark"] as const) {
+    const texts = await rowContrasts(t, themeId);
+    if (!texts) return;
+    assert.deepEqual(texts.map((row) => row.text), ["int", "id", "PK", "string", "name", "date", "due"], `${themeId}: every attribute text was found`);
+    assert.deepEqual(texts.filter((row) => row.ratio < 4.5), [], `${themeId}: every attribute is readable`);
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S8
 test("node and cluster borders are at most 1px and the shadow is a light one, in both themes", async (t) => {
   for (const name of ["state", "flow"] as const) {
@@ -341,6 +405,7 @@ test("no label is cut in the image, in both themes, and the page logs no error",
     for (const themeId of ["light", "dark"] as const) {
       const drawing = await drawn(t, name, themeId);
       if (!drawing) return;
+      assert.equal(drawing.labels, LABELS[name], `${name} ${themeId}: every label was measured`);
       assert.deepEqual(drawing.cut, [], `${name} ${themeId}: every label fits its box`);
       assert.deepEqual(drawing.unexpected, [], `${name} ${themeId}: no other console error and no uncaught exception`);
     }
@@ -357,6 +422,7 @@ test("a diagram that sets its font size to 28px is drawn and shown at 28px, larg
     `and shown as drawn, with no display scale on a size the author sets: ${JSON.stringify(own.displayed)} against ${JSON.stringify(own.natural)}`);
   assert.ok(own.displayed.width > standard!.displayed.width && own.displayed.height > standard!.displayed.height,
     `larger than the default drawing: ${own.displayed.width}x${own.displayed.height} against ${standard!.displayed.width}x${standard!.displayed.height}`);
+  assert.equal(own.labels, LABELS.flow, "every label was measured");
   assert.deepEqual(own.cut, [], "every label fits its box at the size the author set");
 });
 
@@ -367,8 +433,10 @@ test("the width of a diagram sets its shown width only: the drawing has the same
   const narrow = await draw(t, FLOW, "light", [":width: 40%"]);
   if (!narrow) return;
   assert.deepEqual(narrow.natural, plain.natural, "the same drawing, whatever the width");
+  assert.ok(plain.fontSizes.length > 0, "node labels were found");
   assert.deepEqual(narrow.fontSizes, plain.fontSizes, "the same label size");
   assert.ok(narrow.shown.width < plain.shown.width, `only the shown width changes: ${narrow.shown.width}px against ${plain.shown.width}px`);
+  assert.equal(narrow.labels, LABELS.flow, "every label was measured");
   assert.deepEqual(narrow.cut, []);
 });
 
@@ -433,39 +501,5 @@ test("a map keeps every edge label of its source, readable, in the dark theme an
     } finally {
       await opened.close();
     }
-  }
-});
-
-// @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S8
-test("a label is measured with no paragraph margin, as the image draws it: the box is as tall as its text", async (t) => {
-  const opened = await openPreviewPage(markdownOf("flowchart TD\n  A --> B"), {}, "light", undefined, "mermaid");
-  if (!opened) {
-    t.skip("no Chromium can start here (run `just dev` to install it)");
-    return;
-  }
-  try {
-    const { page } = opened;
-    await page.waitForFunction(() => document.querySelector<HTMLElement>(".myst-mermaid-diagram")?.dataset.renderState !== undefined,
-      undefined, { timeout: 60_000 });
-    // The element Mermaid measures in, with a label paragraph in it (it is removed once a diagram is drawn).
-    const measured = await page.evaluate(() => {
-      const measure = document.createElement("div");
-      measure.className = "myst-mermaid-measure";
-      const paragraph = document.createElement("p");
-      paragraph.textContent = "A label";
-      measure.append(paragraph);
-      document.body.append(measure);
-      const style = getComputedStyle(paragraph);
-      const result = { marginTop: style.marginTop, marginBottom: style.marginBottom, fontSize: style.fontSize, height: paragraph.getBoundingClientRect().height };
-      measure.remove();
-      return result;
-    });
-    assert.equal(measured.marginTop, "0px");
-    assert.equal(measured.marginBottom, "0px");
-    assert.equal(measured.fontSize, MERMAID_FONT_SIZE);
-    assert.ok(measured.height < Number.parseFloat(MERMAID_FONT_SIZE) * 1.8,
-      `the paragraph is one ${MERMAID_FONT_SIZE} line, not a line and two margins: ${measured.height}px`);
-  } finally {
-    await opened.close();
   }
 });

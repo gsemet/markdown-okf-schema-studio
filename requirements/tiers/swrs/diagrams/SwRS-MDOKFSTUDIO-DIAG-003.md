@@ -73,7 +73,7 @@ When the page needs a Mermaid diagram, a PlantUML diagram or a chart, Markdown O
 
 - GIVEN a drawn diagram whose source or theme colours changed
 - WHEN the page draws it
-- THEN Mermaid runs again; the theme colours of the key hold the chart palette, the diagram style sheet, the spacings of the diagram types and the display scale as well as the theme variables, and a theme attribute change that leaves the colours as they were draws nothing
+- THEN Mermaid runs again; the theme colours of the key hold the chart palette, the spacings and layouts of the diagram types and the display scale as well as the theme variables, and a theme attribute change that leaves the colours as they were draws nothing
 
 ### Scenario S3 (nominal): A content patch draws only new diagrams
 

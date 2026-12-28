@@ -165,9 +165,11 @@ def run_scenario(page: Page, scenario: dict, failures: list[Failure], result: di
     )
     contrast_errors = page.evaluate(r"""async () => {
       const errors = [];
+      // A computed colour is `rgb()` in 0..255 or `color(srgb ...)` in 0..1.
       const luminance = color => {
-        const channels = (color.match(/[\d.]+/g) || []).slice(0, 3).map(value => {
-          const channel = Number(value) / 255;
+        const scale = color.startsWith('color(srgb ') ? 1 : 255;
+        const channels = (color.match(/[\d.]+(?:e-?\d+)?/g) || []).slice(0, 3).map(value => {
+          const channel = Number(value) / scale;
           return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
         });
         return .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2];
@@ -176,8 +178,11 @@ def run_scenario(page: Page, scenario: dict, failures: list[Failure], result: di
         const svg = new DOMParser().parseFromString(await (await fetch(image.src)).text(), 'image/svg+xml').documentElement;
         const host = document.createElement('div');
         host.style.cssText = 'position:fixed;left:-10000px;visibility:hidden';
-        host.appendChild(document.importNode(svg, true));
+        const drawing = host.appendChild(document.importNode(svg, true));
         document.body.appendChild(host);
+        // Mermaid declares the colours of a diagram in the style attribute of its root, which the
+        // page's Content Security Policy blocks on a copy: set it through the CSSOM.
+        drawing.style.cssText = drawing.getAttribute('style') || '';
         const labels = [...host.querySelectorAll('.edgeLabel p, .edgeLabel text')];
         const source = image.closest('.myst-mermaid-diagram')?.querySelector('.myst-mermaid-source')?.textContent || '';
         if (!labels.length && /\|[^|]+\|/.test(source)) errors.push('Mermaid SVG lost expected internal edge labels');

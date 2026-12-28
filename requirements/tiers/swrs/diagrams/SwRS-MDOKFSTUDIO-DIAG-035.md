@@ -20,8 +20,8 @@ scenarios:
 - id: S2
   title: A created or changed file draws again
 - id: S3
-  title: A Mermaid text over its 50,000 characters draws Mermaid's own limit
-    picture
+  title: A Mermaid text over its 50,000 characters shows Mermaid's own limit
+    in the error box
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -70,15 +70,15 @@ Each text is the paragraph `p.myst-diagram-file-message` inside `div.myst-diagra
 - WHEN the file is created, or its text changes
 - THEN the document is rendered again and the figure shows the new text
 
-### Scenario S3 (boundary): A Mermaid text over its 50,000 characters draws Mermaid's own limit picture
+### Scenario S3 (boundary): A Mermaid text over its 50,000 characters shows Mermaid's own limit in the error box
 
 - GIVEN a Mermaid diagram of more than 50,000 characters, written in a `.mmd` file under the 5 MiB limit or as a fence of the same text
 - WHEN the preview draws it
-- THEN the text reaches the page unchanged and no refusal text is shown, because the extension sets no text limit of its own; Mermaid applies its own limit and draws a picture whose one box says "Maximum text size in diagram exceeded", as a figure with no error box, for the file and for the fence alike; a small diagram beside it draws its own text
+- THEN the text reaches the page unchanged and no refusal text is shown, because the extension sets no text limit of its own; Mermaid applies its own limit and draws nothing, so the figure shows the error box of SwRS-MDOKFSTUDIO-DIAG-004 with Mermaid's message ("The diagram text is N characters long, over the limit of 50000."), for the file and for the fence alike; a small diagram beside it draws its own text
 
 ### Verification notes
 
-- Method: test/core/render/diagramFigures.test.ts, test/core/render/diagramFiles.test.ts (every row with a registered kind), test/core/render/excalidrawForms.test.ts (the rows with the Excalidraw label), test/core/render/drawioForms.test.ts (the rows with the draw.io label), test/core/render/diagramKindsShipped.test.ts (the rows with the three other labels, the created and changed file), test/core/render/diagramFileLimits.test.ts (a `.mmd` file over 50,000 characters reaches the page whole, as the fence does), test/page/mermaidTextLimit.test.ts (the real Mermaid in headless Chromium draws its limit picture for the file and the fence), test/page/modules/chartError.test.ts (the shared error colour and the source panel of a file diagram), test/visual/diagramFileScenarios.ts (three refusals drawn in one layout)
+- Method: test/core/render/diagramFigures.test.ts, test/core/render/diagramFiles.test.ts (every row with a registered kind), test/core/render/excalidrawForms.test.ts (the rows with the Excalidraw label), test/core/render/drawioForms.test.ts (the rows with the draw.io label), test/core/render/diagramKindsShipped.test.ts (the rows with the three other labels, the created and changed file), test/core/render/diagramFileLimits.test.ts (a `.mmd` file over 50,000 characters reaches the page whole, as the fence does), test/page/mermaidTextLimit.test.ts (the real Mermaid in headless Chromium: the error box with its limit for the file and the fence), test/page/modules/chartError.test.ts (the shared error colour and the source panel of a file diagram), test/visual/diagramFileScenarios.ts (three refusals drawn in one layout)
 - Criteria: one text per reason, one diagnostic, no text for a read file; a Mermaid text over its own limit is not refused by the extension.
 
 ### Related requirements

@@ -32,6 +32,8 @@ scenarios:
   title: Line-break tags in the SVG
 - id: S6
   title: Picture width against the content column
+- id: S7
+  title: The layout engine and the plugins
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -45,17 +47,21 @@ implemented_in_files:
 - src/page/modules/mermaidAuthorSize.ts
 - src/page/modules/mermaidDisplaySize.ts
 - src/page/modules/mermaidPreview.ts
+- src/page/modules/mermaidSizing.ts
 - src/session/webview.ts
 tested_in_files:
 - test/core/preview/previewStyles.test.ts
 - test/core/render/diagramKindsShipped.test.ts
 - test/core/render/mystFeatures.test.ts
+- test/embed/rendering.test.ts
 - test/page/diagramFileExport.test.ts
 - test/page/mermaidCompact.test.ts
 - test/page/mermaidLabelFit.test.ts
+- test/page/mermaidPlugins.test.ts
 - test/page/modules/chartError.test.ts
 - test/page/modules/findIndex.test.ts
 - test/page/modules/mermaidPreviewEntry.test.ts
+- test/page/modules/mermaidSizing.test.ts
 - test/visual/capture_export_html.py
 - test/visual/scenarioAssertions.ts
 - test/visual/scenarioDefinitions1.ts
@@ -90,10 +96,9 @@ When a document contains a mermaid fence or a mermaid directive, Markdown OKF St
 
 ### Scenario S4 (nominal): Labels fit their boxes in the picture
 
-- GIVEN a flowchart with node labels ("Review telemetry", "Hold and inspect") and edge labels ("Yes", "No"), drawn with Mermaid's HTML labels
+- GIVEN a flowchart with node labels ("Review telemetry", "Hold and inspect") and edge labels ("Yes", "No"), drawn with Mermaid's SVG text labels
 - WHEN the page draws the diagram and shows it as an SVG image
-- THEN Mermaid measures the labels inside an element of class myst-mermaid-measure that the page style sheet gives a pinned system font stack and the size `MERMAID_FONT_SIZE` (20px, the size the image is drawn at), with no inherited page style and no paragraph margin (the image gives a label paragraph none, so a margin measured here would put the text off the middle of its box), and that is removed once the diagram is drawn
-- AND the Mermaid configuration and theme variables carry the same font family and size, so the image draws each label with the metrics it was measured with
+- THEN the Mermaid configuration and theme variables carry a pinned system font stack and the size `MERMAID_FONT_SIZE` (20px, the size the image is drawn at); Mermaid measures the labels with them and writes them into the picture, so the image draws each label with the metrics it was measured with, and no element of the page is styled for the measure
 - AND in the image, the text of every label fits its label box and, for a node, its shape: no label loses its last characters
 
 ### Scenario S5 (boundary): Line-break tags in the SVG
@@ -109,6 +114,19 @@ When a document contains a mermaid fence or a mermaid directive, Markdown OKF St
 | Natural width exceeds the content column | Displayed at the column width with its height scaled in proportion (max-width 100 percent, height auto) |
 | Narrower than the content column | Keeps its natural size, is not enlarged and is centred |
 
+### Scenario S7 (nominal): The layout engine and the plugins
+
+| Diagram | Outcome |
+| --- | --- |
+| A flowchart, class, entity-relationship, requirement, state, use case or agentflow diagram with no layout of its own | Laid out by ELK (`@mermaid-js/layout-elk`) |
+| A swimlane with no layout of its own | Laid out in its lanes, not by ELK |
+| `layout: elk` or `flowchart-elk` | Routed by ELK |
+| Another `layout:` of the diagram, for example `dagre` | The author's layout wins |
+| `look: handDrawn` | Sketched (`@mermaid-js/plugin-hand-drawn`) |
+| A `$$...$$` label | Typeset (`@mermaid-js/plugin-math`), not shown as written |
+
+The layout engine and the two plugins are registered before the first drawing, in the preview and in the embeddable Studio. A diagram that does not need one of them does not need it to draw.
+
 ### Verification notes
 
 - Method: test/core/render/mystFeatures.test.ts (fence and directive: rendered HTML structure)
@@ -121,8 +139,10 @@ When a document contains a mermaid fence or a mermaid directive, Markdown OKF St
 - Method: test/visual/scenarioAssertions.ts `MERMAID_ERROR_ASSERTIONS` (visual scenarios diagrams v08 and v09: the disclosure of a failed diagram is shown, closed)
 - Method: test/visual/capture_export_html.py `check_export_fixture` (the HTML export keeps the source of a drawn diagram in a closed disclosure and does not display it)
 - Method: test/page/mermaidLabelFit.test.ts (headless Chromium: the shown SVG opened as a document of its own, every label's text inside its box; the in-page measure of the real-window check agrees with it)
-- Method: test/page/modules/mermaidPreviewEntry.test.ts (Mermaid measures in the styled measure element, removed after the drawing)
-- Method: test/core/preview/previewStyles.test.ts (the measure element has the pinned size and no paragraph margin; the effective size is at least 12px)
+- Method: test/page/modules/mermaidPreviewEntry.test.ts (the layout engine and the plugins registered before the first drawing, nothing appended to the page; the pinned font in the configuration)
+- Method: test/page/modules/mermaidSizing.test.ts (every installed diagram type that reads `useMaxWidth` is in the list that turns it off; every graph type that Mermaid 12 laid out by ELK, and no other, is given ELK, and a section with a layout of its own keeps it)
+- Method: test/page/mermaidPlugins.test.ts (headless Chromium: ELK by default for each of those types, the lanes of a swimlane, `layout: elk`, `flowchart-elk`, the hand-drawn look and a `$$` label; a diagram of each type with no policy violation and no network request) and test/embed/rendering.test.ts (the same drawings with the packed embeddable Studio)
+- Method: test/core/preview/previewStyles.test.ts (the effective label size is at least 12px)
 - Method: test/integration/realInput/previewWindow.ts (real VS Code window: every label of the demo flowchart fits its box as the image draws it)
 - Criteria: Both syntaxes give the same figure structure; an empty fence gives an empty diagram element; a loaded image replaces the text and carries the rendered state; the "Diagram source" disclosure is shown, in the preview and the HTML export, only in the error or unavailable state; the stylesheet contains the containment rules and the picture is never larger than its natural size.
 - Detail: the diagram element of the figure is labelled "Mermaid diagram"; the source disclosure summary reads "Diagram source" and is shown only in the render states error and unavailable; the picture is an image of class myst-mermaid-image with an SVG data URI.

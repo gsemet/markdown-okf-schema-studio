@@ -118,7 +118,7 @@ The two palettes of eight colours (light and dark) are fixed colours, not fallba
 
 - GIVEN a preview whose theme defines the chart colours, and a treemap, a mindmap, a timeline, a kanban board and a radar chart
 - WHEN the page draws them
-- THEN the twelve scale colours of each take the eight colours of the chart palette in order and repeat from the ninth, the first being the accent of the theme, and each label colour is the one of white, the foreground and the editor background that has the highest contrast on its palette colour, at least 4.5:1 with the default VS Code colours; the text of a treemap is in the foreground, over section and leaf tints of 0.25 and 0.2; a `classDef` or `style` fill, an opacity and a label `color` set by the author still win, and the label of an author's section keeps its colour
+- THEN the twelve scale colours of each take the eight colours of the chart palette in order and repeat from the ninth, the first being the accent of the theme, and each label colour is the one of white, the foreground and the editor background that has the highest contrast on its palette colour, at least 4.5:1 with the default VS Code colours; the text of a treemap is in the foreground, over section and leaf tints of 0.25 and 0.2; a `classDef` or `style` fill, an opacity and a label `color` set by the author still win, and the labels of an author's section and leaf keep their colour
 
 ### Scenario S7 (nominal): A Sankey is repainted with the palette
 
@@ -130,11 +130,12 @@ The two palettes of eight colours (light and dark) are fixed colours, not fallba
 
 | Part of the picture | Outcome |
 | --- | --- |
-| Node text | centred in its shape, within 2px, horizontally and vertically (the label box is measured as the image draws it: the measure element gives a label paragraph no margin) |
+| Node text | centred in its shape, within 2px, horizontally and vertically (an SVG text that Mermaid places from the measure of the pinned font) |
 | Edge label | drawn whole on the page background (opacity 1, the colour of the page), covering the text and the line under it, with no frame offset from the text |
 | Borders | at most 1px on nodes and clusters |
+| Entity attribute rows | the text of every row, odd and even, reaches 4.5:1 on its row |
 | Shadow | lighter than Mermaid's (an offset of at most 1px and a blur of at most 1px, in a translucent colour), never removed |
-| Style sheet | no `!important`: an author's `classDef`, `style` and `linkStyle` still win |
+| Author styles | an author's `classDef`, `style` and `linkStyle` still win: Studio adds no style sheet to the picture |
 
 - GIVEN a flowchart and a state diagram whose edges carry labels, in the light, dark, cream and high contrast previews
 - WHEN the page draws them
@@ -149,9 +150,10 @@ The two palettes of eight colours (light and dark) are fixed colours, not fallba
 - Method: test/page/modules/diagReq.pageDiagrams.requirements.test.ts `a theme attribute change that leaves the Mermaid colours as they were draws nothing` (the theme colours stay the same: Mermaid is neither run nor initialised again and the same picture stays)
 - Method: test/page/modules/chartTheme.test.ts (the contrast ratio, the background fallbacks, the label colour on each palette colour of both themes at least 4.5:1)
 - Method: test/page/mermaidCompact.test.ts (headless Chromium: the text of every node within 2px of the middle of its shape, an edge label drawn on the page background with no offset frame, borders at most 1px, a drop shadow of at most 1px, in the light and dark themes, for a state diagram and a flowchart)
+- Method: test/page/mermaidCompact.test.ts (headless Chromium: the contrast of every attribute text of an entity on its row, in the light and dark themes)
 - Method: test/visual/diagramCompactScenarios.ts (visual scenarios diagrams v39 to v42: the diagrams in light, dark, cream and high contrast)
-- Method: test/page/modules/mermaidTheme.test.ts (the Sankey repaint by index of the ten colours, the author's colours kept, no multiplied link, the treemap labels in the foreground with the author's fill kept, the diagram style sheet with the two tints and no !important)
-- Method: test/page/chartCsp.test.ts (in a real page: the treemap default labels in the foreground and an author's `classDef` fill and colour kept, a Sankey painted with the first five palette colours and no default colour of Mermaid or multiplied link, and no policy violation beyond the measurement baseline)
+- Method: test/page/modules/mermaidTheme.test.ts (the Sankey repaint by index of the ten colours, the author's colours kept, no multiplied link, the theme variables of a treemap: the two tints and every label colour in the foreground)
+- Method: test/page/chartCsp.test.ts (in a real page: the treemap default labels in the foreground and an author's `classDef` fill and colour kept, a Sankey painted with the first five palette colours and no default colour of Mermaid or multiplied link, and no policy violation)
 - Criteria: Node fills follow --studio-textCodeBlock-background in every checked theme mode; node fills follow the theme after each switch and the label count is unchanged; the picture loads and is readable with no host colour variable; label count equals the source and every ratio is at least 4.5; the border, secondary and tertiary colours given to Mermaid equal their variables or their fallbacks; an attribute change with unchanged colours draws nothing; each palette label reaches 4.5:1 and the treemap labels are in the foreground; a default Sankey carries only palette colours and an author's colour is kept.
 
 ### Known issues
@@ -162,8 +164,7 @@ The two palettes of eight colours (light and dark) are fixed colours, not fallba
 - Known issue: The fallback ramp end of a chart (#eef3fa light, #262c35 dark) is used only when the theme's background or accent is unreadable or fully transparent; otherwise the low end is the background mixed with 10 % of the accent, so a white page with the fallback accent gives #eaf0f8 and a #1e1e1e page gives #262c32.
 - Known issue: A Sankey colour set by the author that is exactly one of the ten default colours of Mermaid is repainted like a default colour.
 - Known issue: A Sankey with more than eight nodes repeats palette colours unevenly: node 9 takes the colour of node 1 and node 10 that of node 2, and from node 11 on Mermaid's own cycle repeats, so node 11 again takes the colour of node 1.
-- Known issue: The Sankey link keeps the multiply blend rule in the diagram style sheet; only the link style written in the picture is repainted.
-- Known issue: Under the preview's content security policy the leaf labels of a treemap lose the inline style of their text (including an author's `color`) when Mermaid measures them, so the foreground reaches them through the style sheet rule and the repaint acts on the section labels and the values.
+- Known issue: In forced colours (Windows high contrast) a diagram keeps the colours of the preview theme: the browser repaints no part of it, its labels being SVG text in an image. Checked with the forced colours emulation of Chromium only.
 
 <!-- okf:links:start -->
 ### Links

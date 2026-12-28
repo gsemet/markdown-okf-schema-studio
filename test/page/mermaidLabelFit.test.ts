@@ -2,11 +2,10 @@
  * Requirement test of the Mermaid labels as the user sees them: the page draws the diagram and
  * shows it as an SVG image, and an SVG image uses neither the page's style sheet nor its fonts.
  * The test opens the shown SVG on its own (an SVG document, the same context as the image) and
- * checks that the text of every node and edge label fits the box Mermaid measured for it in the
- * page. A label measured in one font and drawn in a wider one loses its last characters ("Yes|",
- * "Nc", "Hold and inspe"). It also checks that the in-page measure the real-window check uses
- * (`measureMermaidImageLabels`) sees the same as the image. Skipped, with a message, when no
- * Chromium can start here.
+ * checks that the text of every node and edge label fits its shape. A label measured in one font and
+ * drawn in a wider one goes past it ("Yes|", "Nc", "Hold and inspe"). It also checks that the in-page
+ * measure the real-window check uses (`measureMermaidImageLabels`) sees the same as the image. Skipped,
+ * with a message, when no Chromium can start here.
  */
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
@@ -59,29 +58,20 @@ test("every Mermaid label fits its box in the shown image, not only in the page"
       await image.goto(pathToFileURL(imagePath).href);
       await image.evaluate(async () => { await document.fonts.ready; });
       const fits = await image.evaluate(() => {
-        const rect = (element: Element | Range) => {
-          const { width, right, bottom } = element.getBoundingClientRect();
-          return { width, right, bottom };
+        const union = (elements: readonly Element[]) => {
+          const rects = elements.map((element) => element.getBoundingClientRect()).filter((rect) => rect.width > 0);
+          const left = Math.min(...rects.map((rect) => rect.left));
+          const right = Math.max(...rects.map((rect) => rect.right));
+          return { width: right - left, right, bottom: Math.max(...rects.map((rect) => rect.bottom)) };
         };
+        // A label wrapped on several lines is one `<tspan>` for each line.
+        const words = (text: Element) => (text.children.length > 0 ? [...text.children] : [text])
+          .map((line) => line.textContent?.trim()).join(" ");
         return [...document.querySelectorAll("g.node, g.edgeLabel")].flatMap((group): LabelFit[] => {
-          const box = group.querySelector("foreignObject");
-          const label = box?.textContent?.trim() ?? "";
-          if (!box || !label) return [];
-          // The text alone: the line boxes of its text nodes, not the element boxes around it (a
-          // block or table-cell box takes the width of the box, whatever the text).
-          const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
-          const lines: DOMRect[] = [];
-          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-            const range = document.createRange();
-            range.selectNodeContents(node);
-            lines.push(...[...range.getClientRects()].filter((line) => line.width > 0));
-          }
-          const text = {
-            width: Math.max(...lines.map((line) => line.right)) - Math.min(...lines.map((line) => line.left)),
-            right: Math.max(...lines.map((line) => line.right)),
-            bottom: Math.max(...lines.map((line) => line.bottom)),
-          };
-          return [{ label, text, box: rect(box) }];
+          const texts = [...group.querySelectorAll("text")].filter((text) => text.textContent?.trim());
+          const shapes = [...group.querySelectorAll("rect, polygon, path, circle, ellipse")];
+          if (texts.length === 0 || shapes.length === 0) return [];
+          return [{ label: texts.map(words).join(" "), text: union(texts), box: union(shapes) }];
         });
       });
       await image.close();
@@ -101,9 +91,8 @@ test("every Mermaid label fits its box in the shown image, not only in the page"
       const cut = fits.filter((fit) => fit.text.right > fit.box.right + 0.5 || fit.text.bottom > fit.box.bottom + 0.5);
       assert.deepEqual(cut, [], `${themeId}: every label fits its box in the image: ${JSON.stringify(fits)}`);
       assert.deepEqual(cutLabels(inPage), [], `${themeId}: the real-window check passes too: ${JSON.stringify(inPage)}`);
-      // The policy blocks the style sheet and style attributes Mermaid writes while it measures in
-      // the page (the reason the page gives it a styled element to measure in): expected, and
-      // reported by Chromium as console errors. Anything else is a problem.
+      // This test's own measure copies `style` attributes into the page, which the policy blocks and
+      // Chromium reports as console errors. Anything else is a problem.
       const unexpected = problems.filter((problem) => !problem.startsWith("console: Applying inline style violates"));
       assert.deepEqual(unexpected, [], `${themeId}: no other console error and no uncaught exception`);
     } finally {

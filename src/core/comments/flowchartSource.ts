@@ -81,7 +81,10 @@ export class SourceReader {
   }
 }
 
-/** The most links Mermaid draws in one flowchart (its `maxEdges`, which a diagram cannot raise). */
+/**
+ * The most links of a flowchart whose elements are listed. Mermaid draws up to 5,000 (its
+ * `maxEdges`), but the elements of that many are too slow to find in the drawing: the page freezes.
+ */
 const MAX_LINKS = 500;
 
 /** Thrown where the source cannot be read. */
