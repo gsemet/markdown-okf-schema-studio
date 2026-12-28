@@ -85,7 +85,10 @@ export function installStructuralNavigationView(rt: PageRuntime, host: Structura
         return own ? { columns: rowsOf(own).map((row) => row.length) } : undefined;
       },
       get children(): ElementNode[] {
-        children ??= table() ? [] : tree.mappedChildren(element).map((child) => describe(tree, child, skip));
+        // @implements_req SwRS-MDOKFSTUDIO-EDIT-038
+        // An included block inside a container is passed over like one at the top level.
+        children ??= table() ? [] : tree.mappedChildren(element)
+          .map((child) => describe(tree, child, rt.blocks.isIncludedBlock(child)));
         return children;
       },
     };
