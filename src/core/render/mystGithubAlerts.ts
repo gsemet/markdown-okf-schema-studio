@@ -139,9 +139,10 @@ export interface ExpandedGithubAlerts {
 
 // @implements_req SwRS-MDOKFSTUDIO-GFM-015
 // @implements_req SwRS-MDOKFSTUDIO-MDEXT-001
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-047
 /** Rewrites alert blockquotes, including optional titles, into MyST admonitions. */
 export function expandGithubAlertsWithLines(text: string): ExpandedGithubAlerts {
-  const lines = text.split(/\r?\n/u);
+  const lines = text.split(/\r\n|\r|\n/u);
   const output: string[] = [];
   const sourceLines: number[] = [];
   const alertLines: number[] = [];
