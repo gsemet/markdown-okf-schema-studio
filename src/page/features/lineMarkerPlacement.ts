@@ -42,6 +42,16 @@ export function targetIn(block: Element, line: number): Element | undefined {
   return best;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-WORK-033
+/**
+ * The line the code lines of the code block `element` are counted back from: `end`, its closing fence,
+ * or the earlier line the render gives when a directive dropped the blank lines that end its body.
+ */
+export function codeEndLine(element: Element, end: number): number {
+  const written = Number((element.querySelector(`[${MARKER_END_LINE}]`) ?? element).getAttribute(MARKER_END_LINE));
+  return written >= 1 && written < end ? written : end;
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-WORK-043
 /**
  * The row of a pipe table that `line` marks, among the rows of `scope`: the row of that line, or the
