@@ -43,6 +43,7 @@ const edges = (page: Page): Promise<{ bandText: number; contentText: number; ban
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-045#S2
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-045#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-045#S6
 test("the band lets a click through, starts where the text starts and makes room for the open table of contents", { timeout: 2 * TIMEOUT_MS }, async (t) => {
   const browser = await fileBrowser(t);
   if (!browser) return;
@@ -70,6 +71,16 @@ test("the band lets a click through, starts where the text starts and makes room
     const open = await edges(page);
     assert.equal(Math.round(closed.bandWidth - open.bandWidth), 256);
     assert.ok(open.bandRight <= open.tocLeft, `band ends at ${open.bandRight}, the column starts at ${open.tocLeft}`);
+
+    // Narrow pane, the button still pressed: no column, and only the rail is taken from the band.
+    await page.setViewportSize({ width: 460, height: 600 });
+    await showBand(page);
+    assert.equal(await page.locator("nav[data-sphinx-preview-toc]").isVisible(), false);
+    const pressed = await edges(page);
+    await pressTableOfContents(page);
+    await showBand(page);
+    const released = await edges(page);
+    assert.equal(Math.round(released.bandWidth - pressed.bandWidth), 16);
   } finally {
     await closePages(browser);
   }

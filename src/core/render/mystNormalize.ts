@@ -315,17 +315,6 @@ const NODE_RULES: readonly NodeRule[] = [
     },
   },
   {
-    name: "bibliography",
-    kinds: ["bibliography"],
-    run: (node) => {
-      node.children = [];
-      setHast(node, "div", { class: "myst-unresolved myst-bibliography" }, [
-        { type: "text", value: "Bibliography resolves at build time." },
-      ]);
-      return true;
-    },
-  },
-  {
     // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-005
     // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-007
     /*

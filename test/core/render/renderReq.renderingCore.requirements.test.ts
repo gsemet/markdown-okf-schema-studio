@@ -177,6 +177,30 @@ test("an include with :literal:, an empty argument or an other option stays a pl
   assert.ok(empty.diagnostics.some((entry) => entry.severity === "warning" && entry.line === 3), "a warning on the directive line");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-007#S4
+test("a {bibliography} directive shows the generic placeholder with its warning, a document without it none", async () => {
+  const render = (source: string) => renderPreviewDocument({
+    files: createNodeFileSystem(),
+    document: inlineDocument(source),
+    workspaceRoot,
+    requestId: 24,
+    isWorkspaceTrusted: () => true,
+  });
+  const result = await render("Intro\n\n```{bibliography}\n```\n");
+  const placeholder = findElement(parseHtml(result.html), (element) => hasClass(element, "myst-directive"));
+  assert.ok(placeholder, "no placeholder");
+  assert.equal(textContent(placeholder), "{bibliography}");
+  assert.equal(attribute(placeholder, "data-line"), "3");
+  assert.deepEqual(
+    result.diagnostics.map((entry) => [entry.severity, entry.line, entry.message]),
+    [["warning", 3, "Directive {bibliography} is not available outside a full build."]],
+  );
+
+  const without = await render("Intro {cite}`smith2024`\n");
+  assert.equal(findElement(parseHtml(without.html), (element) => hasClass(element, "myst-directive")), undefined);
+  assert.deepEqual(without.diagnostics, []);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S2
 test("an iframe is shown as text, other raw HTML outside the supported subset is dropped and a kbd element is kept", async () => {
   const dropped = await renderMyst('<iframe src="https://example.com/x"></iframe>\n\nAfter.\n');
