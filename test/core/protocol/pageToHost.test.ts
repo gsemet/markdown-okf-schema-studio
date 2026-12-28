@@ -281,6 +281,7 @@ test("T1: previewPasteHtml accepts a bounded non-empty HTML string with an edit 
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-013#S9
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S9
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S11
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-017#S7
@@ -292,7 +293,7 @@ test("T43: previewCommentCreate and previewCommentReply validate selection, id a
   const block = { kind: "block", line: 3, endLine: 4 };
   const create = { type: "previewCommentCreate", documentId: "doc", revision: 1, requestId: 1, selection, body: "Q" };
   const long = "x".repeat(200_000);
-  for (const patch of [{}, { selection: block }, { body: "x".repeat(10_000) },
+  for (const patch of [{}, { selection: block }, { body: "   " }, { body: "x".repeat(10_000) },
     { selection: { ...selection, end: { ...edge, text: long, offset: 200_000 } } }]) {
     assert.equal(isRegisteredPreviewMessage({ ...create, ...patch }), true, JSON.stringify(patch).slice(0, 60));
   }
@@ -313,6 +314,9 @@ test("T43: previewCommentCreate and previewCommentReply validate selection, id a
   }
   const reply = { type: "previewCommentReply", documentId: "doc", revision: 1, requestId: 1, threadId: "t_0a0b0c0d", body: "Because" };
   assert.equal(isRegisteredPreviewMessage(reply), true);
+  for (const body of ["   ", "x", "x".repeat(10_000)]) {
+    assert.equal(isRegisteredPreviewMessage({ ...reply, body }), true, body.slice(0, 60));
+  }
   for (const patch of [{ body: "" }, { body: "x".repeat(10_001) }, { threadId: "" }, { threadId: 3 },
     { threadId: "t".repeat(10_001) }, { threadId: undefined }]) {
     assert.equal(isRegisteredPreviewMessage({ ...reply, ...patch }), false, JSON.stringify(patch).slice(0, 60));

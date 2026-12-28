@@ -4,9 +4,10 @@ id: SwRS-MDOKFSTUDIO-REVIEW-041
 uuid: bf0870c9-173a-4aed-beee-fe6b036a5ccd
 title: A span of removed lines gets a red marker with a tooltip
 description: When lines were removed since the last commit with no line left in
-  their place, the page SHALL show a red marker in the change column between the
-  blocks around the removal, with a tooltip of the removed lines, and no marker
-  while the Diff button is off or in edit mode.
+  their place, the page SHALL show a red marker with a tooltip of the removed
+  lines between the blocks around the removal; in edit mode it stays visible but
+  inert (no click, no tooltip), and with Diff off or malformed data there is
+  none.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -21,7 +22,7 @@ scenarios:
 - id: S2
   title: Where the marker sits
 - id: S3
-  title: No marker with Diff off, in edit mode, or for malformed data
+  title: Inert marker in edit mode, no marker with Diff off or for malformed data
 annotation_exemption: false
 exemption_reason:
 relates_to:
@@ -35,6 +36,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/preview/changeBarTooltipStyles.test.ts
 - test/page/modules/incomingChanges.test.ts
+- test/page/runtimePageControls.test.ts
 - test/session/reviewReqIncoming.requirements.test.ts
 - test/visual/changeBarCardScenarios.ts
 default_owner_email: gaetan@xeberon.net
@@ -46,7 +48,8 @@ default_owner_email: gaetan@xeberon.net
 
 When lines were removed since the last commit with no line left in their place, the page SHALL show
 a red marker in the change column between the blocks around the removal, with a tooltip of the
-removed lines, and no marker while the Diff button is off or in edit mode.
+removed lines; in edit mode the marker stays visible but inert (no click, no tooltip), and with the
+Diff button off or for malformed data there is no marker.
 
 ### Scenario S1 (nominal): A removed span between two blocks
 
@@ -63,19 +66,22 @@ removed lines, and no marker while the Diff button is off or in edit mode.
 | A removal of one line | the singular form, Removed line N since last commit |
 | A removal that also replaces lines | no removed marker: the replacing block carries a green bar |
 
-### Scenario S3 (refusal): No marker with Diff off, in edit mode, or for malformed data
+### Scenario S3 (refusal): Inert marker in edit mode, no marker with Diff off or for malformed data
 
-- GIVEN the Diff button pressed off, edit mode on, or a removed entry that is not made of whole numbers with an end before its start
-- WHEN the preview renders
-- THEN no marker is shown for it
+| Input | Outcome |
+| --- | --- |
+| Edit mode on | the marker stays visible, like every change-column mark; a click does nothing and no tooltip shows |
+| The Diff button pressed off | no marker is shown |
+| A removed entry that is not made of whole numbers from 1, or whose end is before its start | no marker is shown for it |
 
 ### Verification notes
 
-- Method: test/page/modules/incomingChanges.test.ts (unit tests on the removed marker: label, position, tooltip, malformed entries, end of page, edit mode).
+- Method: test/page/modules/incomingChanges.test.ts (unit tests on the removed marker: label, position, tooltip, malformed entries, end of page, marker kept and click ignored in edit mode).
+- Method: test/page/runtimePageControls.test.ts (pressing the Diff button off sets the page attribute that the stylesheet hides the layer on).
 - Method: test/session/reviewReqIncoming.requirements.test.ts (the host posts the removed spans of the last commit).
-- Method: test/core/preview/changeBarTooltipStyles.test.ts (the marker is red, hidden with the layer, clickable).
+- Method: test/core/preview/changeBarTooltipStyles.test.ts (the marker is red and clickable; hidden with the layer when Diff is off; in edit mode visible, with no pointer and no tooltip).
 - Method: visual scenarios review-annotations/v33-removed-marker-light-900 and v34-removed-marker-dark-900.
-- Criteria: the marker exists only for a pure removal, carries the Removed line(s) label of the last commit and disappears with Diff off or in edit mode.
+- Criteria: the marker exists only for a pure removal, carries the Removed line(s) label of the last commit, stays visible with no click and no tooltip in edit mode, and is absent with Diff off or for malformed data.
 - Detail: The tooltip is in the style of the page tooltips and reads Removed lines 12–14 since last commit, or Removed line 12 since last commit for a single line, from the line numbers of the last commit.
 
 ### Related requirements

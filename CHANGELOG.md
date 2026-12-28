@@ -4,6 +4,7 @@
 
 - fix: a review comment of a comments file now stays on its text when you type or paste lines at the start of its line, or remove the line just above it (CR-707 walks-review)
 - fix: in edit mode, a review comment around a whole block no longer highlights the buttons of the insert bar too (CR-707 walks-review)
+- Test-only: no behaviour change; three review requirements now say what the preview does (a resolved orphaned comment says ", resolved"; a comment over 10 000 characters is dropped with no message, a blank one is answered; in edit mode the change marks, removed-lines marker included, stay visible but cannot be clicked) (CR-707 walks-review)
 - fix: after you type in a block in the preview, one Undo now takes back everything typed in that editing session, not only the part saved last; this needs a text editor that shows the document, and with none beside the preview Undo still takes back one automatic save at a time, as before (CR-705 strs-walks-editing)
 - fix: with your own PlantUML JAR, diagrams are now drawn on a Linux machine whose display Java cannot open (a virtual, forwarded or other user's display): each showed "PlantUML exited with code 1 … Can't connect to X11 window server" instead of its picture; Java is now started without a display (CR-704 use-case-walks-diagrams)
 - fix: with animations on (the default), PlantUML, Excalidraw and draw.io diagrams now follow the theme button of the toolbar, and Mermaid edge labels and the series colours of charts no longer keep those of the theme before (CR-704 use-case-walks-diagrams)

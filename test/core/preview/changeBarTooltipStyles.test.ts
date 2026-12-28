@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { PREVIEW_THEME_CSS } from "../../../src/core/preview/previewStyles";
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-040#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-041#S3
 test("CR 463: the change bar tooltip shows on the bar only, in the tooltip look, never in edit mode or with the bars hidden", () => {
   const css = PREVIEW_THEME_CSS;
   // Only a bar takes the pointer (the layer and the block do not), and only the bar's own hover shows the bubble.
@@ -15,6 +16,8 @@ test("CR 463: the change bar tooltip shows on the bar only, in the tooltip look,
   assert.match(css, /edit-mode="on"\] \[data-sphinx-preview-change-layer\] > span \{\s*pointer-events: none;/u);
   assert.match(css, /edit-mode="on"\] \[data-sphinx-preview-change-layer\] > span::after \{\s*display: none;/u);
   assert.match(css, /data-sphinx-preview-incoming="off"\] \[data-sphinx-preview-change-layer\] \{\s*display: none;/u);
+  // No other edit-mode rule touches the layer: the bars and the removed-lines marker stay visible.
+  assert.equal(css.match(/edit-mode="on"\] \[data-sphinx-preview-change-layer\]/gu)?.length, 2);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-041#S1

@@ -903,16 +903,23 @@ test("a resolved thread is drawn resolved on its highlight, badge and orphan ent
     thread({ id: "done-badge", resolved: true, anchor: at(3, "absent") }),
     thread({ id: "done-orphan", resolved: true, orphaned: true, anchor: at(9, "lost") }),
     thread({ id: "open", anchor: at(5, "needle") }),
+    thread({ id: "open-badge", anchor: at(3, "also absent") }),
+    thread({ id: "open-orphan", orphaned: true, anchor: at(9, "lost too") }),
   ]);
   const drawn = (element: FakeElement) => element.getAttribute("data-okf-comment-resolved") ?? "open";
   assert.deepEqual(marks(document).map((mark) => [mark.getAttribute("data-okf-comment-thread"), drawn(mark)]),
     [["done", "true"], ["open", "open"]]);
-  assert.deepEqual(badges(document).map(drawn), ["true"]);
-  assert.deepEqual(orphanItems(document).map(drawn), ["true"]);
+  const named = (name: string) => (element: FakeElement) => [element.getAttribute(name), drawn(element)];
+  assert.deepEqual(badges(document).map(named("data-okf-comment-badge")), [["done-badge", "true"], ["open-badge", "open"]]);
+  assert.deepEqual(orphanItems(document).map(named("data-okf-comment-orphan")),
+    [["done-orphan", "true"], ["open-orphan", "open"]]);
   assert.match(orphanItems(document)[0].textContent, /, resolved\)$/u);
+  assert.doesNotMatch(orphanItems(document)[1].textContent, /resolved/u);
   // The stylesheet draws a resolved highlight and badge differently from an open one.
   assert.match(COMMENT_CSS, /mark\[data-okf-comment-thread\]\[data-okf-comment-resolved="true"\] \{\s*background: transparent;\s*text-decoration: underline dotted;/u);
   assert.match(COMMENT_CSS, /button\[data-okf-comment-badge\]\[data-okf-comment-resolved="true"\] \{\s*opacity: 0\.4;/u);
+  // The orphaned comments entry says it in words and has no style of its own.
+  assert.doesNotMatch(COMMENT_CSS, /data-okf-(comment-)?orphan[^{},]*data-okf-comment-resolved/u);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-008#S11
