@@ -51,7 +51,6 @@ test("a link to a file, to an address or out of the project reaches the applicat
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EMBED-001#S3
-// @tests_req SwRS-MDOKFSTUDIO-EMBED-001#S4
 // @tests_req SwRS-MDOKFSTUDIO-EMBED-024#S3
 test("an image whose first address fails loads with the second, and the policy lists the origin and never self", { timeout: 6 * TIMEOUT_MS }, async (t) => {
   const browser = await launchHost(t);

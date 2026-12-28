@@ -68,7 +68,7 @@ test("a malformed notice, confirmation or picker listing of the host is refused"
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S1
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-022#S7
 test("a new address for an image passes only as an http, https or data address", () => {
   const ok = { src: "https://a.test/old.png", url: "https://a.test/new.png" };
   assert.equal(filter.accepts(hostMessage("previewAssetUrl", ok), page), true);

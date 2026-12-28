@@ -398,8 +398,9 @@ this project: okfreq counts markers by their verb and knows no bench.
   release), StRS-MDOKFSTUDIO-DELIV-003 (the site), StRS-MDOKFSTUDIO-DELIV-004 (the CFM specification pages) and StRS-MDOKFSTUDIO-TRUST-006 (the built VSIX)
   take `@accepts_req` on the test closest to that product, under `test/build`, `test/security`,
   `test/site` or `test/core`. StRS-MDOKFSTUDIO-EMBED-001 (the Studio embedded in a web application)
-  takes `@accepts_req` on the Chromium tests of `test/host-web` and of `test/embed` (the packed package in the sample application): its product is the browser host, and
-  a web application is not a VS Code window. Every other StRS, StRS-MDOKFSTUDIO-DELIV-001 (the writing
+  is tested on the test page of `test/host-web`, and takes `@accepts_req` there and on the Chromium
+  tests of `test/embed` (the packed package in the sample application): its product is the browser
+  host, and a web application is not a VS Code window. Every other StRS, StRS-MDOKFSTUDIO-DELIV-001 (the writing
   skill) and StRS-MDOKFSTUDIO-TRUST-005 included, is accepted in real VS Code.
 - StRS-MDOKFSTUDIO-DELIV-005, StRS-MDOKFSTUDIO-DELIV-006 and StRS-MDOKFSTUDIO-DELIV-007 (the Copilot canvas)
   take `@accepts_req` on the walks of `test/embed/copilotCanvasWalks.test.ts`: the built plugin, copied to a
@@ -407,6 +408,20 @@ this project: okfreq counts markers by their verb and knows no bench.
   action walkthrough additionally checks the SDK integration; the walks do not prove it.
 - StRS-MDOKFSTUDIO-DELIV-002 to StRS-MDOKFSTUDIO-DELIV-007 carry both markers on one test, because it runs
   on the product itself.
+- The paths of StRS-MDOKFSTUDIO-EMBED-001 are walked twice. The test-page walks
+  (`test/host-web/studioInChromium.test.ts`, run by `test:breakout` in the job `visual`) call
+  `createStudio` of the web host built at the head, over files in memory, and carry `@tests_req` and
+  `@accepts_req`. The packed walks (scenarios 4, 5, 7 and 11 of `test/embed/editing.test.ts`, job
+  `embed`) run the sample application, built by Vite against the packed package, and carry
+  `@accepts_req`. In both:
+  - The reader acts only in the frame of the Studio, by real clicks and key presses: no `fill`, no
+    scripted `blur()` and no scripted selection.
+  - The application is played by the test. It acts only through the public API (`createStudio`, then
+    `setText`, `setMode` and `dispose` of the instance) or through the sample's own controls, and it
+    learns the result only from `onChange` and its own page.
+  - A walk posts no page message, reads or calls no session and fakes no answer. It neither slows
+    nor replaces the page's clock: when a step needs a text typed and not yet saved and the autosave
+    went first, the walk types another text and tries again, a few times at most.
 - Substitutes stand for what a test cannot run, on the paths named here only: the test supplies the results of the
   GitHub jobs, and a bare repository on disk the remote, for DELIV-002 only; copying the plugin's files
   stands for the install, and a stand-in replaces Copilot's SDK, for DELIV-001 and DELIV-005 to 007 only.

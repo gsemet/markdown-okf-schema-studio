@@ -8,6 +8,7 @@
  * message, when the sample is not built (`just ci-embed` builds it and sets `STUDIO_REQUIRE_CHROMIUM=1`,
  * which makes a missing build or Chromium a failure).
  */
+import * as assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -275,16 +276,29 @@ export async function enterEditMode(frame: Frame): Promise<void> {
   await frame.waitForSelector(`${EDIT_TOGGLE}[data-edit-mode='on']`);
 }
 
+/** Types over the text of the text box `selector` as a reader does: a click in it, select all, the keys. */
+export async function typeOver(frame: Frame, selector: string, typed: string): Promise<void> {
+  await frame.click(selector);
+  await frame.page().keyboard.press("ControlOrMeta+a");
+  await frame.page().keyboard.type(typed);
+}
+
 /** Opens the block that shows `text` and types `typed` over it. */
 export async function typeInBlock(frame: Frame, text: string, typed: string): Promise<void> {
   await frame.click(`p:has-text("${text}")`);
   await frame.waitForSelector(TEXTBOX);
-  await frame.fill(TEXTBOX, typed);
+  await typeOver(frame, TEXTBOX, typed);
 }
 
-/** Leaves the open text box (the block keeps what was typed), so that Ctrl+Z reaches the document. */
+/** Double-clicks the first word of the paragraph that shows `text`, the way a reader selects a word. */
+export async function doubleClickFirstWord(frame: Frame, text: string): Promise<void> {
+  await frame.dblclick(`p:has-text("${text}")`, { position: { x: 8, y: 8 } });
+  assert.equal(await frame.evaluate(() => window.getSelection()!.toString().trim()), text.split(/\W/u)[0], "the word is selected");
+}
+
+/** Leaves the open text box with the block editor's "done" key, so that Ctrl+Z reaches the document. */
 export async function leaveTextBox(frame: Frame): Promise<void> {
-  await frame.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await frame.page().keyboard.press("Control+Enter");
   await frame.waitForSelector(TEXTBOX, { state: "detached" });
 }
 
