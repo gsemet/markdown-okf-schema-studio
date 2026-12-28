@@ -582,6 +582,9 @@ export function installTableCellEditor(rt: PageRuntime): TableCellEditor {
       if (edit.cellPalette?.handleKey(event)) return;
       if (textControls.hostEditKey(event)) return;
       if (textControls.keepUndoInControl(event)) return;
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-024
+      // The move chord moves nothing from a cell; it is consumed so it never reaches VS Code.
+      if (blockEditor.moveBlockFromEditor(event, input)) return;
       if (textControls.paletteShortcut(event, input, rememberAndAutosave)) return;
       if (textControls.wrapSelectionInControl(event, input, () => {
         resizeInput();
