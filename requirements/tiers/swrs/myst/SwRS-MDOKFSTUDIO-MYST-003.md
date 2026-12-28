@@ -83,9 +83,10 @@ When a document holds an admonition directive, Markdown OKF Studio SHALL render 
 
 ### Scenario S2 (boundary): Kind outside the named list
 
-- GIVEN a document with an admonition kind outside the named list, or an admonition name that is not registered
+- GIVEN an `{admonition}` with no title argument, no named kind and a body of plain text, and a directive whose name is not registered
 - WHEN the preview renders
-- THEN the panel is titled Admonition, uses the generic Admonition rendering and keeps its body
+- THEN the `{admonition}` is a panel titled Admonition that uses the generic Admonition rendering and keeps its body
+- AND the unregistered directive makes no panel: an unresolved block shows its name and body, with the warning "Directive {name} is not available outside a full build." (SwRS-MDOKFSTUDIO-PREVIEW-007)
 
 ### Scenario S3 (nominal): Accent colour and badge by kind
 
@@ -154,14 +155,14 @@ A GitHub alert (`> [!NOTE]`, `> **Note**`) is not an untitled admonition here: i
 
 ### Verification notes
 
-- Method: test/core/render/mystScenarios.test.ts ("an admonition directive of no named kind is titled Admonition and keeps its body"; "the simple class and the icon option each change only their own decoration")
-- Method: test/core/render/mystFeatures.test.ts (scenarios named kind and kind outside the list: "all named MyST admonitions receive their documented default title"; version admonitions: "Sphinx version admonitions render generated titles and Markdown bodies"; custom title and class: "custom admonition titles preserve inline Markdown and their class"; untitled: "a leading bold paragraph or heading supplies the MyST admonition title"; Quarto callouts: "Quarto callout classes render as semantic MyST admonitions"; simple and icon-less: "dropdown admonitions render as openable details with a summary", which checks the `simple` and `no-icon` classes)
+- Method: test/core/render/mystScenarios.test.ts ("an admonition of no named kind is titled Admonition, and an unregistered directive name makes no panel"; "the simple class and the icon option each change only their own decoration")
+- Method: test/core/render/mystFeatures.test.ts (named kind: "all named MyST admonitions receive their documented default title"; version admonitions: "Sphinx version admonitions render generated titles and Markdown bodies"; custom title and class: "custom admonition titles preserve inline Markdown and their class"; untitled: "a leading bold paragraph or heading supplies the MyST admonition title"; Quarto callouts: "Quarto callout classes render as semantic MyST admonitions"; simple and icon-less: "dropdown admonitions render as openable details with a summary", which checks the `simple` and `no-icon` classes)
 - Method: test/session/boxBlockSourceLines.test.ts (version admonitions: the lines the body blocks map, after blank lines and an option, and a body whose lines cannot be found).
 - Method: test/core/preview/previewStyles.test.ts (dropdown state: "dropdown admonitions show their open or closed state with a chevron"); test/visual/scenarioAssertions.ts (dropdown state: visual scenarios myst-gallery-full, assertion "the closed dropdown shows a state chevron at the right of its title")
 - Method: test/core/preview/previewStyles.test.ts (accent and badge: "every admonition flavour gets an accent colour"; simple and icon-less: "MyST simple and no-icon admonition modifiers are styled")
 - Method: test/visual/scenarioDefinitions1.ts (accent and badge: visual scenario admonitions-dark-full)
 - Method: test/core/directives/registry.test.ts (named kind and kind outside the list: "each directive name has one plug-in, found by its exact name")
-- Criteria: Every named kind shows its default title and accent; an unregistered name falls back to Admonition; every version, custom, untitled, simple, icon-less and Quarto form changes only its own title or decoration.
+- Criteria: Every named kind shows its default title and accent; an `{admonition}` of no named kind is titled Admonition and an unregistered name is shown as unresolved, not as a panel; every version, custom, untitled, simple, icon-less and Quarto form changes only its own title or decoration.
 
 <!-- okf:links:start -->
 ### Links

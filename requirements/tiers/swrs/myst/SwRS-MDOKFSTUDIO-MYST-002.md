@@ -58,9 +58,9 @@ When a MyST code block has a line-number or line-start option, Markdown OKF Stud
 
 ### Scenario S2 (nominal): A MyST code directive numbers and emphasizes lines
 
-- GIVEN a `{code}`, `{code-block}` or `{code-cell}` with `:linenos:`, `:lineno-start: 10` and `:emphasize-lines: 2`
+- GIVEN a `{code}`, `{code-block}` or `{code-cell}` with `:linenos:`, `:lineno-start: 10` and `:emphasize-lines: 11`
 - WHEN the preview renders it
-- THEN lines are numbered from 10 and the second line is emphasized
+- THEN lines are numbered from 10 and the second line, shown as line 11, is emphasized: the option lists the displayed numbers
 
 ### Scenario S3 (refusal): Invalid directive values fall back
 

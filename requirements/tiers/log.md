@@ -12,6 +12,14 @@ Reason: CR-713. The four paths of the embed use case had an "Accepted by" and no
 - SwRS-MDOKFSTUDIO-EMBED: markers that named another scenario are moved or removed (EMBED-001, 020, 021, 022) and EMBED-011#S4 is marked on the test of an unknown theme.
 - Verification: test/host-web/studioInChromium.test.ts, test/embed/editing.test.ts and test/page/hostHandBack.test.ts.
 
+### Two scenario rows of the MyST area corrected to the product: SwRS-MDOKFSTUDIO-MYST-002 S2 and MYST-003 S2
+
+Reason: CR-710. Two rows said what the preview does not do; the owner decided to keep the behaviour and correct the requirement (2026-12-27). No statement and no rendering changes.
+
+- SwRS-MDOKFSTUDIO-MYST-002 S2 (proposed): `:emphasize-lines:` lists the displayed line numbers, so with `:lineno-start: 10` the second line is 11, not 2.
+- SwRS-MDOKFSTUDIO-MYST-003 S2 (proposed): only an `{admonition}` of no named kind is titled Admonition; a directive name that is not registered makes no panel, it is shown as unresolved with its warning. The criteria and the verification notes follow.
+- Verification: test/core/render/mystScenarios.test.ts, which now marks SwRS-MDOKFSTUDIO-MYST-003 S2.
+
 ### Use case walks of the gfm area: SwRS-MDOKFSTUDIO-GFM scenarios marked, rows and verification notes corrected
 
 Reason: CR-711. The five paths of the gfm use cases had no walk, scenarios had no test, and markers named another scenario. No behaviour of the product changes, and no approved requirement changes.
@@ -126,7 +134,6 @@ Reason: CR-710. The use cases of the MyST area had no walk of their paths, or a 
 - SwRS-MDOKFSTUDIO-MYST-030 (text unchanged): a `+++` line inside a container of an included document stopped the preview; it is now text, as in the document itself.
 - SwRS-MDOKFSTUDIO-GFM-015 S8 (proposed, one row new): a closing tag alone on its line, of a tag opened above, ends the alert instead of being taken as a lazy continuation line.
 - SwRS-MDOKFSTUDIO-MYST-015 S7 (text unchanged): a csv-table with no `:header:` and no `:header-rows:` had a header row.
-- SwRS-MDOKFSTUDIO-MYST-003 S2 stays without a marker: an unregistered admonition name is shown as an unresolved directive, not as a panel titled Admonition. To be decided by the owner.
 - SwRS-MDOKFSTUDIO-MYST-001 to 005, 009, 012, 015, 016, 018 and 024: the verification notes name the tests that exist.
 - Markers that named another scenario are moved (MYST-002, 003, 005, 006, 007, 009, 010, 011, 012, 014, 016, 017, 019 and 024).
 - Verification: test/walks/myst.test.ts, test/integration/acceptance/myst.acceptance.ts, test/core/render/mystScenarios.test.ts, test/session/mystDiagnostics.requirements.test.ts and test/page/figureSizesInChromium.test.ts.

@@ -11,11 +11,14 @@ import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem"
 import { attribute, findElement, findElements, hasClass, parseHtml, textContent, type HtmlElement } from "./dom";
 import { inlineDocument, isTag, workspaceRoot } from "./mystFeaturesSupport";
 
-async function render(markdown: string) {
+async function preview(markdown: string) {
   const document = inlineDocument(markdown + "\n");
-  const result = await renderPreviewDocument({ files: createNodeFileSystem(), document, workspaceRoot, requestId: 1,
+  return renderPreviewDocument({ files: createNodeFileSystem(), document, workspaceRoot, requestId: 1,
     documentIdentity: document.uri.fsPath, isWorkspaceTrusted: () => true });
-  return parseHtml(result.html);
+}
+
+async function render(markdown: string) {
+  return parseHtml((await preview(markdown)).html);
 }
 
 type Root = Parameters<typeof findElements>[0];
@@ -47,14 +50,22 @@ test("an invalid start line numbers from 1 and an invalid emphasis entry is igno
   assert.deepEqual(lines.map((line) => hasClass(line, "myst-code-line-emphasized")), [false, true, false]);
 });
 
-// The Markdown cannot name an admonition that is not registered: such a directive stays unresolved.
-test("an admonition directive of no named kind is titled Admonition and keeps its body", async () => {
-  const html = await render(":::{admonition}\n:class: my-kind\nFirst body.\n:::\n\n:::{admonition}\nSecond body.\n:::");
+// @tests_req SwRS-MDOKFSTUDIO-MYST-003#S2
+test("an admonition of no named kind is titled Admonition, and an unregistered directive name makes no panel", async () => {
+  const result = await preview([":::{admonition}", ":class: my-kind", "First body.", ":::", "",
+    ":::{admonition}", "Second body.", ":::", "", ":::{my-admonition}", "Third body.", ":::"].join("\n"));
+  const html = parseHtml(result.html);
   const panels = byClass(html, "admonition");
   assert.deepEqual(panels.map(titleOf), ["Admonition", "Admonition"]);
   assert.deepEqual(panels.map((panel) => attribute(panel, "class")), ["admonition my-kind", "admonition"]);
   assert.match(textContent(panels[0]!), /First body\./u);
   assert.match(textContent(panels[1]!), /Second body\./u);
+  const [unresolved] = byClass(html, "myst-unresolved");
+  assert.ok(unresolved, "the unregistered directive is shown as unresolved");
+  assert.equal(textContent(findElement(unresolved, isTag("p"))!), "{my-admonition}");
+  assert.equal(textContent(findElement(unresolved, isTag("pre"))!), "Third body.");
+  assert.deepEqual(result.diagnostics.map((diagnostic) => [diagnostic.severity, diagnostic.message]),
+    [["warning", "Directive {my-admonition} is not available outside a full build."]]);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MYST-003#S7
