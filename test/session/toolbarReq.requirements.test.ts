@@ -224,6 +224,7 @@ test("only the incoming-change preference schedules the update of the marks at o
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-053#S6
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-053#S7
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-053#S8
 test("a link message without a request records the page state and follows nothing", async () => {
@@ -302,6 +303,20 @@ test("a link request of a stale page or a disposed preview is ignored", async ()
     await f.send("previewLink", { request: "other.md" });
     assert.equal(f.shown.length, 0);
     assert.deepEqual(f.warnings, []);
+  } finally {
+    f.cleanup();
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-060#S2
+test("an anchor with no source line is sent to the page as the value only", async () => {
+  const f = fixture();
+  try {
+    await f.send("previewLink", { request: "#generated-id" });
+    const sent = f.posted.filter((message) => message.type === "navigateAnchor");
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].value, "#generated-id");
+    assert.equal("sourceLine" in sent[0] || "sourceEndLine" in sent[0], false, JSON.stringify(sent[0]));
   } finally {
     f.cleanup();
   }
@@ -410,6 +425,7 @@ test("a link whose resolution fails shows a warning and records nothing", async 
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-052#S9
 test("each preview panel has its own history that outlives a session", () => {
   const first = fixture();
   const second = fixture();
@@ -450,6 +466,48 @@ test("Back with nowhere to go only posts the history state again", async () => {
     history.push({ uri: f.preview.documentUri, line: 1 });
     await f.send("previewHistoryGo", { direction: "back" });
     assert.equal(f.shown.length, 1);
+  } finally {
+    f.cleanup();
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-052#S6
+test("Back to a stored line past the end of the document selects its last line", async () => {
+  const f = fixture();
+  try {
+    const other = path.join(f.root, "other.md");
+    fs.writeFileSync(other, "# Other\n\nlast");
+    const history = f.manager.history.historyOf(f.preview);
+    history.push({ uri: pathToFileURL(other).toString(), line: 40 });
+    history.push({ uri: f.preview.documentUri, line: 1 });
+    await f.send("previewHistoryGo", { direction: "back" });
+    assert.equal(f.shown.length, 1);
+    assert.equal((f.shown[0]!.selection as { start: { line: number } }).start.line, 2);
+  } finally {
+    f.cleanup();
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-051#S6
+test("a move to a document that cannot be opened warns and leaves the history as it was", async () => {
+  const f = fixture();
+  try {
+    const gone = pathToFileURL(path.join(f.root, "gone.md")).toString();
+    const history = f.manager.history.historyOf(f.preview);
+    for (const [direction, button] of [["back", "canBack"], ["forward", "canForward"]] as const) {
+      history.push({ uri: gone, line: 1 });
+      history.push({ uri: f.preview.documentUri, line: 1 });
+      if (direction === "forward") {
+        history.push({ uri: gone, line: 1 });
+        history.back();
+      }
+      const before = history.snapshot();
+      f.state.open = () => Promise.reject(new Error("the file is gone"));
+      await f.send("previewHistoryGo", { direction });
+      assert.equal(f.warnings.at(-1), `Markdown OKF-Schema Studio could not go ${direction}: the file is gone`);
+      assert.deepEqual(history.snapshot(), before, direction);
+      assert.equal(f.posted.filter((message) => message.type === "previewHistoryState").at(-1)?.[button], true);
+    }
   } finally {
     f.cleanup();
   }
@@ -584,13 +642,16 @@ test("a standalone document (no workspace folder) gets relative targets and rela
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S8
 test("a discovery of another render gets no answer", async () => {
   const f = fixture();
   try {
     fs.writeFileSync(path.join(f.root, "here.md"), "# Here\n");
     await f.send("previewLinkDiscover", { requests: ["here.md"], requestId: 0 });
+    await f.send("previewLinkDiscover", { requests: ["here.md"], revision: 0 });
+    await f.send("previewLinkDiscover", { requests: ["here.md"], documentId: "file:///elsewhere.md" });
     await settle();
-    assert.equal(f.posted.length, 0, "an older request id is dropped");
+    assert.equal(f.posted.length, 0, "another request id, revision or document is dropped");
     // A discovery in flight when a new render is shown.
     const resolve = f.manager.navigator.resolvePreviewNavigation;
     let release!: () => void;
@@ -613,6 +674,7 @@ test("a discovery of another render gets no answer", async () => {
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S9
 test("a failed discovery shows a warning and sends no answer", async () => {
   const f = fixture();
   try {
@@ -811,6 +873,7 @@ test("the page does not follow the editor's scroll caused by an edit the preview
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-061#S6
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-061#S7
 test("turning the anchor mode on aligns the preview with the text editor", async () => {
   const f = fixture();
   try {
@@ -822,6 +885,8 @@ test("turning the anchor mode on aligns the preview with the text editor", async
     assert.equal(scrolls.length, 1);
     assert.equal(scrolls[0].line, 7);
     assert.equal(f.preview.configuration.scrollPreviewWithEditor, true, "the page follows the editor now");
+    await f.send("previewAnchorModeChanged", { anchorToEditor: false });
+    assert.equal(f.posted.filter((message) => message.type === "sourceScroll").length, 1, "turning it off posts no scroll");
   } finally {
     f.cleanup();
   }

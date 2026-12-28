@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { PREVIEW_ACCESSIBILITY_CSS, PREVIEW_THEME_CSS, previewContentWidthCss } from "../../../src/core/preview/previewStyles";
 import { renderPreviewToolbar } from "../../../src/core/preview/previewToolbar";
 import { MERMAID_FONT_SIZE } from "../../../src/core/render/mermaidFont";
+import { renderMyst } from "../../../src/core/render/mystRenderer";
 
 
 test("frontmatter link tooltips wrap text in a fixed theme-aware pointer-transparent surface", () => {
@@ -378,6 +379,22 @@ test("MyST table alignment and notebook output placeholders are styled", () => {
   );
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-007#S6
+test("build-dependent placeholders are muted, an unknown directive boxed and a citation dotted", async () => {
+  const { html } = await renderMyst(
+    "{cite}`smith2024` and ![](#tbl:cars)\n\n```{bibliography}\n```\n\n```{animation} chart.js\n```\n",
+  );
+  for (const kind of ["myst-cite", "myst-notebook-output"]) {
+    assert.match(html, new RegExp(`class="myst-unresolved ${kind}"`, "u"), `${kind} is muted`);
+  }
+  for (const name of ["\\{bibliography\\}", "\\{animation\\} chart\\.js"]) {
+    assert.match(html, new RegExp(`class="myst-unresolved myst-directive"[^>]*><p[^>]*>${name}<`, "u"), `${name} is muted`);
+  }
+  assert.match(PREVIEW_THEME_CSS, /\.myst-unresolved\s*\{\s*color: var\(--studio-descriptionForeground, inherit\);\s*\}/u);
+  assert.match(PREVIEW_THEME_CSS, /#sphinx-myst-preview-content \.myst-directive\s*\{[^}]*border: 1px dashed/u);
+  assert.match(PREVIEW_THEME_CSS, /\.myst-cite\s*\{[^}]*border-bottom: 1px dotted currentColor;[^}]*cursor: help;/u);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-MYST-002#S2
 test("MyST numbered and emphasized code lines are styled", () => {
   assert.match(
@@ -476,8 +493,11 @@ test("the caption title bar takes its colours from theme variables only", () => 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-003#S1
-test("images never overflow the preview column", () => {
-  assert.match(PREVIEW_THEME_CSS, /#sphinx-myst-preview-content img \{[^}]*max-width: 100%;/u);
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-003#S2
+test("images never overflow the preview column and a narrow one is not stretched", () => {
+  const rule = /#sphinx-myst-preview-content img \{([^}]*)\}/u.exec(PREVIEW_THEME_CSS)?.[1] ?? "";
+  assert.match(rule, /max-width: 100%;/u);
+  assert.doesNotMatch(rule, /(?:^|;)\s*(?:min-)?width:/u, "no width of its own: the image keeps its natural one");
 });
 
 test("floating preview toolbar supports forced dark and white palettes", () => {
@@ -499,9 +519,7 @@ test("floating preview toolbar supports forced dark and white palettes", () => {
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-035#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-035#S3
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-051#S3
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-065#S1
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-065#S2
 test("preview toolbar has four rows of four buttons: main with the collapse button, navigation, view, review", () => {
   const toolbar = renderPreviewToolbar();
   assert.match(toolbar, /role="toolbar" aria-label="Preview controls"/u);
@@ -783,6 +801,7 @@ test("the table bar draws one rule per group and the cell group carries its own 
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-023#S4
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-023#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-023#S6
 test("overflowing content tables keep short cells whole and show scroll shadows", () => {
   assert.match(
     PREVIEW_THEME_CSS,
@@ -1059,6 +1078,7 @@ test("in edit mode table cells keep a minimum width and the edited cell is wider
   assert.doesNotMatch(PREVIEW_THEME_CSS, /(?:^|\n)#sphinx-myst-preview-content table :where\(th, td\) \{[^}]*min-width/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-036#S3
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-036#S4
 test("CR 143: the chevron shows on hover, focus and while folded, and a folded block drops its spacing", () => {
   assert.match(PREVIEW_THEME_CSS, /\[data-okf-fold-toggle\] \{[^}]*position: absolute;[^}]*opacity: 0;/u);

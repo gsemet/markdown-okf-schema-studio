@@ -33,6 +33,7 @@ implemented_in_files:
 tested_in_files:
 - test/integration/previewHistory.test.ts
 - test/page/runtimeScroll.test.ts
+- test/session/toolbarReq.requirements.test.ts
 - test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net
 ---

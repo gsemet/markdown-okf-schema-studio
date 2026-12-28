@@ -98,7 +98,7 @@ async function renderPalette(markdown: string) {
   return { html: parseHtml(result.html), raw: result.html };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-012#S2
 test("a collapsible section inserted by the edition palette renders as details with a summary", async () => {
   const { html } = await renderPalette(paletteInsert("details", "Intro", 5));
   const details = findElement(html, isTag("details"));

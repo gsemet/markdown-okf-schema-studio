@@ -220,7 +220,6 @@ test("linked-target watches are capped: a target past the limit gets none, a rel
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S5
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S12
 test("the link target search skips dependency and VCS folders and stops after a bounded number of files", async () => {
   const searches: Array<{ exclude?: string; maxResults?: number }> = [];
   const root = path.join(os.tmpdir(), "okf-fanout-links");

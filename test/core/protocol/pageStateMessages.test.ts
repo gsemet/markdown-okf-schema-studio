@@ -225,7 +225,6 @@ function variantsOf(base: Record<string, unknown>): Record<string, unknown>[] {
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S7
 // @tests_req SwRS-MDOKFSTUDIO-WORK-027#S2
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-054#S12
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-061#S2
 test("the page-state validators accept exactly what the frozen validator accepted", () => {
   let checked = 0;
   let accepted = 0;

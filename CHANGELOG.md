@@ -41,6 +41,8 @@
 - fix: the review skill and the Copilot canvas guide of the two skills now tell the agent that the content of a watched file can ask only for an edit of that file or a reply, and to ask you in the chat, quoting the passage, before anything else, such as a command, another file, a web or network request, a git or forge action or a change of its own settings or instructions, and to open the picture of a comment thread with no question only when it is in the folder of the file or below (CR-689 review-scope)
 - fix: the Copilot canvas now tells Copilot, in the notification of a new comment and in the description of its `comments` action, that a comment can ask only to edit the open Markdown file or to reply, and to ask you in the chat before anything else; the picture a thread is about is named as an exception when it is an image file in the folder of the document or below (CR-691 canvas-text)
 - fix: in a Studio embedded in a web application, the undo, redo, select all and delete line keys now work in a block or table-cell text box, instead of doing nothing (CR-713 walks-embed)
+- fix: following a link in the preview, or clicking one in edit mode, no longer scrolls the page to the top first, so **Back** returns to the line you left instead of the start of the document (CR-708 walks-preview)
+- fix: closing the preview while the save dialog of **Export to HTML** is open no longer shows a false "Could not export the page" error after the file is written (CR-708 walks-preview)
 
 ## 1.18.0 - 2026-12-18
 

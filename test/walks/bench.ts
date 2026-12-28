@@ -15,13 +15,14 @@
  *   the edit is done reaches the host first;
  * - the rest of VS Code a writer acts on outside the page, only when a walk asks: the undo and the
  *   save of the text editor beside the preview, a setting they change, the file dialog they pick a file in, and
- *   the preview they close to open the document in a new one.
+ *   the preview they close to open a document in a new one, and the file they name in the save dialog.
  *
  * A walk acts only as the user does: it opens a document, clicks, presses a key, or types, undoes
  * and saves in the text editor. It posts no page message, calls no controller and fakes no answer of
  * the host. What happens around the preview is an input too: a file another program writes
- * (`changeFile`), a setting the user changes (`changeSettings`), and an installation that lacks a
- * file of the extension (`withheld`).
+ * (`changeFile`), a setting the user changes (`changeSettings`), the preview closed and opened again
+ * (`reopen`), the file named in the save dialog (`answerSaveDialog`), and an installation that lacks
+ * a file of the extension (`withheld`).
  *
  * A walk fails when its host logged an error: the check is made as the walk closes, at the end of the
  * test at the latest. A walk that expects an error takes it out of `host.errors`.
@@ -93,6 +94,8 @@ export interface WalkSetup {
   open: string;
   /** Workspace trust; trusted by default. */
   trusted?: boolean;
+  /** The settings the user already set, by full name (`markdownOkfSchemaStudio.preview.…`). */
+  settings?: Readonly<Record<string, unknown>>;
   /** Files of `out/bundle/` the page is not served, by name: an installation that lacks them. */
   withheld?: readonly string[];
   /**
@@ -197,8 +200,13 @@ export interface Walk {
   saveInEditor(): Promise<void>;
   /** Resolves with the file dialog once the host has opened it. */
   fileDialog(): Promise<FileDialog>;
-  /** The user closes the preview and opens the document in a new one, in the same window. */
-  reopen(): Promise<Walk>;
+  /**
+   * The user closes the preview and opens `file` (by default the document it showed) in a new one, in
+   * the same window.
+   */
+  reopen(file?: string): Promise<Walk>;
+  /** The file the user names in the save dialog the next time one is shown. */
+  answerSaveDialog(file: string): void;
   /** Closes the preview before the test ends; fails when the host logged an error. */
   close(): Promise<void>;
 }
@@ -403,8 +411,8 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
   const folder = { id: idOf(workspace), path: workspace, name: "workspace" };
   const folderOf = (file: string) => (file === workspace || liesIn([workspace], file) ? folder : undefined);
 
-  // The settings the user changed; every other one has its default.
-  const settings = new Map<string, unknown>();
+  // The settings the user set; every other one has its default.
+  const settings = new Map<string, unknown>(Object.entries(setup.settings ?? {}));
   const settingsChanged = new EventSource<SettingsChange>();
   const watches = new Set<Watched>();
   const runner = createNodeProcessRunner();
@@ -439,6 +447,7 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
   };
   let editing = false;
   let dialog: FileDialog | undefined;
+  let saveChoice: string | undefined;
   const pickFile = (options: PickFileOptions): Promise<PickedFile | undefined> => new Promise((resolve) => {
     dialog = {
       options,
@@ -500,7 +509,11 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
       showWarning: notice("warning"),
       showError: notice("error"),
       pickFile,
-      pickSaveFile: () => Promise.resolve(undefined),
+      pickSaveFile: () => {
+        const chosen = saveChoice;
+        saveChoice = undefined;
+        return Promise.resolve(chosen);
+      },
       confirm: () => Promise.resolve(false),
       showProblems: () => Promise.resolve(),
       setPreviewEditing: (value) => { editing = value; },
@@ -576,9 +589,10 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
   const manager = new PreviewManager(host, { lockNewPanelGroup: () => Promise.resolve(false), release: () => undefined });
   manager.choices.load(preferences());
   manager.choices.refreshThreadAuthor(folder.id);
-  let changeCount = 0;
+  const changeCounts = new Map<string, number>();
   const changes = store.onDidChange((event: DocumentChange) => {
-    if (event.changes.length > 0 && event.document.id === idOf(pathOf(setup.open))) changeCount += 1;
+    const { id } = event.document;
+    if (event.changes.length > 0) changeCounts.set(id, (changeCounts.get(id) ?? 0) + 1);
     manager.events.onDocumentChanged(undoing ? { ...event, reason: "undo" } : event);
   });
   const configured = settingsChanged.event((event) => manager.events.onSettingsChanged(event));
@@ -602,9 +616,9 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
   };
   running.push(shutDown);
 
-  const opened = pathOf(setup.open);
-  /** A new side preview of the opened document, in a page of its own: it starts with no saved state. */
-  const openPreview = async (): Promise<Walk> => {
+  /** A new side preview of `file`, in a page of its own: it starts with no saved state. */
+  const openPreview = async (file: string): Promise<Walk> => {
+    const opened = pathOf(file);
     const page = await context.newPage();
     // A page that is loading or closed has nothing more to post.
     roundTrip = () => page.evaluate(() => 0).catch(() => undefined);
@@ -716,7 +730,7 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
       textOf: async (file) => new TextDecoder().decode(await files.readFile(pathOf(file))),
       bytesOf: (file) => files.readFile(pathOf(file)),
       documentText: () => document.getText(),
-      documentChanges: () => changeCount,
+      documentChanges: () => changeCounts.get(document.id) ?? 0,
       typeInEditor: async (text, line) => {
         const at = line === undefined ? document.getText().length
           : document.getText().split("\n").slice(0, line - 1).reduce((offset, before) => offset + before.length + 1, 0);
@@ -764,17 +778,18 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
         await until("the file dialog", () => dialog !== undefined);
         return dialog as FileDialog;
       },
-      reopen: async () => {
+      reopen: async (next = file) => {
         panel.dispose();
         gone = true;
         await tail;
         await page.close();
-        return openPreview();
+        return openPreview(next);
       },
+      answerSaveDialog: (name) => { saveChoice = pathOf(name); },
       close: async () => assertNoHostError(await shutDown()),
     };
   };
-  return openPreview();
+  return openPreview(setup.open);
 }
 
 /** The walk fixtures of a scope, by name, from the folder the walk in VS Code opens them from. */

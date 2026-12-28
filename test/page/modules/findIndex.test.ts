@@ -41,7 +41,7 @@ test("white space collapses as the reader sees it, code keeps its own", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S1
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S4
 test("a match maps back to the text nodes it starts and ends in, white space collapsed or not", () => {
   const first = new FakeText("wrapped\n  over");
   const second = new FakeText(" lines and");
@@ -59,8 +59,7 @@ test("a match maps back to the text nodes it starts and ends in, white space col
   assert.equal(wrap!.endOffset, "wrapped\n  over".length);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S1
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S4
 test("a match never crosses two text blocks", () => {
   const root = el("main", [el("p", ["end of one"]), el("p", ["start of two"])]);
   assert.equal(findInBlocks(collectTextBlocks(root as never), pattern("one start"), 10).length, 0);

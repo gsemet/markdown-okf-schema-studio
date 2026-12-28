@@ -146,6 +146,8 @@ export class VsWindow {
   private editorProvider?: { resolveCustomTextEditor(document: unknown, panel: unknown, token: unknown): unknown };
   private serializer?: { deserializeWebviewPanel(panel: unknown, state: unknown): unknown };
   private closed = false;
+  /** What the user typed in the text editors, in order, for undo. */
+  private readonly typed: Array<{ editor: Editor; offset: number; length: number }> = [];
   private lastActiveEditor: Editor | undefined;
   private lastVisible: readonly Editor[] = [];
   private lastPanelState = new Map<FakeWebviewPanel, string>();
@@ -172,6 +174,8 @@ export class VsWindow {
 
   private install(): void {
     const { vscode, controls } = this.fake;
+    // previewHistory.test.ts: an edit of the preview reaches the document of the text editor.
+    controls.enableApplyEdit();
     const window = vscode.window as unknown as Record<string, unknown>;
     const workspace = vscode.workspace as unknown as Record<string, unknown>;
     const owner = this;
@@ -870,6 +874,7 @@ export class VsWindow {
     const editor = this.editor(file);
     const offset = editor.document.offsetAt(editor.selection.active);
     this.fake.controls.events.changeTextDocument.fire(editor.document.editRange(offset, 0, text));
+    this.typed.push({ editor, offset, length: text.length });
     const at = editor.document.positionAt(offset + text.length);
     editor.selection = new Selection(at, at);
     editor.selections = [editor.selection];
@@ -886,6 +891,22 @@ export class VsWindow {
     editor.selection = new Selection(at, at);
     editor.selections = [editor.selection];
     this.fake.controls.events.changeSelection.fire({ textEditor: editor, selections: editor.selections, kind: 1 });
+  }
+
+  /**
+   * "Undo" in the text editor of a file: the last text typed in it goes, and VS Code announces the
+   * change with its undo reason (updateGlow.test.ts: an undo of the typing glows).
+   */
+  public undo(file: string): void {
+    const editor = this.editor(file);
+    const at = this.typed.map((entry) => entry.editor).lastIndexOf(editor);
+    assert.ok(at >= 0, `something was typed in ${file}`);
+    const { offset, length } = this.typed.splice(at, 1)[0]!;
+    this.fake.controls.events.changeTextDocument.fire(editor.document.editRange(offset, length, "", 1));
+    const position = editor.document.positionAt(offset);
+    editor.selection = new Selection(position, position);
+    editor.selections = [editor.selection];
+    this.fake.controls.events.changeSelection.fire({ textEditor: editor, selections: editor.selections });
   }
 
   /** The text of a file as the window holds it, saved or not. */

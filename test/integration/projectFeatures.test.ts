@@ -15,6 +15,8 @@ import {
   parseHtml,
   textContent,
 } from "../core/render/dom";
+import { waitForState } from "./acceptance/support";
+import { connectWorkbench, withCurrentFrame } from "./realInput/harness";
 
 const extensionRoot = path.resolve(__dirname, "../../..");
 const workspaceRoot = extensionRoot;
@@ -39,6 +41,49 @@ function replaceDocument(document: vscode.TextDocument, text: string): vscode.Wo
     text,
   );
   return edit;
+}
+
+/**
+ * A writer composes a document from an included file: the included content is shown in place of the
+ * directive, mapped to the directive lines, and the directive itself is not shown, in the page the
+ * host rendered and in the page the writer sees.
+ */
+// @accepts_req StRS-MDOKFSTUDIO-PREVIEW-002#S1
+async function showsTheIncludedFileInPlace(
+  rendered: NonNullable<ReturnType<typeof getActivePreviewForTests>>, includeLine: number,
+): Promise<void> {
+  const html = parseHtml(rendered.html);
+  assert.doesNotMatch(rendered.html, /:::\{|```\{include\}/u);
+  const includedHeading = findElement(html, (element) =>
+    element.tagName === "h2" && /Included section/u.test(textContent(element)));
+  assert.ok(includedHeading, "the included Markdown file was not shown in place");
+  assert.equal(attribute(includedHeading, "data-sphinx-preview-included"), "true");
+  assert.equal(attribute(includedHeading, "data-line"), String(includeLine), "an included block maps to the directive line");
+  assert.match(textContent(html), /This paragraph comes from an included Markdown file\./u);
+  assert.ok(
+    !rendered.diagnostics.some((diagnostic) => diagnostic.value === "included-section.md"),
+    "the readable include produced a diagnostic",
+  );
+
+  const { browser, page } = await connectWorkbench();
+  try {
+    await waitForState(
+      "the page to show the included file",
+      () => withCurrentFrame(page, (frame) => frame.locator("#sphinx-myst-preview-content").innerText()),
+      (text) => text.includes("This paragraph comes from an included Markdown file."),
+      30_000,
+    );
+    const shown = await withCurrentFrame(page, (frame) => frame.locator("#sphinx-myst-preview-content").evaluate((content) => ({
+      text: (content as HTMLElement).innerText,
+      lines: Array.from(content.querySelectorAll("[data-sphinx-preview-included]"),
+        (block) => block.closest("[data-line]")?.getAttribute("data-line")),
+    })));
+    assert.doesNotMatch(shown.text, /\{include\}/u, "the page shows the directive");
+    assert.ok(shown.lines.length >= 2, "the page shows the included heading and paragraph");
+    assert.deepEqual([...new Set(shown.lines)], [String(includeLine)], "each included block maps to the directive line");
+  } finally {
+    await browser.close();
+  }
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-006#S5
@@ -133,19 +178,7 @@ export async function run(): Promise<void> {
     assert.doesNotMatch(rendered.html, /sphinx-myst-liveview-accessibility\.css/u);
     assert.doesNotMatch(rendered.html, /unsafe-inline|default-src \*/iu);
 
-    // A writer composes a document from an included file: the included content is shown in place
-    // of the directive, mapped to the directive lines, and the directive itself is not shown.
-    assert.doesNotMatch(rendered.html, /:::\{|```\{include\}/u);
-    const includedHeading = findElement(html, (element) =>
-      element.tagName === "h2" && /Included section/u.test(textContent(element)));
-    assert.ok(includedHeading, "the included Markdown file was not shown in place");
-    assert.equal(attribute(includedHeading, "data-sphinx-preview-included"), "true");
-    assert.equal(attribute(includedHeading, "data-line"), String(includeLine), "an included block maps to the directive line");
-    assert.match(textContent(html), /This paragraph comes from an included Markdown file\./u);
-    assert.ok(
-      !rendered.diagnostics.some((diagnostic) => diagnostic.value === "included-section.md"),
-      "the readable include produced a diagnostic",
-    );
+    await showsTheIncludedFileInPlace(rendered, includeLine);
 
     // An include the preview cannot read stays a placeholder and is reported.
     await vscode.window.showTextDocument(missingDocument, vscode.ViewColumn.One);

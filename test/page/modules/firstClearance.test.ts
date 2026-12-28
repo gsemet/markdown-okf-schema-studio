@@ -66,6 +66,8 @@ test("nothing is pushed when the toolbar is beside the column", () => {
   assert.equal(published.get("--sphinx-preview-first-inset"), "0px");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-019#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-072#S1
 test("P3: an open first-block editor keeps its 40px gap and gives up the width the toolbar covers", () => {
   // Column 0..900 (content box 16..884), toolbar 600..850 down to 84: the editor loses 884 - 600 + 8.
   const { clearance, published } = setup(rect(0, 0, 900, 2000), rect(12, 600, 250, 72), { kind: "frame" });
@@ -78,6 +80,7 @@ test("P3: an open first-block editor keeps its 40px gap and gives up the width t
   assert.equal(published.get("--sphinx-preview-toolbar-bottom"), "92px");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-072#S1
 test("P3: a first-block editor in a pane too narrow to be narrowed is pushed below the toolbar", () => {
   const { clearance, published } = setup(rect(0, 0, 460, 2000), rect(12, 200, 250, 72), { kind: "frame" });
   // Toolbar bottom 84 + 8 margin - 0 content top - 40 gap.
@@ -93,6 +96,7 @@ test("P3: the Start writing button is pushed only when the button itself is unde
   assert.equal(under.clearance.value(), 52);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-019#S3
 test("P3: a hidden Start writing button (the editor replaced it) counts as an open first-block editor", () => {
   const { clearance } = setup(rect(0, 0, 900, 2000), rect(12, 600, 250, 72), { kind: "start", box: rect(0, 0, 0, 0) });
   assert.equal(clearance.value(), 0);
@@ -138,6 +142,7 @@ test("the content top is measured in document coordinates", () => {
   assert.equal(clearance.value(), 52);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-072#S2
 test("P4: the toolbar's bottom edge is published for the sticky palette only where it overlaps the column", () => {
   const overlap = setup(rect(0, 0, 460, 2000), rect(12, 200, 250, 72));
   // Toolbar bottom 84 + 8 margin.
@@ -330,6 +335,7 @@ test("CR 041: describe() tells a stale published clearance from the layout it me
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-024#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-024#S3
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-024#S4
 test("CR 226: the part of the toolbar inside a narrow column is published as the size of the text float", () => {
   // A 393 px pane: column 0..393 (content box 16..377), expanded toolbar 277..379 from 12 to 178.

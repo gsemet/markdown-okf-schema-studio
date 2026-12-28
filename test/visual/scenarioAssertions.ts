@@ -830,6 +830,7 @@ export const FIRST_GAP_SCENARIOS: ScenarioDefinition[] = [
   // (h3 at 460 px renders exactly like h2: the harness rejects identical screenshots.)
   ...FIRST_GAP_CASES.flatMap(([name, fixture, kind]) => [WIDE, NARROW, XLARGE]
     .filter((viewport) => !(name === "h3" && viewport.width === NARROW.width)).map((viewport) => ({
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-018#S3
     id: `first-element-gap-${name}-${viewport.width}`,
     fixture,
     theme: (name === "empty" ? "dark" : "light") as "light" | "dark",
@@ -843,6 +844,7 @@ export const FIRST_GAP_SCENARIOS: ScenarioDefinition[] = [
   // Read mode, 900 px.
   // (The 07 and 09 read-mode screenshots already exist as frontmatter-light and okf-schema-missing-required-light.)
   ...FIRST_GAP_CASES.filter(([name, , kind]) => kind !== "empty" && !["properties", "properties-issues"].includes(name)).map(([name, fixture, kind]) => ({
+    // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-018#S1
     id: `first-element-gap-${name}-read-900`,
     fixture,
     theme: "light" as const,

@@ -265,6 +265,7 @@ test("T43: invalid or foreign pending overlay messages are ignored", () => {
   assert.equal(pendingOverlays(harness).length, 1, "invalid hides do not remove the overlay");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-031#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-031#S3
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-031#S4
 // @tests_req SwRS-MDOKFSTUDIO-WORK-027#S5
@@ -293,6 +294,8 @@ test("T08: zoom buttons set the zoom variable, post the preference and keep the 
   assert.equal(harness.messages.at(-1)?.value, 90);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-031#S6
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-031#S7
 test("T08: the zoom limits disable the buttons and post nothing more", () => {
   const low = createRuntimeHarness({ initialViewPreferences: { zoom: 80, widthMode: "margin", toc: false, incomingChanges: true, comments: true, toolbarCollapsed: false } });
   assert.equal(low.zoomOutButton.disabled, false);
@@ -300,6 +303,9 @@ test("T08: the zoom limits disable the buttons and post nothing more", () => {
   assert.equal(low.documentElement.getAttribute("data-sphinx-preview-zoom"), "70");
   assert.equal(low.zoomOutButton.disabled, true);
   assert.equal(low.zoomInButton.disabled, false);
+  assert.equal(low.zoomOutButton.getAttribute("data-tooltip"), "Zoom out (minimum 70 %)");
+  assert.equal(low.zoomOutButton.getAttribute("title"), "Zoom out (minimum 70 %)");
+  assert.equal(low.zoomInButton.getAttribute("data-tooltip"), "Zoom in (80 %)");
   const count = low.messages.length;
   low.zoomOutButton.dispatch("click");
   assert.equal(low.documentElement.getAttribute("data-sphinx-preview-zoom"), "70");
@@ -309,6 +315,27 @@ test("T08: the zoom limits disable the buttons and post nothing more", () => {
   assert.equal(high.zoomInButton.disabled, true);
   assert.equal(high.zoomOutButton.disabled, false);
   assert.equal(high.documentElement.style.getPropertyValue("--sphinx-preview-zoom"), "2");
+  assert.equal(high.zoomInButton.getAttribute("data-tooltip"), "Zoom in (maximum 200 %)");
+  assert.equal(high.zoomOutButton.getAttribute("title"), "Zoom out (190 %)");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-031#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-031#S5
+test("T08: a page starts at 100 % without a usable stored zoom, and the last step up reaches the limit", () => {
+  const preferences = { widthMode: "margin" as const, toc: false, incomingChanges: true, comments: true, toolbarCollapsed: false };
+  for (const [name, harness] of [
+    ["no state and no initial preference", createRuntimeHarness()],
+    ["a zoom that is not a number", createRuntimeHarness({ initialViewPreferences: { ...preferences, zoom: Number.NaN } })],
+  ] as const) {
+    assert.equal(harness.documentElement.style.getPropertyValue("--sphinx-preview-zoom"), "1", name);
+    assert.equal(harness.documentElement.getAttribute("data-sphinx-preview-zoom"), "100", name);
+    assert.equal(harness.zoomInButton.disabled, false, name);
+    assert.equal(harness.zoomOutButton.disabled, false, name);
+  }
+  const last = createRuntimeHarness({ initialViewPreferences: { ...preferences, zoom: 190 } });
+  last.zoomInButton.dispatch("click");
+  assert.equal(last.documentElement.getAttribute("data-sphinx-preview-zoom"), "200");
+  assert.equal(last.zoomInButton.disabled, true);
 });
 
 test("T08: saved webview state wins over the initial context", () => {
@@ -382,8 +409,9 @@ test("T10: only elements wider than the column are flagged, and only in Auto", (
   assert.equal(huge.getAttribute("data-sphinx-preview-wide"), null);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S2
 test("T10b: a wide element is centred on the available area, not on the column", () => {
-  const { harness, wide, huge } = widthModeFixture();
+  const { harness, wide, huge, small } = widthModeFixture();
   // The column starts 120 px right of the pane edge, so it is 30 px off the pane centre (500).
   harness.previewContent.rectProvider = () => ({ top: 0, height: 100, left: 120, width: 700 });
   harness.widthButton.dispatch("click");
@@ -391,6 +419,7 @@ test("T10b: a wide element is centred on the available area, not on the column",
   assert.equal(wide.style.getPropertyValue("--sphinx-preview-breakout-shift"), "30px");
   assert.equal(wide.style.getPropertyValue("--sphinx-preview-breakout"), "200px");
   assert.equal(huge.style.getPropertyValue("--sphinx-preview-breakout"), "268px");
+  assert.equal(small.style.getPropertyValue("--sphinx-preview-breakout-shift"), "", "a narrow element keeps an empty shift");
 });
 
 test("T10b: with the TOC open the available area, its centre and the cap exclude the TOC column", () => {
@@ -435,16 +464,24 @@ test("T10b: a paragraph holding only an image is marked as a figure in every wid
   assert.equal(paragraph.getAttribute("data-sphinx-preview-figure"), "", "auto");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-025#S5
 test("T10b: a wide table gets its fractional max-content width rounded up, so no cell wraps", () => {
   const { harness, wide } = widthModeFixture();
   // scrollWidth is an integer (900); the real box is 900.4 px wide: 900 px would squeeze the cells.
-  wide.rectProvider = () => ({ top: 0, height: 40, left: 0, width: 900.4 });
+  let measuring = false;
+  wide.rectProvider = () => {
+    measuring ||= wide.getAttribute("data-sphinx-preview-measuring") !== null;
+    return { top: 0, height: 40, left: 0, width: 900.4 };
+  };
   harness.widthButton.dispatch("click");
   assert.equal(wide.style.getPropertyValue("--sphinx-preview-breakout"), "201px");
+  assert.ok(measuring, "the table is uncapped while it is measured");
+  assert.equal(wide.getAttribute("data-sphinx-preview-measuring"), null, "the mark is removed afterwards");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S7
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-025#S6
 test("T10b: a table with row handles keeps their room left of it when it breaks out", () => {
   const { harness, wide } = widthModeFixture();
   wide.scrollWidth = 1600;
@@ -643,6 +680,7 @@ test("T10b: a Mermaid figure is not a code block", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-051#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-051#S4
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-051#S7
 test("T11: Back and Next post previewHistoryGo and follow previewHistoryState", () => {
   const harness = createRuntimeHarness();
@@ -655,12 +693,24 @@ test("T11: Back and Next post previewHistoryGo and follow previewHistoryState", 
   const posted = harness.messages.slice(before).filter((m) => m.type === "previewHistoryGo");
   assert.equal(posted.length, 1);
   assert.equal(posted[0].direction, "back");
-  assert.equal(posted[0].documentId, "file:///active.md");
+  assert.deepEqual([posted[0].documentId, posted[0].revision, posted[0].requestId], ["file:///active.md", 7, 11]);
   harness.dispatchMessage({ type: "previewHistoryState", ...ids, canBack: false, canForward: true });
   assert.equal(harness.backButton.disabled, true);
   assert.equal(harness.nextButton.disabled, false);
+  const beforeNext = harness.messages.length;
   harness.nextButton.dispatch("click");
-  assert.equal(harness.messages.at(-1)?.direction, "forward");
+  const forward = harness.messages.slice(beforeNext).filter((m) => m.type === "previewHistoryGo");
+  assert.deepEqual(forward.map((m) => [m.direction, m.documentId, m.revision, m.requestId]), [["forward", "file:///active.md", 7, 11]]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-051#S3
+test("only the value true enables Back and Next", () => {
+  const harness = createRuntimeHarness();
+  const ids = { documentId: "file:///active.md", revision: 7, requestId: 11 };
+  harness.dispatchMessage({ type: "previewHistoryState", ...ids, canBack: true, canForward: true });
+  assert.equal(harness.backButton.disabled, false);
+  harness.dispatchMessage({ type: "previewHistoryState", ...ids, canForward: 1 });
+  assert.deepEqual([harness.backButton.disabled, harness.nextButton.disabled], [true, true]);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-027#S10
@@ -883,6 +933,7 @@ test("T17: the Diff button is hidden through the document attribute when the set
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-039#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-039#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-039#S4
 test("P8: the collapse button hides rows 2 to 4, posts the preference and keeps the state", () => {
   // A workspace that stored the expanded toolbar (the fresh default is collapsed).
   const harness = createRuntimeHarness({
@@ -927,7 +978,7 @@ test("P8: the stored preference and the saved webview state decide the collapsed
   assert.equal(saved.moreRows.hidden, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-026#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-026#S3
 test("fresh workspace: the toolbar starts collapsed and the preview theme starts in cream", () => {
   const fresh = createRuntimeHarness();
   assert.equal(fresh.moreRows.hidden, true, "rows 2 to 4 are hidden without a stored choice");

@@ -383,8 +383,6 @@ test("resolves parent-relative figure images through the workspace root", async 
   assert.ok(!rewritten.diagnostics.some((diagnostic) => diagnostic.code === "blocked-resource"));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-003#S1
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-003#S4
 test("strips figure images that escape even the workspace root", async () => {
   const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "liveview-figure-test-"));
   temporaryDirectories.push(workspace);

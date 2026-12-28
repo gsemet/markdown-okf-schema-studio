@@ -277,6 +277,66 @@ async function runBlockNavigation(
   console.log("PASS block keyboard navigation E2E");
 }
 
+/**
+ * Anchor is off and the text editor scrolled: the button takes the preview to the first visible line,
+ * each pane then follows the other, and Refresh keeps the choice. Leaves the button off.
+ */
+// @accepts_req StRS-MDOKFSTUDIO-PREVIEW-017#S1
+async function runAnchorChoice(page: Page, editor: vscode.TextEditor): Promise<void> {
+  let frame = await previewFrame(page);
+  const button = () => frame.locator("[data-sphinx-preview-anchor]");
+  const named = async (pressed: boolean, title: string): Promise<void> => {
+    await waitFor(`the anchor button to say ${title}`, async () =>
+      await button().getAttribute("aria-pressed") === String(pressed) && await button().getAttribute("title") === title);
+  };
+  const scrollTop = (): Promise<number> => frame.evaluate(() => window.scrollY);
+  const editorTop = (): number => editor.visibleRanges[0]?.start.line ?? -1;
+  /** True when the block of the editor's first visible line is at the reading line of the preview. */
+  const showsFirstLine = (): Promise<boolean> => frame.evaluate((line) => {
+    const block = [...document.querySelectorAll<HTMLElement>("[data-sphinx-source-line]")]
+      .filter((element) => Number(element.dataset.sphinxSourceLine) <= line).at(-1);
+    if (!block) return false;
+    const band = document.querySelector<HTMLElement>("[data-sphinx-preview-sticky-headings]");
+    const controls = parseFloat(getComputedStyle(document.documentElement)
+      .getPropertyValue("--sphinx-preview-controls-height")) || 0;
+    const reading = band && !band.hidden ? band.getBoundingClientRect().bottom : controls;
+    const bounds = block.getBoundingClientRect();
+    return bounds.bottom >= reading - 20 && bounds.top <= reading + Math.max(20, bounds.height);
+  }, editorTop() + 1);
+  const edit = frame.locator("[data-sphinx-preview-edit-toggle]");
+  if (await edit.getAttribute("aria-pressed") === "true") await edit.click();
+  await scrollPane(page, frame, "preview", false);
+  await named(false, "Preview and text editor scroll independently");
+  // "## Section 400" is the first line of the 400th section of five lines.
+  const heading = 2 + 399 * 5;
+  editor.revealRange(new vscode.Range(heading, 0, heading, 0), vscode.TextEditorRevealType.AtTop);
+  await waitFor("the text editor scrolled", () => Math.abs(editorTop() - heading) <= 10);
+  await settle();
+  assert.ok(await scrollTop() < 3, "the preview does not follow yet");
+
+  await button().click();
+  await named(true, "Preview and text editor scroll together");
+  await waitFor("the first visible line in the preview", async () => await scrollTop() > 3 && await showsFirstLine());
+
+  const [previewBefore, editorBefore] = [await scrollTop(), editorTop()];
+  await scrollPane(page, frame, "source", true);
+  await waitFor("the preview to follow the text editor", async () =>
+    editorTop() > editorBefore && await scrollTop() > previewBefore);
+  await settle();
+  await scrollPane(page, frame, "preview", false);
+  await waitFor("the text editor to follow the preview", async () => await scrollTop() < 3 && editorTop() === 0);
+  await settle();
+
+  await frame.locator("[data-sphinx-preview-refresh]").click();
+  await settle();
+  await waitFor("the refreshed preview", () => getActivePreviewForTests()?.phase === "ready");
+  frame = await previewFrame(page);
+  await named(true, "Preview and text editor scroll together");
+
+  await button().click();
+  await named(false, "Preview and text editor scroll independently");
+}
+
 // @accepts_req StRS-MDOKFSTUDIO-WORK-005#S1
 export async function run(): Promise<void> {
   // Heartbeat and timeout dumps of the hang watchdog (stepWatchdog.ts).
@@ -657,6 +717,10 @@ async function runScrollSyncSuite(): Promise<void> {
       }
     }
     assert.equal(document.getText(), fs.readFileSync(filePath, "utf8"), "scrolling must not edit the document");
+    scenario = "anchor-choice";
+    await runAnchorChoice(page, sourceEditor!);
+    passedScenarios.push(scenario);
+    console.log(`PASS scroll E2E: ${scenario}`);
     scenario = "width-cycle-reading-line";
     {
       const widthFrame = await previewFrame(page);

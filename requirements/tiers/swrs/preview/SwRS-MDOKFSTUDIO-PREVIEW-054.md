@@ -53,6 +53,7 @@ implemented_in_files:
 - src/session/features/links.ts
 tested_in_files:
 - test/core/protocol/pageStateMessages.test.ts
+- test/core/protocol/pageToHost.test.ts
 - test/page/modules/linkNavigation.test.ts
 - test/page/modules/toolbarReq.requirements.test.ts
 - test/session/eventFanOut.test.ts

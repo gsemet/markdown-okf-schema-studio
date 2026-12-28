@@ -126,6 +126,7 @@ def check_handles_above_row(page: Page, table, name: str, failures: list[Failure
 
 # @tests_req SwRS-MDOKFSTUDIO-PREVIEW-076#S1
 # @tests_req SwRS-MDOKFSTUDIO-PREVIEW-076#S2
+# @tests_req SwRS-MDOKFSTUDIO-PREVIEW-076#S3
 def check_table_row_colours(page: Page, scenario: dict, failures: list[Failure]) -> None:
   """The heading, the even rows and the hovered row have their tints, tested with a real pointer."""
   kind = scenario.get("tableRowColourChecks")

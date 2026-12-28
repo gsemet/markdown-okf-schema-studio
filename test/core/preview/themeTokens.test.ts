@@ -23,6 +23,8 @@ test("every theme token maps to the VS Code variable of the same name, on the ro
   assert.equal(new Set(THEME_TOKEN_NAMES).size, THEME_TOKEN_NAMES.length);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-030#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-030#S4
 test("the page stylesheet reads VS Code variables only through the token map", () => {
   const stylesheet = `${PREVIEW_ACCESSIBILITY_CSS}${PREVIEW_THEME_CSS}`;
   assert.ok(PREVIEW_ACCESSIBILITY_CSS.startsWith(VSCODE_THEME_TOKEN_CSS));
@@ -44,6 +46,7 @@ test("every token the stylesheet or the Mermaid theme reads is in the token map"
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-028#S5
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-028#S8
 test("the forced theme modes set the neutral tokens, not the VS Code variables", () => {
   for (const mode of ["dark", "white", "cream"]) {
     const pattern = new RegExp(`html\\[data-sphinx-preview-theme-mode="${mode}"\\]\\s*,\\s*html\\[data-sphinx-preview-theme-mode="${mode}"\\] body\\s*\\{([^}]*)\\}`, "u");

@@ -30,13 +30,14 @@ test("page settings default to following both ways and without selection marks",
   });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-044#S8
 test("the sticky heading depth is rounded and clamped to 1..6, else 3", () => {
   assert.equal(stickyHeadingDepthOf(BASE), 3);
   assert.equal(stickyHeadingDepthOf({ ...BASE, stickyHeadingDepth: 0 }), 1);
   assert.equal(stickyHeadingDepthOf({ ...BASE, stickyHeadingDepth: 4.6 }), 5);
   assert.equal(stickyHeadingDepthOf({ ...BASE, stickyHeadingDepth: 12 }), 6);
   assert.equal(stickyHeadingDepthOf({ ...BASE, stickyHeadingDepth: Number.NaN }), 3);
+  assert.equal(stickyHeadingDepthOf({ ...BASE, stickyHeadingDepth: "5" as unknown as number }), 3);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-015#S1

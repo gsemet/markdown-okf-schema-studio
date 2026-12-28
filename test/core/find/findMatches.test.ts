@@ -35,8 +35,7 @@ test("regular expression characters of a literal query are plain text", () => {
   assert.deepEqual(spans("a-b", pattern("a-b")), [[0, 3]]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S1
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S5
 test("whole word does not match inside a longer word", () => {
   const word = pattern("art", { wholeWord: true });
   assert.deepEqual(spans("part arts art", word), [[10, 13]]);
@@ -52,8 +51,8 @@ test("a regular expression query is used as written, and an invalid one answers 
   assert.equal(compileFind("", plain), undefined);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S1
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S2
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S4
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S7
 test("empty matches are skipped and the number of matches is capped", () => {
   assert.deepEqual(spans("baab", pattern("a*", { regex: true })), [[1, 3]]);
   assert.equal(findInText("aaaaaa", pattern("a"), 3).length, 3);

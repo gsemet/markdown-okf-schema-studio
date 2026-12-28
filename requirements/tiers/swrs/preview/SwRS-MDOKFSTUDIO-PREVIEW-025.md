@@ -35,6 +35,8 @@ derived_by: []
 implemented_in_files:
 - src/page/modules/widthMode.ts
 tested_in_files:
+- test/core/preview/previewStylesGutter.test.ts
+- test/page/runtimePageControls.test.ts
 - test/page/tableBreakout.test.ts
 default_owner_email: gaetan@xeberon.net
 ---

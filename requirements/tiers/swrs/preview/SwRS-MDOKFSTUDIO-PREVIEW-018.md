@@ -35,6 +35,7 @@ tested_in_files:
 - test/core/preview/previewStylesGutter.test.ts
 - test/page/firstBlockInChromium.test.ts
 - test/visual/capture_first_gap_checks.py
+- test/visual/scenarioAssertions.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---

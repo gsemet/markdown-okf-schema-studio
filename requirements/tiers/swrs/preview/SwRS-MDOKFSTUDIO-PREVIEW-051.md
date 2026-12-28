@@ -46,10 +46,10 @@ implemented_in_files:
 - src/page/modules/historyControls.ts
 - src/session/features/history.ts
 tested_in_files:
-- test/core/preview/previewStyles.test.ts
 - test/core/protocol/pageToHost.test.ts
 - test/integration/previewHistory.test.ts
 - test/page/runtimePageControls.test.ts
+- test/page/toolbarPlaceInChromium.test.ts
 - test/page/toolbarReq.runtime.requirements.test.ts
 - test/session/toolbarReq.requirements.test.ts
 - test/visual/scenarioDefinitions2.ts

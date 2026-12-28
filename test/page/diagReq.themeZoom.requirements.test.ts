@@ -42,8 +42,7 @@ function themePage(options: {
   return { theme, root };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-026#S2
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-026#S3
+// @tests_req SwRS-MDOKFSTUDIO-WORK-028#S5
 test("an unknown theme mode is ignored: the saved mode comes next, Cream last", () => {
   assert.equal(themePage({ context: "sepia" }).theme.mode(), "cream");
   assert.equal(themePage({ context: "sepia", saved: "white" }).theme.mode(), "white");

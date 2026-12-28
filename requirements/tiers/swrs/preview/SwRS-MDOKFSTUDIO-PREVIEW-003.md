@@ -38,8 +38,8 @@ implemented_in_files:
 - src/core/security/html-sanitizer.ts
 tested_in_files:
 - test/core/preview/previewStyles.test.ts
-- test/security/html-policy.test.ts
 - test/visual/scenarioDefinitions2.ts
+- test/visual/scenarioDefinitions3.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---

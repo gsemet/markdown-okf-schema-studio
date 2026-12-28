@@ -31,6 +31,7 @@ tested_in_files:
 - test/core/preview/previewStylesGutter.test.ts
 - test/visual/capture_layout_checks.py
 - test/visual/scenarioDefinitions1.ts
+- test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---

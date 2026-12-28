@@ -57,7 +57,7 @@ implemented_in_files:
 - src/session/features/scrollSync.ts
 tested_in_files:
 - test/core/preview/toolbarReq.requirements.test.ts
-- test/core/protocol/pageStateMessages.test.ts
+- test/core/protocol/pageToHost.test.ts
 - test/integration/previewEditing.test.ts
 - test/page/runtimePageControls.test.ts
 - test/page/runtimeScroll.test.ts

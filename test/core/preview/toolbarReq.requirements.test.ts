@@ -53,8 +53,7 @@ test("the tooltip shown on keyboard focus is the same box as on hover, and the t
   assert.match(box[1], /position: fixed;\s*inset-block-start: 12px;\s*inset-inline-end: 14px;\s*z-index: 1100;/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-061#S1
-// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-061#S7
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-061#S2
 test("the Anchor button starts in the off mode, not pressed, before the page script runs", () => {
   const anchor = buttonTags().find((tag) => tag.includes("data-sphinx-preview-anchor"));
   assert.ok(anchor, "the Anchor button is in the markup");

@@ -82,6 +82,7 @@ function stabilisedScroll(): number {
   return baseline.windowState.scrollY;
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-020#S3
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-020#S4
 test("a width mode change keeps the line at the reading position, with or without an anchor yet", () => {
   const expected = stabilisedScroll();

@@ -149,6 +149,7 @@ function fingerprint(): string[] {
   });
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-011#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-011#S2
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-011#S3
 test("the esbuild plugin patches the MyST packages in memory: one line split per parse, same tightness and citations", async () => {
@@ -165,6 +166,10 @@ test("the esbuild plugin patches the MyST packages in memory: one line split per
     assert.equal(result.splits, 1, "the patched package splits the source once for the whole parse");
     assert.deepEqual(result.tight, control.module.probe(SOURCE).tight);
     assert.deepEqual(result.tight, EXPECTED_TIGHT);
+    const long = Array.from({ length: 200 }, (_, index) => `text ${index}\n\n\`\`\`{note}\nbody\n\`\`\``).join("\n\n");
+    const many = plugged.module.probe(long);
+    assert.equal(many.splits, 1, "one split for a long document with 200 directive fences");
+    assert.deepEqual(many.tight, control.module.probe(long).tight);
     assert.ok(plugged.inputs.some((input) => input.endsWith("markdown-it/lib/common/utils.mjs")), "corrected import path");
     assert.ok(!plugged.inputs.some((input) => input.endsWith("markdown-it/lib/common/utils.js")));
     assert.match(plugged.module.html(), /<em>emphasis<\/em>/u);
