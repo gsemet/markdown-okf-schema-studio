@@ -1192,10 +1192,11 @@ a trusted part is stopped by `LAUNCH TIMEOUT` or `LAUNCH HANG`, that line names 
 folder is `<time>-trusted-part-<n>-<step>/`):
 `ps` output, the tails of the VS Code logs, the window state and tabs, the heartbeat and screenshots
 (through CDP, and of the X display when `import` or `xwd` exists). In CI the integration step stops
-at 20 minutes, the test step of each acceptance shard at 3, the `diagrams` one at 7 (the
+at 20 minutes, the test step of each acceptance shard at 4, the `diagrams` one at 7 (the
 `toc-loop` step at 35, the `perf` step at 11), and
 `just ci-hang-dump` adds the processes and logs left behind (`post-step/`). The acceptance step and
-the `perf` step end before the launch deadline can expire, and may end before a step budget does: a
+the `perf` step end before the launch deadline can expire, and may end before a step budget does (at
+4 minutes, the 3-minute budget of a path that starts after the acceptance step's first minute): a
 hang there that neither the heartbeat, a step budget nor `bounded()` catches in time leaves
 `post-step/` and no watchdog dump, with a `STEP start` line only if it is inside a `step()` call.
 
