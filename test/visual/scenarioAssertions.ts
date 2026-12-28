@@ -768,10 +768,10 @@ export const LEAN_FRAME_ASSERTIONS: ContentAssertion[] = [
     expr: "(() => { const bare = (element) => { const style = getComputedStyle(element); return style.backgroundColor === 'rgba(0, 0, 0, 0)' && ['Top', 'Right', 'Bottom', 'Left'].every((side) => parseFloat(style['border' + side + 'Width']) === 0); }; const section = document.querySelector('[data-okf-properties]'); return [section, section.querySelector('table'), section.querySelector('.okf-properties-title')].every(bare); })()",
   },
   {
-    message: "the header cells have a translucent background and the data cells have none",
+    message: "the header cells have a translucent grey background and the data cells have none",
     selector: "[data-okf-properties] thead th",
     min: 2,
-    expr: "(() => { const background = (cell) => getComputedStyle(cell).backgroundColor; const alpha = (colour) => { const parts = colour.match(/[\\d.]+/g).map(Number); return colour.startsWith('rgba') || colour.includes('/') ? parts[3] : 1; }; const header = [...document.querySelectorAll('[data-okf-properties] thead th')]; const data = [...document.querySelectorAll('[data-okf-properties] tbody th, [data-okf-properties] tbody td')]; return header.every((cell) => alpha(background(cell)) > 0 && alpha(background(cell)) < 1) && data.length > 0 && data.every((cell) => background(cell) === 'rgba(0, 0, 0, 0)'); })()",
+    expr: "(() => { const background = (cell) => getComputedStyle(cell).backgroundColor; const alpha = (colour) => { const parts = colour.match(/[\\d.]+/g).map(Number); return colour.startsWith('rgba') || colour.includes('/') ? parts[3] : 1; }; const grey = (colour) => { const parts = colour.match(/[\\d.]+/g).slice(0, 3).map(Number); return (Math.max(...parts) - Math.min(...parts)) / (colour.startsWith('rgb') ? 255 : 1) <= 0.03; }; const header = [...document.querySelectorAll('[data-okf-properties] thead th')]; const data = [...document.querySelectorAll('[data-okf-properties] tbody th, [data-okf-properties] tbody td')]; return header.every((cell) => alpha(background(cell)) > 0 && alpha(background(cell)) < 1 && grey(background(cell))) && data.length > 0 && data.every((cell) => background(cell) === 'rgba(0, 0, 0, 0)'); })()",
   },
   {
     message: "the title reaches 2.5:1, the smaller description text 2.2:1 and the value text 4:1",
