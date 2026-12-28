@@ -84,6 +84,30 @@ test("an edit that leaves the link-bearing values alone resolves no link again a
   assert.equal(run.session.frontmatter.result?.linkResults?.[0]?.status, "valid");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-027#S7
+test("a save that names a revision the document has moved past is refused as stale and writes nothing", async (context) => {
+  const run = await once(context);
+  await run.edit(textOf("target", "two"));
+  const save = (revision: number): void => {
+    run.manager.handlePageMessage(run.session, {
+      type: "previewFrontmatterSave", documentId: run.document.id, revision, requestId: run.session.stage!.requestId,
+      editId: "f1", fieldName: "see", fieldValue: "other",
+    });
+  };
+  const answer = (): unknown => run.posted.filter((message) => message.type === "previewFrontmatterResult").at(-1);
+  const rendered = run.document.revision;
+  await run.setText(textOf("target", "three"));
+  save(rendered);
+  await quiet();
+  assert.equal(run.document.getText(), textOf("target", "three"), "the document is unchanged");
+  assert.equal((answer() as { error?: string }).error, "The frontmatter field is stale or its value does not match the schema.");
+  // The same save against the shown revision is applied: only the revision refused the first one.
+  await run.edit(textOf("target", "four"));
+  save(run.document.revision);
+  await quiet();
+  assert.equal(run.document.getText(), textOf("other", "four"));
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-FM-015#S12
 test("an edit of a link-bearing value resolves the links once more", async (context) => {
   const run = await once(context);
@@ -169,6 +193,31 @@ test("the analysis key differs when a link root or where it comes from differs",
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-031#S5
+test("a remove of a required field is answered with its refusal and writes nothing", async (context) => {
+  const source = "---\ntype: note\ncount: 3\n---\n\n# Source\n";
+  const run = watchFixture({
+    files: {
+      "index.md": "# Bundle\n",
+      "_schema/note.schema.yaml": "type: object\nproperties:\n  type: { const: note }\n  count: { type: number }\nrequired: [type, count]\n",
+      "notes/source.md": source,
+    },
+    shown: "notes/source.md",
+  });
+  context.after(run.cleanup);
+  run.session.frontmatterConfiguration.bundleRoot = run.root;
+  await run.show();
+  run.manager.handlePageMessage(run.session, {
+    type: "previewFrontmatterSave", documentId: run.document.id, revision: run.document.revision,
+    requestId: run.session.stage!.requestId, editId: "r1", fieldName: "count", frontmatterAction: "remove",
+  });
+  await quiet();
+  const answer = run.posted.filter((message) => message.type === "previewFrontmatterResult").at(-1);
+  assert.equal(answer?.error, "Cannot remove required frontmatter field \"count\".");
+  assert.equal(run.document.getText(), source, "the document is unchanged");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-017#S2
 // @tests_req SwRS-MDOKFSTUDIO-FM-017#S9
 test("a click on a filename-stem link resolves it again, and the next analysis resolves every link again", async (context) => {
   const run = await once(context);
@@ -176,8 +225,9 @@ test("a click on a filename-stem link resolves it again, and the next analysis r
   const before = run.counts();
   const clicked = mock.method(run.manager.frontmatter, "analyzeLink");
   const request = `okf-link:${encodeURIComponent(JSON.stringify({ fieldPath: "see" }))}`;
-  await run.manager.links.resolve(run.session, request);
+  const followed = await run.manager.links.resolve(run.session, request);
   assert.equal(clicked.mock.callCount(), 1, "the clicked link is resolved at click time");
+  assert.deepEqual(followed, { kind: "local", path: path.join(run.root, "target.md"), suffix: "" }, "and then opened");
   await run.edit(textOf("target", "three"));
   assert.deepEqual(run.counts(), { analyses: before.analyses + 1, resolutions: before.resolutions + 1 });
 });

@@ -120,8 +120,8 @@ test("an invalidation during a build discards that build", async () => {
   assert.deepEqual(index.stems(), ["late", "one"], "the served index is a rebuild that sees the new file");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-FM-015#S2
-// @tests_req SwRS-MDOKFSTUDIO-FM-015#S7
+// @tests_req SwRS-MDOKFSTUDIO-FM-013#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-013#S3
 test("document-relative, bundle and project links resolve through the port", async () => {
   const f = fixture();
   f.memory.addFile("/ws/docs/sibling.md", "# s\n");
@@ -135,7 +135,10 @@ test("document-relative, bundle and project links resolve through the port", asy
   assert.equal(project.status, "valid");
   const bundle = await inspect(f, "bundle-relative", "top/file.md", f.at("docs/doc.md"), { bundleRoot: f.root });
   assert.equal(bundle.status, "valid");
-  assert.equal((await inspect(f, "document-relative", "nope.md")).status, "invalid");
+  const missing = await inspect(f, "document-relative", "nope.md");
+  assert.equal(missing.status, "invalid");
+  assert.equal(missing.code, "E10");
+  assert.match(missing.message ?? "", /target 'nope\.md' does not resolve to a file at 'target'/u);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-015#S1

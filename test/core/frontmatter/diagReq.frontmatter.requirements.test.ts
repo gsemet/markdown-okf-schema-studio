@@ -85,6 +85,15 @@ test("a JSON5 schema that cannot be parsed gives the generic table and one warni
   assert.deepEqual(result.fields.map((field) => field.name), ["type", "title"], "the fields are listed in source order");
   assert.match(renderPropertiesTable(result, true), /data-okf-warnings="1"/u);
 
+  // A trailing comma after the last property is not JSON once the comments are stripped.
+  const commaRoot = temporaryRoot();
+  fs.mkdirSync(path.join(commaRoot, "_schema"));
+  const trailing = "{ \"type\": \"object\", \"properties\": { \"title\": { \"type\": \"string\" }, } }";
+  fs.writeFileSync(path.join(commaRoot, "_schema", "Note.schema.json5"), trailing);
+  const comma = analyze(commaRoot, source);
+  assert.equal(comma.schemaFound, false);
+  assert.match(comma.info[0]!.message, /^Schema could not be parsed: /u);
+
   // Known issue: a YAML syntax error of the schema is not reported as a parse failure.
   const yamlRoot = temporaryRoot();
   fs.mkdirSync(path.join(yamlRoot, "_schema"));
@@ -135,6 +144,7 @@ test("an absolute link target is refused with an E10 error in POSIX, drive-lette
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-013#S5
 test("a bundle-relative target cannot leave its root, by path or through a symbolic link", needsSymlinks, async () => {
   const root = temporaryRoot();
   const bundle = path.join(root, "bundle");

@@ -11,6 +11,7 @@ import {
   KEYBOARD_SELECTION_ASSERTIONS,
   KEYBOARD_TABLE_CELL_ASSERTIONS,
   MAIN,
+  LEAN_FRAME_ASSERTIONS,
   MARK_CONTAINING_BLOCK_ASSERTIONS,
   NARROW,
   REVIEW_THREAD_CONTRAST_ASSERTIONS,
@@ -177,8 +178,11 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
       + "the toolbar theme button shows a steaming coffee cup icon.",
   },
   {
+    // @tests_req SwRS-MDOKFSTUDIO-FM-004#S3
+    // @tests_req SwRS-MDOKFSTUDIO-FM-004#S4
     id: "edit-paragraph-forced-cream",
     fixture: "08-okf-schema",
+    contentAssertions: LEAN_FRAME_ASSERTIONS,
     theme: "dark",
     previewThemeMode: "cream",
     ...WIDE,
@@ -795,8 +799,11 @@ export const SCENARIO_DEFINITIONS_1: ScenarioDefinition[] = [
     // @tests_req SwRS-MDOKFSTUDIO-FM-004#S1
     // @tests_req SwRS-MDOKFSTUDIO-FM-009#S1
     // @tests_req SwRS-MDOKFSTUDIO-FM-009#S6
+    // @tests_req SwRS-MDOKFSTUDIO-FM-004#S3
+    // @tests_req SwRS-MDOKFSTUDIO-FM-004#S4
     id: "okf-schema-table",
     fixture: "08-okf-schema",
+    contentAssertions: LEAN_FRAME_ASSERTIONS,
     theme: "dark",
     previewThemeMode: "white",
     ...WIDE,

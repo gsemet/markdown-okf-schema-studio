@@ -42,6 +42,7 @@ tested_in_files:
 - test/host-memory/preloadedSchemas.test.ts
 - test/integration/previewEditingSchemaSteps.ts
 - test/node-services/schemaFiles.test.ts
+- test/walks/frontmatter.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -93,7 +94,7 @@ When a document's frontmatter has a string type, Markdown OKF Studio SHALL use t
 
 | Input | Outcome |
 | --- | --- |
-| A schema exists for the type, the workspace is in Restricted Mode and the document has `type: Note` | No schema is looked up and no field is editable; the generic table shows the info row "Schema validation requires a trusted workspace; showing generic frontmatter." and an info badge |
+| A schema exists for the type, the workspace is in Restricted Mode and the document has `type: Note` | No schema is looked up; the generic table shows the info row "Schema validation requires a trusted workspace; showing generic frontmatter." and an info badge |
 | A document without a type in Restricted Mode | No info row is shown |
 | A Markdown file opened outside every workspace folder with a typed frontmatter | No schema is read |
 
@@ -110,7 +111,7 @@ When a document's frontmatter has a string type, Markdown OKF Studio SHALL use t
 ### Verification notes
 
 - Method: `test/core/frontmatter/okfFrontmatter.test.ts`, markers of the tests in `okfFrontmatter.test.ts` (schema folder search, schema file matcher, missing schema info row, analysis with schema resolution off; all scenarios).
-- Method: integration test of the untrusted workspace (generic table only; the info row in Restricted Mode is untested there).
+- Method: integration test of the untrusted workspace (generic table only) and `test/walks/frontmatter.test.ts` (the info row and badge in Restricted Mode).
 - Method: test/node-services/schemaFiles.test.ts (the folder is read once while unchanged, again after a file is added, and lists nothing once removed; a listing read right after the folder changed is not reused, with the folder's times frozen as in one clock step)
 - Criteria: The folder name in the message is the base name of the schema folder; the summary counts one info, also for a typed document in Restricted Mode.
 - Criteria: Schema resolution is off when the preview has restricted reads (no workspace folder, or an untrusted workspace).
@@ -119,7 +120,6 @@ When a document's frontmatter has a string type, Markdown OKF Studio SHALL use t
 ### Known issues
 
 - Known issue: a file outside every workspace folder in a trusted workspace is also told that schema validation requires a trusted workspace, which is misleading.
-- Known issue: the untrusted integration suite does not assert the info row.
 
 ### Related requirements
 

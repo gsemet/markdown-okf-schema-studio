@@ -7,6 +7,7 @@ import {
   cellMarkup,
   mapping,
   noop,
+  openBlockEditorWithSource,
   openFrontmatterValueEditor,
   propertiesMessage,
   shiftKey,
@@ -23,6 +24,7 @@ function openedFrontmatterEditors(harness: RuntimeHarness): RuntimeElement[] {
     element.getAttribute("data-okf-frontmatter-editor") === "true");
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-023#S4
 test("T21: in edit mode a plain click on an okf link opens the field editor and does not navigate", () => {
   const harness = createRuntimeHarness();
   const link = addOkfLink(harness);
@@ -32,6 +34,7 @@ test("T21: in edit mode a plain click on an okf link opens the field editor and 
   assert.equal(harness.messages.some((message) => message.type === "previewLink"), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-023#S4
 test("T21: Cmd or Ctrl click on an okf link in edit mode still navigates", () => {
   for (const modifier of [{ metaKey: true }, { ctrlKey: true }]) {
     const harness = createRuntimeHarness();
@@ -43,6 +46,7 @@ test("T21: Cmd or Ctrl click on an okf link in edit mode still navigates", () =>
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-023#S4
 test("T21: in reading mode a click on an okf link navigates", () => {
   const harness = createRuntimeHarness();
   const link = addOkfLink(harness);
@@ -157,6 +161,20 @@ function recordFocus<T>(body: (focused: RuntimeElement[]) => T): T {
   }
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-026#S1
+test("a list editor shows one labelled input per item, each with a handle and a remove button, and no Save or Cancel", () => {
+  const list = openListEditor('["a","b"]');
+  assert.deepEqual(list.inputs().map((input) => input.getAttribute("aria-label")), ["List item 1", "List item 2"]);
+  for (const row of list.rows()) {
+    const labels = row.childElements.map((part) => part.getAttribute("aria-label"));
+    assert.equal(labels[0], "Move list item");
+    assert.equal(labels.at(-1), "Remove list item");
+  }
+  assert.equal(list.addButton.textContent, "+ Add item");
+  assert.equal(list.harness.createdElements.some((element) =>
+    element.textContent === "Save" || element.textContent === "Cancel"), false);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-FM-026#S3
 test("T21: Enter in a list item inserts an empty item after it, focuses it, and does not save", () => {
   recordFocus((focused) => {
@@ -171,6 +189,7 @@ test("T21: Enter in a list item inserts an empty item after it, focuses it, and 
   });
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-026#S4
 test("T21: Enter in an empty last list item removes it and saves the list", () => {
   const list = openListEditor('["one"]');
   list.inputs()[0]!.dispatch("keydown", { key: "Enter", preventDefault: noop });
@@ -183,6 +202,7 @@ test("T21: Enter in an empty last list item removes it and saves the list", () =
   assert.equal(JSON.stringify(save?.fieldValue), '["one","two"]');
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-026#S4
 test("T21: Backspace in an empty middle list item removes it and focuses the previous input", () => {
   recordFocus((focused) => {
     const list = openListEditor('["one","","three"]');
@@ -198,6 +218,7 @@ test("T21: Backspace in an empty middle list item removes it and focuses the pre
   });
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-026#S4
 test("T21: Backspace in an empty first item focuses the next input, and in the only item the add button", () => {
   recordFocus((focused) => {
     const list = openListEditor('["","two"]');
@@ -213,6 +234,7 @@ test("T21: Backspace in an empty first item focuses the next input, and in the o
   });
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-026#S4
 test("T21: Backspace in a non-empty list item is left to the browser", () => {
   const list = openListEditor('["one","two"]');
   let prevented = false;
@@ -232,10 +254,12 @@ test("T21: Cmd or Ctrl+Enter in a list item saves the list", () => {
   }
 });
 
-test("T21: Enter while composing or with Shift does not touch the list", () => {
+// @tests_req SwRS-MDOKFSTUDIO-FM-026#S4
+test("T21: Enter while composing or with Shift or Alt does not touch the list", () => {
   const list = openListEditor('["one"]');
   list.inputs()[0]!.dispatch("keydown", { key: "Enter", isComposing: true, preventDefault: noop });
   list.inputs()[0]!.dispatch("keydown", { key: "Enter", shiftKey: true, preventDefault: noop });
+  list.inputs()[0]!.dispatch("keydown", { key: "Enter", altKey: true, preventDefault: noop });
   assert.equal(list.inputs().length, 1);
 });
 
@@ -400,6 +424,32 @@ test("T24: the text-input picker adds on Enter with afterField", () => {
   assert.equal(prevented, true);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-030#S4
+// @tests_req SwRS-MDOKFSTUDIO-FM-030#S5
+test("without schema fields the Add button waits for a typed name and adds it after the open row", () => {
+  const harness = createRuntimeHarness({ mapFrontmatter: true });
+  harness.frontmatterRow.closest("[data-okf-properties]")?.setAttribute("data-okf-available-fields", "[]");
+  openFrontmatterValueEditor(harness);
+  const input = harness.createdElements.find((element) =>
+    element.getAttribute("aria-label") === "Frontmatter field to add");
+  const confirm = harness.createdElements.find((element) =>
+    element.getAttribute("data-okf-frontmatter-operation") === "confirm-add");
+  assert.ok(input && confirm);
+  assert.equal(input.getAttribute("placeholder"), "New field name");
+  assert.equal(confirm.getAttribute("aria-label"), "Add selected frontmatter field");
+  assert.notEqual((confirm.style as { display?: string }).display, "none", "the button is shown");
+  assert.equal(confirm.disabled, true);
+  input.value = "owner";
+  input.dispatch("input");
+  assert.equal(confirm.disabled, false);
+  confirm.dispatch("click");
+  const message = harness.messages.at(-1);
+  assert.equal(message?.frontmatterAction, "add");
+  assert.equal(message?.fieldName, "owner");
+  assert.equal(message?.fieldValue, "");
+  assert.equal(message?.afterField, "lifecycle");
+});
+
 function customKeyHarness(attributes: Record<string, string> = {}) {
   const harness = createRuntimeHarness({ mapFrontmatter: true });
   const section = harness.frontmatterRow.closest("[data-okf-properties]");
@@ -490,6 +540,7 @@ test("T25: a pending frontmatter edit opens the editor of the new field and clea
   assert.equal(harness.getWebviewState().pendingFrontmatterEdit, undefined);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-037#S3
 test("T25: a pending frontmatter edit outside edit mode or for a missing row is dropped", () => {
   for (const savedState of [
     { editMode: false, pendingFrontmatterEdit: { fieldName: "lifecycle" } },
@@ -502,6 +553,7 @@ test("T25: a pending frontmatter edit outside edit mode or for a missing row is 
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-037#S3
 test("T25: an error result clears the pending frontmatter edit", () => {
   const { harness, select, customInput } = customKeyHarness();
   select.value = "__custom__";
@@ -522,6 +574,7 @@ test("T25: an error result clears the pending frontmatter edit", () => {
   assert.equal(harness.getWebviewState().pendingFrontmatterEdit, undefined);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-037#S2
 test("T25: a reload of the render that posted the add keeps the pending edit for the next render", () => {
   const harness = createRuntimeHarness({
     mapFrontmatter: true,
@@ -550,6 +603,7 @@ test("T25: saving a value from the pending edit's editor consumes the pending ed
   assert.equal(harness.getWebviewState().pendingFrontmatterEdit, undefined);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-037#S2
 test("T25: a later render does not reopen an editor that was already opened for the pending edit", () => {
   const first = createRuntimeHarness({
     mapFrontmatter: true,
@@ -568,9 +622,11 @@ test("T25: a later render does not reopen an editor that was already opened for 
   assert.equal(second.getWebviewState().pendingFrontmatterEdit, undefined);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-011#S1
 // @tests_req SwRS-MDOKFSTUDIO-FM-011#S3
 test("T30: previewPropertiesTable replaces the properties section in place", () => {
   const harness = createRuntimeHarness();
+  harness.windowState.scrollY = 300;
   const old = harness.currentProperties();
   assert.ok(old);
   assert.equal(old, harness.frontmatterProperties);
@@ -582,6 +638,22 @@ test("T30: previewPropertiesTable replaces the properties section in place", () 
   assert.deepEqual(harness.htmlInsertions.map((entry) => entry.position), ["beforebegin"]);
   assert.equal(current.innerHTML, cellMarkup("fresh"));
   assert.deepEqual(harness.previewContent.childElements, contentBefore, "nothing else in the content moved");
+  assert.equal(harness.windowState.scrollY, 300, "the reader stays where they were");
+
+  // An editor open in the body stays as it is, with what was typed in it.
+  const editing = createRuntimeHarness();
+  const textarea = openBlockEditorWithSource(editing);
+  textarea.value = "Second paragraph, still being typed.\n";
+  const editor = textarea.parentElement;
+  const siblings = [...editing.previewContent.childElements];
+  const posted = editing.messages.length;
+  editing.dispatchMessage(propertiesMessage(cellMarkup("fresh")));
+  assert.equal(editing.currentProperties()?.innerHTML, cellMarkup("fresh"));
+  assert.ok(editor && textarea.parentElement === editor, "the editor is still open");
+  assert.equal(textarea.value, "Second paragraph, still being typed.\n");
+  assert.deepEqual(editing.previewContent.childElements, siblings);
+  assert.deepEqual(editing.messages.slice(posted).filter((message) => String(message.type).startsWith("previewEdit")), [],
+    "nothing was saved or cancelled");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-011#S3
@@ -674,6 +746,7 @@ test("T30: a replacement closes the link tooltip, re-measures and keeps the desc
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-019#S1
+// @tests_req SwRS-MDOKFSTUDIO-FM-019#S2
 test("the frontmatter toggle collapses the table, survives a content patch and starts expanded on a fresh page", () => {
   const harness = createRuntimeHarness({ viewportWidth: 900 });
   assert.notEqual(harness.documentElement.getAttribute("data-okf-frontmatter-collapsed"), "true");
@@ -682,6 +755,8 @@ test("the frontmatter toggle collapses the table, survives a content patch and s
   assert.equal(harness.documentElement.getAttribute("data-okf-frontmatter-collapsed"), "true");
   assert.equal(harness.frontmatterToggleButton.getAttribute("aria-expanded"), "false");
   assert.equal(harness.frontmatterToggleButton.getAttribute("aria-label"), "Expand frontmatter properties");
+  // The harness keeps one toggle: it is set as the toggle of a new section arrives from the host.
+  harness.frontmatterToggleButton.setAttribute("aria-expanded", "true");
   harness.dispatchMessage(propertiesMessage(cellMarkup("fresh")));
   assert.equal(harness.documentElement.getAttribute("data-okf-frontmatter-collapsed"), "true");
   assert.equal(harness.frontmatterToggleButton.getAttribute("aria-expanded"), "false");
@@ -708,6 +783,7 @@ test("a page booted with the carried collapsed state starts collapsed; a carried
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-021#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-019#S4
 test("a press of the frontmatter toggle posts previewState with viewToggle and both states", () => {
   const harness = createRuntimeHarness({ viewportWidth: 900, carriedView: { descriptionsCollapsed: true } });
   harness.dispatchDocument("click", { target: harness.frontmatterToggleButton });
@@ -719,4 +795,29 @@ test("a press of the frontmatter toggle posts previewState with viewToggle and b
   harness.dispatchDocument("click", { target: harness.frontmatterToggleButton });
   assert.equal(harness.messages.at(-1)?.frontmatterCollapsed, false);
   assert.equal(harness.descriptionButton.getAttribute("aria-expanded"), "false", "the Description column is unchanged");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-019#S4
+test("Enter or Space on the table toggle stays the button's own activation and opens no editor", () => {
+  const harness = createRuntimeHarness({ viewportWidth: 900 });
+  harness.editModeButton.dispatch("click");
+  for (const key of ["Enter", " "]) {
+    let prevented = false;
+    harness.dispatchDocument("keydown", {
+      key, target: harness.frontmatterToggleButton, preventDefault: () => { prevented = true; },
+    });
+    assert.equal(prevented, false, `${JSON.stringify(key)} reaches the button`);
+  }
+  assert.equal(openedFrontmatterEditors(harness).length, 0);
+  // The Description column collapsed, then expanded, leaves the table as it is.
+  for (const expanded of [false, true]) {
+    harness.dispatchDocument("click", { target: harness.frontmatterToggleButton });
+    const table = harness.documentElement.getAttribute("data-okf-frontmatter-collapsed");
+    assert.equal(table, String(!expanded));
+    for (const columnCollapsed of ["true", "false"]) {
+      harness.dispatchDocument("click", { target: harness.descriptionButton });
+      assert.equal(harness.documentElement.getAttribute("data-okf-descriptions-collapsed"), columnCollapsed);
+      assert.equal(harness.documentElement.getAttribute("data-okf-frontmatter-collapsed"), table);
+    }
+  }
 });

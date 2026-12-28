@@ -48,7 +48,9 @@ implemented_in_files:
 tested_in_files:
 - test/core/configuration/frontmatterConfiguration.test.ts
 - test/core/frontmatter/diagReq.frontmatter.requirements.test.ts
+- test/core/frontmatter/fileLinks.holes.test.ts
 - test/core/frontmatter/fileLinks.test.ts
+- test/core/frontmatter/linkFiles.memory.test.ts
 - test/core/frontmatter/okfFrontmatter.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []

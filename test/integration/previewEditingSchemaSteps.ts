@@ -63,6 +63,7 @@ async function readIssueHighlights(frame: Frame): Promise<{
 }
 
 /** The table lists the schema fields in schema order; the badge counts the issues and a press focuses the first row with one. */
+// @accepts_req StRS-MDOKFSTUDIO-FM-003#S1
 // @tests_req SwRS-MDOKFSTUDIO-FM-009#S1
 // @tests_req SwRS-MDOKFSTUDIO-FM-010#S2
 // @tests_req SwRS-MDOKFSTUDIO-FM-010#S7
@@ -80,22 +81,45 @@ export async function stepSchemaOrderAndBadge(ctx: EditingContext): Promise<void
   assert.deepEqual(rowNames, schemaOrder.filter((name) => rowNames.includes(name)),
     "the declared fields are listed in the schema's order");
   assert.ok(rowNames.length > 10, "the schema fields are listed");
+  assert.deepEqual(await columnTitles(orderFrame), ["Name", "Value", "Description"]);
 
   const originalText = document.getText();
-  const brokenText = originalText.replace("\ncount: 2\n", "\ncount: two\n");
-  assert.notEqual(brokenText, originalText, "the fixture holds the count field the test breaks");
+  const brokenText = originalText
+    .replace("\ncount: 2\n", "\ncount: two\n")
+    .replace("\ntype: finding\n", "\ntype: finding\nundeclared_note: kept for the test\n");
+  assert.match(brokenText, /\ncount: two\n/u, "the fixture holds the count field the test breaks");
+  assert.match(brokenText, /\nundeclared_note: /u, "the key the schema does not declare is added");
+  // Undeclared keys are warnings only when asked: the badge then counts errors and warnings.
+  const configuration = vscode.workspace.getConfiguration("markdownOkfSchemaStudio.frontmatter");
+  const originalStrict = configuration.inspect<boolean>("strictAdditionalProperties")?.globalValue;
   // The outside edit targets the active, settled preview, as in stepSchemaProblem.
   await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
   await waitForCurrentPreview(document);
   const requestBefore = currentContext(document).requestId;
-  assert.equal(await vscode.workspace.applyEdit(replaceDocument(document, brokenText)), true);
+  await configuration.update("strictAdditionalProperties", true, vscode.ConfigurationTarget.Global);
   try {
+    assert.equal(await vscode.workspace.applyEdit(replaceDocument(document, brokenText)), true);
     await withPreviewEvidence(document, () => waitForCurrentPreview(document, requestBefore));
     await withPreviewEvidence(document, () => waitFor("the count field to carry its schema violation", () =>
       countRowHasError(getActivePreviewForTests()?.html ?? "") === true));
+    await withPreviewEvidence(document, () => waitForCurrentPreview(document));
     const frame = await previewFrame(page);
+    const undeclared = frame.locator('tr[data-okf-field="undeclared_note"].okf-warning');
+    await undeclared.waitFor({ timeout: 10_000 });
+    assert.match(await undeclared.getAttribute("title") ?? "", /not declared/u, "the warning says why");
+    const allRows = await frame.locator("tr[data-okf-field]").evaluateAll((rows) =>
+      rows.map((row) => row.getAttribute("data-okf-field") ?? ""));
+    assert.ok(allRows.indexOf("undeclared_note") > Math.max(...schemaOrder.map((name) => allRows.indexOf(name))),
+      `the undeclared key follows the declared ones: ${allRows.join(", ")}`);
+    const count = frame.locator('tr[data-okf-field="count"]');
+    assert.match(await count.getAttribute("class") ?? "", /\bokf-error\b/u, "the wrong value is marked on its row");
+    assert.match(await count.getAttribute("title") ?? "", /must be integer/u, "the row gives the reason");
     const badge = frame.locator("[data-okf-badge]");
-    assert.ok(Number(await badge.getAttribute("data-okf-errors")) > 0, "the badge counts the errors");
+    const errors = Number(await badge.getAttribute("data-okf-errors"));
+    const warnings = Number(await badge.getAttribute("data-okf-warnings"));
+    assert.ok(errors > 0, "the badge counts the errors");
+    assert.ok(warnings > 0, "the badge counts the warnings");
+    assert.ok((await badge.innerText()).trim().startsWith(`✖ ${errors} ⚠ ${warnings}`), "errors first, then warnings");
     assert.match(await badge.getAttribute("aria-label") ?? "", /first frontmatter issue/iu);
     // The page clears the highlight 1.5 s after the press: a read after the click can come too late on a
     // slow runner. A recorder installed before the click keeps the cell the press highlighted.
@@ -109,13 +133,28 @@ export async function stepSchemaOrderAndBadge(ctx: EditingContext): Promise<void
     const { record } = await readIssueHighlights(frame);
     assert.equal(record.length, 1, "the badge press highlights one cell");
     assert.equal(record[0]!.field, "count", "the badge press goes to the first row with an issue");
+    await frame.waitForFunction(() => {
+      const focused = window.document.activeElement;
+      if (!focused?.matches('tr[data-okf-field="count"] [data-okf-edit-cell="value"]')) return false;
+      const box = focused.getBoundingClientRect();
+      return box.top >= 0 && box.bottom <= window.innerHeight;
+    }, undefined, { timeout: 10_000 });
   } finally {
+    await configuration.update("strictAdditionalProperties", originalStrict, vscode.ConfigurationTarget.Global);
     assert.equal(await vscode.workspace.applyEdit(replaceDocument(document, originalText)), true);
     await withPreviewEvidence(document, () => waitFor("the count field to be valid again", () =>
       countRowHasError(getActivePreviewForTests()?.html ?? "") === false));
     await withPreviewEvidence(document, () => waitForCurrentPreview(document));
   }
 }
+
+/** The column titles of the properties table, without the buttons a title holds. */
+const columnTitles = (frame: Frame): Promise<string[]> => frame.locator("table.okf-properties thead th")
+  .evaluateAll((cells) => cells.map((cell) => {
+    const copy = cell.cloneNode(true) as Element;
+    for (const button of copy.querySelectorAll("button, .okf-description-restore")) button.remove();
+    return (copy.textContent ?? "").trim();
+  }));
 
 /** The opening tag of the `count` row of the properties table, whatever its attribute order. */
 function countRowTag(html: string): string | undefined {
@@ -144,9 +183,8 @@ async function withPreviewEvidence(document: vscode.TextDocument, wait: () => Pr
 }
 
 /** A document of a type finds the schema of its type; a schema that cannot be parsed is reported by a warning row. */
-// @tests_req SwRS-MDOKFSTUDIO-FM-006#S4
+// @tests_req SwRS-MDOKFSTUDIO-FM-006#S2
 // @tests_req SwRS-MDOKFSTUDIO-FM-007#S5
-// @tests_req SwRS-MDOKFSTUDIO-FM-007#S7
 export async function stepSchemaProblem(ctx: EditingContext): Promise<void> {
   const { document, directory } = ctx;
   await vscode.window.showTextDocument(document, vscode.ViewColumn.One);

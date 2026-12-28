@@ -64,10 +64,12 @@ test("default capacity is 200 and rejects invalid capacities", () => {
   assert.throws(() => new BoundedMap(0), RangeError);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-005#S6
 test("migration folds legacy keys into the map, preserves values and deletes the old keys", async () => {
   const storage = new FakeStorage();
   storage.data.set("descriptionsCollapsed:file:///a.md", true);
   storage.data.set("descriptionsCollapsed:file:///b.md", false);
+  storage.data.set("descriptionsCollapsed:file:///c.md", true);
   storage.data.set("descriptionsCollapsed:file:///junk.md", "yes");
   storage.data.set("previewThemeMode", "dark");
   const map = loadCollapsedMap(storage);
@@ -75,6 +77,7 @@ test("migration folds legacy keys into the map, preserves values and deletes the
   assert.equal(map.peek("file:///a.md"), true, "visible before storage settles");
   await done;
   assert.equal(map.peek("file:///b.md"), false);
+  assert.equal(map.peek("file:///c.md"), true);
   assert.equal(map.has("file:///junk.md"), false);
   assert.deepEqual([...storage.keys()].sort(), [DESCRIPTIONS_COLLAPSED_KEY, "previewThemeMode"].sort());
   const reloaded = loadCollapsedMap(storage);
@@ -82,6 +85,7 @@ test("migration folds legacy keys into the map, preserves values and deletes the
   assert.equal(reloaded.peek("file:///b.md"), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-005#S6
 test("migration is a no-op without legacy keys and keeps newer map entries over legacy ones", async () => {
   const storage = new FakeStorage();
   const map = new BoundedMap<boolean>(200, [["file:///a.md", false]]);
@@ -106,9 +110,10 @@ test("migration respects the cap", async () => {
   assert.equal(storage.keys().length, 1);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-005#S7
 test("loading ignores a malformed stored value", () => {
   const storage = new FakeStorage();
-  storage.data.set(DESCRIPTIONS_COLLAPSED_KEY, [["ok", true], ["bad", "x"], 5, null]);
+  storage.data.set(DESCRIPTIONS_COLLAPSED_KEY, [["ok", true], ["bad", "x"], ["number", 1], 5, null]);
   assert.deepEqual(loadCollapsedMap(storage).entries(), [["ok", true]]);
   storage.data.set(DESCRIPTIONS_COLLAPSED_KEY, "nope");
   assert.equal(loadCollapsedMap(storage).size, 0);

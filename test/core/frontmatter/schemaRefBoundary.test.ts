@@ -195,3 +195,48 @@ test("a second analysis of the same document still shows the row: the refusal is
     cleanup(where);
   }
 });
+
+const extraOf = (schema: Record<string, unknown>): unknown => (schema.properties as Record<string, unknown>).extra;
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-007#S3
+test("relative references: a cycle, a key of the file, a second use of a file and a missing file", () => {
+  const files = {
+    "bundle/_schema/a.schema.yaml": "type: object\nproperties:\n  next:\n    $ref: b.schema.yaml\n",
+    "bundle/_schema/b.schema.yaml": "type: object\nproperties:\n  back:\n    $ref: a.schema.yaml\n",
+    "bundle/_schema/base.schema.yaml": "defs:\n  type: number\n",
+    "bundle/_schema/cycle.schema.yaml": "type: object\nproperties:\n  extra:\n    $ref: a.schema.yaml\n",
+    "bundle/_schema/key.schema.yaml": "type: object\nproperties:\n  extra:\n    $ref: base.schema.yaml#defs\n",
+    "bundle/_schema/twice.schema.yaml": "type: object\nproperties:\n  a:\n    $ref: base.schema.yaml\n  b:\n    $ref: base.schema.yaml\n",
+    "bundle/_schema/missing.schema.yaml": "type: object\nproperties:\n  extra:\n    $ref: nope.yaml\n  other:\n    $ref: nope.yaml#/x\n",
+  };
+  const where = layout(files);
+  try {
+    // a.schema.yaml and b.schema.yaml refer to each other: the first copy of each is inlined, the
+    // reference back to it stays a reference to the schema root, and the analysis ends.
+    assert.deepEqual(extraOf(resolved(where, "cycle.schema.yaml").schema), {
+      type: "object",
+      properties: { next: { type: "object", properties: { back: { $ref: "#" } } } },
+    });
+    assert.deepEqual(extraOf(resolved(where, "key.schema.yaml").schema), { type: "number" });
+    assert.deepEqual(resolved(where, "twice.schema.yaml").schema.properties, { a: { defs: { type: "number" } }, b: { $ref: "#" } });
+    assert.deepEqual(resolved(where, "missing.schema.yaml").schema.properties, { extra: { $ref: "#" }, other: { $ref: "#/x" } });
+  } finally {
+    cleanup(where);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-007#S4
+test("a standard JSON pointer fragment leaves the property without a schema and the schema does not compile", () => {
+  const where = layout({
+    "bundle/_schema/finding.schema.yaml": schemaWith("base.schema.yaml#/defs/s"),
+    "bundle/_schema/base.schema.yaml": "defs:\n  s:\n    type: number\n",
+  });
+  try {
+    assert.equal(extraOf(resolved(where).schema), undefined);
+    const rows = analyze(where).info.filter((issue) => issue.severity === "error").map((issue) => issue.message);
+    assert.equal(rows.length, 1);
+    assert.match(rows[0], /^Schema validation failed to run: schema is invalid: /u);
+  } finally {
+    cleanup(where);
+  }
+});

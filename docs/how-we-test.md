@@ -308,6 +308,9 @@ labels, toctrees, grids, tabs, figures, tables, math and `conf.py` warnings of a
 the real JAR included, with two exceptions: path `S3` of DIAG-006 and of DIAG-008 (an engine that is
 not there) in the installed VSIX window, where the walk deletes the engine's file from the installed
 copy; and path `S1` of DIAG-005, walked by the live chart scenario of the integration run.
+`frontmatter-schema` accepts the use cases of the properties table in a trusted window: reading it, the
+schema that describes it and the generic table without one. The other paths of the scope `frontmatter` are
+accepted in the integration run.
 `block-editing` and `palette-slash` accept editing paths in a trusted window: text written on a blank
 line and a block moved with an arrow, then the paths of the palette, the slash menu and the clipboard
 that no integration test accepts.
@@ -317,7 +320,7 @@ converted to a list-table and back from its raw text box, and the document ends 
 to `S3` of StRS-MDOKFSTUDIO-REVIEW-005 and path `S1` of StRS-MDOKFSTUDIO-REVIEW-008; the other review
 paths are accepted by real-window suites of `integration`.
 
-Groups with acceptance files: `rendering-core`, `code-blocks`, `gfm`, `myst`, `diagrams`, `layout-width`, `theme-zoom`, `toolbar-navigation`, `block-editing`, `palette-slash`, `table-editing`, `review-annotations`, `lifecycle-sync`, `trust-security`.
+Groups with acceptance files: `rendering-core`, `code-blocks`, `gfm`, `myst`, `diagrams`, `frontmatter-schema`, `layout-width`, `theme-zoom`, `toolbar-navigation`, `block-editing`, `palette-slash`, `table-editing`, `review-annotations`, `lifecycle-sync`, `trust-security`.
 The other groups have no acceptance file yet.
 
 - Command: `just ci-acceptance [GROUP]`; with no group, it runs every group that has a file.

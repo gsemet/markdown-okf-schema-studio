@@ -40,7 +40,9 @@ implemented_in_files:
 - src/page/features/frontmatterValueEditor.ts
 tested_in_files:
 - test/core/frontmatter/okfFrontmatterPatches.test.ts
+- test/page/fmtableReqFrontmatter.requirements.test.ts
 - test/page/runtimeFrontmatterEditor.test.ts
+- test/walks/frontmatter.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---

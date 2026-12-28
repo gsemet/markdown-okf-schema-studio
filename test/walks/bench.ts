@@ -26,6 +26,9 @@
  *
  * A walk fails when its host logged an error: the check is made as the walk closes, at the end of the
  * test at the latest. A walk that expects an error takes it out of `host.errors`.
+ *
+ * The files are in memory unless the walk asks for a folder on the disk (`onDisk`), which the
+ * product's Node services read: a walk on schema files needs them.
  */
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
@@ -54,6 +57,9 @@ import { createMemoryDocumentStore } from "../../src/host-memory/memoryDocumentS
 import { createMemoryHostPorts } from "../../src/host-memory/memoryHostPorts";
 import { replacementEdit } from "../../src/host-web/textChanges";
 import { createNodeProcessRunner } from "../../src/node-services/processRunner";
+import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
+import { nodeHostPaths } from "../../src/node-services/paths";
+import { nodeSchemaFiles } from "../../src/node-services/schemaFiles";
 import { PreviewManager } from "../../src/session/previewManager";
 import type { PreviewSession } from "../../src/session/previewSession";
 import { closePages, fileBrowser, TIMEOUT_MS } from "../page/chromiumPage";
@@ -64,7 +70,7 @@ export { TIMEOUT_MS };
 
 const repository = path.resolve(__dirname, "../../..");
 const BUNDLE = path.join(repository, "out", "bundle");
-/** The workspace folder of a walk: it exists in memory only. */
+/** The workspace folder of a walk whose files are in memory. */
 const WORKSPACE = path.resolve("/studio-walk/workspace");
 const PREVIEW_VIEW = "markdown-okf-schema-studio.preview";
 const SAVE_COMMAND = "markdown-okf-schema-studio.saveDocument";
@@ -96,6 +102,13 @@ export interface WalkSetup {
   trusted?: boolean;
   /** The settings the user already set, by full name (`markdownOkfSchemaStudio.preview.…`). */
   settings?: Readonly<Record<string, unknown>>;
+  /**
+   * The workspace is a folder on the disk, made for the walk and removed after it, which the session
+   * reads with the product's Node services (files, path facts, schema files); in memory by default.
+   */
+  onDisk?: boolean;
+  /** A file saved with `saveFile` is told to the file watchers of the session, as VS Code tells them. */
+  watched?: boolean;
   /** Files of `out/bundle/` the page is not served, by name: an installation that lacks them. */
   withheld?: readonly string[];
   /**
@@ -129,6 +142,8 @@ export interface HostRecord {
   readonly openedLinks: string[];
   /** Every program the host started, in order (see `realPrograms`). */
   readonly programs: ProgramRun[];
+  /** Every document the host was asked to show: its path in the workspace, and the line selected (from 0). */
+  readonly shown: Array<{ file: string; line: number | undefined }>;
   /** Every error the host logged: the walk fails on one still here as it closes. */
   readonly errors: string[];
   /** The problems the host lists now, by document. */
@@ -322,21 +337,29 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
   if (!browser) return undefined;
 
   const record: HostRecord = {
-    writes: [], clipboard: [], notices: [], openedLinks: [], programs: [], errors: [], problems: new Map(),
+    writes: [], clipboard: [], notices: [], openedLinks: [], programs: [], shown: [], errors: [], problems: new Map(),
   };
   const trusted = setup.trusted ?? true;
-  const workspace = setup.realPrograms
-    ? fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "studio-walk-")))
-    : WORKSPACE;
+  const onDisk = setup.onDisk === true;
+  // The folder on the disk is inside one of its own, so a `../` file is removed with it.
+  const temporary = onDisk || setup.realPrograms
+    ? fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "studio-walk-"))) : undefined;
+  const workspace = temporary === undefined ? WORKSPACE : path.join(temporary, "workspace");
   const pathOf = (file: string): string => path.resolve(workspace, file);
   const relativeOf = (file: string): string => path.relative(workspace, file).split(path.sep).join("/");
-  const files = Object.assign(createPlatformMemoryFileSystem(), { caseInsensitivePaths: process.platform === "win32" });
-  files.addDirectory(workspace);
+  const memory = Object.assign(createPlatformMemoryFileSystem(), { caseInsensitivePaths: process.platform === "win32" });
+  const files = onDisk ? createNodeFileSystem() : memory;
+  if (temporary !== undefined) fs.mkdirSync(workspace);
+  if (!onDisk) memory.addDirectory(workspace);
   for (const [name, content] of Object.entries(setup.files)) {
-    if (typeof content === "string") files.addFile(pathOf(name), content);
+    const file = pathOf(name);
+    if (onDisk) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, content);
+    } else if (typeof content === "string") memory.addFile(file, content);
     else {
-      files.addDirectory(path.dirname(pathOf(name)));
-      await files.writeFile(pathOf(name), content);
+      memory.addDirectory(path.dirname(file));
+      await memory.writeFile(file, content);
     }
     if (setup.realPrograms) {
       fs.mkdirSync(path.dirname(pathOf(name)), { recursive: true });
@@ -344,7 +367,18 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     }
   }
   const inMemory = (file: string): boolean =>
-    files.memory.fileExists(file.replace(/^[A-Za-z]:/u, "").split(path.sep).join("/"));
+    memory.memory.fileExists(file.replace(/^[A-Za-z]:/u, "").split(path.sep).join("/"));
+
+  // The watches of the session, told by `changeFile`, and by `saveFile` when the walk asks for it.
+  const watches = new Set<Watched>();
+  /** Tells the watches that cover `file` that it was created, or changed when it `existed`. */
+  const tellWatchers = (file: string, existed: boolean): void => {
+    for (const watched of [...watches]) {
+      const base = watched.base ?? workspace;
+      if (!liesIn([base], file) || !watched.matches(path.relative(base, file).split(path.sep).join("/"))) continue;
+      (existed ? watched.changed : watched.created).fire(file);
+    }
+  };
 
   // The server: the assigned pages, and the files of the allowed folders.
   let roots: readonly string[] = [];
@@ -414,14 +448,13 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     },
   };
 
-  const ports = createMemoryHostPorts(files.memory);
+  const ports = createMemoryHostPorts(memory.memory);
   const folder = { id: idOf(workspace), path: workspace, name: "workspace" };
   const folderOf = (file: string) => (file === workspace || liesIn([workspace], file) ? folder : undefined);
 
   // The settings the user set; every other one has its default.
   const settings = new Map<string, unknown>(Object.entries(setup.settings ?? {}));
   const settingsChanged = new EventSource<SettingsChange>();
-  const watches = new Set<Watched>();
   const runner = createNodeProcessRunner();
   let programsRunning = 0;
   const processes: ProcessRunner = setup.realPrograms
@@ -473,14 +506,14 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     capabilities: { undo: true, save: true, processes: true, watch: true, editorPairing: true, trust: true },
     documents,
     // A program of the machine lies outside the workspace: its `stat` is the disk's.
-    files: setup.realPrograms
-      ? { ...files, stat: (file) => (liesIn([workspace], file) ? files.stat(file) : diskStat(file)) }
+    files: setup.realPrograms && !onDisk
+      ? { ...memory, stat: (file) => (liesIn([workspace], file) ? memory.stat(file) : diskStat(file)) }
       : files,
-    paths: {
-      canonicalPath: (file) => path.resolve(file),
-      sourceExists: inMemory,
-      userName: () => undefined,
-    },
+    paths: onDisk
+      ? { ...nodeHostPaths, userName: () => undefined }
+      : { canonicalPath: (file) => path.resolve(file), sourceExists: inMemory, userName: () => undefined },
+    // Without this port the session loads the schema folders through `files` itself.
+    ...(onDisk ? { schemaFiles: nodeSchemaFiles } : {}),
     renderQueues: { create: (options) => new BuildQueue({ canonicalize: (file) => path.resolve(file), ...options }) },
     linkedTargets: ports.linkedTargets,
     settings: {
@@ -570,8 +603,9 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     },
     processes,
     navigation: {
-      showDocument: async (documentId) => {
+      showDocument: async (documentId, selection) => {
         record.openedLinks.push(documentId);
+        record.shown.push({ file: relativeOf(documents.pathOf(documentId)), line: selection?.start.line });
         // As VS Code: its editor opens and becomes the active one, so the side preview follows it.
         if (documentId.toLowerCase().endsWith(".md")) manager.events.onActiveDocumentChanged(await documents.open(documentId));
         return "other" as const;
@@ -621,7 +655,7 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
     for (const settled of tails) await settled();
     await closePages(browser);
     await server.close();
-    if (setup.realPrograms) fs.rmSync(workspace, { recursive: true, force: true, maxRetries: 5 });
+    if (temporary !== undefined) fs.rmSync(temporary, { recursive: true, force: true, maxRetries: 5 });
     return record.errors;
   };
   running.push(shutDown);
@@ -758,17 +792,22 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
       },
       changeFile: async (name, content) => {
         const file = pathOf(name);
-        const known = inMemory(file);
-        files.addFile(file, content);
-        for (const watched of [...watches]) {
-          const relative = path.relative(watched.base ?? workspace, file).split(path.sep).join("/");
-          if (!watched.matches(relative) || relative.startsWith("../")) continue;
-          (known ? watched.changed : watched.created).fire(file);
-        }
+        const known = onDisk ? fs.existsSync(file) : inMemory(file);
+        if (onDisk) {
+          fs.mkdirSync(path.dirname(file), { recursive: true });
+          fs.writeFileSync(file, content);
+        } else memory.addFile(file, content);
+        tellWatchers(file, known);
       },
-      saveFile: async (file, text) => {
-        await files.writeFile(pathOf(file), new TextEncoder().encode(text));
-        if (path.basename(file) === "conf.py") await manager.events.onConfFileEvent(pathOf(file));
+      saveFile: async (name, text) => {
+        const file = pathOf(name);
+        const existed = await files.stat(file).then(() => true, () => false);
+        await files.writeFile(file, new TextEncoder().encode(text));
+        if (setup.watched === true) {
+          tellWatchers(file, existed);
+          ports.linkedTargets.fire(file);
+        }
+        if (path.basename(file) === "conf.py") await manager.events.onConfFileEvent(file);
       },
       changeSettings: (values) => {
         for (const [name, value] of Object.entries(values)) settings.set(name, value);

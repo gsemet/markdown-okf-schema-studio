@@ -490,8 +490,16 @@ def check_link_details(page: Page, scenario: dict, failures: list[Failure]) -> N
         excerpt: excerpt?.textContent || '', clipped: Boolean(excerpt && excerpt.scrollWidth > excerpt.clientWidth),
         ellipsis: style?.textOverflow, overflow: style?.overflowX,
         lineLabel: document.querySelector('.okf-link-line')?.textContent || '',
+        layout: getComputedStyle(document.querySelector('[data-okf-properties] .okf-properties')).tableLayout,
+        pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+        spilled: [...document.querySelectorAll('[data-okf-properties] td [data-okf-value-display]')].filter((value) =>
+          value.getBoundingClientRect().right > value.closest('td').getBoundingClientRect().right + 1).length,
       };
     }""")
+    # A narrow preview fixes the columns and wraps inside them; a wide one keeps the automatic layout.
+    layout = "fixed" if scenario["width"] <= 640 else "auto"
+    if result["layout"] != layout or result["pageOverflow"] > 0 or result["spilled"]:
+        failures.append(Failure(scenario["page"], f"properties table layout at {scenario['width']} px: {result}"))
     if result["count"] != 2 or "description:" not in result["alpha"] or "description:" in result["beta"]:
         failures.append(Failure(scenario["page"], f"link-detail metadata contract failed: {result}"))
     if not result["excerpt"] or not result["clipped"] or result["ellipsis"] != "ellipsis" or result["overflow"] != "hidden":

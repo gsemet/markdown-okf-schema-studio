@@ -204,6 +204,21 @@ test("a followed pending frontmatter link opens its target", async () => {
   assert.deepEqual(run.calls.shown, [`file://${run.targetPath}`]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-017#S2
+test("a link whose marker no line of the target carries still opens the target, at the top", async () => {
+  const targetPath = path.join(os.tmpdir(), "okf-links-pending", "target.md");
+  const run = harness({ link: {
+    fieldPath: "see", arrayIndex: 2, status: "valid", resolvedPath: targetPath, normalizedTarget: "target.md",
+    resolution: "document-relative", basenameMarker: "@ref", idMarker: "id",
+  } });
+  // The target of the harness is an empty file.
+  // No line is named: the target opens at its top.
+  assert.deepEqual(await run.controller.resolve(run.preview, run.request), { kind: "local", path: targetPath, suffix: "" });
+  await run.click();
+  assert.deepEqual(run.calls.warnings, []);
+  assert.deepEqual(run.calls.shown, [`file://${targetPath}`]);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-FM-017#S8
 test("a result computed for a revision that changed during the resolution is neither followed nor warned about", async () => {
   const run = harness({

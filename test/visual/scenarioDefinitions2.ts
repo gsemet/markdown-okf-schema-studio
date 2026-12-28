@@ -57,6 +57,9 @@ import {
   plantUmlFileAssertions,
   PLANTUML_THEME_SPRITE_ASSERTIONS,
   plantUmlIncludeAssertions,
+  LEAN_FRAME_ASSERTIONS,
+  SCHEMA_ERROR_NARROW_ASSERTIONS,
+  SCHEMA_ERROR_ROW_ASSERTIONS,
   PROPERTIES_HIDDEN_ASSERTIONS,
   RESTRICTED_EDITS_ASSERTIONS,
   RESTRICTED_PAGE_ASSERTIONS,
@@ -323,8 +326,11 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
   },
   {
     // @tests_req SwRS-MDOKFSTUDIO-FM-004#S1
+    // @tests_req SwRS-MDOKFSTUDIO-FM-004#S3
+    // @tests_req SwRS-MDOKFSTUDIO-FM-004#S4
     id: "okf-schema-dark",
     fixture: "08-okf-schema",
+    contentAssertions: LEAN_FRAME_ASSERTIONS,
     theme: "dark",
     ...WIDE,
     scroll: { kind: "top" },
@@ -358,8 +364,10 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
   {
     // @tests_req SwRS-MDOKFSTUDIO-FM-007#S5
     // @tests_req SwRS-MDOKFSTUDIO-FM-007#S6
+    // @tests_req SwRS-MDOKFSTUDIO-FM-004#S3
     id: "schema-validation-error-dark",
     fixture: "10-schema-validation-error",
+    contentAssertions: SCHEMA_ERROR_ROW_ASSERTIONS,
     theme: "dark",
     ...WIDE,
     height: 500,
@@ -368,8 +376,10 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       "An unsupported schema keyword produces a red diagnostic across all three table columns.",
   },
   {
+    // @tests_req SwRS-MDOKFSTUDIO-FM-004#S3
     id: "schema-validation-error-light",
     fixture: "10-schema-validation-error",
+    contentAssertions: SCHEMA_ERROR_ROW_ASSERTIONS,
     theme: "light",
     ...WIDE,
     height: 500,
@@ -378,8 +388,24 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
       "The schema-compilation failure uses the same full-width red treatment in a light theme.",
   },
   {
+    // @tests_req SwRS-MDOKFSTUDIO-FM-004#S3
+    id: "frontmatter-schema/v36-schema-compile-error-cream-900",
+    fixture: "10-schema-validation-error",
+    contentAssertions: SCHEMA_ERROR_ROW_ASSERTIONS,
+    theme: "dark",
+    previewThemeMode: "cream",
+    ...WIDE,
+    height: 500,
+    scroll: { kind: "top" },
+    description:
+      "The schema-compilation failure keeps its full-width red row in the cream preview theme.",
+  },
+  {
+    // @tests_req SwRS-MDOKFSTUDIO-FM-007#S9
+    // @tests_req SwRS-MDOKFSTUDIO-FM-004#S5
     id: "schema-validation-error-narrow",
     fixture: "10-schema-validation-error",
+    contentAssertions: SCHEMA_ERROR_NARROW_ASSERTIONS,
     theme: "light",
     ...NARROW,
     height: 650,
@@ -714,6 +740,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
   })),
   ...["white", "dark"].flatMap((mode) => [WIDE, NARROW].map((viewport) => ({
     // @tests_req SwRS-MDOKFSTUDIO-FM-016#S1
+    // @tests_req SwRS-MDOKFSTUDIO-FM-004#S5
     id: `frontmatter-link-details-${mode}-${viewport.width}`,
     fixture: "14-frontmatter-links",
     theme: "dark",
@@ -949,6 +976,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
     description: "A schema-typed document with a field the schema does not declare, with the strict setting on: the field gets a warning and the badge counts it.",
   },
   {
+    // @tests_req SwRS-MDOKFSTUDIO-FM-002#S1
     // @tests_req SwRS-MDOKFSTUDIO-FM-002#S3
     // @tests_req SwRS-MDOKFSTUDIO-FM-002#S4
     id: "frontmatter-schema/v22-properties-hidden-light-900",

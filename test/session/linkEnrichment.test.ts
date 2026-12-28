@@ -291,3 +291,14 @@ test("O-4: the host's record keeps the table the page shows after a refresh, so 
   next.sanitizedChunks[1] = { ...next.sanitizedChunks[1]!, key: "b2" };
   assert.equal(planContentPatchDelta(record, next), undefined, "a table that differs from the page's sends the whole content");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-011#S2
+test("a table that changes while the page is not ready loads the whole document instead of patching", async (context) => {
+  const run = await pendingPage(context);
+  // The page has not reported ready for the current render.
+  run.preview.page.readyRequestId = 0;
+  await run.enrich();
+  await until(() => String(run.preview.panel.html).includes('data-okf-link-status="valid"'), "the reloaded document");
+  assert.deepEqual(run.tables(), [], "no table is patched into a page that is not ready");
+  assert.match(String(run.preview.panel.html), /<main id="sphinx-myst-preview-content">/u);
+});

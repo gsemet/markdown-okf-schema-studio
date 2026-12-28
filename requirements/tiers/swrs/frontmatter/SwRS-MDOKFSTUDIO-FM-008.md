@@ -30,6 +30,7 @@ implemented_in_files:
 - src/core/frontmatter/schemaRegistry.ts
 tested_in_files:
 - test/core/frontmatter/schemaRegistry.test.ts
+- test/host-memory/preloadedSchemas.test.ts
 - test/session/diagReq.settings.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []

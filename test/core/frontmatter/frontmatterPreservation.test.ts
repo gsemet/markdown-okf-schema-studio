@@ -221,7 +221,6 @@ for (const edit of valueEdits) {
 // ---- Structural edits (contract for T06) ----
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-029#S3
-// @tests_req SwRS-MDOKFSTUDIO-FM-029#S6
 test("structural F2 rename title to heading keeps the trailing comment", () => {
   const patch = createFrontmatterFieldRenamePatch(F2, "title", "heading");
   assert.ok(patch, "patch must be produced");
@@ -238,6 +237,7 @@ test("structural F2 remove links deletes exactly that line", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-031#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-031#S3
 test("structural F2 remove tags deletes exactly the sequence lines", () => {
   const patch = createFrontmatterFieldRemovePatch(F2, "tags");
   assert.ok(patch, "patch must be produced");
@@ -303,6 +303,7 @@ test("structural add to an empty frontmatter block writes the pair into the fenc
   assert.equal(applyPatch(source, patch), "---\nowner: Ana\n---\nBody\n");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-033#S4
 test("structural F1 add of a list uses the compact sequence style", () => {
   const patch = createFrontmatterFieldPatch(F1, "owner", ["a", "b"]);
   assert.ok(patch, "patch must be produced");
@@ -447,6 +448,7 @@ test("add after a list keeps a column-0 comment with the next field", () => {
   );
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-031#S3
 test("removing the only field leaves a valid empty mapping", () => {
   const source = "---\ntitle: x\n---\nBody\n";
   const patch = createFrontmatterFieldRemovePatch(source, "title");

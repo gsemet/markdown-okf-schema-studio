@@ -28,6 +28,18 @@ Reason: CR-714. The use cases of the markdown-extensions area had no walk of the
 - StRS-MDOKFSTUDIO-MDEXT-001 S1: walked in test/walks/markdown-extensions.test.ts and accepted in real VS Code by test/integration/acceptance/gfm.acceptance.ts. StRS-MDOKFSTUDIO-MDEXT-002 S1 is walked in the same walk file, and accepted by test/integration/radioChoice.test.ts as before.
 - SwRS-MDOKFSTUDIO-MDEXT-001 to MDEXT-006: the scenarios that no test marked now have one, and markers that named another scenario are moved or removed. Verification notes of MDEXT-002 to MDEXT-006 (proposed) corrected.
 
+### Use case walks of the frontmatter area, tested and accepted; SwRS-MDOKFSTUDIO-FM-003 S2, FM-006 S6 and FM-034 S9 corrected to the product
+
+Reason: CR-712. The use cases of the frontmatter area had no walk of their paths, or a walk on part of the product, and 63 scenarios had no test. No statement of a requirement and no StRS text changes; one defect found by a walk is fixed here.
+
+- SwRS-MDOKFSTUDIO-FM-003 S2 and FM-006 S6 (proposed): Restricted Mode looks up no schema and shows the generic table, but does not lock the fields; "no field is editable" is removed (owner decision, 2026-12-26).
+- SwRS-MDOKFSTUDIO-FM-034 S9 (proposed): a navigation waits at most 1 second for a pending save, below the host's own wait of 1.5 seconds, not 1.5 seconds.
+- SwRS-MDOKFSTUDIO-WORK-015 S11 (text unchanged): after the properties table was replaced in place, the next change of the document loaded the whole page again; it is now patched.
+- StRS-MDOKFSTUDIO-FM-001 to 007: walks test and accept their paths.
+- SwRS-MDOKFSTUDIO-FM-003, 006, 007, 010, 011, 015 and 028: the verification notes name the tests that exist.
+- Markers that named another scenario are moved or removed (FM-003, 004, 006, 007, 012, 013, 015, 016, 018, 024, 029 and 037).
+- Verification: test/walks/frontmatter.test.ts, test/integration/acceptance/frontmatter-schema.acceptance.ts and the tests of each scenario.
+
 ### Two scenario rows of the MyST area corrected to the product: SwRS-MDOKFSTUDIO-MYST-002 S2 and MYST-003 S2
 
 Reason: CR-710. Two rows said what the preview does not do; the owner decided to keep the behaviour and correct the requirement (2026-12-27). No statement and no rendering changes.

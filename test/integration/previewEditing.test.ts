@@ -174,6 +174,78 @@ async function stepStateAcrossDocuments(ctx: EditingContext): Promise<void> {
   await waitForCurrentPreview(document);
 }
 
+/**
+ * The implementation link is checked again (pending, then resolved), reached with the keyboard, where
+ * its tooltip names the file, and followed: the file opens at the marker line.
+ */
+// @accepts_req StRS-MDOKFSTUDIO-FM-004#S1
+async function stepImplementationLink(ctx: EditingContext): Promise<void> {
+  const { page, document, evidence, implementationPath } = ctx;
+  const field = '[data-okf-field="implemented_in_files"]';
+  const recorded = await previewFrame(page);
+  await recorded.locator(`${field} a[data-okf-link-status="valid"]`).waitFor();
+  await recorded.evaluate((selector) => {
+    const states: string[] = [];
+    const read = (): void => {
+      const state = window.document.querySelector(`${selector} [data-okf-link-status]`)?.getAttribute("data-okf-link-status");
+      if (state && states.at(-1) !== state) states.push(state);
+    };
+    read();
+    new MutationObserver(read).observe(window.document.body, { subtree: true, childList: true, attributes: true });
+    (window as Window & { linkStates?: string[] }).linkStates = states;
+  }, field);
+  const states = (): Promise<string[]> =>
+    recorded.evaluate(() => [...(window as Window & { linkStates?: string[] }).linkStates ?? []]);
+  // Links that did not change keep their result: another link is changed, so all are checked again.
+  const source = document.getText();
+  const changed = source.replace("bundle_target: links/internal.md", "bundle_target: links/inside.md");
+  assert.notEqual(changed, source);
+  assert.equal(await vscode.workspace.applyEdit(replaceDocument(document, changed)), true);
+  const deadline = Date.now() + 5_000;
+  while ((await states()).length < 3 && Date.now() < deadline) await new Promise<void>((resolve) => setTimeout(resolve, 25));
+  const seen = await states();
+  assert.deepEqual(seen, ["valid", "pending", "valid"], "the link is shown pending, then resolved");
+  assert.equal(await vscode.workspace.applyEdit(replaceDocument(document, source)), true);
+  assert.equal(await document.save(), true);
+  await waitForCurrentPreview(document);
+
+  const frame = await previewFrame(page);
+  const link = frame.locator(`${field} a[data-sphinx-preview-navigation^="okf-link:"]`);
+  await frame.locator(`${field} a[data-okf-link-status="valid"]`).waitFor();
+  // A click in the page margin gives the preview the keyboard, from the start of the page.
+  const bounds = await (await frame.frameElement()).boundingBox();
+  assert.ok(bounds);
+  await page.mouse.click(bounds.x + 4, bounds.y + 4);
+  const focused = (): Promise<boolean> => link.evaluate((element) => element === element.ownerDocument.activeElement);
+  for (let presses = 0; presses < 120 && !await focused(); presses += 1) await page.keyboard.press("Tab");
+  assert.ok(await focused(), "the link is reached with Tab");
+  const tooltip = frame.locator(".sphinx-preview-link-tooltip[role=tooltip]");
+  await tooltip.waitFor();
+  assert.match(await tooltip.textContent() ?? "", /evidence\/implementation\.py/u);
+
+  await link.click();
+  await waitFor("the implementation evidence link to open at its marker", () =>
+    isSameFilePath(vscode.window.activeTextEditor?.document.uri.fsPath, implementationPath)
+    && vscode.window.activeTextEditor?.selection.active.line === 1);
+  console.log(`FM-004 S1 in VS Code: link states ${seen.join(", ")}; opened ${implementationPath} at line 2`);
+  const markerId = frontmatterId("marker-navigation-destination");
+  await evidence.shoot(page, undefined, markerId);
+  evidence.record(markerId, {
+    note: "Active source editor shows evidence/implementation.py at line 2, containing @implements_req finding-frontmatter-001.",
+    json: {
+      summary: "Active source editor shows evidence/implementation.py at line 2, containing @implements_req finding-frontmatter-001.",
+      info: { viewport: page.viewportSize(), host: "Real VS Code workbench" },
+      actions: ["Click implemented_in_files link"],
+      checks: ["Exact active source path", "Selected marker line"],
+      visualChecks: ["Destination editor and marker line visible", "Readable selection and line framing"],
+      limitations: "The screenshot shows the destination; automation verifies navigation. Preview validation warnings are intentional fixture state.",
+    },
+    markdown: "Setup: Real VS Code workbench, 2400 x 1100, schema-backed finding with implementation evidence.\nAction: Click implemented_in_files link.\nExpected state: Active source editor is evidence/implementation.py at zero-based line 1 (displayed line 2), containing @implements_req finding-frontmatter-001.\nVisual checks: Destination editor and marker line are visible, not merely link styling. Confirm line framing and readable selection.\nAsserted: Exact active source path and selected line.\nLimitations: The screenshot shows the destination; automation verifies the click and navigation. The preview may intentionally show fixture validation warnings.\n",
+  });
+  await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+  await waitForCurrentPreview(document);
+}
+
 /** Each frontmatter link opens its target at its fragment or marker line; the line badge follows the file. */
 // @tests_req SwRS-MDOKFSTUDIO-FM-017#S1
 // @tests_req SwRS-MDOKFSTUDIO-FM-015#S2
@@ -195,29 +267,7 @@ async function stepLinksOpen(ctx: EditingContext): Promise<void> {
   await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
   await waitForCurrentPreview(document);
 
-  const implementationFrame = await previewFrame(page);
-  await implementationFrame.locator(
-    '[data-okf-field="implemented_in_files"] a[data-sphinx-preview-navigation^="okf-link:"]',
-  ).click();
-  await waitFor("the implementation evidence link to open at its marker", () =>
-    isSameFilePath(vscode.window.activeTextEditor?.document.uri.fsPath, implementationPath)
-    && vscode.window.activeTextEditor?.selection.active.line === 1);
-  const markerId = frontmatterId("marker-navigation-destination");
-  await evidence.shoot(page, undefined, markerId);
-  evidence.record(markerId, {
-    note: "Active source editor shows evidence/implementation.py at line 2, containing @implements_req finding-frontmatter-001.",
-    json: {
-      summary: "Active source editor shows evidence/implementation.py at line 2, containing @implements_req finding-frontmatter-001.",
-      info: { viewport: page.viewportSize(), host: "Real VS Code workbench" },
-      actions: ["Click implemented_in_files link"],
-      checks: ["Exact active source path", "Selected marker line"],
-      visualChecks: ["Destination editor and marker line visible", "Readable selection and line framing"],
-      limitations: "The screenshot shows the destination; automation verifies navigation. Preview validation warnings are intentional fixture state.",
-    },
-    markdown: "Setup: Real VS Code workbench, 2400 x 1100, schema-backed finding with implementation evidence.\nAction: Click implemented_in_files link.\nExpected state: Active source editor is evidence/implementation.py at zero-based line 1 (displayed line 2), containing @implements_req finding-frontmatter-001.\nVisual checks: Destination editor and marker line are visible, not merely link styling. Confirm line framing and readable selection.\nAsserted: Exact active source path and selected line.\nLimitations: The screenshot shows the destination; automation verifies the click and navigation. The preview may intentionally show fixture validation warnings.\n",
-  });
-  await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
-  await waitForCurrentPreview(document);
+  await stepImplementationLink(ctx);
 
   const testFrame = await previewFrame(page);
   await testFrame.locator(

@@ -150,6 +150,7 @@ const statusIssues = (result: FrontmatterResult): string[] =>
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-006#S2
 // @tests_req SwRS-MDOKFSTUDIO-FM-007#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-008#S4
 test("the page is validated against a schema preloaded from late files, and a changed schema is seen by its new time", async () => {
   const f = fixture();
   try {

@@ -98,17 +98,21 @@ test("touching the schema with identical content keeps the result correct and th
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-008#S2
 test("deleting the schema falls back to the generic table", () => {
   const { root, schemaPath, analyze } = fixture();
   try {
     assert.equal(analyze().schemaFound, true);
     fs.rmSync(schemaPath);
-    assert.equal(analyze().schemaFound, false);
+    const without = analyze();
+    assert.equal(without.schemaFound, false);
+    assert.deepEqual(without.info.map((row) => [row.severity, row.message]), [["info", 'No schema found for type "note" in _schema/.']]);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-008#S2
 test("a replaced schema applies, and reverting it is picked up again", () => {
   const { root, schemaPath, analyze } = fixture();
   try {
@@ -117,7 +121,9 @@ test("a replaced schema applies, and reverting it is picked up again", () => {
     const broken = analyze();
     assert.ok(broken.missingRequiredFields.includes("nope"));
     fs.writeFileSync(schemaPath, SCHEMA());
-    assert.equal(analyze().schemaFound, true);
+    const restored = analyze();
+    assert.equal(restored.schemaFound, true);
+    assert.deepEqual([restored.missingRequiredFields, restored.summary.errors], [[], 0]);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

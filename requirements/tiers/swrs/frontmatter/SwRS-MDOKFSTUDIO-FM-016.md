@@ -47,7 +47,6 @@ implemented_in_files:
 - src/node-services/linkedTargetWatch.ts
 - src/page/features/linkTooltip.ts
 tested_in_files:
-- test/core/frontmatter/fileLinks.holes.test.ts
 - test/core/frontmatter/fileLinks.test.ts
 - test/core/frontmatter/frontmatterFence.test.ts
 - test/core/frontmatter/propertiesTable.test.ts

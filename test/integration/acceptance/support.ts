@@ -102,14 +102,24 @@ export async function withFixturePreview(
   written: Readonly<Record<string, string>> = {},
 ): Promise<void> {
   const sources = path.join(REPOSITORY_ROOT, "test", "integration", "fixtures", "acceptance", group);
-  const fixture = createFixture(`acceptance-${group}`, {
+  await withPreviewOf(group, {
     ...Object.fromEntries(files.map((name) =>
       [name, fs.readFileSync(path.join(sources, name), "utf8").replace(/\r\n/gu, "\n")])),
     ...written,
-  });
+  }, files[0], run);
+}
+
+/** As {@link withFixturePreview}, for files the test holds as text: `open` names the one to show. */
+export async function withPreviewOf(
+  group: string,
+  contents: Record<string, string>,
+  open: string,
+  run: (document: vscode.TextDocument) => Promise<void>,
+): Promise<void> {
+  const fixture = createFixture(`acceptance-${group}`, contents);
   let passed = false;
   try {
-    const document = await vscode.workspace.openTextDocument(vscode.Uri.file(fixture.path(files[0])));
+    const document = await vscode.workspace.openTextDocument(vscode.Uri.file(fixture.path(open)));
     await openSidePreview(document);
     await waitForShownPreview(document);
     await run(document);

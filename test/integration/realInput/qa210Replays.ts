@@ -8,6 +8,7 @@ import { resolveFrontmatterLinkRoots } from "../../../src/core/frontmatter/fileL
 import { MarkdownStemIndex } from "../../../src/core/frontmatter/stemIndex";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
 import { withCleanup } from "../../shared/finallyCleanup";
+import { EDGE_DOCUMENT, EDGE_SCHEMA, EDGE_TITLE } from "../../shared/frontmatterDocuments";
 import { lineDelta } from "../../shared/lineDelta";
 import { isSameFilePath } from "../../shared/pathIdentity";
 import { REFRESH_COMMAND_ID } from "../extensionApi";
@@ -349,8 +350,7 @@ const VAULT_DOCUMENT = [
   "",
 ].join("\n");
 
-// @tests_req SwRS-MDOKFSTUDIO-FM-024#S1
-// @tests_req SwRS-MDOKFSTUDIO-FM-024#S2
+// @tests_req SwRS-MDOKFSTUDIO-FM-024#S4
 /**
  * QA 210 c6-3: in a file without a schema, a number typed in the YAML box of a number field is
  * saved by Cmd/Ctrl+Enter, and the editor closes.
@@ -366,6 +366,8 @@ export async function scenarioSchemalessNumberCommits(page: Page): Promise<void>
     await waitForEditor(page, box);
     await selectAllInControl(page, box, "QA 210 c6-3 rating");
     await typeText(page, "3.5");
+    // The box then holds the number and a line break.
+    await press(page, "Enter");
     await press(page, `${MOD}+Enter`);
     await waitFor("the number to reach the buffer", () => /^rating: 3\.5$/mu.test(bufferText(document)));
     assert.deepEqual(lineDelta(VAULT_DOCUMENT, bufferText(document)), {
@@ -377,68 +379,39 @@ export async function scenarioSchemalessNumberCommits(page: Page): Promise<void>
   });
 }
 
-const EDGE_TITLE = "title: Brake release detection # trailing comment";
-
-const EDGE_DOCUMENT = [
-  "---",
-  "# Leading comment that must survive edits",
-  "type: req",
-  EDGE_TITLE,
-  "summary: >-",
-  "  A folded summary that spans two source lines",
-  "  and must stay folded after unrelated edits.",
-  "notes: |",
-  "  Line one of a literal block.",
-  "  Line two keeps its break.",
-  "priority: 3",
-  'tags: [braking, safety, "with: colon"]',
-  "owner:",
-  "  name: Ada",
-  "  team: Chassis",
-  "---",
-  "",
-  "# Frontmatter edge cases",
-  "",
-  "Body paragraph that must stay untouched.",
-  "",
-].join("\n");
-
-const EDGE_SCHEMA = [
-  "type: object",
-  "properties:",
-  "  type:",
-  "    type: string",
-  "  title:",
-  "    type: string",
-  "additionalProperties: true",
-  "",
-].join("\n");
-
 // @tests_req SwRS-MDOKFSTUDIO-FM-033#S1
 // @tests_req SwRS-MDOKFSTUDIO-FM-033#S3
+// @accepts_req StRS-MDOKFSTUDIO-FM-007#S1
 /**
  * QA 210 ux-16 (campaign 001 guard): a title typed in its field editor and saved by a click
- * elsewhere changes the title line only; comments, folded and literal blocks and flow sequences
- * around it are untouched.
+ * elsewhere changes the title only: its trailing comment, the other comments, quoted values, folded
+ * and literal blocks and flow sequences around it are untouched. The same again in a CRLF document.
  */
 export async function scenarioFieldBlurMinimalDiff(page: Page): Promise<void> {
-  await withDocument("realinput-qa210-ux-16", EDGE_DOCUMENT, async (document) => {
-    await openSidePreview(document);
-    await waitForRender(document);
-    await setEditMode(page, true);
-    await withCurrentFrame(page, (frame) =>
-      frame.locator('tr[data-okf-field="title"] [data-okf-edit-cell="value"]').click());
-    const box = "[data-okf-frontmatter-editor] textarea";
-    await waitForEditor(page, box);
-    await selectAllInControl(page, box, "QA 210 ux-16 title");
-    await typeText(page, "Brake release X");
-    await withCurrentFrame(page, (frame) => frame.locator("h1", { hasText: "Frontmatter edge cases" }).click());
-    await waitFor("the title to reach the buffer", () => /^title: .*Brake release X/mu.test(bufferText(document)));
-    const delta = lineDelta(EDGE_DOCUMENT, bufferText(document));
-    assert.deepEqual(delta.removed, [EDGE_TITLE], "only the title line is replaced");
-    assert.equal(delta.added.length, 1, `the new title is one line: ${JSON.stringify(delta.added)}`);
-    await closeOpenBlockEditor(page, "the heading editor the click opened to close");
-  }, EDGE_SCHEMA);
+  for (const [prefix, source] of [
+    ["realinput-qa210-ux-16", EDGE_DOCUMENT],
+    ["realinput-qa210-ux-16-crlf", EDGE_DOCUMENT.replaceAll("\n", "\r\n")],
+  ] as const) {
+    await withDocument(prefix, source, async (document) => {
+      await openSidePreview(document);
+      await waitForRender(document);
+      await setEditMode(page, true);
+      assert.equal(bufferText(document), source, "the document is open with its line endings");
+      await withCurrentFrame(page, (frame) =>
+        frame.locator('tr[data-okf-field="title"] [data-okf-edit-cell="value"]').click());
+      const box = "[data-okf-frontmatter-editor] textarea";
+      await waitForEditor(page, box);
+      await selectAllInControl(page, box, "QA 210 ux-16 title");
+      await typeText(page, "Brake release X");
+      await withCurrentFrame(page, (frame) => frame.locator("h1", { hasText: "Frontmatter edge cases" }).click());
+      await waitFor("the title to reach the buffer", () => /^title: .*Brake release X/mu.test(bufferText(document)));
+      const delta = lineDelta(source, bufferText(document));
+      assert.deepEqual(delta.removed, [source.includes("\r\n") ? `${EDGE_TITLE}\r` : EDGE_TITLE], "only the title line is replaced");
+      assert.equal(delta.added.length, 1, `the new title is one line: ${JSON.stringify(delta.added)}`);
+      assert.equal(bufferText(document), source.replace(EDGE_TITLE, "title: Brake release X # trailing comment"));
+      await closeOpenBlockEditor(page, "the heading editor the click opened to close");
+    }, EDGE_SCHEMA);
+  }
 }
 
 const CRLF_DOCUMENT = [
