@@ -36,6 +36,7 @@ tested_in_files:
 - test/host/lifeReq.requirements.test.ts
 - test/integration/previewEditing.test.ts
 - test/page/runtimeFrontmatterFields.test.ts
+- test/page/runtimeFrontmatterTooltips.test.ts
 - test/page/runtimeLineMarkerPlacement.test.ts
 - test/page/runtimeScroll.test.ts
 default_owner_email: gaetan@xeberon.net
