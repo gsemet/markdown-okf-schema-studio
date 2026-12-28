@@ -137,6 +137,8 @@ export class HostRequestController {
       | { ok: true; id: string; text: string }
       | { ok: false; reason: string },
   ): void {
+    // Closed while a dialog or a write ran: no page is left to answer, and posting to one throws.
+    if (preview.disposed) return;
     fireAndForget(this.manager.host.logger, preview.postToPage({
       type: `${message.type}Result`,
       documentId: message.documentId,

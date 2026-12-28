@@ -35,6 +35,8 @@ interface Options {
   savePath?: string | undefined;
   failWrite?: boolean;
   local?: boolean;
+  /** The reader closes the preview while the save dialog is open. */
+  closedMeanwhile?: boolean;
 }
 
 function harness(options: Options = {}) {
@@ -64,6 +66,7 @@ function harness(options: Options = {}) {
     pickSaveFile: (save: { defaultPath: string; filters: Record<string, string[]>; saveLabel: string }) => {
       calls.push("pickSaveFile");
       saves.push(save);
+      if (options.closedMeanwhile) (preview as { disposed: boolean }).disposed = true;
       return Promise.resolve("savePath" in options ? options.savePath : "/out/notes.html");
     },
     showInformation: (message: string) => { infos.push(message); return Promise.resolve(); },
@@ -87,7 +90,13 @@ function harness(options: Options = {}) {
     configuration: { maxContentWidth: 900 },
     panel: { bundleRoot: undefined },
     webview: { html: "", nonce: "", resources: new Map([["vscode-webview://x/pic.png#a", "/ws/docs/pic.png"]]) },
-    postToPage: (message: Record<string, unknown>) => { posted.push(message); return Promise.resolve(true); },
+    disposed: false,
+    postToPage: (message: Record<string, unknown>) => {
+      // As VS Code does once the panel is closed.
+      if (preview.disposed) throw new Error("Webview is disposed");
+      posted.push(message);
+      return Promise.resolve(true);
+    },
   } as unknown as PreviewSession;
   let count = 0;
   return {
@@ -149,6 +158,15 @@ test("a write error shows the error with its reason and the page gets the reason
   assert.deepEqual(h.infos, []);
   assert.equal(result?.ok, false);
   assert.match(String(result?.reason), /EACCES/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-065#S1
+test("a preview closed while the save dialog is open still gets its file, and no error is shown", async () => {
+  const h = harness({ closedMeanwhile: true });
+  assert.equal(await h.request("<p>x</p>"), undefined, "no page is left to answer");
+  assert.equal(h.written.length, 1);
+  assert.deepEqual(h.infos, ["Exported to `notes.html`."]);
+  assert.deepEqual(h.errors, []);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-066#S2
