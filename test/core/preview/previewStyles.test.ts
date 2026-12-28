@@ -227,7 +227,13 @@ test("edit mode outlines the hovered block without moving the layout", () => {
   );
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-038#S2
 test("selected blocks get a solid focus outline and the count is announced off screen", () => {
+  assert.match(
+    PREVIEW_THEME_CSS,
+    /html\[data-sphinx-preview-edit-mode="on"\] \[data-sphinx-preview-cell-focus="true"\]\s*\{[^}]*outline: 2px solid var\(--studio-focusBorder, Highlight\);/u,
+  );
   assert.match(
     PREVIEW_THEME_CSS,
     /html\[data-sphinx-preview-edit-mode="on"\] \[data-sphinx-preview-block-selected="true"\]\s*\{[^}]*outline: 2px solid var\(--studio-focusBorder, Highlight\);[^}]*outline-offset: 3px;/u,
@@ -995,6 +1001,15 @@ test("CR 112: the edit bar buttons share the floating toolbar's tooltip bubble a
   assert.match(PREVIEW_THEME_CSS, /\.sphinx-preview-edit-palette > button\[data-tooltip\]:hover::after[^{]*\{[^}]*visibility: visible;[^}]*opacity: 1;/u);
   // CR 162: the palette's own keyframes became the animation every tooltip shares.
   assert.match(PREVIEW_THEME_CSS, /@keyframes sphinx-preview-tooltip-in/u);
+  const rules = cssRules(PREVIEW_THEME_CSS);
+  const rule = (selectors: string[], body: RegExp): boolean => rules.some(([selector, declarations]) =>
+    selectors.every((wanted) => selector.split(",").map((part) => part.trim()).includes(wanted)) && body.test(declarations));
+  const bar = ".sphinx-preview-edit-palette > button[data-tooltip]";
+  const toolbar = "[data-sphinx-preview-toolbar] button[data-tooltip]";
+  // The same bubble and slide as a floating toolbar button, under the button, and rendered on hover.
+  assert.ok(rule([`${bar}::after`, `${toolbar}::after`], /inset-block-start: calc\(100% \+ 8px\);/u), "under the button");
+  assert.ok(rule([`${bar}:hover::after`, `${toolbar}:hover::after`], /animation: sphinx-preview-tooltip-in var\(--sphinx-preview-motion-fast, 120ms\)/u), "slides in over 120 ms");
+  assert.ok(rule([`${bar}:hover::after`], /display: block;/u), "rendered on hover");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-063#S1

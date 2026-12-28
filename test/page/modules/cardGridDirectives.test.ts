@@ -12,6 +12,7 @@ const ctx = (value: string, at = value.length) =>
   ({ value, selectionStart: at, selectionEnd: at, scope: "block" as const });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-125#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-125#S2
 test("the card form writes a {card} with the filled options only", () => {
   const full = cardText({ title: "Decision", header: "Accepted", footer: "Revisit later", link: "https://example.org" });
   assert.equal(
@@ -64,6 +65,9 @@ test("the grid is inserted after the selection and the first title is selected",
 test("the grid form refuses columns, gutter and card counts out of range", () => {
   assert.equal(validateGrid({ columns: "1 2 3 3", gutter: "2", cards: "3" }), undefined);
   assert.equal(validateGrid({ columns: "2", gutter: "", cards: "24" }), undefined);
+  assert.equal(validateGrid({ columns: "1 12", gutter: "0", cards: "1" }), undefined, "the lower and upper bounds");
+  assert.equal(validateGrid({ columns: "12", gutter: "5", cards: "1" }), undefined);
+  assert.match(validateGrid({ columns: "0", gutter: "", cards: "2" }) ?? "", /^Columns/u);
   assert.match(validateGrid({ columns: "", gutter: "", cards: "2" }) ?? "", /^Columns/u);
   assert.match(validateGrid({ columns: "1 2 3 4 5", gutter: "", cards: "2" }) ?? "", /^Columns/u);
   assert.match(validateGrid({ columns: "13", gutter: "", cards: "2" }) ?? "", /^Columns/u);

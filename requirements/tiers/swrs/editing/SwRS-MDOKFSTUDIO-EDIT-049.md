@@ -24,7 +24,7 @@ scenarios:
 - id: S3
   title: Frontmatter then three blank lines
 - id: S4
-  title: Quote lines
+  title: Quote and container lines
 - id: S5
   title: Runs inside a list are shown
 - id: S6
@@ -46,6 +46,7 @@ implemented_in_files:
 - src/core/preview/styles/blankLinesInContainersStyles.ts
 - src/core/preview/styles/editModeStyles.ts
 - src/core/render/mystBlockTransforms.ts
+- src/core/render/mystBoxLines.ts
 - src/core/render/mystNormalize.ts
 - src/core/render/mystRenderer.ts
 - src/core/render/renderPipeline.ts
@@ -56,10 +57,9 @@ tested_in_files:
 - test/core/export/htmlExport.test.ts
 - test/core/mapping/blankRuns.test.ts
 - test/core/mapping/quoteBlankRuns.test.ts
-- test/core/protocol/pageToHost.test.ts
 - test/core/render/blankRunsInLists.test.ts
 - test/core/render/blankRunsList.test.ts
-- test/integration/blankLines.test.ts
+- test/core/render/lineMarkerCodeLines.test.ts
 - test/page/blankRunSearch.test.ts
 - test/page/runtimeBlankLines.test.ts
 - test/page/runtimeBlankLinesContainers.test.ts
@@ -95,11 +95,11 @@ in reading mode or in the export.
 - WHEN the content is rendered
 - THEN three blank-line blocks show, because the body has no block to separate
 
-### Scenario S4 (boundary): Quote lines
+### Scenario S4 (boundary): Quote and container lines
 
-- GIVEN edit mode on and a quote with three empty quote lines in a row
+- GIVEN edit mode on and a quote with three empty quote lines in a row, or a run inside an alert, an admonition, a context-tag panel, a figure, a quote directive, a card, a grid item, a definition or a footnote, or inside a list held by one of them
 - WHEN the content is rendered
-- THEN two blank-line blocks show inside the quote, the first empty quote line being the separator
+- THEN two blank-line blocks show inside the quote, the first empty quote line being the separator, and the blocks of a run inside another container show inside the container that holds it
 
 ### Scenario S5 (nominal): Runs inside a list are shown
 
@@ -109,7 +109,7 @@ in reading mode or in the export.
 
 ### Scenario S6 (boundary): Nothing is shown
 
-- GIVEN a single blank separator, a run inside a code fence, a directive, an HTML block, a review thread block or a table (also in a list item), a run inside a quote, an alert, an admonition or a list they hold, a run next to a folded block, a folded or included list, reading mode, or the export
+- GIVEN a single blank separator, a run inside a code fence, a code or math directive, an HTML block, a review thread block or a table (also in a list item or a container), a run held by a grid alone or inside a tab set, a run inside a footnote written inside a quote, a run inside a closed dropdown or next to a folded block, a folded or included list, reading mode, or the export
 - WHEN the content is rendered
 - THEN no blank-line block exists, and the export drops data-okf-blank-runs and data-okf-blank-lines
 
@@ -133,11 +133,11 @@ in reading mode or in the export.
 
 ### Verification notes
 
-- Method: test/core/mapping/blankRuns.test.ts (the blank lines of a message in a thread block are no run; shownBlankLines: N-1 blocks, the end of the body, line 1, a body of only blank lines, quote runs, CR LF, lone CR, no-break space; a line of text then six blank lines), test/core/render/blankRunsList.test.ts (the hidden list of shown lines, the issue's case "2-7"), test/core/export (the attributes are dropped).
+- Method: test/core/mapping/blankRuns.test.ts (the blank lines of a message in a thread block are no run; shownBlankLines: N-1 blocks, the end of the body, line 1, a body of only blank lines, quote runs, CR LF, lone CR, no-break space; a line of text then six blank lines), test/core/render/blankRunsList.test.ts (the hidden list of shown lines, the issue's case "2-7"), test/core/export (the attributes are dropped), test/core/render/blankRunsList.test.ts (`a code or math directive holds the blank lines of its body, at the top level too`).
 - Method: test/core/mapping/blankRuns.test.ts (`blank lines around thread blocks that hold one another show as before`, `the runs outside thread blocks are those the former loop kept`, `blank lines around 30,000 openings closed by one --> are found without waiting`).
 - Method: test/page/runtimeBlankLines.test.ts (one block per line of a range, placement, folded and in-block runs skipped, a refresh after a patch), test/visual/capture_blank_lines_block.py (two blocks for three blank lines, six blocks for six).
 - Method: the list cases of test/page/runtimeBlankLines.test.ts, test/core/render/blankRunsInLists.test.ts (the ranges the page reads), test/visual/capture_blank_lines_block.py (the blocks in their items, none in a fence).
-- Method: test/page/runtimeBlankLinesContainers.test.ts (the reads of the page on a render and when edit mode is turned on, and the lookups of the front matter section, each at two page sizes).
+- Method: test/page/runtimeBlankLinesContainers.test.ts (the block inside each container, the cases that show nothing, the reads of the page on a render and when edit mode is turned on, and the lookups of the front matter section, each at two page sizes).
 - Method: test/page/runtimeBlankLinesContainers.test.ts (the attribute reads of the top-level blocks at two page sizes), test/page/blankRunSearch.test.ts (generated lists of blocks and runs from a fixed seed, against a plain copy of the search that goes through every block).
 - Criteria: only spaces and tabs are blank; the label is "Blank line" and no block shows a line count; the page never trusts authored data-okf-blank-lines.
 

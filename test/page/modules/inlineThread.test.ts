@@ -135,6 +135,7 @@ test("an empty reply is not sent, and a refusal keeps the text and says why", ()
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-030#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S2
 test("Delete thread asks the host with the source lines only", () => {
   const { root, threads, asked } = setup();
   const { body } = thread(root);
@@ -158,6 +159,7 @@ test("Cmd or Ctrl+Enter in the box replies, and keys in the box never reach the 
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S6
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-030#S4
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-030#S5
 test("an open edit blocks the change with its reason, and a thread without lines is not sent", () => {
   const blocked = setup({ blocked: "Save or cancel the open edit first." });
@@ -167,6 +169,9 @@ test("an open edit blocks the change with its reason, and a thread without lines
   (part(first.body, "data-okf-thread-reply") as FakeElement).click();
   assert.equal(blocked.asked.length, 0);
   assert.equal(part(first.body, "data-okf-thread-actions").descendants().find((e) => e.className === "okf-thread-status")!.textContent, "Save or cancel the open edit first.");
+  (part(first.body, "data-okf-thread-delete") as FakeElement).click();
+  assert.equal(blocked.asked.length, 0, "Delete thread sends nothing either");
+  assert.equal(field(first.body).value, "x", "the typed reply is kept");
 
   const bare = setup();
   const second = thread(bare.root, {});

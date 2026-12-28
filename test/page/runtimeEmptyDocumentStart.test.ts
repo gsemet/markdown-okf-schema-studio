@@ -2,7 +2,7 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { createRuntimeHarness, RuntimeElement, type RuntimeHarness } from "./runtimeHarness";
-import { insertPointAfterLine, insertPointsOf } from "./runtimeTestSupport";
+import { insertPointAfterLine, insertPointsOf, openFrontmatterValueEditor } from "./runtimeTestSupport";
 
 /**
  * The Start writing button of an empty document in edit mode is the keyboard selection: Enter and
@@ -45,11 +45,11 @@ test("empty document: Enter with the Start writing button as target opens the ne
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-037#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-037#S2
 test("empty document: Enter with the document body or the edit-mode toggle as target opens the editor", () => {
   for (const pick of [
     (harness: RuntimeHarness) => harness.body,
     (harness: RuntimeHarness) => harness.documentElement,
+    (harness: RuntimeHarness) => harness.previewContent,
     (harness: RuntimeHarness) => {
       // The real toggle is a button that holds the focus right after it was pressed.
       Object.defineProperty(harness.editModeButton, "tagName", { value: "BUTTON" });
@@ -68,6 +68,11 @@ test("empty document: Arrow Down opens the editor from every page target, Arrow 
     (harness: RuntimeHarness) => harness.body,
     (harness: RuntimeHarness) => harness.previewContent,
     (harness: RuntimeHarness) => startButtonOf(harness),
+    (harness: RuntimeHarness) => harness.documentElement,
+    (harness: RuntimeHarness) => {
+      Object.defineProperty(harness.editModeButton, "tagName", { value: "BUTTON" });
+      return harness.editModeButton;
+    },
   ]) {
     const harness = createRuntimeHarness(EMPTY);
     const prevented = press(harness, "ArrowDown", pick(harness));
@@ -100,6 +105,19 @@ test("empty document: the keys do nothing with a modifier, in a field, in readin
     assert.equal(opens(createRuntimeHarness({ emptyBody: true, previewStatus: "success" }), key, {}), false, key + " reading");
     assert.equal(
       opens(createRuntimeHarness({ ...EMPTY, previewStatus: "error" }), key, {}), false, key + " failed render");
+    for (const tag of ["input", "select", "a", "button"]) {
+      const other = new RuntimeElement({}, { scrollY: 0 }, 0, 20, tag);
+      assert.equal(opens(createRuntimeHarness(EMPTY), key, { target: other }), false, `${key} ${tag}`);
+    }
+    for (const hidden of [{ emptyBody: true, previewStatus: "success" }, { ...EMPTY, previewStatus: "error" }]) {
+      const page = createRuntimeHarness(hidden);
+      assert.equal(opens(page, key, {}), false, `${key} ${JSON.stringify(hidden)}`);
+      assert.deepEqual(insertPointsOf(page), [], "the button and its hint are not shown");
+    }
+    const fielded = createRuntimeHarness({ emptyBody: true, previewStatus: "success", mapFrontmatter: true });
+    openFrontmatterValueEditor(fielded);
+    assert.ok(insertPointsOf(fielded).length > 0, "the button is there");
+    assert.equal(opens(fielded, key, {}), false, key + " a field editor is open");
     assert.equal(opens(createRuntimeHarness({ savedState: { editMode: true } }), key, {}), false, key + " blocks");
     const harness = createRuntimeHarness(EMPTY);
     assert.equal(opens(harness, key, {}), true, key + " first");
@@ -119,8 +137,7 @@ test("empty document: the Start writing point carries the hint line and the sele
   assert.equal(startButtonOf(harness).tagName, "BUTTON");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-037#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-037#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-037#S3
 test("a document with blocks: the plus bars carry no hint and no selection marker", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   const points = insertPointsOf(harness);

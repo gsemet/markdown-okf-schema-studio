@@ -43,6 +43,7 @@ tested_in_files:
 - test/core/mapping/blockRange.test.ts
 - test/integration/blockClipboard.test.ts
 - test/page/runtimeBlockSelection.test.ts
+- test/page/runtimeBlockSelectionScenarios.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -102,7 +103,7 @@ the page SHALL ask the host to put the exact Markdown of the selected lines on t
 
 ### Verification notes
 
-- Method: test/page/runtimeBlockSelection.test.ts, unit tests `T40: Ctrl+C and Ctrl+X on a selection post its source lines; the keys are ours` (copy chord); `T40: on macOS the chord is Cmd, and Ctrl alone is ignored` (Ctrl alone on macOS); `T40: a copy answer says so and a cut answer clears the selection` (announcement); `T40: a held key sends one request until the host answers; a refusal is announced` (refusal shown, held key; the five-second timer is not asserted); `T40: without a selection, in reading mode or with Shift/Alt the keys stay native` and `T40: the keys are ignored inside a text box, a field and the property table` (keys stay with the browser).
+- Method: test/page/runtimeBlockSelection.test.ts, unit tests `T40: Ctrl+C and Ctrl+X on a selection post its source lines; the keys are ours` (copy chord); `T40: on macOS the chord is Cmd, and Ctrl alone is ignored` (Ctrl alone on macOS); `T40: a copy answer says so and a cut answer clears the selection` (announcement); `T40: a held key sends one request until the host answers; a refusal is announced` (refusal shown, held key); `T40: without a selection, in reading mode or with Shift/Alt the keys stay native` and `T40: the keys are ignored inside a text box, a field and the property table` (keys stay with the browser); test/page/runtimeBlockSelectionScenarios.test.ts (the five-second timer).
 - Method: test/core/mapping/blockRange.test.ts, unit test `spanText returns the exact lines without the final line break` (host clipboard text, CR LF); test/core/edits/sourceEdits.test.ts, unit test `copy gives the exact Markdown of the blocks, cut also removes them with one separator` (host copy leaves the document unchanged); the unit tests `copy and cut of a list in the middle drop the blank lines after it`, `copy and cut of a selection that ends on a list` and `a selection ending on a no-break-space line is refused, not shortened` (trailing blank lines dropped, in LF, CR LF and lone CR; the no-break-space refusal).
 - Method: test/integration/blockClipboard.test.ts (copy), and real-input scenario scenarioBlockSelection (the copy step on a list followed by two blank lines).
 - Criteria: The posted lines are the first line of the first block and the last line of the last block. spanText returns the lines of the span. showSelectionNotice uses a 4000 ms timer. clipboardKey and ownsKeys return nothing for the inputs of the browser scenario. blocksFlight is cleared by the answer or by its timer.

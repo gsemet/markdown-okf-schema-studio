@@ -88,8 +88,7 @@ test("the page gets the scroll, reveal, sticky band and comment chip settings in
   assert.deepEqual(bootSettingKeys(PREVIEW_SETTINGS, "live"), ["showComments"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-061#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-061#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-061#S1
 test("the host writes the boot settings as configured, in table order", () => {
   const configuration = readPreviewConfiguration({
     get: <T>(key: string, defaultValue: T): T => (key === "stickyHeadingDepth" ? 9 : defaultValue) as T,
@@ -109,7 +108,6 @@ test("the host writes the boot settings as configured, in table order", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-061#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-061#S2
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-069#S5
 test("the page reads missing or odd boot entries with the page defaults", () => {
   assert.deepEqual(readPreviewBootSettings({}), {

@@ -28,6 +28,7 @@ implemented_in_files:
 - src/core/paste/htmlToMarkdown.ts
 tested_in_files:
 - test/core/paste/htmlToMarkdown.holes.test.ts
+- test/core/paste/htmlToMarkdown.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -74,7 +75,8 @@ When clipboard HTML is converted for a paste, Markdown OKF Studio SHALL drop its
 | data: image | only its alternative text is kept |
 
 ### Verification notes
-- Method: test/core/paste/htmlToMarkdown.test.ts, data-driven unit test T1 htmlToMarkdown, rows "web page: link, inline code, image as link, blockquote, script and onclick dropped" (script, style and onclick dropped, the href read and the title dropped) and "unsafe link and data image keep only their text, hidden content is dropped" (javascript link, data image, display none); no row checks the hidden attribute, visibility hidden, mso-hide all, the dropped element kinds other than script and style, or the control character.
+- Method: test/core/paste/htmlToMarkdown.test.ts, data-driven unit test T1 htmlToMarkdown, rows "web page: link, inline code, image as link, blockquote, script and onclick dropped" (script, style and onclick dropped, the href read and the title dropped) and "unsafe link and data image keep only their text, hidden content is dropped" (javascript link, data image, display none), and the row "no attribute but the few that are read changes the Markdown"
+- Method: test/core/paste/htmlToMarkdown.holes.test.ts (the dropped element kinds, comments and every way of hiding; the accepted and refused addresses, the control character included)
 - Criteria: The hidden rules are the hidden attribute and the styles display none, visibility hidden and mso-hide all. The attribute list is the one read by htmlToMarkdown; no other attribute reaches the output. A relative path without a scheme colon before its first slash is accepted.
 - Details: the dropped elements are script, style, embedded, form control, media and template elements, comments and hidden content (scenario Scripts, styles, comments and hidden content are dropped).
 

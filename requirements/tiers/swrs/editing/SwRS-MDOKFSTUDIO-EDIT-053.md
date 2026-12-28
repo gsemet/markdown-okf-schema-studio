@@ -32,9 +32,11 @@ implemented_in_files:
 - src/page/features/detachedSave.ts
 - src/session/features/detachedEdits.ts
 tested_in_files:
+- test/page/runtimeDetachedSave.test.ts
 - test/page/runtimeDetachedSaveEnds.test.ts
 - test/page/runtimeFrontmatterSaveEnds.test.ts
 - test/page/runtimeSaveEnds.test.ts
+- test/session/detachedSave.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

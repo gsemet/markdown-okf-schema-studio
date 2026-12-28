@@ -45,7 +45,9 @@ tested_in_files:
 - test/page/modules/editPalette.test.ts
 - test/page/modules/paletteReq.requirements.test.ts
 - test/page/runtimeEditPalette.test.ts
+- test/page/runtimeLinkPanel.test.ts
 - test/page/runtimePaletteActions.test.ts
+- test/page/runtimePalettePopovers.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -115,7 +117,9 @@ The link panel follows the same rule: a press on its padding or on the Insert bu
 ### Verification notes
 
 - Method: test/page/modules/editPalette.test.ts (Leaving the frame from the emoji filter, an option and the hex field; Moving inside for the emoji filter, an option and the hex field; filter mousedown not cancelled while the rest of the popover cancels it)
-- Method: test/page/runtimeEditPalette.test.ts (T23: leaving the frame from the select saves once, moving inside does not, Cmd/Ctrl+Enter finishes, plain Enter returns to the text box; T21: every palette control and the palette root cancel mousedown; T24: leaving the frame from the emoji filter saves once; T22: link panel padding and buttons cancel the press, fields do not; T22: leaving the link panel or the text box blur with no target or outside target saves once, moves between panel fields or to the text box do not save; T22: closing the panel never produces a blur save and keeps the edited text)
+- Method: test/page/runtimeEditPalette.test.ts (T23: leaving the frame from the select saves once, moving inside does not, Cmd/Ctrl+Enter finishes, plain Enter returns to the text box; T21: every palette control and the palette root cancel mousedown; T24: leaving the frame from the emoji filter saves once)
+- Method: test/page/runtimePalettePopovers.test.ts (a blur out of the frame from the mode select, a popover option or the colour code field saves once; moving back into the frame saves nothing; Cmd or Ctrl with Enter on the mode select)
+- Method: test/page/runtimeLinkPanel.test.ts (T22: link panel padding and buttons cancel the press, fields do not; T22: leaving the link panel or the text box blur with no target or outside target saves once, moves between panel fields or to the text box do not save; T22: closing the panel never produces a blur save and keeps the edited text)
 - Method: test/page/modules/paletteReq.requirements.test.ts (Cmd or Ctrl with Enter in the colour code field closes the picker and finishes the edit; plain Enter applies)
 - Method: test/page/runtimePaletteActions.test.ts (T32: figure form moves inside the frame keep the editor open, leaving saves; file dialog open ignored)
 - Method: visual scenario palette-slash/v01-palette-popups-light-900 (a click on the palette edge keeps the editor open)

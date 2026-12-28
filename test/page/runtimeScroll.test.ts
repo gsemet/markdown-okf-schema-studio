@@ -1290,6 +1290,7 @@ test("markWideTables sets the overflow attribute only past a one pixel tolerance
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-035#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-035#S2
 test("a final block save carries the edited element's pin; an autosave does not", () => {
   const harness = createRuntimeHarness();
   harness.windowState.scrollY = 200;
@@ -1333,6 +1334,8 @@ test("a final block save carries the edited element's pin; an autosave does not"
   assert.equal(editorTop, 300);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-035#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S4
 test("restoreState puts the pinned block's top at the pinned viewport position", () => {
   const exact = createRuntimeHarness({ initialPin: { line: 50, viewportTop: 120 } });
   assert.equal(exact.windowState.scrollY, 380);

@@ -19,7 +19,11 @@ def _lines(*values: str) -> str:
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-061#S2
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-061#S3
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-062#S2
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-062#S3
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-062#S4
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S2
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S3
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S4
 def check_raw_copy_balanced(page: Page, scenario: dict, failures: list[Failure]) -> None:
   """Every case sets a real Range and compares the balanced text/plain with the exact expected Markdown."""
   name = scenario["page"]
@@ -68,10 +72,12 @@ def check_raw_copy_balanced(page: Page, scenario: dict, failures: list[Failure])
     failures.append(Failure(name, f"Select all then copy with the setting on did not give the whole source exactly: {recorded!r}"))
 
 
-# @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S1
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S2
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S3
-# @tests_req SwRS-MDOKFSTUDIO-EDIT-066#S1
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-063#S4
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-066#S2
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-066#S3
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-066#S4
 def check_nesting_grid(expect: Expect, source: str) -> None:
   """An admonition, a list item and an admonition: a start at each level 0 to 3 by an end at each level 0 to 3."""
   starts = [("Before.", 1), ("Outer a.", 1), ("item a", 1), ("Inner text.", 1)]
@@ -100,10 +106,9 @@ def check_nesting_grid(expect: Expect, source: str) -> None:
 
 
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-064#S2
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-064#S3
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-065#S3
-# @tests_req SwRS-MDOKFSTUDIO-EDIT-065#S4
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-067#S3
-# @tests_req SwRS-MDOKFSTUDIO-EDIT-067#S4
 def check_balanced_blocks(page: Page, scenario: dict, failures: list[Failure]) -> None:
   """Code blocks, tables, headings and definition lists."""
   name = scenario["page"]
@@ -131,7 +136,6 @@ def check_balanced_blocks(page: Page, scenario: dict, failures: list[Failure]) -
 
 
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-066#S3
-# @tests_req SwRS-MDOKFSTUDIO-EDIT-066#S4
 def check_balanced_lists(expect: Expect) -> None:
   """A nested list crossed at the start keeps the start item's marker at its own level (m = 0)."""
   expect("a nested list, m = 0", _text("mighty", 2), _text("next", "end"), "  - **ghty**\n  - sibling\n- next")

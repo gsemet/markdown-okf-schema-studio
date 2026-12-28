@@ -10,6 +10,7 @@ import {
   MOVE_IDENTIFIERS,
   openBlockEditorWithSource,
   patchMessage,
+  openMoveTextarea,
   plainClick,
 } from "./runtimeTestSupport";
 
@@ -49,7 +50,7 @@ const finalSaves = (harness: RuntimeHarness): Array<Record<string, unknown>> =>
   harness.messages.filter((message) => message.type === "previewEditSave" && message.final === true);
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-020#S4
 test("every body bar holds a Delete block button right after the down arrow", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   for (const line of [1, 52, 100]) {
@@ -66,11 +67,12 @@ test("every body bar holds a Delete block button right after the down arrow", ()
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-020#S3
 test("the properties bar and the Start writing bar have no Delete block button", () => {
   const withProperties = createRuntimeHarness({
     mapFrontmatter: true, propertiesMapped: true, savedState: { editMode: true },
   });
-  const empty = createRuntimeHarness({ savedState: { editMode: true }, emptyBody: true });
+  const empty = createRuntimeHarness({ savedState: { editMode: true }, emptyBody: true, previewStatus: "success" });
   for (const harness of [withProperties, empty]) {
     const withDelete = insertPointsOf(harness).filter((point) => point.childElements.some((element) =>
       element.className.split(" ").includes("sphinx-preview-delete")));
@@ -79,10 +81,19 @@ test("the properties bar and the Start writing bar have no Delete block button",
       assert.equal(point.className.includes("--start"), false);
     }
   }
+  const controls = (point: RuntimeElement): string[] =>
+    point.childElements.filter((element) => element.tagName === "BUTTON").map((element) => element.textContent ?? "");
+  assert.deepEqual(controls(insertPointAfterLine(withProperties, 0)), ["+"], "the bar after the properties table");
+  assert.deepEqual(insertPointsOf(empty).map(controls), [["Start writing"]]);
+  const frontmatterOnly = createRuntimeHarness({
+    emptyBody: true, mapFrontmatter: true, propertiesMapped: true, previewStatus: "success", savedState: { editMode: true },
+  });
+  assert.deepEqual(insertPointsOf(frontmatterOnly).map(controls), [["Start writing"]]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-023#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-023#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-020#S4
 test("the bar of an included block has no Delete block button", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   harness.mappings[1]!.setAttribute("data-sphinx-preview-included", "true");
@@ -93,7 +104,7 @@ test("the bar of an included block has no Delete block button", () => {
   assert.equal(has(52), false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S1
 test("a click on the button posts previewBlocksDelete for the block above the bar", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   const before = harness.messages.length;
@@ -109,8 +120,7 @@ test("a click on the button posts previewBlocksDelete for the block above the ba
   assert.equal(deletes(harness, before).length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S1
 test("the button of the last block of a selection deletes the whole selection", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   shiftClick(harness, harness.mappings[0]!);
@@ -120,8 +130,7 @@ test("the button of the last block of a selection deletes the whole selection", 
   assert.deepEqual(deletes(harness, before).map((message) => [message.line, message.endLine]), [[1, 52]]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S2
 test("the button does nothing while a block editor is open", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   insertPointAfterLine(harness, 52).childElements[0]!.dispatch("click", plainClick());
@@ -130,8 +139,8 @@ test("the button does nothing while a block editor is open", () => {
   assert.equal(deletes(harness, before).length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S2
 test("Delete and Backspace on a block selection post the delete of its lines", () => {
   for (const name of ["Delete", "Backspace"]) {
     const harness = createRuntimeHarness({ savedState: { editMode: true } });
@@ -148,8 +157,31 @@ test("Delete and Backspace on a block selection post the delete of its lines", (
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S2
+test("Delete and Backspace with the cursor on a cell, a list item or an inner block delete nothing", () => {
+  const harness = createRuntimeHarness({ savedState: { editMode: true } });
+  const before = harness.messages.length;
+  for (const tag of ["td", "li", "p"]) {
+    const inner = new RuntimeElement({}, harness.windowState, 0, 20, tag);
+    harness.mappings[1]!.appendChild(inner);
+    for (const name of ["Delete", "Backspace"]) harness.dispatchDocument("keydown", key(name, { target: inner }));
+    assert.equal(deletes(harness, before).length, 0, `the structural cursor on a ${tag} is not a selection`);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S2
+test("Delete and Backspace with an open editor delete no block", () => {
+  const harness = createRuntimeHarness({ savedState: { editMode: true } });
+  openMoveTextarea(harness, "Current block\n");
+  assert.ok(harness.documentElement.getAttribute("data-sphinx-preview-block-editing") !== null, "an editor is open");
+  const before = harness.messages.length;
+  for (const name of ["Delete", "Backspace"]) {
+    harness.dispatchDocument("keydown", key(name, { target: harness.mappings[2] }));
+  }
+  assert.equal(deletes(harness, before).length, 0);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S2
 test("Delete does nothing without a block selection, in a text box, with a chord or outside edit mode", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   const before = harness.messages.length;
@@ -189,7 +221,7 @@ test("a refusal is announced and keeps the selection, and the key works again", 
   assert.equal(deletes(harness, before).length, 2);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S4
 test("a delete keeps the selection until the render, which selects the block that took its place", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true }, trackFocus: true });
@@ -203,7 +235,6 @@ test("a delete keeps the selection until the render, which selects the block tha
   assert.equal(harness.document.activeElement, harness.mappings[1]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S4
 test("deleting the last block selects the block above it", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
@@ -215,8 +246,7 @@ test("deleting the last block selects the block above it", () => {
   assert.deepEqual(selectedLines(harness), [50]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S4
 test("deleting the only block leaves the Start writing button focused", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true }, trackFocus: true });
   shiftClick(harness, harness.mappings[0]!);
@@ -244,9 +274,8 @@ test("the render clears the wait: a second delete after it is not held back", ()
   assert.equal(deletes(harness, before).length, 1);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S4
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S5
-test("Delete and Backspace post nothing while the structural cursor is on a cell or an inner block", () => {
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S3
+test("Delete and Backspace post nothing while the structural cursor is on a cell, a list item or an inner block", () => {
   const mapped = (harness: RuntimeHarness, line: number, endLine: number, top: number, tag: string): RuntimeElement => {
     const element = new RuntimeElement({
       "data-sphinx-preview-document": "file:///active.md",
@@ -261,10 +290,10 @@ test("Delete and Backspace post nothing while the structural cursor is on a cell
     const event: Record<string, unknown> = key(name, { stopImmediatePropagation: () => { event.immediatePropagationStopped = true; } });
     harness.dispatchDocument("keydown", event);
   };
-  for (const kind of ["admonition", "table"]) {
+  for (const kind of ["admonition", "table", "list"]) {
     for (const name of ["Delete", "Backspace"]) {
       const harness = createRuntimeHarness({ savedState: { editMode: true } });
-      const holder = mapped(harness, 60, 65, 600, kind === "table" ? "table" : "div");
+      const holder = mapped(harness, 60, 65, 600, kind === "table" ? "table" : kind === "list" ? "ul" : "div");
       if (kind === "table") {
         const rows = [0, 1].map((rowIndex) => {
           const row = new RuntimeElement({}, harness.windowState, 600 + rowIndex * 30, 30, "tr");
@@ -280,7 +309,7 @@ test("Delete and Backspace post nothing while the structural cursor is on a cell
         });
         holder.rows = rows;
       } else {
-        holder.appendChild(mapped(harness, 61, 61, 610, "p"));
+        holder.appendChild(mapped(harness, 61, 61, 610, kind === "list" ? "li" : "p"));
       }
       for (let step = 0; step < 10 && !selectedLines(harness).includes(60); step += 1) press(harness, "ArrowDown");
       assert.deepEqual(selectedLines(harness), [60]);
@@ -297,7 +326,7 @@ test("Delete and Backspace post nothing while the structural cursor is on a cell
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S3
 test("Delete with a bar button focused, or while a block editor is open, posts nothing", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   shiftClick(harness, harness.mappings[1]!);
@@ -312,8 +341,8 @@ test("Delete with a bar button focused, or while a block editor is open, posts n
   assert.equal(deletes(harness, before).length, 0, "an open editor");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-047#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-047#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-047#S4
 test("the final save of an erased top-level editor carries deleteWhenEmpty, an autosave never does", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -329,7 +358,6 @@ test("the final save of an erased top-level editor carries deleteWhenEmpty, an a
   assert.equal(final.deleteWhenEmpty, true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-047#S2
 test("a final save of text that is not empty carries no deleteWhenEmpty", () => {
   const harness = createRuntimeHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -341,10 +369,14 @@ test("a final save of text that is not empty carries no deleteWhenEmpty", () => 
   assert.equal("deleteWhenEmpty" in final, false);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-047#S2
 test("an erased list item editor carries deleteWhenEmpty, a block inside an admonition does not", () => {
   const MAPPED = { "data-sphinx-preview-document": "file:///active.md", "data-sphinx-source-file": "/workspace/active.md" };
-  for (const [name, wrapper] of [["list", undefined], ["admonition", "aside"]] as const) {
+  for (const [name, wrapper] of [
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-047#S2
+    ["list", undefined],
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-047#S4
+    ["admonition", "aside"],
+  ] as const) {
     const harness = createRuntimeHarness({ savedState: { editMode: true } });
     const holder = wrapper === undefined ? undefined : new RuntimeElement({
       ...MAPPED, class: "admonition note", "data-sphinx-source-line": "20", "data-sphinx-source-end-line": "22",
@@ -373,4 +405,99 @@ test("an erased list item editor carries deleteWhenEmpty, a block inside an admo
     assert.ok(final, name);
     assert.equal(final.deleteWhenEmpty === true, name === "list", name);
   }
+});
+
+type Commit = (harness: RuntimeHarness, textarea: RuntimeElement) => void;
+
+const COMMITS: ReadonlyArray<readonly [string, Commit]> = [
+  ["Done", (harness) => findButton(harness, "Done editing").dispatch("click", plainClick())],
+  ["Ctrl+Enter", (_harness, textarea) => textarea.dispatch("keydown", key("Enter", { ctrlKey: true }))],
+  ["a click elsewhere", (harness) => harness.dispatchDocument("click",
+    { target: harness.mappings[0], preventDefault: () => undefined })],
+];
+
+/**
+ * Opens the editor of the innermost of the elements `tags` (outermost first) and returns its text
+ * box. A click in a list item edits the item, so a paragraph of an item is reached from the keyboard.
+ */
+function openNested(harness: RuntimeHarness, tags: readonly string[]): RuntimeElement {
+  const inItem = tags.join(" ") === "ul li p";
+  const chain = tags.map((tag, depth) => new RuntimeElement({
+    "data-sphinx-preview-document": "file:///active.md", "data-sphinx-source-file": "/workspace/active.md",
+    "data-sphinx-source-line": inItem && tag === "p" ? "61" : "60",
+    "data-sphinx-source-end-line": inItem ? "61" : "60",
+    ...(tag === "aside" ? { class: "admonition note" } : {}),
+  }, harness.windowState, 200 + depth, 20, tag));
+  chain.reduce((parent, child) => { parent.appendChild(child); return child; });
+  harness.contentLists.push(chain[0]!);
+  harness.mappings.push(...chain);
+  if (inItem) {
+    const selected = (): boolean => chain[0]!.getAttribute("data-sphinx-preview-block-selected") !== null;
+    for (let step = 0; step < 10 && !selected(); step += 1) harness.dispatchDocument("keydown", key("ArrowDown"));
+    for (const name of ["ArrowRight", "ArrowRight", "Enter"]) harness.dispatchDocument("keydown", key(name));
+  } else harness.dispatchDocument("click", { target: chain.at(-1)!, preventDefault: () => undefined });
+  const opened = harness.messages.at(-1);
+  assert.equal(opened?.line, inItem ? 61 : 60, "the innermost block opens");
+  harness.dispatchMessage({
+    type: "previewEditSource", ...MOVE_IDENTIFIERS, editId: opened?.editId, originalText: "Text.\n",
+  });
+  const textarea = harness.createdElements.filter((element) => element.tagName === "TEXTAREA").at(-1);
+  assert.ok(textarea, "an editor opened");
+  return textarea;
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-047#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-047#S5
+test("an erased block of a container, or an item left as a dash, is never deleted however it is committed", () => {
+  const cases = [
+    ["a paragraph of a quote", ["blockquote", "p"], ""],
+    ["a paragraph of an alert", ["aside", "p"], ""],
+    ["an item of a list in an alert", ["aside", "ul", "li"], ""],
+    ["a paragraph of a list item", ["ul", "li", "p"], ""],
+    ["a paragraph of another container", ["div", "p"], ""],
+    ["an item left as a dash", ["ul", "li"], "- "],
+  ] as const;
+  for (const [name, tags, left] of cases) {
+    for (const [way, commit] of COMMITS) {
+      const harness = createRuntimeHarness({ savedState: { editMode: true } });
+      const textarea = openNested(harness, tags);
+      textarea.value = left;
+      textarea.dispatch("input");
+      commit(harness, textarea);
+      const final = finalSaves(harness).at(-1);
+      assert.ok(final, `${name}, ${way}`);
+      assert.equal(final.editedText, `${left}\n`, `${name}, ${way}`);
+      assert.equal("deleteWhenEmpty" in final, false, `${name}, ${way}`);
+    }
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-047#S4
+test("Escape and Cancel on an erased editor ask for no deletion", () => {
+  for (const way of ["Escape", "Cancel"]) {
+    const harness = createRuntimeHarness();
+    const textarea = openBlockEditorWithSource(harness);
+    textarea.value = "";
+    textarea.dispatch("input");
+    harness.flushTimers();
+    const before = harness.messages.length;
+    if (way === "Escape") textarea.dispatch("keydown", key("Escape"));
+    else findButton(harness, "Cancel editing and restore the original text").dispatch("click", plainClick());
+    const posted = harness.messages.slice(before);
+    assert.equal(posted.filter((message) => message.type === "previewEditCancel").length, 1, way);
+    assert.equal(posted.some((message) => message.deleteWhenEmpty === true), false, way);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S1
+test("the button with the second block selected deletes it and selects the block that took its place", () => {
+  const harness = createRuntimeHarness({ savedState: { editMode: true } });
+  shiftClick(harness, harness.mappings[1]!);
+  const before = harness.messages.length;
+  deleteButton(harness, 52)!.dispatch("click", plainClick());
+  assert.deepEqual(deletes(harness, before).map((message) => [message.line, message.endLine]), [[50, 52]]);
+  harness.dispatchMessage({ type: "previewBlocksResult", ...MOVE_IDENTIFIERS, op: "delete", ok: true });
+  harness.mappings.splice(1, 1);
+  harness.dispatchMessage(patchMessage());
+  assert.deepEqual(selectedLines(harness), [100]);
 });

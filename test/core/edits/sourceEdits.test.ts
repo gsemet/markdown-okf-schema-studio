@@ -96,6 +96,14 @@ test("a checkbox toggle changes the one character between the brackets", () => {
   assert.equal(applied(text, planCheckboxToggle(text, 4, 2, false)), "# Tasks\r\n\r\n- [ ] one\r\n- [ ] two\r\n");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S3
+test("a checkbox written with an upper case X is cleared, and checked again with a lower case x", () => {
+  const text = "- [X] done\n";
+  const cleared = applied(text, planCheckboxToggle(text, 1, 2, false));
+  assert.equal(cleared, "- [ ] done\n");
+  assert.equal(applied(cleared, planCheckboxToggle(cleared, 1, 2, true)), "- [x] done\n");
+});
+
 test("a checkbox already in the asked state is unchanged, a missing one is refused", () => {
   const text = "- [x] done\n";
   assert.deepEqual(planCheckboxToggle(text, 1, 2, true), { unchanged: true });
@@ -181,10 +189,12 @@ test("a list mapped up to its trailing blank line moves like any block", () => {
   assert.equal(applyTextEdits(text, [down.edit]), applyTextEdits(text, [up.edit]));
   assert.equal(down.line, 11);
   assert.equal(up.line, 9);
+  assert.deepEqual(planBlockMoveEdit(text, { line: 11, endLine: 11, neighbourLine: 9, neighbourEndLine: 10, direction: "up" }),
+    { refused: "The preview is out of date. Refresh it and try again." }, "a range of blank lines only");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-023#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-023#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-023#S1
 test("a block move is refused for an included block, after the planner's own checks", () => {
   const text = "A\n\n```{include} other.md\n```\n";
   assert.deepEqual(
@@ -194,9 +204,17 @@ test("a block move is refused for an included block, after the planner's own che
   const refused = planBlockMoveEdit(text, { line: 3, endLine: 4, neighbourLine: 1, neighbourEndLine: 1, direction: "down" });
   assert.ok("refused" in refused);
   assert.notEqual(refused.refused, MOVE_INCLUDED, "the order check comes before the include check");
+  for (const fence of [":::{include} other.md\n:::", "~~~{include} other.md\n~~~"]) {
+    assert.deepEqual(planBlockMoveEdit(`A\n\n${fence}\n`,
+      { line: 1, endLine: 1, neighbourLine: 3, neighbourEndLine: 4, direction: "down" }), { refused: MOVE_INCLUDED });
+  }
+  const directive = planBlockMoveEdit("A\n\n```{note}\nN\n```\n",
+    { line: 1, endLine: 1, neighbourLine: 3, neighbourEndLine: 5, direction: "down" });
+  assert.ok(!("refused" in directive), "a block that opens another directive moves");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-028#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-023#S1
 test("copy gives the exact Markdown of the blocks, cut also removes them with one separator", () => {
   const text = "A\r\n\r\nB\r\n\r\nC\r\n";
   assert.deepEqual(planBlocksCopyCut(text, 3, 3, "copy"), { copied: "B" });
@@ -210,6 +228,7 @@ test("copy gives the exact Markdown of the blocks, cut also removes them with on
   assert.equal(last.cut.followingLine, undefined);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-023#S5
 test("copy and cut refuse an included block and a range outside the text", () => {
   const text = "A\n\n```{include} other.md\n```\n";
   assert.deepEqual(planBlocksCopyCut(text, 3, 4, "copy"), { refused: COPY_INCLUDED });
@@ -217,6 +236,9 @@ test("copy and cut refuse an included block and a range outside the text", () =>
   assert.ok("refused" in planBlocksCopyCut(text, 9, 12, "copy"));
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-023#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-023#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-023#S9
 test("a paste inserts the clipboard as new blocks, never next to an included block", () => {
   const text = "A\n\nB\n";
   assert.equal(checkBlocksPaste(text, 1), undefined);
@@ -262,7 +284,6 @@ for (const [name, eol] of [["LF", "\n"], ["CRLF", "\r\n"], ["CR", "\r"]] as cons
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-036#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-036#S3
 test("a block text with no line break is left as the text box returned it, and a mixed one keeps the endings of the lines left alone", () => {
   assert.equal(matchLineEndings("a\nb", "single line"), "a\nb");
   assert.equal(matchLineEndings("a\nb", "single line", "x\ny\nz"), "a\nb");
@@ -270,7 +291,6 @@ test("a block text with no line break is left as the text box returned it, and a
   assert.equal(matchLineEndings("a\nb", "a\r\nb\nc"), "a\r\nb");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-036#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-036#S2
 test("a single-line block takes the line ending of the document", () => {
   assert.equal(matchLineEndings("abc\ndef", "abc", "one\r\nabc\r\ntwo"), "abc\r\ndef");
@@ -290,9 +310,10 @@ for (const [name, eol] of EOLS) {
     return { copied: plan.copied, text: applyTextEdits(text, [plan.cut.edit]), followingLine: plan.cut.followingLine };
   }
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-028#S1
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-028#S2
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S1
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S4
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S2
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S3
   test(`${name}: copy and cut of a list in the middle drop the blank lines after it`, () => {
     const doc = join("Para", "", "- a", "- b", "", "", "Next", "");
     assert.deepEqual(planBlocksCopyCut(doc, 3, 6, "copy"), { copied: join("- a", "- b") });
@@ -303,8 +324,8 @@ for (const [name, eol] of EOLS) {
     assert.ok(!cut.text.includes(eol.repeat(3)));
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S6
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S7
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S2
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S3
   test(`${name}: cut of a list that is the last block`, () => {
     const cut = cutOf(join("Para", "", "- a", "- b", "", "", ""), 3, 6);
     assert.equal(cut.text, join("Para", ""));
@@ -312,17 +333,15 @@ for (const [name, eol] of EOLS) {
     assert.equal(cut.copied, join("- a", "- b"));
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-028#S1
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S6
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S7
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-028#S2
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S2
   test(`${name}: copy and cut of a selection that ends on a list`, () => {
     const doc = join("Alpha", "", "- a", "- b", "", "Omega", "");
     assert.deepEqual(planBlocksCopyCut(doc, 1, 5, "copy"), { copied: join("Alpha", "", "- a", "- b") });
     assert.equal(cutOf(doc, 1, 5).text, join("Omega", ""));
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S6
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S7
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S2
   test(`${name}: a cut gives the text and the following line of Delete block`, () => {
     const cases: [string, number, number][] = [
       [join("Para", "", "- a", "- b", "", "", "Next", ""), 3, 6],
@@ -350,17 +369,25 @@ for (const [name, eol] of EOLS) {
       assert.ok("refused" in planBlocksCopyCut(doc, 2, 3, op), `${op} blank lines only`);
       assert.ok("refused" in planBlocksCopyCut(doc, 2, 4, op), `${op} starts on a blank line`);
       assert.ok("refused" in planBlocksCopyCut(doc, 4, 9, op), `${op} past the end`);
+    for (const [line, endLine] of [[2, 3], [2, 4], [4, 9], [4, 1]] as const) {
+      assert.deepEqual(planBlocksCopyCut(doc, line, endLine, op), OUT_OF_DATE, `${op} ${line}-${endLine}`);
+    }
     }
   });
 
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-022#S2
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-028#S1
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-028#S4
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S3
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-029#S7
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-028#S2
   test(`${name}: a selection ending on a no-break-space line is refused, not shortened`, () => {
     const doc = join("Alpha", "", " ", "");
     assert.deepEqual(planBlocksCopyCut(doc, 1, 3, "copy"), OUT_OF_DATE);
     assert.deepEqual(planBlocksCopyCut(doc, 1, 3, "cut"), OUT_OF_DATE);
   });
 }
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-036#S5
+test("an edit naming line 4 of a text with mixed line breaks lands on its fourth line", () => {
+  const document = "a\r\nb\nc\r- [ ] d";
+  const plan = planCheckboxToggle(document, 4, 2, true);
+  assert.ok("edit" in plan);
+  assert.equal(applyTextEdits(document, [plan.edit]), "a\r\nb\nc\r- [x] d");
+});

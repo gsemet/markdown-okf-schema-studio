@@ -36,6 +36,7 @@ implemented_in_files:
 - src/page/modules/editActions.ts
 tested_in_files:
 - test/page/modules/editActions.test.ts
+- test/page/modules/inlineCodeAction.test.ts
 - test/page/runtimeEditPalette.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -106,7 +107,7 @@ The fence width equals the maximum of three and the longest run plus one.
 - Method: test/page/runtimeEditPalette.test.ts (T21: the code language list is text plus the highlighter languages and aliases)
 - Method: test/page/modules/editActions.test.ts (the code languages are the highlighter's registrations and aliases, plus text; data-driven rows named editActions codeFence for the wrap, empty fence and fence width scenarios; codeFence without a language writes a bare fence)
 - Method: test/page/modules/editActions.test.ts (marker holder of editActions.test.ts for this requirement)
-- Method: the invalid-name case of the refusal scenario is deduced from the code (the language pattern in insertCodeFence), not tested
+- Method: the invalid-name case of the refusal scenario is tested in test/page/modules/editActions.test.ts (codeFence without a language writes a bare fence)
 - Criteria: The values equal text then the sorted set of grammar names and aliases that highlightLanguageNames returns, so every listed language is highlighted by the preview; on a blank line the fence replaces the line; a selection starting or ending inside a line extends to the whole lines; the fence width equals the maximum of three and the longest run plus one; the language is written only when it matches [\w+#.-]+ in full.
 
 ### Related requirements

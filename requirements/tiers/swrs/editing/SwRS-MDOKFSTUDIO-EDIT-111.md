@@ -36,6 +36,7 @@ implemented_in_files:
 tested_in_files:
 - test/page/modules/paletteReq.requirements.test.ts
 - test/page/modules/pasteImage.test.ts
+- test/page/paletteReq.requirements.test.ts
 - test/page/runtimePaletteActions.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -100,7 +101,7 @@ The alternative text equals the file name; no dialog asks for it.
 - Method: test/page/modules/paletteReq.requirements.test.ts (a pasted image that cannot be read shows The image could not be read. and posts nothing; a closed editor is left alone)
 - Method: test/page/modules/pasteImage.test.ts (an image at the end of a text line, in the middle of a line, reused blank lines, trailing blanks dropped, a replaced selection, clamped positions)
 - Method: visual scenario palette-slash/v22-pasted-image-paragraph-light-900 (paragraph of its own, trailing spaces dropped, file name selected)
-- Method: untested, deduced from the code (pasteImage.ts, blockSourceEditor.ts): the refusal without a reason, the answer that reaches a closed or finishing editor and the autosave after the insertion
+- Method: test/page/paletteReq.requirements.test.ts (a pasted screenshot goes over the selection of the paste and is autosaved; of several image files the first accepted one is sent, and an image of 1 MB is sent; a refusal with and without a reason; an answer that reaches a closed or finishing editor)
 - Criteria: Items of other types, such as svg, leave the paste native; the insertion uses the selection of the moment of the paste; the status message is shown only while the same editor and text box are open and not finishing.
 - Details: the message is previewPasteImage with the type and the base64 data; the page takes over a png, jpeg, gif or webp file of at most 10 MB; the reference is written ![name](name) where name is the file name; a read failure or a refusal is shown in the status line and nothing is inserted (scenario The image cannot be read or the host refuses it).
 

@@ -26,6 +26,7 @@ derived_by: []
 implemented_in_files:
 - src/core/frontmatter/frontmatterChanges.ts
 - src/core/preview/styles/lineMarkerStyles.ts
+- src/core/render/mystBoxLines.ts
 - src/core/render/mystGridToctree.ts
 - src/core/render/mystNode.ts
 - src/page/features/hostHandlers.ts

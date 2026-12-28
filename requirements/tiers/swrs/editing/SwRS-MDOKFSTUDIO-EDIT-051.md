@@ -51,6 +51,7 @@ tested_in_files:
 - test/core/edits/blankRunContainerWrite.test.ts
 - test/core/mapping/blankRunContainer.test.ts
 - test/core/mapping/blankRunInList.test.ts
+- test/core/mapping/blankRuns.test.ts
 - test/core/mapping/blockRange.test.ts
 - test/core/mapping/insertion.test.ts
 - test/core/mapping/listItemIndent.test.ts

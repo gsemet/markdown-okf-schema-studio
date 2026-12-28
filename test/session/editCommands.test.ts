@@ -72,7 +72,7 @@ function fixture() {
   return { manager, preview, panel, posted, contexts, send, document };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-003#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-003#S2
 test("CR 119: the previewEditing context is on while the focused preview has an editor open, and off after", async () => {
   const f = fixture();
   assert.deepEqual(f.contexts, []);

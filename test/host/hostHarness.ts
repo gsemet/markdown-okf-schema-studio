@@ -76,6 +76,8 @@ export interface HostSession {
   edit(offset: number, length: number, text: string, reason?: 1 | 2): void;
   /** Makes the host's own edits (block saves) apply to the document, as VS Code does. */
   enableHostEdits(): void;
+  /** Makes a new Markdown file holding `markdown` the active editor, which the preview follows. */
+  switchTo(markdown: string): Promise<void>;
   /** Moves the mock clock. */
   tick(ms: number): void;
   /** Lets promise chains and in-process I/O run until `condition` holds (bounded, no sleeping). */
@@ -168,6 +170,13 @@ export async function openPreview(timers: MockTimers, markdown: string): Promise
     type: (text) => fake.controls.changeDocument(document, text),
     edit: (offset, length, text, reason) => fake.controls.editDocument(document, offset, length, text, reason),
     enableHostEdits: () => fake.controls.enableApplyEdit(),
+    switchTo: async (text) => {
+      fileCounter += 1;
+      const next = path.join(workspaceRoot, `note-${process.pid}-${fileCounter}.md`);
+      fs.writeFileSync(next, text, "utf8");
+      await fake.controls.showDocument(next);
+      fake.controls.events.changeActiveEditor.fire(fake.vscode.window.activeTextEditor);
+    },
     tick: (ms) => timers.tick(ms),
     until,
     settle: async () => {

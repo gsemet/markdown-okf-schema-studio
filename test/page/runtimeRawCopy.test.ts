@@ -52,8 +52,8 @@ function copy(harness: RuntimeHarness, selectionExtra: Record<string, unknown> =
 const sourceText = (text: string, extra: Record<string, unknown> = {}): Record<string, unknown> =>
   ({ type: "previewSourceText", ...HARNESS_PAGE, text, ...extra });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-054#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-060#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S1
 test("a copy with the source text of the shown render puts the Markdown on the clipboard and cancels the browser's copy", () => {
   const harness = createRuntimeHarness({ emptyBody: true });
   harness.dispatchMessage(sourceText(SOURCE));
@@ -88,8 +88,13 @@ function fakeElement(tagName: string, attributes: Record<string, string>, childr
 }
 
 /** Copies, with `balanceEdges` set or not in the boot context, the selection from `offset` in "world" to the end of " again". */
-function copyPartOfParagraph(balanceEdges: boolean | undefined): string | undefined {
-  const harness = createRuntimeHarness({ emptyBody: true, ...(balanceEdges === undefined ? {} : { "rawCopy.balanceEdges": balanceEdges }) });
+/**
+ * Copies from the `r` of `world` to the end of the line; with `inside` from its `o` to its `l`, with
+ * `reversed` from the end of the line back to the `r`.
+ */
+function copyPartOfParagraph(balanceEdges: boolean | string | undefined, part?: "inside" | "reversed"): string | undefined {
+  const inside = part === "inside";
+  const harness = createRuntimeHarness({ emptyBody: true, ...(balanceEdges === undefined ? {} : { "rawCopy.balanceEdges": balanceEdges as boolean }) });
   harness.dispatchMessage(sourceText("Hello **world** again\n"));
   const content = readableContent(harness);
   const world = fakeText("world");
@@ -103,12 +108,18 @@ function copyPartOfParagraph(balanceEdges: boolean | undefined): string | undefi
     for (let current: FakeNode | RuntimeElement | null = node; current; current = (current as FakeNode).parentNode) if (current === content) return true;
     return false;
   };
+  const forward = {
+    startContainer: world, startOffset: inside ? 1 : 2,
+    endContainer: inside ? world : again, endOffset: inside ? 4 : again.data!.length,
+  };
   const range = {
-    startContainer: world, startOffset: 2, endContainer: again, endOffset: again.data!.length,
+    ...(part === "reversed" ? { startContainer: again, startOffset: again.data!.length, endContainer: world, endOffset: 2 } : forward),
     intersectsNode: () => true,
     cloneContents: () => createElement(harness, "div"),
   };
-  harness.window.getSelection = () => ({ rangeCount: 1, isCollapsed: false, anchorNode: world, focusNode: again, getRangeAt: () => range });
+  harness.window.getSelection = () => ({
+    rangeCount: 1, isCollapsed: false, anchorNode: world, focusNode: again, getRangeAt: () => range, toString: () => SHOWN,
+  });
   const data: Record<string, string> = {};
   harness.dispatchDocument("copy", {
     clipboardData: { setData: (type: string, value: string) => { data[type] = value; } },
@@ -117,16 +128,23 @@ function copyPartOfParagraph(balanceEdges: boolean | undefined): string | undefi
   return data["text/plain"];
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-061#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-061#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-061#S3
 test("the rawCopy.balanceEdges boot setting makes a copy that starts inside a bold word balanced; off, absent or false it is the exact cut", () => {
   assert.equal(copyPartOfParagraph(true), "**rld** again", "on: the bold's opening delimiters are added");
   assert.equal(copyPartOfParagraph(false), "rld** again", "off");
   assert.equal(copyPartOfParagraph(undefined), "rld** again", "absent: off by default");
+  assert.equal(copyPartOfParagraph("yes"), "rld** again", "not a boolean: off");
+  assert.equal(copyPartOfParagraph(true, "inside"), "orl", "on, inside one construct: nothing is added");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-061#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-061#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-069#S3
+test("a copy whose start edge lies after its end edge holds the shown text, not Markdown", () => {
+  assert.equal(copyPartOfParagraph(false, "reversed"), SHOWN);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-058#S1
 test("with the rawCopy.balanceEdges boot setting on or off, a copy of the whole document is still the whole source", () => {
   for (const enabled of [true, false]) {
     const harness = createRuntimeHarness({ emptyBody: true, "rawCopy.balanceEdges": enabled });
@@ -145,14 +163,14 @@ test("a copy before the page received the source text holds the shown text, not 
   assert.equal(taken.data["text/plain"], SHOWN);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-054#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-054#S2
 test("the source text of another render is not kept", () => {
   const harness = createRuntimeHarness({ emptyBody: true });
   harness.dispatchMessage(sourceText(SOURCE, { requestId: 12 }));
   assert.equal(copy(harness).data["text/plain"], SHOWN);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-054#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-054#S2
 test("a content patch drops the source text until the host sends the next one", () => {
   const harness = createRuntimeHarness({ emptyBody: true });
   harness.dispatchMessage(sourceText(SOURCE));
@@ -175,6 +193,7 @@ test("a collapsed selection, a selection outside the content and a selection in 
   assert.equal(copy(harness).prevented, false, "the focus is in a text control");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S3
 test("with a block selection in edit mode the browser's copy holds the shown text; in reading mode a leftover block selection does not block the raw copy", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
@@ -187,4 +206,92 @@ test("with a block selection in edit mode the browser's copy holds the shown tex
   harness.editModeButton.dispatch("click");
   assert.equal(harness.documentElement.getAttribute("data-sphinx-preview-edit-mode"), "off");
   assert.equal(copy(harness).data["text/plain"], SOURCE, "reading mode, whatever selection is left over");
+});
+
+/** Gives a fake element the `closest` of the attribute selectors the copy handler asks for (one name, with or without a value). */
+function withClosest(element: FakeNode): void {
+  element.closest = (selector: string) => {
+    const [, name, value] = /^\[([\w-]+)(?:="([^"]*)")?\]$/u.exec(selector) ?? [];
+    for (let current: FakeNode | null = element; current && name; current = current.parentNode) {
+      const found = (current.getAttribute as ((name: string) => string | null) | undefined)?.(name);
+      if (found != null && (value === undefined || found === value)) return current;
+    }
+    return null;
+  };
+  element.hasAttribute = (name: string) => (element.getAttribute as (name: string) => string | null)(name) != null;
+  element.firstElementChild = element.childNodes.find((child) => child.nodeType === 1) ?? null;
+  for (const child of element.childNodes) if (child.nodeType === 1) withClosest(child);
+}
+
+/** Copies the whole of `selected`, a text under the fake content `blocks`: what was put on the clipboard, and whether the page took the copy. */
+function copyText(blocks: FakeNode[], selected: FakeNode, intersects = true): { data: Record<string, string>; prevented: boolean } {
+  const harness = createRuntimeHarness({ emptyBody: true });
+  harness.dispatchMessage(sourceText("Hello\n"));
+  const content = readableContent(harness);
+  for (const block of blocks) {
+    withClosest(block);
+    Object.assign(block, { parentNode: content, parentElement: content });
+  }
+  blocks.forEach((block, index) => Object.assign(block, { nextElementSibling: blocks[index + 1] ?? null }));
+  Object.defineProperty(content, "childNodes", { value: blocks, configurable: true });
+  (content as unknown as { contains(node: FakeNode | RuntimeElement): boolean }).contains = (node) => {
+    for (let current: FakeNode | RuntimeElement | null = node; current; current = (current as FakeNode).parentNode) if (current === content) return true;
+    return false;
+  };
+  const range = {
+    startContainer: selected, startOffset: 0, endContainer: selected, endOffset: selected.data!.length,
+    commonAncestorContainer: selected,
+    intersectsNode: () => intersects,
+    cloneContents: () => createElement(harness, "div"),
+  };
+  harness.window.getSelection = () => ({
+    rangeCount: 1, isCollapsed: false, anchorNode: selected, focusNode: selected, getRangeAt: () => range, toString: () => SHOWN,
+  });
+  const data: Record<string, string> = {};
+  let prevented = false;
+  harness.dispatchDocument("copy", {
+    clipboardData: { setData: (type: string, value: string) => { data[type] = value; } },
+    preventDefault: () => { prevented = true; },
+  });
+  return { data, prevented };
+}
+
+const MAPPED = { "data-sphinx-source-line": "1", "data-sphinx-source-end-line": "1" };
+
+/** A side-by-side card with one side, and the hidden page block it stands for. */
+function card(sideName: "base" | "current"): { blocks: FakeNode[]; text: FakeNode } {
+  const text = fakeText("Hello");
+  const side = fakeElement("div", { "data-okf-sbs-side": sideName }, [fakeElement("p", MAPPED, [text])]);
+  const original = fakeElement("p", { ...MAPPED, "data-okf-sbs-replaced": "" }, [fakeText("Hello")]);
+  return { blocks: [fakeElement("div", { "data-okf-sbs-card": "" }, [side]), original], text };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-059#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-059#S3
+test("a selection outside the content stays the browser's copy; one only in interface chrome or in an old-side card holds the shown text", () => {
+  const outside = fakeText("Hello");
+  assert.deepEqual(copyText([fakeElement("p", MAPPED, [outside])], outside, false), { prevented: false, data: {} },
+    "the selection does not reach the content");
+
+  const label = fakeText("Copy");
+  const chrome = fakeElement("p", MAPPED, [fakeText("Hello"), fakeElement("button", {}, [label])]);
+  assert.deepEqual(copyText([chrome], label), { prevented: true, data: { "text/plain": SHOWN } }, "only the label of a button");
+
+  const current = card("current");
+  assert.equal(copyText(current.blocks, current.text).prevented, true, "the current side of a card is the page block");
+  const base = card("base");
+  assert.deepEqual(copyText(base.blocks, base.text), { prevented: true, data: { "text/plain": SHOWN } }, "an edge in the old side");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-060#S2
+test("a copy event without clipboard data is left to the browser", () => {
+  const harness = createRuntimeHarness({ emptyBody: true });
+  harness.dispatchMessage(sourceText(SOURCE));
+  readableContent(harness);
+  assert.equal(copy(harness).prevented, true, "the same selection is taken with clipboard data");
+  let prevented = false;
+  assert.doesNotThrow(() => harness.dispatchDocument("copy", { preventDefault: () => { prevented = true; } }));
+  assert.equal(prevented, false);
 });

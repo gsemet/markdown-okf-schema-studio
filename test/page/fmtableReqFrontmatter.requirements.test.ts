@@ -48,7 +48,8 @@ function openKeyEditor(harness: ReturnType<typeof createRuntimeHarness>): Runtim
   return input;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S7
 test("an open field editor blocks the key editor and a second value editor; a block editor blocks the field editor", () => {
   const harness = createRuntimeHarness({ mapFrontmatter: true });
   openFrontmatterValueEditor(harness);
@@ -168,6 +169,7 @@ test("the number input carries no schema limits and a value out of range is refu
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-003#S2
 test("undo and redo keys in a field editor stop at the control, in the value and the key editor", () => {
   const { harness, textarea } = openTextFieldEditor("text");
   const stopped: string[] = [];
@@ -215,6 +217,7 @@ function openRawYamlField(options: { platform?: string } = {}): {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-028#S10
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S6
 test("Ctrl+Z in the raw YAML box is cancelled, stopped, and applied as one native undo", () => {
   const { harness, textarea } = openRawYamlField();
   const calls: string[] = [];
@@ -253,6 +256,7 @@ function pressUndoKey(
 const ctrlZ = { key: "z", keyCode: 90, ctrlKey: true };
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-028#S10
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S6
 test("redo keys, Cmd+Y on macOS and an IME composition in the raw YAML box", () => {
   const linux = openRawYamlField();
   const press = (init: Record<string, unknown>) => pressUndoKey(linux.harness, linux.textarea, init);
@@ -350,8 +354,7 @@ test("undo applies in the key editor input, a list item input and both add-field
   assert.deepEqual([customRecord.commands, customRecord.prevented, customRecord.stopped], [["undo"], 1, 1], "custom key");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-035#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-035#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-035#S2
 test("a field save carries the source line and viewport top of the properties section", () => {
   const harness = createRuntimeHarness({ mapFrontmatter: true });
   harness.frontmatterProperties.rectProvider = () => ({ top: 120, height: 60, bottom: 180 });
@@ -381,6 +384,8 @@ test("a field save carries the source line and viewport top of the properties se
   assert.equal(emptySave?.pinViewportTop, undefined);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S2
 test("Refresh is refused with a message while a field editor is open and works once it is closed", () => {
   const harness = createRuntimeHarness({ mapFrontmatter: true });
   openFrontmatterValueEditor(harness);
@@ -399,6 +404,8 @@ test("Refresh is refused with a message while a field editor is open and works o
   assert.equal(harness.messages.slice(afterClose).some((message) => message.type === "previewRefresh"), true);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S2
 test("a task-list checkbox click is refused with a message while a field editor is open", () => {
   const harness = createRuntimeHarness({ mapFrontmatter: true });
   openFrontmatterValueEditor(harness);
@@ -433,7 +440,10 @@ test("a content patch closes an open field editor without a save and drops the w
   assert.equal(harness.refreshButton.disabled, false);
 
   const free = createRuntimeHarness({ mapFrontmatter: true });
+  const posted = free.messages.length;
   free.dispatchMessage(patchMessage());
+  assert.deepEqual(free.messages.slice(posted).map((message) => [message.type, message.revision]),
+    [["previewContentPatchReceived", 8], ["previewReady", 8]], "with no editor open the patch is applied and closes nothing else");
   assert.equal(free.getWebviewState !== undefined, true);
 });
 
@@ -488,6 +498,7 @@ test("ArrowUp at the start of the first body block does not step onto the proper
   const secondBefore = second.messages.length;
   nextArea.dispatch("keydown", { key: "ArrowUp", preventDefault: () => undefined });
   assert.ok(second.messages.length > secondBefore, "the previous body block is the target");
+  assert.deepEqual([second.messages.at(-1)?.type, second.messages.at(-1)?.line], ["previewEditOpen", 5]);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-023#S5
@@ -523,6 +534,8 @@ test("typing in a field or key editor opens neither the slash menu nor the editi
   assert.equal(slashMenus(keyHarness).length, 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S2
 test("the Edit figure button and the Start writing Enter shortcut ignore input while a field editor is open", () => {
   const pressEditFigure = (withFieldEditor: boolean): boolean => {
     const harness = createRuntimeHarness({ mapFrontmatter: true });
@@ -580,8 +593,8 @@ function blurredYamlField(typed: string) {
 const blockEditorOpens = (harness: ReturnType<typeof createRuntimeHarness>): number =>
   harness.messages.filter((message) => message.type === "previewEditOpen").length;
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S8
 test("a refused field value is cancelled and the clicked block opens its editor", () => {
   const { harness, editId } = blurredYamlField("[review");
   harness.dispatchDocument("click", { target: harness.mappings[1], preventDefault: () => undefined });
@@ -590,12 +603,13 @@ test("a refused field value is cancelled and the clicked block opens its editor"
     type: "previewFrontmatterResult", ...FIELD_IDS, editId, error: "Invalid YAML value: unexpected end",
   });
   assert.equal(harness.frontmatterValueCell.getAttribute("data-okf-editing"), null);
+  assert.equal(harness.frontmatterValueDisplay.getAttribute("hidden"), null, "the saved value shows again");
   assert.equal(blockEditorOpens(harness), 1, "the block editor opens");
   assert.equal(frontmatterSaves(harness).length, 1, "the refused text is not saved again");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S8
 test("a refused field value is cancelled and a plus insert point opens its editor", () => {
   const { harness, editId } = blurredYamlField("[review");
   const point = harness.createdElements.find((element) =>
@@ -605,6 +619,7 @@ test("a refused field value is cancelled and a plus insert point opens its edito
   assert.equal(blockEditorOpens(harness), 0);
   harness.dispatchMessage({ type: "previewFrontmatterResult", ...FIELD_IDS, editId, error: "Invalid YAML value" });
   assert.equal(harness.frontmatterValueCell.getAttribute("data-okf-editing"), null);
+  assert.equal(harness.frontmatterValueDisplay.getAttribute("hidden"), null, "the saved value shows again");
   assert.equal(blockEditorOpens(harness), 1);
 });
 
@@ -615,6 +630,19 @@ test("a valid field value is saved and the clicked block opens its editor", () =
   assert.equal(blockEditorOpens(harness), 0, "the block waits for the answer to the save");
   harness.dispatchMessage({ type: "previewFrontmatterResult", ...FIELD_IDS, editId, saved: true });
   assert.equal(blockEditorOpens(harness), 1, "the block editor opens once the value is saved");
+  assert.equal(frontmatterSaves(harness).length, 1);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S3
+test("a valid field value is saved and a plus insert point opens its editor", () => {
+  const { harness, editId } = blurredYamlField("a: 2");
+  const point = harness.createdElements.find((element) =>
+    element.getAttribute("data-sphinx-insert-after-line") !== null && !element.removed);
+  assert.ok(point, "an insertion point");
+  point.childElements[0].dispatch("click", { preventDefault: () => undefined, stopPropagation: () => undefined });
+  assert.equal(blockEditorOpens(harness), 0, "the insert point waits for the answer to the save");
+  harness.dispatchMessage({ type: "previewFrontmatterResult", ...FIELD_IDS, editId, saved: true });
+  assert.equal(blockEditorOpens(harness), 1);
   assert.equal(frontmatterSaves(harness).length, 1);
 });
 

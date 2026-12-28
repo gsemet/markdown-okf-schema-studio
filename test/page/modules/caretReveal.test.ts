@@ -6,18 +6,19 @@ import { caretRectOf, caretRevealDelta } from "../../../src/page/modules/caretRe
 const stuckBar = { bottom: 190 };
 const frameAbove = { top: -900 };
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S5
 test("P4: a caret under the stuck palette is scrolled down to just below it", () => {
   // Caret line at y 120 is under the bar (bottom 190): scroll up by 70 (negative) to land flush under it.
   assert.equal(caretRevealDelta({ top: 120, bottom: 140 }, stuckBar, frameAbove, 900), -70);
   assert.equal(caretRevealDelta({ top: -30, bottom: -10 }, stuckBar, frameAbove, 900), -220);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S5
 test("P4: a caret below the viewport is brought back in", () => {
   assert.equal(caretRevealDelta({ top: 880, bottom: 900 }, stuckBar, frameAbove, 900), 8);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S5
 test("CR 123: a caret pasted below the viewport is brought in even when the palette is not stuck", () => {
   // The palette in its place above the frame (a 4 px reserve under it): the end of a large paste.
   assert.equal(caretRevealDelta({ top: 4867, bottom: 4885 }, { bottom: 142 }, { top: 145 }, 699), 4885 - 691);
@@ -25,6 +26,7 @@ test("CR 123: a caret pasted below the viewport is brought in even when the pale
   assert.equal(caretRevealDelta({ top: 60, bottom: 80 }, { bottom: 142 }, { top: 145 }, 699), 0);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S5
 test("P4: a clear caret, or a palette that is not stuck, needs no scroll", () => {
   assert.equal(caretRevealDelta({ top: 400, bottom: 420 }, stuckBar, frameAbove, 900), 0);
   assert.equal(caretRevealDelta({ top: 190, bottom: 210 }, stuckBar, frameAbove, 900), 0, "touching the bar is clear");

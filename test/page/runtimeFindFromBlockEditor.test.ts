@@ -64,7 +64,7 @@ function messagesOf(harness: RuntimeHarness, type: string): Array<Record<string,
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-041#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S4
 test("Cmd/Ctrl+F in a block editor opens the find bar at once: later keys go to the query, not the Markdown", () => {
   const harness = focusingHarness();
   const textarea = openBlockEditorWithSource(harness);
@@ -93,8 +93,7 @@ test("Cmd/Ctrl+F in a block editor opens the find bar at once: later keys go to 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-041#S4
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S4
 test("unsaved block edits survive Cmd/Ctrl+F exactly: one final save on the blur, the query holds only the keys typed after", () => {
   const harness = focusingHarness();
   const textarea = openBlockEditorWithSource(harness);

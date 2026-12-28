@@ -24,7 +24,6 @@ export const DELETE_BLOCK_BAR_SCENARIOS: ScenarioDefinition[] = [
   },
   {
     // @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S2
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S4
     id: "block-editing/v43-delete-block-bar-status-dark-900",
     fixture: FIXTURE,
     theme: "dark",

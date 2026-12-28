@@ -196,3 +196,11 @@ test("a theme mode that cannot be saved still holds for the session", async () =
   assert.deepEqual(warnings, [NOT_SAVED], "nothing more is shown");
   mock.restoreAll();
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S10
+test("a choice of the full mode is stored for the workspace", async () => {
+  const { store, send } = readOnlyHarness();
+  send({ type: "previewPaletteModeChanged", mode: "full" });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(store.values.get("markdownOkfSchemaStudio.paletteMode"), "full");
+});

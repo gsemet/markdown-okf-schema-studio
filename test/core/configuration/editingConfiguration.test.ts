@@ -26,6 +26,7 @@ test("reads the default palette mode of the editing section", () => {
   assert.deepEqual(DEFAULT_EDITING_CONFIGURATION, { defaultPaletteMode: "gfm" });
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S7
 test("falls back to GFM for an unknown or non-string palette mode", () => {
   for (const value of ["html", "", 42, null, undefined, "MyST"]) {
     const configuration = readEditingConfiguration({

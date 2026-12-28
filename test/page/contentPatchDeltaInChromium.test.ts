@@ -419,6 +419,7 @@ const lineOfBlock = (page: Page, text: string): Promise<string | null> => page.e
     .find((element) => (element.textContent ?? "").trim().startsWith(start))?.getAttribute("data-sphinx-source-line") ?? null, text);
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-015#S11
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-017#S2
 for (const edit of HANDLED_EDITS) {
   test(`the bars and the handles act on the right blocks and lines after a delta: ${edit.name}`, { timeout: 240_000 }, async (t) => {
     const before = handledParts();
@@ -440,6 +441,12 @@ for (const edit of HANDLED_EDITS) {
         "the list items and the table rows have handles");
       const below = "Body paragraph 7 ";
       const lineBefore = await lineOfBlock(patched, below);
+      // The bar after a block that neither changed nor has a changed neighbour: marked, to find it again.
+      await patched.evaluate((start) => {
+        const block = [...document.querySelectorAll("#sphinx-myst-preview-content p")]
+          .find((element) => (element.textContent ?? "").startsWith(start))!;
+        (block.nextElementSibling as Element & { kept?: boolean }).kept = true;
+      }, below);
       await applyPatch(patched, { contentHtml: "", delta });
       await drawn(patched);
       await drawn(loaded);
@@ -449,6 +456,13 @@ for (const edit of HANDLED_EDITS) {
       const shown = await handlesOf(patched);
       assert.ok(shown.length >= started.length - 4, "the page still has its bars and handles");
       assert.deepEqual(shown, await handlesOf(loaded), "the bars and the handles are those of a loaded page, on the same blocks and lines");
+      const bar = await patched.evaluate((start) => {
+        const block = [...document.querySelectorAll("#sphinx-myst-preview-content p")]
+          .find((element) => (element.textContent ?? "").startsWith(start))!;
+        const point = block.nextElementSibling as Element & { kept?: boolean };
+        return [point.kept === true, point.getAttribute("data-sphinx-insert-after-line")];
+      }, below);
+      assert.deepEqual(bar, [true, lineAfter], "the bar of an untouched block is the same element, on its new line");
     } finally {
       await browser.close();
     }

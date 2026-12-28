@@ -16,6 +16,7 @@ function run(input: string): string | undefined {
 }
 
 const cases: [string, string | undefined][] = [
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-014#S3
   ["- a|", "- a\n- |"],
   ["      - Dry goods|", "      - Dry goods\n      - |"],
   ["1. a|", "1. a\n2. |"],
@@ -29,22 +30,31 @@ const cases: [string, string | undefined][] = [
   ["1. ( ) a|", "1. ( ) a\n2. ( ) |"],
   ["  * ( ) nested|", "  * ( ) nested\n  * ( ) |"],
   ["> - ( ) a|", "> - ( ) a\n> - ( ) |"],
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-014#S5
   ["- ( ) |", "|"],
   ["a\n  - (x) |\nb", "a\n|\nb"],
   ["- (| ) a", undefined],
   ["- ( ) ab|cd", "- ( ) ab\n- ( ) |cd"],
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-014#S4
   ["> quote|", "> quote\n> |"],
   ["> - item|", "> - item\n> - |"],
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-014#S5
   ["- |", "|"],
   ["a\n  - |\nb", "a\n|\nb"],
   [">  |", "|"],
   ["|- a", undefined],
   ["-| a", undefined],
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-014#S4
   ["plain|", undefined],
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-014#S4
   ["    code|", "    code\n    |"],
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-014#S6
   ["```\n- a|", undefined],
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-014#S6
   ["```\n  x|", "```\n  x\n  |"],
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-014#S6
   ["```\n- a\n```\n- b|", "```\n- a\n```\n- b\n- |"],
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-014#S3
   ["- a|b", "- a\n- |b"],
 ];
 
@@ -108,10 +118,13 @@ const indentCases: [string, boolean, string | undefined][] = [
   ["> - a|", true, undefined],
   [">   - a|", true, "> - a|"],
   ["a\n  - b|\nc", false, "a\n    - b|\nc"],
+  ["[one\ntwo]", false, "    [one\n    two]"],
+  ["[> one\n> two]", false, "[>     one\n>     two]"],
 ];
 
 for (const [input, outdent, expected] of indentCases) {
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-014#S1
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-014#S2
   test("indentSelection " + (outdent ? "outdent " : "indent ") + JSON.stringify(input), () => {
     assert.equal(indent(input, outdent), expected);
   });
@@ -120,19 +133,30 @@ for (const [input, outdent, expected] of indentCases) {
 // [name, source, rendered text before the click, rendered text after the click, expected "a|b"].
 const caretCases: [string, string, string, string, string | undefined][] = [
   ["three-line paragraph", "Alpha bravo charlie\ndelta echo foxtrot\ngolf hotel india.", "Alpha br", "avo charlie delta", "Alpha br|avo charlie\ndelta echo foxtrot\ngolf hotel india."],
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-007#S1
   ["emphasis", "Some **bold** text", "Some bo", "ld text", "Some **bo|ld** text"],
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-007#S2
   ["link label", "See [the label](https://x.y/z) here", "See the la", "bel here", "See [the la|bel](https://x.y/z) here"],
   ["list", "- Dry goods\n- Refrigerated goods", "Dry", " goods Refrigerated goods", "- Dry| goods\n- Refrigerated goods"],
   ["heading", "## Title here", "Tit", "le here", "## Tit|le here"],
+  ["quote prefix", "> Quoted **line** here", "Quoted li", "ne here", "> Quoted **li|ne** here"],
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-007#S1
+  ["heading mark across lines", "Intro\n## Title here", "Intro Tit", "", "Intro\n## Tit|le here"],
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-007#S1
+  ["list marker across lines", "- Dry goods\n- Refrigerated goods", "Dry goods Ref", "", "- Dry goods\n- Ref|rigerated goods"],
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-007#S1
+  ["quote prefixes across lines", "> One line\n> two words", "One line tw", "", "> One line\n> tw|o words"],
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-007#S1
+  ["link target", "See [the label](https://x.y/z) here", "See the label he", "", "See [the label](https://x.y/z) he|re"],
   ["only the last 12 characters before the click match", "Say Hello brave world", "zzz Say Hello brave", "", "Say Hello brave| world"],
   ["fenced code with underscore (documents the current result)", "```py\nfoo_bar = 1\n```", "foo_b", "ar = 1", "```py\nfoo_b|ar = 1\n```"],
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-007#S3
   ["ambiguous", "a a a a", "a a", " a", undefined],
   ["no match", "Nothing relevant", "zzz", "qqq", undefined],
   ["empty context", "Nothing relevant", "", "", undefined],
 ];
 
 for (const [name, source, before, after, expected] of caretCases) {
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-007#S4
   test("mapRenderedCaret " + name, () => {
     const caret = createTextEditingTools().mapRenderedCaret(source, before, after);
     if (expected === undefined) {
@@ -214,6 +238,7 @@ test("CR 119: deleteLine removes the caret line with its break and keeps the col
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-003#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-003#S2
 test("CR 119: deleteLine on the last line takes the break before it and moves the caret up", () => {
   assert.equal(deleteLine("one\ntwo\nthree", 10), "one\ntw|o");
   assert.equal(deleteLine("one\ntwo\n", 8), "one\n|two", "the empty line after the final break goes");

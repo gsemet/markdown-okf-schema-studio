@@ -148,6 +148,7 @@ function dispatcher(options: { restrictedReads?: boolean } = {}) {
 
 // @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S7
 test("a malformed radio group is answered as not understood, and a restricted-reads preview takes the choice", () => {
   const gate = dispatcher();
   const malformed = [
@@ -206,6 +207,7 @@ test("on a file VS Code keeps read-only, a choice and a plain checkbox toggle ar
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-013#S6
 test("the host refuses a checkbox toggle whose marker is gone, that races an open editor, or that VS Code cannot apply", async () => {
   const text = "Tasks:\n\n- [ ] write the fix\n";
   const toggle = choice({ line: 3, endLine: 3, column: 2, checked: true, radioGroup: undefined });

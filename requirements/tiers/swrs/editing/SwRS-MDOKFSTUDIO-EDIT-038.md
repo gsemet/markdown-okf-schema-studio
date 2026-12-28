@@ -40,6 +40,7 @@ implemented_in_files:
 - src/page/features/structuralNavigationView.ts
 - src/page/modules/structuralCursor.ts
 tested_in_files:
+- test/core/preview/previewStyles.test.ts
 - test/integration/realInput/blockKeys.ts
 - test/page/modules/structuralCursor.test.ts
 - test/page/runtimeBoundedPageScans.test.ts

@@ -34,6 +34,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/render/mystPaletteRendering.test.ts
 - test/page/modules/chartActions.test.ts
+- test/page/modules/slashMenu.test.ts
 - test/page/modules/slashSyntaxCoverage.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -76,7 +77,7 @@ When the writer picks Vega-Lite chart, Vega chart, Content tabs or PlantUML diag
 
 - Method: test/core/palette/paletteActions.test.ts (the actions list the Full or MyST mode only, group full, chart aliases); test/page/modules/editActions.test.ts (the registry order and modes)
 - Method: test/page/modules/chartActions.test.ts (the inserted starter charts, set apart, title selected)
-- Method: test/page/modules/slashSyntaxCoverage.test.ts (the inserted tab set and PlantUML text and selection; the mode filter of the slash entry); test/page/modules/slashMenu.test.ts (/vega and /vega-lite find the commands in Full, none in MyST)
+- Method: test/page/modules/slashSyntaxCoverage.test.ts (the inserted tab set and PlantUML text and selection; the mode filter of the slash entry); test/page/modules/slashMenu.test.ts (/vega and /vega-lite find the commands in Full, none in MyST; a mode that does not list a starter block offers neither its button nor its slash command)
 - Method: test/page/modules/editPalette.test.ts (Full adds the two chart buttons after MyST, no other mode lists them)
 - Criteria: Each action inserts a starter block that renders, set apart from the text, with its first words selected, and is listed only in the modes of its row of SwRS-MDOKFSTUDIO-EDIT-072.
 - Details: the slash queries are /chart, /vega, /tab-set, /tabs, /plantuml and /uml; the starter blocks are a fenced vega-lite or vega block with a three-bar chart, a MyST tab-set of two tab-item tabs, and a fenced plantuml sequence diagram; which modes list each action is specified in SwRS-MDOKFSTUDIO-EDIT-072.

@@ -39,7 +39,7 @@ tested_in_files:
 - test/page/modules/inlineCodeAction.test.ts
 - test/page/modules/optionAction.test.ts
 - test/page/modules/slashMenu.test.ts
-- test/page/runtimeEditPalette.test.ts
+- test/page/runtimeEditPaletteLines.test.ts
 - test/visual/gfmClosedGapsScenarios.ts
 - test/visual/optionListScenarios.ts
 default_owner_email: gaetan@xeberon.net

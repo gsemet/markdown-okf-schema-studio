@@ -35,7 +35,6 @@ function clickEvent(target: RuntimeElement): ClickEvent {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S4
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S7
 test("clicking a checkbox posts a source toggle instead of revealing the block", () => {
   const harness = createRuntimeHarness();
   const messageCount = harness.messages.length;
@@ -53,6 +52,12 @@ test("clicking a checkbox posts a source toggle instead of revealing the block",
   assert.equal(posted[0].checked, true);
   assert.equal(posted[0].revision, 7);
   assert.equal(harness.checkbox.getAttribute("aria-busy"), "true");
+  harness.checkbox.checked = false; // a second click while the host has not answered
+  const again = clickEvent(harness.checkbox);
+  harness.dispatchDocument("click", again);
+  assert.equal(again.defaultPrevented, true, "the browser undoes the second click");
+  assert.equal(harness.messages.length, messageCount + 1, "only one toggle message was sent");
+  harness.checkbox.checked = true;
 
   harness.dispatchMessage({
     type: "previewCheckboxResult",
@@ -67,7 +72,6 @@ test("clicking a checkbox posts a source toggle instead of revealing the block",
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S5
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S7
 test("a rejected checkbox toggle reverts the box and explains why", () => {
   const harness = createRuntimeHarness();
   harness.checkbox.checked = true;
@@ -90,8 +94,36 @@ test("a rejected checkbox toggle reverts the box and explains why", () => {
   assert.equal(note.parentElement, harness.checkbox.parentElement);
   harness.advanceTimers(6000);
   assert.equal(note.parentElement, undefined);
+  const refuse = (error: string) => {
+    harness.checkbox.checked = true;
+    harness.dispatchDocument("click", clickEvent(harness.checkbox));
+    harness.dispatchMessage({
+      type: "previewCheckboxResult", documentId: "file:///active.md", revision: 7, requestId: 11,
+      editId: harness.messages.at(-1)?.editId, error,
+    });
+    return harness.checkbox.insertedElements.at(-1)!;
+  };
+  const first = refuse("The checkbox is no longer in the source. Refresh the preview.");
+  const second = refuse("The preview is out of date. Try again once it has refreshed.");
+  assert.equal(first.parentElement, undefined, "a second refusal of the same box replaces the note");
+  assert.equal(second.parentElement, harness.checkbox.parentElement);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S4
+test("a checkbox without a valid line or column attribute is not toggled", () => {
+  for (const [name, value] of [["data-myst-checkbox-line", "0"], ["data-myst-checkbox-column", "1.5"]] as const) {
+    const harness = createRuntimeHarness();
+    harness.checkbox.setAttribute(name, value);
+    const messageCount = harness.messages.length;
+    harness.checkbox.checked = true;
+    const event = clickEvent(harness.checkbox);
+    harness.dispatchDocument("click", event);
+    assert.equal(event.defaultPrevented, true, `${name} ${value}: the click is prevented`);
+    assert.equal(harness.messages.length, messageCount, `${name} ${value}: no message is sent`);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-001#S1
 test("in edit mode a checkbox click toggles the box without opening a block editor", () => {
   const harness = createRuntimeHarness();
   harness.editModeButton.dispatch("click");
@@ -105,8 +137,7 @@ test("in edit mode a checkbox click toggles the box without opening a block edit
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S1
 test("a checkbox click is refused while a block editor is open", () => {
   const harness = createRuntimeHarness();
   harness.editModeButton.dispatch("click");
@@ -201,7 +232,6 @@ test("T38: edit mode starts off unless the webview holds the saved state of this
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-002#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-002#S2
 test("T38: toggling edit mode posts previewEditModeChanged", () => {
   const harness = createRuntimeHarness();
   harness.editModeButton.dispatch("click");

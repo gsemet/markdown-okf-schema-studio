@@ -39,7 +39,6 @@ const variants = [
 ] as const;
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S6
 /** The title editor holds the directive line of the clicked card, not line 1 of the document. */
 const TITLE_LINE_ASSERTION: ContentAssertion = {
   message: "the open editor holds the directive line of the second card (:::{grid-item-card} 2. Status projection)",

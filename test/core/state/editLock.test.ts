@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { EditLock, isUnchangedSave, needsRefresh } from "../../../src/core/state/editLock";
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S6
 test("a previewReady with another requestId releases the lock (STAB-02)", () => {
   const lock = new EditLock();
   lock.acquire(4);
@@ -25,14 +26,19 @@ test("an edit opened before the page was ready keeps its lock through the first 
   assert.equal(lock.onPreviewReady(5, false).released, true, "a newer render releases it at once");
   lock.acquire(4, true);
   assert.equal(lock.onPreviewReady(4, false).released, true, "an edit opened on a ready page keeps nothing");
+  lock.acquire(4, false);
+  assert.equal(lock.onPreviewReady(4, true).released, false, "the first report keeps it whatever it says about an editor");
+  assert.equal(lock.onPreviewReady(4, true).released, false, "a report of the same render with an open editor keeps it");
+  assert.equal(lock.isHeld, true);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S6
 test("previewReady without a lock releases nothing", () => {
   const lock = new EditLock();
   assert.deepEqual(lock.onPreviewReady(1), { released: false, flush: [] });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S2
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-019#S7
 test("reloads are deferred while held and flushed once on release", () => {
   const lock = new EditLock();
@@ -49,6 +55,7 @@ test("reloads are deferred while held and flushed once on release", () => {
   assert.deepEqual(lock.release(), [], "nothing is flushed twice");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S6
 test("a ready report of another render hands back the queued work", () => {
   const lock = new EditLock();
   let ran = 0;
@@ -60,6 +67,7 @@ test("a ready report of another render hands back the queued work", () => {
   assert.equal(ran, 1);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S6
 test("time alone never releases the lock", () => {
   const lock = new EditLock();
   lock.acquire(1);
@@ -77,6 +85,7 @@ test("a save of an unchanged open buffer needs no render (PERF-06)", () => {
   assert.equal(isUnchangedSave({ isActiveDocument: false, documentVersion: 7, stageVersion: 7 }), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-031#S6
 test("a ready of the same render that reports no open editor releases the lock", () => {
   const lock = new EditLock();
   lock.acquire(3);
@@ -101,8 +110,7 @@ test("a save of the already rendered buffer is skipped (PERF-06), any other stat
   assert.equal(needsRefresh({ ...rendered, shownStatus: "error" }), true, "the shown error is retried");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S1
 test("an editor the page opened defers page updates and finished renders until it closes (STAB-03)", () => {
   const lock = new EditLock();
   const calls: string[] = [];
@@ -120,6 +128,7 @@ test("an editor the page opened defers page updates and finished renders until i
   assert.equal(lock.shouldDeferResult(), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S3
 test("the host lock alone defers page work but lets a finished render through", () => {
   const lock = new EditLock();
   lock.acquire(2);
@@ -155,6 +164,7 @@ test("a host edit that ends with an error keeps page work waiting while the edit
   assert.equal(ran, 2, "without a page editor the work runs at once");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S3
 test("release forgets the page editor (the page was replaced) and a replaced deferral is discarded", () => {
   const lock = new EditLock();
   const discarded: string[] = [];
@@ -169,6 +179,8 @@ test("release forgets the page editor (the page was replaced) and a replaced def
   assert.equal(lock.shouldDeferReload(), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S9
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S10
 test("a document switch forgets the page editor and drops the old document's work (STAB-03)", () => {
   // An editor opened and left unchanged closes silently when the host flushes it before a switch.
   // The next document's render must not wait for it, and the old document's work must not run.

@@ -42,7 +42,9 @@ tested_in_files:
 - test/core/edits/blocksDelete.test.ts
 - test/core/preview/blockReq.requirements.test.ts
 - test/integration/emptyBlocks.test.ts
+- test/page/runtimeBlankLines.test.ts
 - test/page/runtimeBlockDelete.test.ts
+- test/session/blankRunHost.test.ts
 - test/session/emptiedBlockDelete.test.ts
 - test/visual/capture_delete_block_bar.py
 - test/visual/deleteBlockBarScenarios.ts
@@ -90,7 +92,7 @@ separator in one edit and one undo step, and select the block that took their pl
 
 ### Verification notes
 
-- Method: test/core/edits/sourceEdits.test.ts (`planBlocksDelete`: separators, trailing blank lines, include and frontmatter refusals, CR LF and lone CR).
+- Method: test/core/edits/blocksDelete.test.ts (`planBlocksDelete`: separators, trailing blank lines, include and frontmatter refusals, CR LF and lone CR).
 - Method: test/session/ (previewBlocksDelete: one edit, previewBlocksResult op delete, the refusals).
 - Method: test/page/runtimeBlockDelete.test.ts (bar buttons, clicks, keys, nothing cases, selection after the delete), geometry checks and visual captures of the bar.
 - Method: test/integration (a real file in LF and CR LF).

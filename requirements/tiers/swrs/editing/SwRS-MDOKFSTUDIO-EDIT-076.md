@@ -90,7 +90,7 @@ focus back to the text box when the writer presses Escape or Enter on it.
 ### Verification notes
 
 - Method: test/page/runtimeEditPalette.test.ts (platform key, tooltip, wrong modifier: Ctrl+Shift+M focuses the select, Cmd+Shift+M on macOS and the tooltip shows it; return to the text box: opening and dismissing the select without a change hands the focus back, Escape on the select returns to the text box, Cmd/Ctrl+Enter finishes the edit)
-- Method: the composition boundary is deduced from the code, not tested
+- Method: the composition boundary is tested in test/page/runtimeEditPalette.test.ts (a key of a composition on the select is left to the browser)
 - Criteria: After the key the active element is the select; with the other platform's modifier the active element is still the text box. The title attribute of the select equals the accessible name followed by the shortcut in parentheses for the platform of the page. The text box is the active element after Escape, Enter or the second click and no mode change was reported.
 
 <!-- okf:links:start -->

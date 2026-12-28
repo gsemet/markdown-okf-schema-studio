@@ -41,6 +41,7 @@ tested_in_files:
 - test/core/edits/sourceEdits.test.ts
 - test/core/mapping/textDiff.holes.test.ts
 - test/core/mapping/textDiff.test.ts
+- test/page/blockReq.requirements.test.ts
 - test/page/runtimeBlockEditor.test.ts
 - test/page/runtimeBlockEditorLineEndings.test.ts
 - test/session/blockReq.requirements.test.ts

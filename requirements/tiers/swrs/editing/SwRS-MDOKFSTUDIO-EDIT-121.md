@@ -33,6 +33,7 @@ derived_by: []
 implemented_in_files:
 - src/core/palette/paletteActions.ts
 tested_in_files:
+- test/page/modules/editPalette.test.ts
 - test/page/modules/slashMenu.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -98,7 +99,7 @@ When the writer types an alternative name after the slash, Markdown OKF Studio S
 ### Scenario S3 (boundary): An alias shared by two commands
 | Mode | Typed | Outcome |
 | --- | --- | --- |
-| MyST | /details | Dropdown is listed before the GitHub Collapsible, because the MyST group wins a near tie |
+| MyST | /collapse | Dropdown is listed before the GitHub Collapsible, because the MyST group wins a near tie |
 | GFM | /todo | the TODO comment is the first entry, because its label is the exact match |
 
 ### Scenario S4 (refusal): A command outside its mode or place is not listed
@@ -107,7 +108,7 @@ When the writer types an alternative name after the slash, Markdown OKF Studio S
 | strict, caret outside a colour code | /color | Colour code is not listed |
 | strict | the menu is opened | Collapsible and the other GitHub commands are not listed |
 | caret outside a table of the form they convert | the menu is opened | List table and Pipe table are not listed; each appears only with the caret in a table of the form it converts |
-| table cell | the menu is opened | only Bold, Italic, Strikethrough, Inline code, Colour, Link and Emoji are listed |
+| table cell, strict mode | the menu is opened | only Bold, Italic, Strikethrough, Inline code, Colour, Link and Emoji are listed |
 
 ### Scenario S5 (nominal): A command found by an alias runs as its button
 - GIVEN the menu lists a command found by one of its aliases
@@ -116,7 +117,8 @@ When the writer types an alternative name after the slash, Markdown OKF Studio S
 
 ### Verification notes
 
-- Method: test/page/modules/slashMenu.test.ts (scenarios "An alias finds its command" for hyperlink, ul, ol, list, hr, xref, spoiler, table and the first-entry aliases of bold, link, image, code, quote, math, figure, ref, admonition, cite, todo and task; "A command found by an alias runs as its button"); the alias strings other than these are asserted by no test, so the table of the boundary scenario is untested beyond them
+- Method: test/page/modules/slashMenu.test.ts, unit tests "typing each alias of the examples lists its command, first where the label or alias is exact" (the typed examples) and "every command carries the aliases of the table, and each alias lists it" (the whole table of aliases); "P11: the registry's aliases find the expected command first"
+- Method: test/page/modules/slashMenu.test.ts, unit tests "an alias two commands share: the MyST one first in MyST mode, an exact label first in GFM" (shared aliases), "a command outside its mode or place is not listed" (refusals), "a command found by an alias runs as its palette button, picker or dialog included" (same edit, picker or dialog)
 - Method: test/page/modules/editPalette.test.ts (scenario "A command outside its mode or place is not listed", the conversion rows: the slash menu offers the conversion only inside a table of the other form)
 - Criteria: The aliases are those of the registry entries in src/core/palette/paletteActions.ts. The actions themselves are specified in SwRS-MDOKFSTUDIO-TABLE-015, SwRS-MDOKFSTUDIO-TABLE-016, SwRS-MDOKFSTUDIO-TABLE-017, SwRS-MDOKFSTUDIO-TABLE-018, SwRS-MDOKFSTUDIO-TABLE-022 and SwRS-MDOKFSTUDIO-TABLE-022, the Mermaid entry in SwRS-MDOKFSTUDIO-DIAG-005 and the TODO entry by the review annotation requirements.
 

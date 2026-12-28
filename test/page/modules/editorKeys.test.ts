@@ -19,9 +19,13 @@ test("CR 041: Tab, Enter, Escape and the arrow keys an open editor handled are t
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S10
 test("CR 041: keys no editor handled keep reaching VS Code", () => {
   assert.equal(isHandledEditorKey({ key: "Tab", target: cellControl }), false, "not prevented (Ctrl+Tab, a native Tab)");
   assert.equal(isHandledEditorKey({ key: "Tab", defaultPrevented: false, target: cellControl }), false);
+  for (const key of ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]) {
+    assert.equal(isHandledEditorKey({ key, defaultPrevented: false, target: cellControl }), false, key + " not prevented");
+  }
   assert.equal(isHandledEditorKey({ key: "Enter", defaultPrevented: true, isComposing: true, target: cellControl }), false, "IME");
   assert.equal(isHandledEditorKey({ key: "a", defaultPrevented: true, target: cellControl }), false, "letters");
   assert.equal(isHandledEditorKey({ key: "F1", defaultPrevented: true, target: cellControl }), false);
@@ -30,6 +34,7 @@ test("CR 041: keys no editor handled keep reaching VS Code", () => {
   assert.equal(isHandledEditorKey({ key: "Tab", defaultPrevented: true, target: { tagName: "BODY" } }), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-015#S8
 test("CR 041: a handled editor key stops at the document, without preventing anything else", () => {
   const listeners: Array<(event: unknown) => void> = [];
   const document = { addEventListener: (_type: string, listener: (event: unknown) => void) => listeners.push(listener) };

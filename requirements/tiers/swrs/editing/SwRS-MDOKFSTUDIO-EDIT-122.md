@@ -32,6 +32,7 @@ implemented_in_files:
 - src/page/modules/pasteUrl.ts
 tested_in_files:
 - test/integration/pasteUrl.test.ts
+- test/page/blockEditorInChromium.test.ts
 - test/page/modules/pasteUrl.test.ts
 - test/page/runtimePaletteActions.test.ts
 default_owner_email: gaetan@xeberon.net

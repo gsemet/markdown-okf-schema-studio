@@ -91,7 +91,7 @@ The note is appended after the entries only when result.truncated is true.
 - Method: test/page/modules/editPalette.test.ts (unit tests "Reference opens a filter popover, lists the host's labels and inserts the chosen one": scenario Reference and Citation lists; "Enter in the filter picks the first match; Escape closes": the filter, Enter and Escape rows; "an empty list or a host error is said in the popover; a late answer after closing is ignored": scenario Empty list, host error and truncation)
 - Method: test/page/modules/paletteReq.requirements.test.ts (unit test "a truncated Reference list ends with the note that more entries exist; a complete one has none": the truncated rows)
 - Method: test/integration/mystPickers.test.ts (the labels first and second and the keys smith2024 and zed with the title Smith title: Reference and Citation lists)
-- Method: the arrow navigation through the entries is deduced from the code (buildChoices) and not tested
+- Method: test/page/modules/editPalette.test.ts (T30: the keys of the picker's filter and of its entries; the arrow navigation through the entries)
 - Criteria: The popover holds an input with data-choice-filter and a list; an entry button shows the label, an em dash and the detail when there is one; Cmd or Ctrl with Enter closes the list and finishes the edit instead; Escape closes the popover and returns the focus to the text box.
 
 ### Related requirements

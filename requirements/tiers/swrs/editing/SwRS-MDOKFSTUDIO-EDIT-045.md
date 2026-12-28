@@ -43,7 +43,9 @@ tested_in_files:
 - test/core/preview/listItemHandleStyles.test.ts
 - test/integration/listItemMoves.ts
 - test/page/modules/listItemMove.test.ts
+- test/page/runtimeBlockMoves.test.ts
 - test/page/runtimeListItemMove.test.ts
+- test/session/listItemEditOpen.test.ts
 - test/session/listItemRange.test.ts
 - test/visual/capture_list_item_handles.py
 - test/visual/listItemHandleScenarios.ts

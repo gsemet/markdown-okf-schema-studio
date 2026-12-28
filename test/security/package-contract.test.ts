@@ -386,6 +386,7 @@ test("CR 149: the chart runtime ships pinned in its own bundle and evaluates exp
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-003#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-003#S2
 test("CR 119: undo, redo, select all and delete line are VS Code key bindings on the preview edit context", () => {
   const packageJson = JSON.parse(fs.readFileSync(path.join(extensionRoot, "package.json"), "utf8")) as {
     contributes: {

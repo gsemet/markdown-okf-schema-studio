@@ -38,9 +38,6 @@ async function openPreview(document: vscode.TextDocument): Promise<NonNullable<R
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-022#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-022#S5
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-023#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-023#S8
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S2
 /** Moving a block from the insert bar: one swap, one undo, and every unsafe request refused. */
 export async function run(): Promise<void> {
   assert.equal(vscode.workspace.isTrusted, true);
@@ -186,6 +183,7 @@ export async function runMappedRanges(): Promise<void> {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-013#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-027#S7
 /** Moving a selection of blocks (T41): the whole span moves, and one undo restores the order. */
 export async function runUndo(): Promise<void> {
   const extensionRoot = path.resolve(__dirname, "../../..");

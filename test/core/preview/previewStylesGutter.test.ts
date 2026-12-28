@@ -312,19 +312,25 @@ test("P4: the palette sits on top of the frame and sticks below the sticky band 
   assert.doesNotMatch(css, /sphinx-preview-edit-palette[^{]*\{[^}]*style=/u);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S8
 test("CR 123: the frame reserves the distance the sticky palette rides down, as a top margin", () => {
   assert.match(PREVIEW_THEME_CSS,
     /#sphinx-myst-preview-content \.sphinx-preview-block-editor-host > \.sphinx-preview-block-editor \{\s*margin-top: var\(--sphinx-preview-palette-reserve, 0px\);/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S4
 test("P4: the palette stays in the flow in short panes and when the runtime says it is too tall", () => {
   const css = PREVIEW_THEME_CSS;
   assert.match(css,
     /@media \(max-height: 520px\) \{\s*\.sphinx-preview-block-editor-host > \.sphinx-preview-edit-palette \{\s*position: relative;/u);
   assert.match(css,
     /\.sphinx-preview-block-editor-host\[data-sphinx-palette-static="true"\] > \.sphinx-preview-edit-palette \{\s*position: relative;/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-077#S9
+test("an admonition lets its overflow show while it holds a block editor", () => {
+  assert.match(PREVIEW_THEME_CSS,
+    /#sphinx-myst-preview-content \.admonition:has\(\.sphinx-preview-block-editor-host\) \{\s*overflow: visible;\s*\}/u);
 });
 
 test("CR 034: a narrow pane keeps the palette sticky; it wraps inside the pane instead of leaving the flow", () => {

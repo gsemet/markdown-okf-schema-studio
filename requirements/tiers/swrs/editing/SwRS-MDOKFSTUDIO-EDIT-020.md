@@ -58,9 +58,11 @@ implemented_in_files:
 - src/page/features/insertPoints.ts
 tested_in_files:
 - test/core/preview/blockReq.requirements.test.ts
-- test/core/protocol/pageToHost.test.ts
 - test/integration/blockActionsFollowSelection.test.ts
+- test/page/editHandlesNearViewportInChromium.test.ts
+- test/page/runtimeBlockDelete.test.ts
 - test/page/runtimeBlockMoves.test.ts
+- test/page/runtimeBlockSelection.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---

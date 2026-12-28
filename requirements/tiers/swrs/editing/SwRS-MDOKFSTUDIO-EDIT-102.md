@@ -40,6 +40,7 @@ implemented_in_files:
 - src/session/features/hostRequests.ts
 tested_in_files:
 - test/core/mapping/mystTargets.test.ts
+- test/core/protocol/pageToHost.test.ts
 - test/page/modules/editActions.test.ts
 - test/page/modules/editPalette.test.ts
 - test/page/runtimePaletteActions.test.ts
@@ -95,7 +96,7 @@ See SwRS-MDOKFSTUDIO-TRUST-011, SwRS-MDOKFSTUDIO-TRUST-003, SwRS-MDOKFSTUDIO-TRU
 - Method: test/page/modules/editActions.test.ts, with its markers in test/page/modules/editActions.test.ts (T30: doc inserts {doc} with the picked path; checks the picked and boundary scenarios)
 - Method: test/page/runtimePaletteActions.test.ts (T30: the editor stays open while the host's file dialog has the focus and the answer is inserted; a cancelled file dialog inserts nothing and the blur saves again; checks the picked and cancelled scenarios)
 - Method: test/core/mapping/mystTargets.test.ts (docReference gives a POSIX path relative to the document, without the extension; checks the dialog and path scenario)
-- Criteria: The dialog options and the answers of the host are deduced from the code (handlePickDocument); no integration test opens this dialog, so the dialog scenario and the refused answers are untested beyond docReference.
+- Criteria: The dialog options are deduced from the code (handlePickDocument): no test opens the real dialog or reads its options. The refused and failed answers are tested in test/session/paletteReq.requirements.test.ts.
 - Details: the request is previewPickDocument; the dialog is filtered to md and markdown files; the role is written {doc} with the path in backticks.
 
 <!-- okf:links:start -->

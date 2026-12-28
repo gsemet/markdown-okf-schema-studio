@@ -49,7 +49,9 @@ implemented_in_files:
 - src/page/features/blockEditor.ts
 - src/page/features/blockSourceEditor.ts
 tested_in_files:
+- test/page/blockEditorInChromium.test.ts
 - test/page/blockReq.requirements.test.ts
+- test/page/fmtableReqTable.requirements.test.ts
 - test/page/runtimeBlockEditor.test.ts
 - test/page/runtimeBlockMoves.test.ts
 - test/page/runtimeCardOptionEnter.test.ts
@@ -161,7 +163,7 @@ The keys before the done key read "Enter: new line · Tab: indent · Esc: cancel
 - Method: test/page/runtimeCardOptionEnter.test.ts (`card one-line part: the status hint says Enter is done and drops Tab`: the one-line card hint on both platforms; `a one-line paragraph … keeps Enter as a new line and its hint`: the usual hint on a one-line block).
 - Method: test/page/runtimeBlockMoves.test.ts (`T28: an empty source reply opens an empty textarea with a placeholder; Done saves the insertion`: the New block text).
 - Method: test/page/blockReq.requirements.test.ts (`the editor frame appears at once, empty, and is filled when the source arrives`: frame at once and filled; `a click inside the editor frame does not reach the document listeners`: click in the frame).
-- Method: test/page/blockReq.requirements.test.ts (`the editor frame is a region named Raw Markdown editor and its text box is named Raw Markdown block`: block editor names). The region name is also read by a recorded operation in test/page/runtimeContentPatch.test.ts and by the locators of the visual checks (test/visual/capture_layout_checks.py). The cell that cannot be parsed is not asserted here.
+- Method: test/page/blockReq.requirements.test.ts (`the editor frame is a region named Raw Markdown editor and its text box is named Raw Markdown block`: block editor names). The region name is also read by a recorded operation in test/page/runtimeContentPatch.test.ts and by the locators of the visual checks (test/visual/capture_layout_checks.py). The same test checks the raw names of a cell whose source is no pipe table.
 - Method: test/page/runtimeBlockEditor.test.ts (`active Markdown editors leave repeated spaces and Enter to native text input`: autocorrect, autocapitalize and autocomplete of the text box attributes, spellcheck false is asserted nowhere; `fenced Markdown editors sit outside the rendered pre and preserve source when saving`: the data-sphinx-preview-editing attribute; `an opened block editor shows its line range, Done and Cancel on one row` and `the status line shares one row with the Done and Cancel buttons`: 900 px row; `block textareas resize on input and preview layout changes`: the text box grows). The CSS rule [data-sphinx-preview-editing="true"] with display none is in src/core/preview/styles/editModeStyles.ts.
 - Method: visual scenarios block-editing/v01 and v02 (text box attributes), block-editing/v04, v06, v07 and v08 (frame, border, font and tab size; v06 and v07 also the status row and the 75 percent ratio, with a lock text shared with v08; v07 at 460 px, buttons wrap), in test/visual/scenarioDefinitions1.ts and test/visual/scenarioIds.ts.
 - Criteria: The text before the first separator dot is exactly one of the three forms; the hint equals the string built by blockEditHint for the platform; two buttons with the quoted labels, the primary style coming from the first-child rule of the stylesheet; the mousedown event of both buttons is default-prevented; openBlockEditor appends the status line to the frame at once, for a block and for a table cell; the frame has a click listener that stops propagation.

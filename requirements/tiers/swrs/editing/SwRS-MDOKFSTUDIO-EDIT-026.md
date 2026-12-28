@@ -36,6 +36,7 @@ implemented_in_files:
 - src/page/features/mappedBlocks.ts
 tested_in_files:
 - test/page/runtimeBlockSelection.test.ts
+- test/page/runtimeBlockSelectionScenarios.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---

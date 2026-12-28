@@ -42,6 +42,7 @@ implemented_in_files:
 tested_in_files:
 - test/integration/realWindowGaps.ts
 - test/page/modules/editActions.test.ts
+- test/page/modules/figureDirective.test.ts
 - test/page/runtimePaletteActions.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -102,7 +103,7 @@ When the writer presses Figure outside a figure and picks an image, Markdown OKF
 
 - GIVEN the host refuses the pick
 - WHEN the answer arrives
-- THEN the Source field is unchanged and the reason is shown in the status line; an answer that arrives after the form closed is ignored
+- THEN the Source field is unchanged and the reason is shown in the status line; a picked path that arrives after the form closed is ignored, and a refusal that arrives then still shows its reason
 
 ### Verification notes
 

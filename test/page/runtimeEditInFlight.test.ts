@@ -169,7 +169,6 @@ for (const gesture of GESTURES) {
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S2
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S7
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-012#S4
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-012#S5
   test(`${gesture.name} posts when no edit is in flight and nothing with an editor open or a detached save`, () => {
     const free = page("free");
     const mark = free.harness.messages.length;
@@ -196,9 +195,7 @@ function findPart(harness: RuntimeHarness, name: string): RuntimeElement {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S4
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-012#S4
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-012#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S7
 test("the replace gesture posts and changes nothing with an editor open or a detached save", () => {
   const free = page("free");
   free.harness.dispatchMessage(FIND_COMMAND);
@@ -228,8 +225,12 @@ test("a full page replacement leaves no editor and no detached save: the replace
     if (setup === "a detached save") {
       harness.dispatchMessage({ type: "previewEditSource", ...IDENTITY, editId: harness.messages.find((message) => message.type === "previewEditOpen")?.editId, done: true, renderFollows: true });
     }
+    const beforePatch = harness.messages.length;
     harness.dispatchMessage(patchMessage());
     harness.flushFrames();
+    assert.equal(harness.messages.slice(beforePatch).some((message) => message.type === "previewEditCancel"), false,
+      `${setup}: no cancel is posted`);
+    assert.equal(harness.documentElement.getAttribute("data-sphinx-preview-block-editing"), null, `${setup}: no editor is open`);
     harness.dispatchMessage({ ...FIND_COMMAND, ...{ revision: 8, requestId: 12 } });
     const toggle = findPart(harness, "data-find-toggle-replace");
     toggle.dispatch("click");

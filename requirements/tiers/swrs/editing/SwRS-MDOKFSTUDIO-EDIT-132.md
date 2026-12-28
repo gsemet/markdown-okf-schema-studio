@@ -26,6 +26,9 @@ implemented_in_files:
 - src/session/features/blockEdits.ts
 - src/session/features/scrollSync.ts
 tested_in_files:
+- test/integration/tallBlockScroll.test.ts
+- test/page/runtimeEditorScenarios.test.ts
+- test/session/blockReq.requirements.test.ts
 - test/session/toolbarReq.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -51,6 +54,7 @@ While a block editor is open and the autosave applies an edit to the document, M
 ### Verification notes
 
 - Method: test/integration/tallBlockScroll.test.ts (the 90-paragraph paste: the caret at the end of the paste is in view and the page is not moved by the applied edit)
+- Method: test/session/toolbarReq.requirements.test.ts (the editor's scroll is ignored during the guard and followed after it)
 - Criteria: The page scroll offset is unchanged by the scroll of the text editor during the autosave and the 750 ms after it.
 - Details: the guard lasts from the start of the autosave until 750 ms after it settled; the editor stays open and the caret stays where the edit ended.
 

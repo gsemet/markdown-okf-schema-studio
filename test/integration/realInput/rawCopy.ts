@@ -143,6 +143,7 @@ export async function withRawCopyBalanceEdges(enabled: boolean, body: () => Prom
  * reading mode and in edit mode; Select all gives the whole document exactly; a selection in an open block editor
  * stays the browser's own.
  * @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S1
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S2
  * @tests_req SwRS-MDOKFSTUDIO-EDIT-056#S1
  * @tests_req SwRS-MDOKFSTUDIO-EDIT-058#S1
  */
@@ -202,7 +203,7 @@ export async function scenarioRawCopy(page: Page): Promise<void> {
         await waitFor("the ready webview with the new boot context", async () => (await findCurrentFrame(page)) !== undefined);
         // From inside a bold word of an admonition's paragraph to the middle of a table row after the admonition:
         // the admonition's opening line and the bold's delimiters are added; the row is whole.
-        // @tests_req SwRS-MDOKFSTUDIO-EDIT-061#S1
+        // @tests_req SwRS-MDOKFSTUDIO-EDIT-061#S3
         await dragBetween(page, "bold", "first", 1);
         await copyUntil(page, "the balanced copy of a selection from a bold word to a table row", BALANCED_SELECTED);
         // @accepts_req StRS-MDOKFSTUDIO-EDIT-010#S2

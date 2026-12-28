@@ -2,7 +2,7 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { createRuntimeHarness, RuntimeElement, type RuntimeHarness } from "./runtimeHarness";
-import { altKey, sourceReply } from "./runtimeTestSupport";
+import { altKey, patchMessage, sourceReply } from "./runtimeTestSupport";
 
 /**
  * The handles of list items and the move of an item among its siblings (features/listItemMove.ts).
@@ -136,7 +136,7 @@ test("an item with sub-items keeps its handle on its first line; the nested list
   assert.equal(outer.list.getAttribute("data-okf-list-shift"), null, "room on the left: no push");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S7
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
 test("a one-item list, an included list and a list of the properties table get no handle", () => {
   const harness = createRuntimeHarness();
@@ -150,8 +150,8 @@ test("a one-item list, an included list and a list of the properties table get n
   assert.deepEqual(liveHandles(harness).map((handle) => handle.getAttribute("data-okf-list-item-line")), ["60", "61"]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
 test("the handles of a list in nested admonitions sit left of the outermost box, which is pushed when needed", () => {
   const harness = createRuntimeHarness();
   const outer = container(harness, "aside", { class: "admonition note" }, 40);
@@ -177,7 +177,28 @@ test("the handles of a list in nested admonitions sit left of the outermost box,
   assert.equal(quoted.list.getAttribute("data-okf-list-shift"), null);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
+test("a resize and a new render place the handles again in the next frame, on the items as laid out then", () => {
+  const harness = createRuntimeHarness();
+  const { items } = fakeList(harness, { left: 60 });
+  harness.editModeButton.dispatch("click");
+  harness.flushFrames();
+  const top = (): string => handleOf(harness, items[0]!)!.style.getPropertyValue("top");
+  assert.equal(top(), "210px");
+  items[0]!.top = 300;
+  harness.dispatchWindow("resize");
+  assert.equal(top(), "210px", "not at once");
+  harness.flushFrames();
+  assert.equal(top(), "310px");
+  items[0]!.top = 400;
+  harness.dispatchMessage(patchMessage());
+  harness.flushFrames();
+  assert.equal(liveHandles(harness).length, 3, "the handles stay");
+  assert.equal(top(), "410px", "on the items of the new render");
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S6
 test("dragging a handle onto a sibling moves the item with one open, one final save and no editor", () => {
   const harness = createRuntimeHarness();
   const { items } = fakeList(harness);
@@ -225,7 +246,7 @@ test("an item of a list in a GitHub alert moves on the list's own lines, its quo
   assert.equal(messagesOf(harness, "previewEditSave")[0]?.editedText, "> - a\n> - c\n> - b\n");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
 test("a drop in place, outside the list or over another list requests nothing", () => {
   const harness = createRuntimeHarness();
   const { items } = fakeList(harness);
@@ -243,18 +264,50 @@ test("a drop in place, outside the list or over another list requests nothing", 
   dragTo(harness, items[0]!, items[2]!.top + 15, -60);
   dragTo(harness, items[0]!, other.items[1]!.top + 5);
   assert.equal(other.items[1]!.getAttribute("data-okf-list-item-drop"), null);
+  // A drop on the lower half of the item before it keeps the item's place too.
+  dragTo(harness, items[1]!, items[0]!.top + 15);
+  // While the pointer is held over another list, or past the handle strip, no line shows.
+  const held = transfer();
+  handleOf(harness, items[0]!)!.dispatch("dragstart", { dataTransfer: held });
+  for (const [clientY, clientX] of [[items[2]!.top + 15, -60], [other.items[1]!.top + 5, 10]] as const) {
+    // A line shows first; moving the pointer out removes it.
+    harness.dispatchDocument("dragover", at(items[2]!.top + 15, held));
+    assert.equal(items[2]!.getAttribute("data-okf-list-item-drop"), "after");
+    harness.dispatchDocument("dragover", at(clientY, held, clientX));
+    for (const item of [...items, ...other.items]) assert.equal(item.getAttribute("data-okf-list-item-drop"), null);
+  }
+  // The drag ends with no drop: the dimming and any line go.
+  harness.dispatchDocument("dragover", at(items[2]!.top + 15, held));
+  assert.equal(items[2]!.getAttribute("data-okf-list-item-drop"), "after");
+  handleOf(harness, items[0]!)!.dispatch("dragend");
+  assert.equal(items[0]!.getAttribute("data-okf-list-item-dragging"), null);
+  assert.equal(items[2]!.getAttribute("data-okf-list-item-drop"), null);
   assert.equal(messagesOf(harness, "previewEditOpen").length, 0);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
+test("a drop on the upper half of the third item puts the dragged item before it", () => {
+  const harness = createRuntimeHarness();
+  const { items } = fakeList(harness);
+  harness.editModeButton.dispatch("click");
+  dragTo(harness, items[0]!, items[2]!.top + 5);
+  sourceReply(harness, SOURCE);
+  assert.equal(messagesOf(harness, "previewEditSave")[0]?.editedText, "- b\n- a\n- c\n");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S4
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
 test("a drop over a nested item of a sibling lands before or after that sibling, sub-items moving with it", () => {
   const harness = createRuntimeHarness();
   const { items } = fakeList(harness);
   items[1]!.height = 60;
   items[2]!.top = 260;
-  const nested = fakeList(harness, { count: 2, line: 32, top: 220, left: 30, parent: items[1]! });
+  const nested = fakeList(harness, { count: 2, line: 40, top: 220, left: 30, parent: items[1]! });
   harness.editModeButton.dispatch("click");
+  // A sub-item dragged over an item of the outer list lands nowhere: it never changes its level.
+  dragTo(harness, nested.items[0]!, items[2]!.top + 15);
+  assert.equal(messagesOf(harness, "previewEditOpen").length, 0, "nothing is asked");
   // The lower half of the sibling that holds the nested item: after that sibling.
   dragTo(harness, items[0]!, nested.items[1]!.top + 15);
   assert.equal(nested.items[1]!.getAttribute("data-okf-list-item-drop"), null);
@@ -262,8 +315,8 @@ test("a drop over a nested item of a sibling lands before or after that sibling,
   assert.equal(messagesOf(harness, "previewEditSave")[0]?.editedText, "- b\n  - b1\n  - b2\n- a\n- c\n");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S7
 test("Alt+Down and Alt+Up on a handle move the item by one, nothing at the ends, a repeat waits for the render", () => {
   const harness = createRuntimeHarness();
   const { items } = fakeList(harness, { tag: "ol" });
@@ -285,6 +338,10 @@ test("Alt+Down and Alt+Up on a handle move the item by one, nothing at the ends,
   assert.equal(messagesOf(harness, "previewBlockMove").length, 0);
   handleOf(harness, items[1]!)!.dispatch("keydown", altKey("ArrowDown"));
   assert.equal(messagesOf(harness, "previewEditOpen").length, 1, "nothing before the render of the move");
+  let cancelled = false;
+  handleOf(harness, items[1]!)!.dispatch("dragstart", { preventDefault: () => { cancelled = true; }, dataTransfer: transfer() });
+  assert.equal(cancelled, true, "a drag is cancelled too");
+  assert.equal(items[1]!.getAttribute("data-okf-list-item-dragging"), null);
 
   // The render: the handle of the moved item takes the focus back and the handles are free again.
   harness.editModeButton.dispatch("click");
@@ -318,7 +375,6 @@ test("a refused source, a source that does not read as the items or a lost answe
   assert.equal(messagesOf(harness, "previewEditOpen").length, 6);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S7
 test("no move while a block editor or the frontmatter editor is open", () => {
   const harness = createRuntimeHarness({ mapFrontmatter: true });
@@ -340,10 +396,12 @@ test("no move while a block editor or the frontmatter editor is open", () => {
   front.dispatchDocument("click", { target: front.frontmatterValueCell, preventDefault: () => undefined, stopPropagation: () => undefined });
   assert.ok(front.createdElements.some((element) => element.getAttribute("aria-label") === "Frontmatter lifecycle"));
   handleOf(front, second.items[0]!)!.dispatch("keydown", altKey("ArrowDown"));
+  let cancelled = false;
+  handleOf(front, second.items[0]!)!.dispatch("dragstart", { preventDefault: () => { cancelled = true; }, dataTransfer: transfer() });
+  assert.equal(cancelled, true, "the drag is refused while a field editor is open");
   assert.equal(messagesOf(front, "previewEditOpen").length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
 test("a click on a handle opens no editor and the pointer over it outlines the item it moves", () => {
   const harness = createRuntimeHarness();
@@ -359,7 +417,6 @@ test("a click on a handle opens no editor and the pointer over it outlines the i
   assert.equal(items[1]!.getAttribute("data-sphinx-preview-edit-hover"), null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-136#S1
 test("placing the handles reads the box of a list once per pass, not once per handle", () => {
   const harness = createRuntimeHarness();

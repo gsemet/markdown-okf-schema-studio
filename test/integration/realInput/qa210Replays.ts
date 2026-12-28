@@ -429,7 +429,6 @@ const CRLF_DOCUMENT = [
 ].join("\r\n");
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-036#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-036#S3
 /**
  * QA 210 ux-35 (campaign 001 guard): in a CRLF document, two lines typed in the editor of an alert's
  * paragraph and saved by a click elsewhere reach the buffer with CRLF line endings, and no stale

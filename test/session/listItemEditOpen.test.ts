@@ -121,6 +121,23 @@ test("a click in a nested list opens the nested item; the rest of the outer item
   assert.deepEqual([outer.tagName, outer.line, outer.endLine], ["LI", 1, 7], "the outer item holds its nested list");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S5
+test("in an alert or an admonition, a click opens the item; on the title or the frame, the whole container", async () => {
+  const cases: Array<[string, string[], number, number]> = [
+    ["a GitHub alert", ["Intro.", "", "> [!NOTE]", "> - Alpha", "> - Beta", ""], 3, 5],
+    ["a MyST admonition", ["Intro.", "", ":::{note}", "- Alpha", "- Beta", ":::", ""], 3, 6],
+  ];
+  for (const [name, source, from, to] of cases) {
+    const page = await renderMappedPage(source.join("\n"), SOURCE_FILE, DOCUMENT_ID);
+    const item = editRangeOf(page, page.elementWithText("Beta"));
+    assert.deepEqual([item.tagName, item.line], ["LI", 5], name);
+    for (const clicked of [page.elementWithText("Note"), page.document.querySelectorAll("aside")[0]!]) {
+      const range = editRangeOf(page, clicked);
+      assert.deepEqual([range.tagName, range.line, range.endLine], ["ASIDE", from, to], name);
+    }
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
 test("the list itself, outside its items, opens the whole list", async () => {
   const page = await renderMappedPage(CHAPTER, SOURCE_FILE, DOCUMENT_ID);
@@ -161,7 +178,6 @@ const ITEM_SHAPES = [
 ].join("\n");
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S4
 test("an item opens on all its lines whatever its content: an inline code span, an HTML block, a comment, an empty first line", async () => {
   const page = await renderMappedPage(ITEM_SHAPES, SOURCE_FILE, DOCUMENT_ID);
   const items = page.document.querySelectorAll("li");

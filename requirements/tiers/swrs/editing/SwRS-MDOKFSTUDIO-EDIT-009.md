@@ -57,6 +57,7 @@ implemented_in_files:
 tested_in_files:
 - test/host/previewTiming.test.ts
 - test/integration/radioChoice.test.ts
+- test/page/blockEditorInChromium.test.ts
 - test/page/blockReq.requirements.test.ts
 - test/page/fmtableReqFrontmatter.requirements.test.ts
 - test/page/linkEditModeClick.test.ts
@@ -64,10 +65,13 @@ tested_in_files:
 - test/page/modules/labelRename.test.ts
 - test/page/runtimeBlockSelection.test.ts
 - test/page/runtimeContentPatch.test.ts
+- test/page/runtimeDetachedSave.test.ts
+- test/page/runtimeDetachedSaveEnds.test.ts
 - test/page/runtimeEditInFlight.test.ts
 - test/page/runtimeFrontmatterEditor.test.ts
 - test/page/runtimePageControls.test.ts
 - test/page/runtimeRadioGroups.test.ts
+- test/page/runtimeSaveEnds.test.ts
 - test/session/blockReq.requirements.test.ts
 - test/session/renderReq.labelRename.requirements.test.ts
 - test/session/reviewReqThreads.requirements.test.ts
@@ -89,7 +93,8 @@ The page refuses with the open editor's status line unless the row says otherwis
 
 | Blocked action | Open editor | Where it is refused | Outcome and exact reason |
 | --- | --- | --- | --- |
-| Open a second block editor (click, insert point or key) | block editor | page | The request is ignored and the first editor stays open; no message |
+| Open a second block editor from a plus insert point, or by a click made before the first editor's source arrived | block editor | page | The request is ignored and the first editor stays open; no message |
+| Click or Enter on another block | block editor with its source | page | Not refused: the open editor is saved first and the other block opens once (S6) |
 | Open a second block editor | block edit held by the host | host (`previewEditOpen`) | `previewEditSource` carries the error "Another Markdown block is already being edited." |
 | Click on a block or a plus insert point | field editor | page | The field editor's plain save is posted first and the block editor waits for its answer. Saved: the block editor opens. Refused (invalid YAML, a value the schema refuses): the field editor is cancelled, the field shows its saved value again, the refused text is discarded and the block editor opens |
 | Open a field editor, a key editor or a second value editor | field editor or block editor | page | No second field editor opens and the first stays open; no message. Exception: a field editor whose save was refused and that still holds the refused text is closed without a save (the field shows its saved value, the refused text is discarded) and the clicked field's editor opens in the same click |
@@ -105,7 +110,7 @@ The page refuses with the open editor's status line unless the row says otherwis
 | Reply or delete of an inline thread | block edit held by the host | host | The answer is "Save or cancel the open Markdown edit before changing a thread." and the document is unchanged; the host answers before it reads the document |
 | Task-list checkbox click | block editor or field (frontmatter) editor | page | The toggle is cancelled, no `previewCheckboxToggle` is posted and the editor status shows "Save or cancel this edit before toggling a checkbox." |
 | Radio option press and click (SwRS-MDOKFSTUDIO-MDEXT-006) | block editor or field (frontmatter) editor | page | The guard runs on the press (mousedown, capture phase), before the editor's blur: the press is prevented, so the focus and the caret stay in the editor and nothing is committed; the click sends no `previewCheckboxToggle`, the editor stays open and its status shows "Save or cancel this edit before choosing an option." |
-| Task-list checkbox toggle (`previewCheckboxToggle`) | block edit held by the host | host | The checkbox answer carries the error "Save or cancel the open Markdown edit before toggling a checkbox." (untested) |
+| Task-list checkbox toggle (`previewCheckboxToggle`) | block edit held by the host | host | The checkbox answer carries the error "Save or cancel the open Markdown edit before toggling a checkbox." |
 | Refresh requested from the page (`refreshPreview`) | block editor or field editor | page | No `previewRefresh` is posted; the editor status shows "Save or cancel this edit before refreshing." |
 | Refresh button of the toolbar | block editor or field editor | page | The button is disabled while the editor is open and enabled again when it closes |
 
@@ -155,20 +160,24 @@ The page refuses with the open editor's status line unless the row says otherwis
 ### Verification notes
 
 - Method: test/page/runtimeContentPatch.test.ts (`a click on another block while the first editor holds changes opens it once the save is rendered`: click while changed text is held).
-- Method: test/integration/realInput/markers.ts (scenario scenarioParagraphBlurCommit: click on another block while changed text is held, asserts only that the first editor closed; scenario scenarioTypingUndoGrouping: the clicked heading's editor opens after the paragraph save and is closed with Escape) and test/page/runtimeBlockEditor.test.ts and test/page/runtimeBlockMoves.test.ts (second block editor request ignored, editors of the empty document and of an insertion open one at a time; nominal and no-editor scenarios).
+- Method: test/integration/realInput/blockKeys.ts (scenario scenarioParagraphBlurCommit: click on another block while changed text is held, asserts only that the first editor closed) and test/integration/realInput/textEditing.ts (scenario scenarioTypingUndoGrouping: the clicked heading's editor opens after the paragraph save and is closed with Escape) and test/page/runtimeBlockEditor.test.ts and test/page/runtimeBlockMoves.test.ts (second block editor request ignored, editors of the empty document and of an insertion open one at a time; nominal and no-editor scenarios).
 - Method: test/page/fmtableReqFrontmatter.requirements.test.ts (field editor blocks the key editor and a second value editor, a block editor blocks the field editor; refresh refused with a message while a field editor is open and works once it is closed; checkbox click refused while a field editor is open; Edit figure and the Start writing Enter shortcut ignore input; rows: field editor, refresh, checkbox).
 - Method: test/page/runtimeBlockSelection.test.ts and test/page/runtimeBlockMoves.test.ts (selection and move input ignored while a field editor is open).
 - Method: test/page/fmtableReqFrontmatter.requirements.test.ts (a click on a block or a plus insert point after a blur save: the block waits for the answer, opens after a saved value, and opens after cancelling a refused one).
-- Method: test/page/runtimeFrontmatterEditor.test.ts (a click on another field after a refused value save closes the refused editor without a save and opens the clicked field) and test/integration/realInput/frontmatterFields.ts, marked in test/integration/realInput/markers.ts (scenario scenarioRefusedValueKeepsEditorUsable: the same with the real mouse).
+- Method: test/page/runtimeFrontmatterEditor.test.ts (a click on another field after a refused value save closes the refused editor without a save and opens the clicked field) and test/integration/realInput/frontmatterFields.ts (scenario scenarioRefusedValueKeepsEditorUsable: the same with the real mouse).
 - Method: test/page/blockReq.requirements.test.ts (the Refresh button is disabled while a block editor is open and enabled again; a refresh asked from the page over an open block editor shows a message and posts no refresh).
 - Method: test/session/blockReq.requirements.test.ts (a block move is refused while a block edit is held and planned otherwise; copy, cut and paste of blocks are refused while a block edit is held; a second open while the host holds an edit is refused).
 - Method: test/host/previewTiming.test.ts (Refresh Preview brings the render to the page even over an open inline editor; the later edit waits; the message sent by the page toolbar button is not tested).
 - Method: test/page/runtimePageControls.test.ts (checkbox click refused with an open block editor).
 - Method: test/page/runtimeRadioGroups.test.ts (a press on a radio option that would blur the editor is prevented, nothing is sent and the editor stays open). test/integration/radioChoice.test.ts (real window: a real mouse click on an option reached by a wheel scroll while a block editor is open writes nothing and keeps the editor open).
-- Method: test/page/modules/labelRename.test.ts (an open block editor blocks the rename; the properties editor half is untested).
+- Method: test/page/modules/labelRename.test.ts (an open block editor blocks the rename; an open editor absent, one rename is posted).
+- Method: test/page/blockEditorInChromium.test.ts (with a property field editor open, a rename, a thread reply or Delete and a radio option are refused with their reason).
+- Method: test/page/blockReq.requirements.test.ts (an open block editor ignores a plus insert point, and a click before its source arrived).
+- Method: test/page/runtimeBlockSelection.test.ts (a field editor stops Shift+Arrow and the block move shortcut; Shift+Arrow is ignored inside a text box and the property table).
+- Method: test/session/radioChoice.test.ts (the host refuses a checkbox toggle that races an open editor).
 - Method: test/session/renderReq.labelRename.requirements.test.ts (a rename while a block edit is open changes nothing and answers the reason; the document is unchanged).
 - Method: test/page/modules/inlineThread.test.ts (an open edit blocks the change with its reason and the text is kept; no editor sends the request).
-- Method: test/session/reviewReqThreads.requirements.test.ts (an open Markdown edit on the host side refuses a thread change before the document is read; no open edit applies the delete).
+- Method: test/session/reviewReqThreads.requirements.test.ts (an open Markdown edit on the host side refuses a reply and a delete before the document is read; no open edit applies the delete).
 - Method: test/page/runtimeDetachedSave.test.ts (no other edit starts while a detached save is in flight; the click waits and is dropped on a failure).
 - Criteria: openBlockEditor returns at once while an edit is in flight (editInFlight: an open editor or a detached save); openFrontmatterValueEditor and openFrontmatterKeyEditor return when activeBlockEdit or activeFrontmatterEdit is set; a field click or key first calls closeRefusedEditorFor, which closes only an idle editor that still holds its refused text; blockSelectionView and blockMoves return when activeFrontmatterEdit is set; handleThreadChange answers before reading the document when edits.active is true; every reason text equals the one in the table; the Refresh button is disabled on open and enabled on close.
 

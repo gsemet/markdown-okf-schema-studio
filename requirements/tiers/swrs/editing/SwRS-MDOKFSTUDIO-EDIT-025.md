@@ -43,6 +43,7 @@ implemented_in_files:
 tested_in_files:
 - test/page/modules/blockSelection.test.ts
 - test/page/runtimeBlockSelection.test.ts
+- test/page/runtimeBlockSelectionScenarios.test.ts
 - test/visual/scenarioDefinitions2.ts
 default_owner_email: gaetan@xeberon.net
 ---

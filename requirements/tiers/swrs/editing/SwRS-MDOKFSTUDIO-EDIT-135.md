@@ -39,8 +39,9 @@ implemented_in_files:
 tested_in_files:
 - test/core/state/blockRange.test.ts
 - test/host/previewTiming.test.ts
-- test/integration/previewEditing.test.ts
+- test/page/blockReq.requirements.test.ts
 - test/session/detachedSave.test.ts
+- test/session/outsideChange.test.ts
 ---
 
 ## A change to an open block outside the preview ends its edit
@@ -79,7 +80,7 @@ When the document changes outside the preview while a block editor holds an open
 
 ### Verification notes
 
-- Method: test/core/state/blockRange.test.ts (`STAB-06: a change before the open block shifts it by the inserted or removed length`, `STAB-06: a change at or after the end of the open block leaves it in place`, `STAB-06: several changes of one event add up; offsets refer to the text before the event`, `STAB-06: a change inside or across the open block is a conflict`, `STAB-06: an empty block (an insertion editor) conflicts only with a change at its offset`); the controller path trackOutsideChange through the host events has no test.
+- Method: test/core/state/blockRange.test.ts (`STAB-06: a change before the open block shifts it by the inserted or removed length`, `STAB-06: a change at or after the end of the open block leaves it in place`, `STAB-06: several changes of one event add up; offsets refer to the text before the event`, `STAB-06: a change inside or across the open block is a conflict`, `STAB-06: an empty block (an insertion editor) conflicts only with a change at its offset`); the path through the host events: test/session/outsideChange.test.ts; the message in the open editor: test/page/blockReq.requirements.test.ts.
 - Method: test/host/previewTiming.test.ts (a table cell editor): `an undo inside the table releases a held host edit without writing and renders`; test/core/state/editLock.test.ts: `a table cell editor records its source range at open and clears it when it closes`, `a change before the cell editor's table moves its range, one inside it overlaps`.
 - Method: test/session/detachedSave.test.ts (the outside change during a final save).
 - Criteria: sourceStartOffset and lastSavedText describe the block in the document; rebaseBlockRange returns the new start or the conflict and the host posts the error.

@@ -463,3 +463,40 @@ export function figureHarness(source: string, caret: number) {
 export function shiftKey(key: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
   return { key, shiftKey: true, preventDefault: () => undefined, stopPropagation: () => undefined, ...extra };
 }
+
+/** The Insert or Cancel button of the link panel. */
+export function linkButton(harness: RuntimeHarness, name: "insert" | "cancel"): RuntimeElement {
+  const button = harness.createdElements.find((element) =>
+    element.tagName === "BUTTON" && element.getAttribute("data-link-action") === name);
+  assert.ok(button, "link button " + name);
+  return button;
+}
+
+/** Opens a block editor on a scrolled page whose editor bar is 44 px high. */
+export function openCompensatedEditor(harness: RuntimeHarness): RuntimeElement {
+  harness.windowState.scrollY = 200;
+  harness.dispatchWindow("scroll");
+  harness.flushFrames();
+  harness.windowState.paletteHeight = 44;
+  return openBlockEditorWithSource(harness);
+}
+
+/** Records which element took the focus last, since the fake has no active element. */
+export function trackFocus(harness: RuntimeHarness): { last: () => RuntimeElement | undefined } {
+  let last: RuntimeElement | undefined;
+  const wrap = (element: RuntimeElement): void => {
+    const original = element.focus.bind(element);
+    element.focus = (options?: FocusOptions): void => {
+      last = element;
+      original(options);
+    };
+  };
+  harness.createdElements.forEach(wrap);
+  const create = harness.document.createElement as (tagName: string) => RuntimeElement;
+  harness.document.createElement = (tagName: string): RuntimeElement => {
+    const element = create(tagName);
+    wrap(element);
+    return element;
+  };
+  return { last: () => last };
+}

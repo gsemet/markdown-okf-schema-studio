@@ -682,8 +682,7 @@ test("T30: previewPropertiesTable is ignored for another request, version, docum
   assert.equal(harness.htmlInsertions.length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S6
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S8
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-032#S4
 // @tests_req SwRS-MDOKFSTUDIO-FM-011#S3
 // @tests_req SwRS-MDOKFSTUDIO-FM-011#S4
 test("T30: previewPropertiesTable is deferred while a frontmatter editor is open, then applied on close", () => {

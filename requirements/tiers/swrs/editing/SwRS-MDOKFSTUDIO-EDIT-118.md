@@ -43,6 +43,7 @@ implemented_in_files:
 tested_in_files:
 - test/integration/realInput/textEditing.ts
 - test/page/modules/slashMenu.test.ts
+- test/page/runtimeEditorFlush.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -107,12 +108,13 @@ While the slash menu is open, Markdown OKF Studio SHALL take the arrow keys, Ent
 | an open menu | the writer types a letter | the menu stays open and narrows through the input event |
 | an open menu | a key arrives during an IME composition | the menu does not take it |
 | an open menu | the writer presses only a modifier key | nothing closes |
-| the Alert shortcut's slash chord | the writer presses it | the menu never opens |
+| the Comment shortcut's slash chord (Cmd or Ctrl with /) | the writer presses it | the menu never opens |
 
 ### Verification notes
 
-- Method: test/page/modules/slashMenu.test.ts (scenarios "The arrows move the highlight and wrap", "Enter or Tab runs the lit command in one edit", "A click runs a command and a hover lights it", "A command with a picker removes the query and then opens like its button", "Escape closes the menu and keeps the typed text", "Backspace narrows the query or closes the menu", the caret-move row of "Leaving the query closes the menu and keeps the text", "Chords, compositions and other keys are not taken by the menu"); the blur and destroy rows are deduced from the code (the blur listener in src/page/features/blockSourceEditor.ts) and no page test checks them (untested)
-- Method: test/integration/realInput/textEditing.ts (real-window scenario scenarioSlashMenu, markers in test/integration/realInput/markers.ts)
+- Method: test/page/modules/slashMenu.test.ts (scenarios "The arrows move the highlight and wrap", "Enter or Tab runs the lit command in one edit", "A click runs a command and a hover lights it", "A command with a picker removes the query and then opens like its button", "Escape closes the menu and keeps the typed text", "Backspace narrows the query or closes the menu", "Leaving the query closes the menu and keeps the text" (caret and selection), "Chords, compositions and other keys are not taken by the menu")
+- Method: test/page/runtimeEditorFlush.test.ts (lost focus, a finished editor, Ctrl+B with the menu open, the Comment shortcut)
+- Method: test/integration/realInput/textEditing.ts (real-window scenario scenarioSlashMenu)
 - Criteria: The arrow keys are consumed and the lit entry is scrolled into view. The edit of Enter is computed on the text without the query and written as one replacement of the original text. The menu cancels mousedown on itself. The first Escape is consumed by the menu. The menu closes when the caret is at or before the slash or the slash is gone. The menu is destroyed with the editor and replaced when the source editor is rebuilt. The popover, panel or dialog of a picker command is opened after the query is removed, from the button of the same action.
 
 <!-- okf:links:start -->

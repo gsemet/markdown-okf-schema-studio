@@ -141,6 +141,7 @@ test("a frontmatter save that VS Code does not apply is answered with a message;
   assert.equal(host.document.getText(), MARKDOWN);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-013#S1
 test("a value save, an add, a rename and a remove are each one text edit of the document", async (t) => {
   const originalApply = fakeVscode.workspace.applyEdit;
   const sizes: number[] = [];

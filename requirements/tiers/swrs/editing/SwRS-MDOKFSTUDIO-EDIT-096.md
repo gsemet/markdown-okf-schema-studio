@@ -39,6 +39,8 @@ implemented_in_files:
 - src/page/modules/blockEditActions.ts
 tested_in_files:
 - test/page/modules/editActions.test.ts
+- test/page/modules/editPalette.test.ts
+- test/page/runtimePaletteActions.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -87,7 +89,7 @@ Only lines that start with three or more colons count as fences.
 | bogus | No edit is produced |
 | No argument | No edit is produced |
 
-Only the ten types and custom are accepted.
+Only the ten types, custom and the three version types of the `/` menu (SwRS-MDOKFSTUDIO-EDIT-116) are accepted.
 
 ### Scenario S6 (nominal): Custom writes a titled admonition with a class
 

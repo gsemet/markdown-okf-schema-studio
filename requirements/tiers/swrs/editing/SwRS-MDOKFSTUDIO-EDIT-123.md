@@ -32,6 +32,8 @@ implemented_in_files:
 - src/page/modules/inlineEditActions.ts
 tested_in_files:
 - test/page/modules/commentToggle.test.ts
+- test/page/modules/editActions.test.ts
+- test/page/modules/slashMenu.test.ts
 - test/page/runtimeBlockEditor.test.ts
 default_owner_email: gaetan@xeberon.net
 ---

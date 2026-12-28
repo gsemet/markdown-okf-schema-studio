@@ -45,7 +45,7 @@ the button's title.
 
 - GIVEN a paragraph editor open with its edit bar
 - WHEN the pointer rests on the Horizontal rule button
-- THEN the button carries data-tooltip "Horizontal rule" and a bubble with that text slides in under it within 100 ms, as under a floating toolbar button
+- THEN the button carries data-tooltip "Horizontal rule" and a bubble with that text slides in under it over 120 ms, as under a floating toolbar button
 
 ### Scenario S2 (boundary): Shortcut in the tooltip
 

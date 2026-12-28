@@ -18,7 +18,6 @@ test("overlapping or out-of-range text edits are refused", () => {
   assert.throws(() => applyTextEdits("abc", [{ start: 2, end: 1, text: "" }]), RangeError);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-036#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-036#S5
 test("source lines split on LF, CRLF and CR, and a final line break adds an empty last line", () => {
   const lines = sourceLines("a\r\nbb\ncc\rd\n");
@@ -31,6 +30,10 @@ test("source lines split on LF, CRLF and CR, and a final line break adds an empt
     [9, 10],
     [11, 11],
   ]);
+  const unterminated = sourceLines("a\r\nb\nc\rd");
+  assert.deepEqual([unterminated.count, unterminated.text(3)], [4, "d"]);
+  const closed = sourceLines("a\n");
+  assert.deepEqual([closed.count, closed.text(1)], [2, ""]);
   assert.equal(sourceLines("").count, 1);
   assert.equal(sourceLines("no break").count, 1);
 });

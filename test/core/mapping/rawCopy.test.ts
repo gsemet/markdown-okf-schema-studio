@@ -33,6 +33,7 @@ test("the seam cases pin the verbatim cut, nothing added at either edge", async 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-056#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-069#S3
 test("balanceRawCut cuts two placed edges verbatim and snaps an unplaced edge to the document side and leaves a reversed cut native", () => {
   const placed = (offset: number): ResolvedRawEdge => ({ kind: "placed", offset, frames: [] });
   const cut = (start: ResolvedRawEdge, end: ResolvedRawEdge) => ({ source: "0123456789", lineBreak: "\n" as const, balanceEdges: false, start, end });
@@ -139,6 +140,7 @@ test("a block inside a tab item is read through the tab item's frame", async () 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-056#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-056#S2
 test("a rendered text the source does not hold copies the whole element that holds it (setting off or on)", async () => {
   const source = "# Head\n\nPlain paragraph here.\n";
   const html = await previewHtml(source);
@@ -169,6 +171,36 @@ test("a generated or included block is copied whole whichever part the selection
   assert.equal(copyRaw(page, { element: isDiagram, at: "before" }, { text: "Tail." }), diagram + "\n\n{contents}\n\n[TOC]\n\n");
   const withHeading = await renderPage("# Head\n\n[TOC]\n\nTail.\n");
   assert.equal(copyRaw(withHeading, { text: "Head", nth: 1, offset: 1 }, { text: "Tail.", offset: "end" }), "[TOC]\n\nTail.");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-057#S1
+test("an edge in display math or in an included block copies the whole construct", async () => {
+  const math = await renderPage("Lead.\n\n$$\nx = 1\ny = 2\n$$\n\nTail.\n");
+  const formula = "$$\nx = 1\ny = 2\n$$";
+  assert.equal(copyRaw(math, { text: "Lead." }, { text: "y = 2", offset: 2 }), "Lead.\n\n" + formula);
+  assert.equal(copyRaw(math, { text: "y = 2", offset: 2 }, { text: "Tail.", offset: "end" }), formula + "\n\nTail.");
+
+  const source = "Lead.\n\n```{include} part.md\n```\n\nTail.\n";
+  const html = await previewHtml(source, {
+    sourcePath: "/virtual/main.md",
+    resolveInclude: () => ({ path: "/virtual/part.md", source: "part one.\n\npart two.\n" }),
+  });
+  const page = pageOf(source, html);
+  const directive = "```{include} part.md\n```";
+  assert.equal(copyRaw(page, { text: "Lead." }, { text: "part one.", offset: 2 }), "Lead.\n\n" + directive);
+  assert.equal(copyRaw(page, { text: "part two.", offset: 2 }, { text: "Tail.", offset: "end" }), directive + "\n\nTail.");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-057#S2
+test("a diagram whose mapping holds only its first line ends at the closing fence of the source", async () => {
+  const diagram = "```{mermaid}\ngraph TD\nA-->B\n```";
+  const source = ["Lead.", "", diagram, "", "Tail.", ""].join("\n");
+  const html = await previewHtml(source);
+  const firstLineOnly = html.replace(/ data-(?:sphinx-source-)?end-line="6"/g, "");
+  assert.notEqual(firstLineOnly, html, "the figure loses its last line");
+  const page = pageOf(source, firstLineOnly);
+  const isDiagram = (element: Parameters<typeof hasClass>[0]): boolean => hasClass(element, "myst-mermaid-diagram");
+  assert.equal(copyRaw(page, { text: "Lead." }, { element: isDiagram, at: "after" }), "Lead.\n\n" + diagram);
 });
 
 test("a registered kind's directive is copied whole and its body is read as raw text", async () => {
@@ -280,6 +312,7 @@ test("a real Select all of a document with a final line break and a trailing def
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-058#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-058#S2
 test("a range that ends at the start of the next block ends at the end of the text before it", async () => {
   const source = "First para.\n\n## Second\n";
   const page = await renderPage(source);

@@ -116,7 +116,7 @@ A saved .md document in a folder inside the workspace, reached through a symboli
 | previewPasteImage field | Accepted | Otherwise |
 | --- | --- | --- |
 | mime | image/png, image/jpeg, image/gif or image/webp (SVG is not accepted because it can carry script) | the protocol rejects the message and the handler does not run |
-| dataBase64 | a non-empty string of at most 14,000,000 characters in the base64 alphabet with optional padding and no whitespace | the protocol rejects the message and the handler does not run |
+| dataBase64 | a non-empty string of at most 14,000,000 characters in the base64 alphabet, its length a multiple of four with the `=` padding this needs, and no whitespace | the protocol rejects the message and the handler does not run |
 | edit id | as for every host request (SwRS-MDOKFSTUDIO-TRUST-011) | the protocol rejects the message |
 
 ### Verification notes

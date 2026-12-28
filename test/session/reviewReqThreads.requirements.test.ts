@@ -15,6 +15,8 @@ interface Setup {
   readonly handlers: Map<string, (message: any, preview: any) => PromiseLike<void> | undefined>;
   readonly results: Array<Record<string, unknown>>;
   readonly applied: unknown[][];
+  /** How each apply was asked for. */
+  readonly steps: unknown[];
   readonly preview: any;
   readonly document: any;
   readText(): number;
@@ -22,8 +24,9 @@ interface Setup {
   holdAuthor(): () => void;
 }
 
-function setup(options: { restrictedReads?: boolean; editOpen?: boolean; readOnly?: boolean } = {}): Setup {
+function setup(options: { restrictedReads?: boolean; editOpen?: boolean; readOnly?: boolean; fails?: false | Error } = {}): Setup {
   const applied: unknown[][] = [];
+  const steps: unknown[] = [];
   const results: Array<Record<string, unknown>> = [];
   let reads = 0;
   let text = TEXT;
@@ -42,8 +45,11 @@ function setup(options: { restrictedReads?: boolean; editOpen?: boolean; readOnl
   const host = {
     settings: { section: () => ({ get: (_key: string, fallback: unknown) => fallback }) },
     vcs: { userName: async () => { await authorGate; return "Ada"; } },
-    documents: { applyEdits: async (_document: unknown, edits: any[]) => {
+    documents: { applyEdits: async (_document: unknown, edits: any[], how?: unknown) => {
       applied.push(edits);
+      steps.push(how);
+      if (options.fails instanceof Error) throw options.fails;
+      if (options.fails === false) return false;
       // A read-only file: VS Code accepts the edit and changes nothing.
       if (!options.readOnly) text = applyTextEdits(text, edits);
       return true;
@@ -65,7 +71,7 @@ function setup(options: { restrictedReads?: boolean; editOpen?: boolean; readOnl
     },
   };
   return {
-    handlers, results, applied, preview, document,
+    handlers, results, applied, steps, preview, document,
     readText: () => reads,
     holdAuthor: () => {
       authorGate = new Promise<void>((resolve) => { release = resolve; });
@@ -96,8 +102,8 @@ test("a reply or a delete from a restricted-reads preview is applied like any ot
   assert.deepEqual(writable.results.map((result) => [result.type, result.ok]), [["previewThreadReplyResult", true]]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S4
 test("an open Markdown edit on the host side refuses a thread change before the document is read", async () => {
   const open = setup({ editOpen: true });
   await open.handlers.get("previewThreadDelete")!(request(), open.preview);
@@ -106,6 +112,14 @@ test("an open Markdown edit on the host side refuses a thread change before the 
   ]);
   assert.deepEqual(open.applied, []);
   assert.equal(open.readText(), 0);
+
+  const replying = setup({ editOpen: true });
+  await replying.handlers.get("previewThreadReply")!(request({ text: "hi" }), replying.preview);
+  assert.deepEqual(replying.results.map((result) => [result.type, result.ok, result.reason]), [
+    ["previewThreadReplyResult", false, "Save or cancel the open Markdown edit before changing a thread."],
+  ]);
+  assert.deepEqual(replying.applied, []);
+  assert.equal(replying.readText(), 0);
 
   const none = setup();
   await none.handlers.get("previewThreadDelete")!(request(), none.preview);
@@ -165,5 +179,23 @@ test("a reply, a delete and a find replace on a file VS Code holds read-only ans
       ["previewThreadDeleteResult", false, "This file is read-only in VS Code."],
       ["previewFindReplaceResult", false, "This file is read-only in VS Code."],
     ]);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-013#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-013#S6
+test("a thread reply or delete is its own undo step; a refused or rejected edit is answered with its reason", async () => {
+  for (const [type, extra] of [["previewThreadReply", { text: "hi" }], ["previewThreadDelete", {}]] as const) {
+    const cases = [
+      { fails: undefined, answer: [true, undefined] },
+      { fails: false as const, answer: [false, "VS Code could not apply the change."] },
+      { fails: new Error("The file is locked."), answer: [false, "The file is locked."] },
+    ];
+    for (const { fails, answer } of cases) {
+      const run = setup({ fails });
+      await run.handlers.get(type)!(request(extra), run.preview);
+      assert.deepEqual(run.steps, [{ ownUndoStep: true }], `${type}: one edit, its own undo step`);
+      assert.deepEqual(run.results.map((result) => [result.ok, result.reason]), [answer], type);
+    }
   }
 });

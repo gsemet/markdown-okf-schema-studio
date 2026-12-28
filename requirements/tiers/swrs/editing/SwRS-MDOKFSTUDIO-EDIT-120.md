@@ -36,6 +36,7 @@ implemented_in_files:
 - src/page/modules/slashMenu.ts
 tested_in_files:
 - test/page/modules/slashMenu.test.ts
+- test/visual/scenarioDefinitions1.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

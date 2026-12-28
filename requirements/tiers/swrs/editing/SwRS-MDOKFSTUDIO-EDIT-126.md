@@ -30,7 +30,7 @@ implemented_in_files:
 - src/page/modules/directivePanel.ts
 tested_in_files:
 - test/page/modules/cardGridDirectives.test.ts
-- test/page/runtimePaletteActions.test.ts
+- test/page/runtimeDirectiveForms.test.ts
 - test/visual/cardGridFormScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -62,7 +62,7 @@ The vertical bar character inside a value is read as the separator between cards
 ### Verification notes
 
 - Method: test/page/modules/cardGridDirectives.test.ts (generated MyST of the grid, including the per-card header, footer and link, and the validation of each field)
-- Method: test/page/runtimePaletteActions.test.ts (the form opens from the toolbar button and from the slash menu, Insert writes the grid with the per-card options, an invalid value keeps the form open)
+- Method: test/page/runtimeDirectiveForms.test.ts (the form opens from the toolbar button and from the slash menu, Insert writes the grid with the per-card options, an invalid value keeps the form open)
 - Criteria: The text written is the {grid} directive the renderer draws as a grid of cards, each with the header and footer typed in the form; the Grid button shows in the MyST and Full palette modes only.
 - Details: the directives written are {grid} and {grid-item-card}.
 

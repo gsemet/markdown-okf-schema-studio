@@ -25,7 +25,6 @@ test("T39: a new selection is empty and has no range", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-025#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-025#S8
 test("T39: extendTo selects from the anchor in both directions", () => {
   const model = selection();
   model.setAnchor(1);
@@ -87,8 +86,21 @@ test("T39: an included block stops the range before it", () => {
   upward.setAnchor(4);
   upward.extendTo(0);
   assert.deepEqual([upward.startIndex, upward.endIndex], [4, 4], "nothing but the anchor above an include");
+  const next = blocks.map((block, index) => (index === 2 ? { ...block, included: true } : block));
+  const before = selection(next);
+  before.setAnchor(1);
+  before.extendTo(2);
+  assert.deepEqual([before.startIndex, before.endIndex], [1, 1], "an included block directly after the anchor");
+  const clicked = selection(next);
+  clicked.setAnchor(2);
+  assert.equal(clicked.extendTo(4), false);
+  assert.equal(clicked.isActive(), false, "an included block clicked first");
+  const focused = selection(next);
+  assert.equal(focused.extendBy(1, 2), false);
+  assert.equal(focused.isActive(), false, "Shift+Down on a focused included block");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-023#S4
 test("T39: an included block cannot be the anchor, nor start a selection", () => {
   const list = blocks.map((block, index) => (index === 2 ? { ...block, included: true } : block));
   const model = selection(list);

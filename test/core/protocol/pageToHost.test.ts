@@ -144,6 +144,7 @@ test("previewHistoryGo accepts only back or forward", () => {
   assert.equal(isRegisteredPreviewMessage({ ...base }), false);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-072#S10
 // @tests_req SwRS-MDOKFSTUDIO-WORK-027#S12
 test("previewPaletteModeChanged accepts only strict, gfm, myst or full", () => {
   const base = { type: "previewPaletteModeChanged", documentId: "doc", revision: 1, requestId: 1 };
@@ -178,7 +179,16 @@ test("previewLabelRename validates the line and both label names", () => {
 });
 
 test("T30: the list and pick messages carry an edit id and no other payload", () => {
-  for (const type of ["previewListTargets", "previewListCitations", "previewPickDocument", "previewPickImage"]) {
+  for (const type of [
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-107#S5
+    "previewListTargets",
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-108#S6
+    "previewListCitations",
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-102#S4
+    "previewPickDocument",
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-109#S4
+    "previewPickImage",
+  ]) {
     const base = { type, documentId: "doc", revision: 1, requestId: 1, editId: "host-1" };
     assert.equal(isRegisteredPreviewMessage(base), true, type);
     assert.equal(isRegisteredPreviewMessage({ ...base, editId: "" }), false, type);
@@ -188,7 +198,11 @@ test("T30: the list and pick messages carry an edit id and no other payload", ()
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S5
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S6
 test("previewEditModeChanged, previewEditOpen, previewEditSave and previewEditCancel refuse a malformed message", () => {
   const base = { documentId: "doc", revision: 1, requestId: 1 };
@@ -225,14 +239,15 @@ test("previewEditModeChanged, previewEditOpen, previewEditSave and previewEditCa
     assert.equal(isRegisteredPreviewMessage({ ...save, ...patch }), false, JSON.stringify(patch));
   }
   assert.equal(isRegisteredPreviewMessage({ ...save, flush: true }), true);
+  // Only the three edit messages take an insert point.
+  assert.equal(isRegisteredPreviewMessage({ ...base, type: "previewScroll", line: 2 }), true);
+  assert.equal(isRegisteredPreviewMessage({ ...base, type: "previewScroll", line: 2, insertAfterLine: 0 }), false);
   assert.equal(isRegisteredPreviewMessage({ ...save, final: true }), true);
   assert.equal(isRegisteredPreviewMessage({ ...save, final: true, pinLine: 3, pinViewportTop: 10 }), true);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-020#S4
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-020#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S7
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S10
 test("previewBlockMove validates both ranges, the direction and the optional pin", () => {
   const move = {
     type: "previewBlockMove", documentId: "doc", revision: 1, requestId: 1,
@@ -249,8 +264,10 @@ test("previewBlockMove validates both ranges, the direction and the optional pin
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S8
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S9
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S10
 test("T40: the block clipboard messages validate their lines and the optional pin", () => {
   const base = { documentId: "doc", revision: 1, requestId: 1 };
   for (const type of ["previewBlocksCopy", "previewBlocksCut"]) {
@@ -278,22 +295,26 @@ test("T38: previewPasteImage caps the size and accepts plain base64 of an allowe
     editId: "host-1", mime: "image/png", dataBase64: "aGVsbG8=",
   };
   assert.equal(isRegisteredPreviewMessage(base), true);
+  for (const mime of ["image/jpeg", "image/gif", "image/webp"]) assert.equal(isRegisteredPreviewMessage({ ...base, mime }), true, mime);
   assert.equal(isRegisteredPreviewMessage({ ...base, mime: "image/jpeg" }), true);
   assert.equal(isRegisteredPreviewMessage({ ...base, dataBase64: "A".repeat(14_000_000) }), true);
   for (const patch of [
     { dataBase64: "A".repeat(14_000_004) }, { dataBase64: "" }, { dataBase64: "data:image/png;base64,AAAA" },
     { dataBase64: "AA AA" }, { dataBase64: "AAA" }, { dataBase64: 5 }, { dataBase64: undefined },
     { mime: "image/svg+xml" }, { mime: "text/html" }, { mime: undefined }, { editId: "" }, { editId: undefined },
+    { editId: "x".repeat(101) },
   ]) {
     assert.equal(isRegisteredPreviewMessage({ ...base, ...patch }), false, JSON.stringify(patch).slice(0, 60));
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-112#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-112#S5
 test("T1: previewPasteHtml accepts a bounded non-empty HTML string with an edit id", () => {
   const base = { type: "previewPasteHtml", documentId: "doc", revision: 1, requestId: 1, editId: "host-1", html: "<b>x</b>" };
   assert.equal(isRegisteredPreviewMessage(base), true);
-  for (const patch of [{ html: "" }, { html: 5 }, { html: undefined }, { html: "x".repeat(1_000_001) }, { editId: "" }]) {
+  assert.equal(isRegisteredPreviewMessage({ ...base, html: "x".repeat(1_000_000) }), true);
+  const refused = [{ html: "" }, { html: 5 }, { html: undefined }, { html: "x".repeat(1_000_001) }];
+  for (const patch of [...refused, { editId: "" }, { editId: "x".repeat(101) }, { editId: 5 }, { editId: undefined }]) {
     assert.equal(isRegisteredPreviewMessage({ ...base, ...patch }), false, JSON.stringify(patch).slice(0, 40));
   }
 });
@@ -487,8 +508,6 @@ test("CR 698: a create, a retarget and a locate take a diagram target, and a mal
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S4
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S5
 // @tests_req SwRS-MDOKFSTUDIO-FM-036#S1
 // @tests_req SwRS-MDOKFSTUDIO-FM-036#S2
 // @tests_req SwRS-MDOKFSTUDIO-FM-036#S4
@@ -507,6 +526,7 @@ test("previewFrontmatterSave is refused without a field name, an edit id, or a v
   assert.equal(isRegisteredPreviewMessage(noValue), false, "neither a value nor a removal");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S12
 test("CR 025: previewEditFlushed validates the flush id and the flag", () => {
   const flushed = {
@@ -514,6 +534,7 @@ test("CR 025: previewEditFlushed validates the flush id and the flag", () => {
   };
   assert.equal(isRegisteredPreviewMessage(flushed), true);
   assert.equal(isRegisteredPreviewMessage({ ...flushed, flushed: false }), true);
+  assert.equal(isRegisteredPreviewMessage({ ...flushed, flushId: "f".repeat(100) }), true, "100 characters");
   for (const patch of [{ flushId: "" }, { flushId: 3 }, { flushId: undefined }, { flushId: "f".repeat(101) },
     { flushed: "yes" }, { flushed: undefined }]) {
     assert.equal(isRegisteredPreviewMessage({ ...flushed, ...patch }), false, JSON.stringify(patch));
@@ -531,11 +552,12 @@ test("CR 602: the answers to a thread change carry the revision they answer", ()
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-042#S11
 test("STAB-03: previewEditClosed carries the id of the closed editor", () => {
   const closed = { type: "previewEditClosed", documentId: "doc", revision: 1, requestId: 1, editId: "edit-3" };
   assert.equal(isRegisteredPreviewMessage(closed), true);
+  assert.equal(isRegisteredPreviewMessage({ ...closed, editId: "e".repeat(100) }), true, "100 characters");
   for (const patch of [{ editId: "" }, { editId: 3 }, { editId: undefined }, { editId: "e".repeat(101) }]) {
     assert.equal(isRegisteredPreviewMessage({ ...closed, ...patch }), false, JSON.stringify(patch));
   }
@@ -786,7 +808,6 @@ test("CR-448: the item line of a blank run inside a list is a source line above 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
 test("CR-476: previewBlankRunDelete validates one line (endLine equals line) and the optional pin", () => {
   const base = { documentId: "doc", revision: 1, requestId: 1, type: "previewBlankRunDelete" };
   const message = { ...base, line: 4, endLine: 4, pinViewportTop: 10 };
@@ -800,7 +821,7 @@ test("CR-476: previewBlankRunDelete validates one line (endLine equals line) and
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S7
 test("CR-462: the container line of a blank run is a source line above the run, never with an item line", () => {
   const base = { documentId: "doc", revision: 1, requestId: 1 };
   const withContainer = (containerLine: unknown, itemLine?: unknown) => ({ line: 4, endLine: 4, containerLine, itemLine });

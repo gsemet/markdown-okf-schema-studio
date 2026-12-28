@@ -44,7 +44,7 @@ editor open with the text.
 
 ### Scenario S1 (refusal): A block edit over the cap stays open
 
-- GIVEN a block editor whose text is one character over 1 MiB
+- GIVEN a block editor whose text is one character over 1 MiB, or a frontmatter key or value editor whose field name is over its cap
 - WHEN the author saves or finishes the edit
 - THEN no save is sent, the editor stays open with its text and the message says the edit is too big to save from the preview
 

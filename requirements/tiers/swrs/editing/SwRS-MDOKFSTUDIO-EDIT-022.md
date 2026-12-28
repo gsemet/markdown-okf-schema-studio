@@ -51,6 +51,7 @@ tested_in_files:
 - test/core/mapping/blockRange.test.ts
 - test/integration/blockClipboard.test.ts
 - test/integration/blockMove.test.ts
+- test/session/blockReq.requirements.test.ts
 - test/session/boxBlockSourceLines.test.ts
 default_owner_email: gaetan@xeberon.net
 ---

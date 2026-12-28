@@ -13,7 +13,6 @@ const SIX_FIXTURE = "96-blank-lines-six";
 export const BLANK_LINES_BLOCK_SCENARIOS: ScenarioDefinition[] = [
   {
     // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S3
     id: "block-editing/v44-blank-lines-block-light-900",
     fixture: FIXTURE,
     theme: "light",
@@ -27,7 +26,6 @@ export const BLANK_LINES_BLOCK_SCENARIOS: ScenarioDefinition[] = [
   },
   {
     // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
     id: "block-editing/v45-blank-lines-block-selected-dark-900",
     fixture: FIXTURE,
     theme: "dark",
@@ -40,8 +38,7 @@ export const BLANK_LINES_BLOCK_SCENARIOS: ScenarioDefinition[] = [
       + "before the label (the `selected` step).",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S6
     id: "block-editing/v46-blank-lines-block-reading-light-900",
     fixture: FIXTURE,
     theme: "light",
@@ -52,8 +49,8 @@ export const BLANK_LINES_BLOCK_SCENARIOS: ScenarioDefinition[] = [
       + "blank-line block between them (the `top` step).",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S3
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S5
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S6
     id: "block-editing/v47-blank-lines-in-lists-light-900",
     fixture: LIST_FIXTURE,
     theme: "light",
@@ -66,7 +63,6 @@ export const BLANK_LINES_BLOCK_SCENARIOS: ScenarioDefinition[] = [
       + "wide as the item's content, and the blank lines of the fence in the third item show none (the `bar` step).",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
     // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S3
     id: "block-editing/v48-blank-lines-in-lists-selected-dark-900",
     fixture: LIST_FIXTURE,
@@ -79,8 +75,7 @@ export const BLANK_LINES_BLOCK_SCENARIOS: ScenarioDefinition[] = [
       + "Down arrow, shows its Delete block button at its left edge, clear of the list item handles (the `selected` step).",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S6
     id: "block-editing/v49-blank-lines-in-lists-reading-light-900",
     fixture: LIST_FIXTURE,
     theme: "light",
@@ -90,7 +85,6 @@ export const BLANK_LINES_BLOCK_SCENARIOS: ScenarioDefinition[] = [
     description: "Light theme, 900 px pane, reading mode of the same file: the list shows no blank-line block (the `top` step).",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
     // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S5
     id: "block-editing/v50-blank-lines-in-lists-typing-light-900",
     fixture: LIST_FIXTURE,
@@ -103,8 +97,7 @@ export const BLANK_LINES_BLOCK_SCENARIOS: ScenarioDefinition[] = [
       + "inside the first item, and stays inside an item of the list after text is typed and the autosave ran (the `text` step).",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S4
     id: "block-editing/v51-blank-lines-in-containers-light-900",
     fixture: CONTAINERS_FIXTURE,
     theme: "light",
@@ -118,8 +111,7 @@ export const BLANK_LINES_BLOCK_SCENARIOS: ScenarioDefinition[] = [
       + "button at the block's left edge (the `bar` step).",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S6
     id: "block-editing/v52-blank-lines-in-containers-reading-dark-900",
     fixture: CONTAINERS_FIXTURE,
     theme: "dark",
@@ -129,8 +121,7 @@ export const BLANK_LINES_BLOCK_SCENARIOS: ScenarioDefinition[] = [
     description: "Dark theme, 900 px pane, reading mode of the same file: the containers show no blank-line block (the `top` step).",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S5
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S7
     id: "block-editing/v53-blank-lines-in-containers-typing-light-900",
     fixture: CONTAINERS_FIXTURE,
     theme: "light",
@@ -142,7 +133,6 @@ export const BLANK_LINES_BLOCK_SCENARIOS: ScenarioDefinition[] = [
       + "the quote, and stays inside the one re-rendered quote after text is typed and the autosave ran (the `text` step).",
   },
   {
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
     // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
     id: "block-editing/v54-blank-lines-six-light-900",
     fixture: SIX_FIXTURE,

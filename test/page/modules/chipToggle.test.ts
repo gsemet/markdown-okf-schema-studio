@@ -74,6 +74,7 @@ function setup(initialState: Record<string, unknown> | undefined = undefined, sh
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-026#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S6
 test("a click on the chip opens the body and a second click closes it", () => {
   const { content, fire, layoutChanges } = setup();
   const { chip, body } = comment(content, { line: "7" });

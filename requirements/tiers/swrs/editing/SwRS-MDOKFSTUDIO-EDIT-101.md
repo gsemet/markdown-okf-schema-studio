@@ -61,7 +61,7 @@ When the writer chooses a label in the Reference list, Markdown OKF Studio SHALL
 
 ### Verification notes
 
-- Method: test/page/modules/editActions.test.ts, through test/page/modules/editActions.test.ts (unit test "ref inserts {ref} with the chosen label and keeps a selection as the link text": scenarios No selection, Selected text and the refusal rows for a backtick or angle bracket in the label, no label and a selection with a line break; the 200 character limit and the selection with a backtick are untested)
+- Method: test/page/modules/editActions.test.ts, through test/page/modules/editActions.test.ts (unit test "ref inserts {ref} with the chosen label and keeps a selection as the link text": scenarios No selection, Selected text and the refusal rows for a backtick or angle bracket in the label, no label and a selection with a line break; the 200 character limit and the selection with a backtick are rows of the same test)
 - Criteria: A label with a backtick or an angle bracket, an empty label, or a selection with a line break or a backtick gives no edit; the label is at most 200 characters.
 - Details: the role is written {ref} with the label in backticks; the link text is the selection.
 

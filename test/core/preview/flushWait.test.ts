@@ -19,8 +19,6 @@ test("CR 025: waitForSettled resolves true as soon as the pending save is applie
   assert.equal(answer, true, "it does not wait for the whole timeout");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S5
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S7
 test("CR 025: waitForSettled gives up after the timeout, so a stuck save never blocks a navigation", async () => {
   assert.equal(await waitForSettled(() => false, 30, 2), false);
 });

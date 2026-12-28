@@ -153,20 +153,26 @@ test("in VS Code the editing keys of a text box are only cancelled: VS Code send
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-003#S3
 test("inside a web application the editing keys of a text box apply at once", () => {
-  for (const [name, open, deleted] of TEXT_BOXES) {
-    // What the web host gives a read-write page: it hides controls and names no mode.
-    const { harness, box, commands, record } = focusedBox({ hiddenControls: HIDDEN_CONTROLS }, open);
-    assert.equal(typeKey(box, "a", { ctrlKey: true }), true);
-    assert.deepEqual(box.selectionRange, [0, 13], `${name}: select all`);
+  for (const [platform, primary] of [[undefined, "ctrlKey"], ["MacIntel", "metaKey"]] as const) {
+    for (const [name, open, deleted] of TEXT_BOXES) {
+      const on = `${name}, ${platform ?? "Linux"}`;
+      // What the web host gives a read-write page: it hides controls and names no mode.
+      const context = { hiddenControls: HIDDEN_CONTROLS, ...(platform === undefined ? {} : { platform }) };
+      const { harness, box, commands, record } = focusedBox(context, open);
+      assert.equal(typeKey(box, "a", { [primary]: true }), true);
+      assert.deepEqual(box.selectionRange, [0, 13], `${on}: select all`);
 
-    box.setSelectionRange(5, 5);
-    stubExecCommand(harness, box);
-    assert.equal(typeKey(box, "K", { ctrlKey: true, shiftKey: true }), true);
-    assert.equal(box.value, deleted, `${name}: delete line`);
+      box.setSelectionRange(5, 5);
+      stubExecCommand(harness, box);
+      assert.equal(typeKey(box, "K", { [primary]: true, shiftKey: true }), true);
+      assert.equal(box.value, deleted, `${on}: delete line`);
 
-    record();
-    assert.equal(typeKey(box, "z", { ctrlKey: true }), true);
-    assert.equal(typeKey(box, "y", { ctrlKey: true }), true);
-    assert.deepEqual(commands, ["undo", "redo"], `${name}: undo and redo`);
+      record();
+      assert.equal(typeKey(box, "z", { [primary]: true }), true);
+      assert.equal(typeKey(box, "Z", { [primary]: true, shiftKey: true }), true);
+      // Ctrl+Y redoes off macOS only.
+      if (platform === undefined) assert.equal(typeKey(box, "y", { ctrlKey: true }), true);
+      assert.deepEqual(commands, platform === undefined ? ["undo", "redo", "redo"] : ["undo", "redo"], `${on}: undo and redo`);
+    }
   }
 });

@@ -67,6 +67,7 @@ def _expect_shown(page: Page, name: str, label: str, result: dict, failures: lis
 
 
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S1
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S2
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-056#S1
 # @tests_req SwRS-MDOKFSTUDIO-EDIT-057#S1
 def check_raw_copy(page: Page, scenario: dict, failures: list[Failure]) -> None:
@@ -161,6 +162,8 @@ def check_raw_copy_native(page: Page, scenario: dict, source: str, failures: lis
       failures.append(Failure(name, f"the copy in a native surface ({kind}) was taken by the raw copy"))
 
 
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-059#S1
+# @tests_req SwRS-MDOKFSTUDIO-EDIT-059#S2
 def check_raw_copy_side_by_side(page: Page, scenario: dict, source: str, failures: list[Failure]) -> None:
   """With a changed block shown as a card: the copy holds the current source only, its HTML no
   old-side text; an edge in the old side gives the shown text and no old side in the HTML."""

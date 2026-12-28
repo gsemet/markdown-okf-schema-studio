@@ -44,7 +44,6 @@ for (const [name, eol] of EOLS) {
     editId: "e1", line: run.line, endLine: run.endLine, insertAfterLine: run.line - 1, replaceBlankRun: run, originalText: "",
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S3
   test(`${name}: previewBlankRunDelete between two items removes that one line and leaves one list`, async () => {
     const host = fixture({ text: between });
@@ -55,8 +54,7 @@ for (const [name, eol] of EOLS) {
     assert.deepEqual((await listsOf(expected)).lists, 1);
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S3
   test(`${name}: previewBlankRunDelete removes that one line and keeps the others byte for byte, spaces included`, async () => {
     const text = lines(eol, "# T", "", "- a", "  ", "", "  ", "- b", "");
     const host = fixture({ text });
@@ -65,7 +63,7 @@ for (const [name, eol] of EOLS) {
     assert.equal(host.applyCalls.length, 1);
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S3
   test(`${name}: previewBlankRunDelete between two paragraphs of an item changes nothing else`, async () => {
     const host = fixture({ text: inItem });
     await host.send("previewBlankRunDelete", { line: 7, endLine: 7 });
@@ -119,7 +117,7 @@ for (const [name, eol] of EOLS) {
     assert.deepEqual(await listsOf(written), { lists: 1, items: [[3, "a|p1|More|p2"]] });
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S5
   test(`${name}: a save that re-creates the edit writes the same indent`, async () => {
     const host = fixture({ text: between });
     await host.send("previewEditSave", { ...openOf(betweenRun), editedText: "More", final: true });
@@ -127,7 +125,6 @@ for (const [name, eol] of EOLS) {
     assert.deepEqual(errors(host), []);
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S5
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S6
   test(`${name}: an item line that is no list item line is refused as stale and nothing changes`, async () => {
     const paragraph = { ...betweenRun, itemLine: 1 };
@@ -172,7 +169,8 @@ for (const [name, eol] of EOLS) {
     assert.equal(host.document.getText(), written);
   });
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S3
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S5
   test(`${name}: a paste with an item line writes "More" in the item`, async () => {
     const host = fixture({ text: between });
     host.hooks.readClipboard = () => Promise.resolve("More");

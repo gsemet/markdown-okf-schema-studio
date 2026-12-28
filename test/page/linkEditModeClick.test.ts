@@ -56,14 +56,13 @@ function assertOpensParagraphOnly(harness: RuntimeHarness, line: number, endLine
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S4
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S5
 test("edit mode: a plain click on a link inside a paragraph opens the paragraph editor and does not follow", () => {
   const { harness, link } = withLink(true);
   click(harness, link);
   assertOpensParagraphOnly(harness, 50, 52);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S4
 test("edit mode: a plain click on a link-only paragraph opens its editor and does not follow", () => {
   const { harness, link } = withLink(true, 2);
   click(harness, link);
@@ -74,7 +73,6 @@ test("edit mode: a plain click on a link-only paragraph opens its editor and doe
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S4
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S5
 test("edit mode: Enter on a focused link inside a paragraph opens the editor and does not follow", () => {
   const { harness, link } = withLink(true);
   press(harness, link, "Enter");
@@ -82,15 +80,13 @@ test("edit mode: Enter on a focused link inside a paragraph opens the editor and
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S4
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S5
 test("edit mode: Space on a focused link inside a paragraph opens the editor and does not follow", () => {
   const { harness, link } = withLink(true);
   press(harness, link, " ");
   assertOpensParagraphOnly(harness, 50, 52);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S5
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S4
 test("edit mode: Cmd click and Ctrl click on a link follow it and open no editor", () => {
   for (const modifier of [{ metaKey: true }, { ctrlKey: true }]) {
     const { harness, link } = withLink(true);
@@ -100,8 +96,7 @@ test("edit mode: Cmd click and Ctrl click on a link follow it and open no editor
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S5
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S4
 test("edit mode: Cmd+Enter and Ctrl+Enter on a focused link follow it and open no editor", () => {
   for (const modifier of [{ metaKey: true }, { ctrlKey: true }]) {
     const { harness, link } = withLink(true);
@@ -111,13 +106,50 @@ test("edit mode: Cmd+Enter and Ctrl+Enter on a focused link follow it and open n
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S5
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S4
 test("reading mode: a plain click on a link follows it and opens no editor", () => {
   const { harness, link } = withLink(false);
   click(harness, link);
   assert.deepEqual(posts(harness, "previewEditOpen"), [], "no editor opens");
   assert.equal(posts(harness, "previewLink").length, 1, "the link is followed");
+  for (const [name, followed] of [["Enter", 2], [" ", 3]] as const) {
+    press(harness, link, name);
+    assert.equal(posts(harness, "previewLink").length, followed, `${JSON.stringify(name)} follows the link`);
+  }
+  assert.deepEqual(posts(harness, "previewEditOpen"), [], "no editor opens from the keyboard");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S6
+test("edit mode: a link of a comment thread or of the properties table and the icon of a label keep their own behaviour", () => {
+  const harness = createRuntimeHarness({ mapFrontmatter: true, propertiesMapped: true });
+  harness.editModeButton.dispatch("click");
+  const thread = commentLink(harness);
+  const value = new RuntimeElement({ "data-sphinx-preview-navigation": "okf-link:abc", class: "okf-frontmatter-link" },
+    harness.windowState, 0, 20, "a");
+  harness.frontmatterValueDisplay.appendChild(value);
+  const icon = new RuntimeElement({ class: "okf-anchor", "data-okf-label": "here", "data-okf-label-line": "50" },
+    harness.windowState, 0, 20, "span");
+  Object.assign(icon, {
+    closest: (selector: string) => (selector === ".okf-anchor" ? icon : RuntimeElement.prototype.closest.call(icon, selector)),
+  });
+  harness.mappings[1].appendChild(icon);
+  // The fields the clicks open are focused and selected as a browser would.
+  const create = harness.document.createElement as (tag: string) => RuntimeElement;
+  harness.document.createElement = (tag: string): RuntimeElement =>
+    Object.assign(create(tag), { focus: () => undefined, select: () => undefined });
+
+  harness.dispatchDocument("click", t21ClickEvent(thread));
+  assert.equal(posts(harness, "previewLink").length, 1, "the thread link is followed");
+  harness.dispatchDocument("click", t21ClickEvent(value));
+  assert.equal(harness.createdElements.filter((element) =>
+    element.getAttribute("data-okf-frontmatter-editor") === "true").length, 1, "the field editor of the value opens");
+  harness.dispatchDocument("click", t21ClickEvent(icon));
+  assert.ok(harness.createdElements.some((element) => element.tagName === "INPUT" && element.value === "here"),
+    "the label rename field opens");
+  for (const link of [thread, value]) {
+    for (const name of ["Enter", " "]) press(harness, link, name);
+  }
+  assert.deepEqual(posts(harness, "previewEditOpen"), [], "no block editor opens");
 });
 
 /** A mapped element of the fake page on source lines `line`..`endLine`. */
@@ -149,7 +181,6 @@ function linkedCard(harness: RuntimeHarness): { title: RuntimeElement; link: Lin
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S5
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S4
 test("edit mode: a click on a linked card's title, body or footer opens that part's line, never the link", () => {
   for (const [part, line] of [["title", 14], ["body", 19], ["footer", 21]] as const) {
@@ -164,7 +195,21 @@ test("edit mode: a click on a linked card's title, body or footer opens that par
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S3
+test("a linked card's header opens its line in edit mode, and in reading mode a click follows the link", () => {
+  const harness = createRuntimeHarness();
+  const card = linkedCard(harness);
+  click(harness, card.link);
+  assert.deepEqual(posts(harness, "previewEditOpen"), []);
+  assert.deepEqual(posts(harness, "previewLink").map((message) => message.request), ["targets/alpha.md"]);
+  const header = mapped(harness, 16);
+  harness.mappings[2].appendChild(header);
+  harness.editModeButton.dispatch("click");
+  click(harness, header);
+  assert.deepEqual(posts(harness, "previewEditOpen").map((message) => [message.line, message.endLine]), [[16, 16]]);
+  assert.equal(posts(harness, "previewLink").length, 1, "the header click follows no link");
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S3
 test("edit mode: a Cmd or Ctrl click on a linked card's title follows the card link", () => {
   for (const modifier of [{ metaKey: true }, { ctrlKey: true }]) {
@@ -179,6 +224,7 @@ test("edit mode: a Cmd or Ctrl click on a linked card's title follows the card l
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-053#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-053#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S4
 test("edit mode: a middle click on a link follows it and opens no editor", () => {
   const { harness, link } = withLink(true);
   harness.dispatchDocument("auxclick", { type: "auxclick", button: 1, target: link, preventDefault: () => undefined });
@@ -186,8 +232,8 @@ test("edit mode: a middle click on a link follows it and opens no editor", () =>
   assert.equal(posts(harness, "previewLink").length, 1, "the link is followed");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-009#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S4
 test("edit mode: a click on a link while another block editor is open saves it first and follows nothing", () => {
   const { harness, link } = withLink(true, 2);
   click(harness, harness.mappings[1]);
@@ -198,6 +244,11 @@ test("edit mode: a click on a link while another block editor is open saves it f
   click(harness, link);
   assert.deepEqual(posts(harness, "previewLink"), [], "the link is not followed: no other file opens");
   assert.equal(posts(harness, "previewEditSave").length, 1, "the open editor is saved first, as for any block");
+  harness.dispatchMessage(patchMessage());
+  const opens = posts(harness, "previewEditOpen");
+  assert.equal(opens.length, 2, "once the save is rendered the editor of the block that holds the link opens");
+  assert.equal(opens[1]!.line, Number(harness.mappings[2].getAttribute("data-sphinx-source-line")));
+  assert.deepEqual(posts(harness, "previewLink"), []);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-FM-023#S2
@@ -227,7 +278,6 @@ test("edit mode: a link of the properties table keeps its field editor and its C
 const HINT_LINE = "\nCtrl+click to follow";
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S5
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S7
 test("edit mode: a link carries a Cmd/Ctrl+click to follow tooltip line; reading mode does not", () => {
   const harness = createRuntimeHarness();
   const link = new LinkElement(harness, "related-target.md");
@@ -280,7 +330,6 @@ test("edit mode: the follow hint survives a later target hint and a content rend
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S5
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S7
 test("edit mode: a content render that rebuilds a hinted link with a known target keeps one hint line", () => {
   const harness = createRuntimeHarness();
   const link = new LinkElement(harness, "related-target.md");
@@ -356,6 +405,7 @@ function commentLink(harness: RuntimeHarness): LinkElement {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-006#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S4
 test("edit mode: hovering a link in a comment-thread body shows no edit outline and keeps the pointer cursor", () => {
   const harness = createRuntimeHarness();
   const link = commentLink(harness);
@@ -368,6 +418,7 @@ test("edit mode: hovering a link in a comment-thread body shows no edit outline 
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-006#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-006#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S4
 test("edit mode: hovering a link of the properties table shows no edit outline and keeps the pointer cursor", () => {
   const harness = createRuntimeHarness({ mapFrontmatter: true, propertiesMapped: true });
   const link = new RuntimeElement({ "data-sphinx-preview-navigation": "okf-link:abc", class: "okf-frontmatter-link" },
@@ -383,6 +434,7 @@ test("edit mode: hovering a link of the properties table shows no edit outline a
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-006#S5
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-006#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S4
 test("edit mode: hovering a link inside a paragraph outlines the paragraph and gives it the text cursor", () => {
   const harness = createRuntimeHarness();
   const link = new LinkElement(harness, "related-target.md");
@@ -402,4 +454,45 @@ test("edit mode stylesheet: only links a plain click edits get the text cursor; 
   const linkSelectors = textCursorSelectors().filter((selector) => /(^|\s)a(\[|$|\s|:)/u.test(selector));
   assert.deepEqual(linkSelectors, [`html[data-sphinx-preview-edit-mode="on"] a[${LINK_EDITS}="true"]`],
     "the text cursor on a link follows the marker set where the click rule applies, nothing else");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-006#S5
+test("edit mode: hovering a part of a linked card outlines that part only, never the card", () => {
+  const harness = createRuntimeHarness();
+  harness.editModeButton.dispatch("click");
+  const card = linkedCard(harness);
+  const header = mapped(harness, 16);
+  harness.mappings[2].appendChild(header);
+  for (const [part, target, outline] of [
+    ["title", card.link, card.title], ["header", header, header], ["body", card.body, card.body],
+    ["footer", card.footer, card.footer],
+  ] as const) {
+    harness.dispatchDocument("mouseover", { target });
+    harness.flushFrames();
+    assert.deepEqual(outlined(harness), [outline], `over the ${part}`);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-006#S6
+test("edit mode: a link in an open editor, in the toolbar or outside any mapped block gets no outline and no text cursor", () => {
+  const harness = createRuntimeHarness();
+  harness.editModeButton.dispatch("click");
+  const editor = new RuntimeElement({ "data-sphinx-preview-block-editor": "" }, harness.windowState, 0, 20, "div");
+  harness.mappings[0].appendChild(editor);
+  const toolbar = new RuntimeElement({ class: "sphinx-preview-toolbar" }, harness.windowState, 0, 20, "div");
+  const loose = new RuntimeElement({}, harness.windowState, 0, 20, "div");
+  const links = [editor, toolbar, loose].map((container) => {
+    const link = new LinkElement(harness, "related-target.md");
+    container.appendChild(link);
+    harness.contentLinks.push(link);
+    return link;
+  });
+  harness.editModeButton.dispatch("click");
+  harness.editModeButton.dispatch("click");
+  for (const [index, link] of links.entries()) {
+    harness.dispatchDocument("mouseover", { target: link });
+    harness.flushFrames();
+    assert.deepEqual(outlined(harness), [], `link ${index} is not outlined`);
+    assert.equal(link.getAttribute(LINK_EDITS), null, `link ${index} keeps its pointer cursor`);
+  }
 });

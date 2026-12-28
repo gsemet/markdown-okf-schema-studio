@@ -59,7 +59,6 @@ const FIGURE_DOCUMENT = [
 const FIGURE_IMAGE = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"><rect width="120" height="60" fill="#789"/></svg>\n';
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-137#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-137#S2
 /** RI-T32: the Edit figure button opens the form; Apply rewrites the directive, undo restores it, Cmd/Ctrl+Enter saves. */
 export async function scenarioFigureEditor(page: Page, evidence: Evidence): Promise<void> {
   const fixture = createFixture("realinput-t32", { "smoke.md": FIGURE_DOCUMENT, "images/chip.svg": FIGURE_IMAGE });
@@ -425,8 +424,7 @@ export async function scenarioEnterContinuesList(page: Page, evidence: Evidence)
 
 /**
  * RI-T32: the edited block keeps its viewport top across the render that follows Save.
- * @tests_req SwRS-MDOKFSTUDIO-EDIT-035#S1
- * @tests_req SwRS-MDOKFSTUDIO-EDIT-035#S6
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-035#S2
  */
 export async function scenarioSaveKeepsBlockInPlace(page: Page, evidence: Evidence): Promise<void> {
   const filler = (count: number, label: string): string[] =>
@@ -783,6 +781,8 @@ export async function scenarioEditAffordances(page: Page, evidence: Evidence): P
  * RI-T16: turning edit mode on keeps the reading layout of paragraphs that are not being edited.
  * @tests_req SwRS-MDOKFSTUDIO-EDIT-002#S1
  * @tests_req SwRS-MDOKFSTUDIO-EDIT-002#S3
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-002#S7
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-002#S8
  * @tests_req SwRS-MDOKFSTUDIO-WORK-062#S1
  */
 export async function scenarioEditModeNoReflow(page: Page, evidence: Evidence): Promise<void> {

@@ -261,6 +261,16 @@ const KEY_CASES: readonly KeyCase[] = [
     check: ({ harness }, groups) => assert.deepEqual(selectedLines(harness), [lastGroupLine(groups) + 10]),
   },
   {
+    name: "Up among inner blocks",
+    setup: (harness) => {
+      selectBlock(harness, 70);
+      press(harness, "ArrowRight");
+      press(harness, "ArrowDown");
+    },
+    key: "ArrowUp",
+    check: ({ harness }) => assert.deepEqual(selectedLines(harness), [71]),
+  },
+  {
     name: "Escape back up",
     setup: (harness) => {
       selectBlock(harness, 70);

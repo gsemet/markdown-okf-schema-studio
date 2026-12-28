@@ -51,7 +51,7 @@ tested_in_files:
 - test/host/previewTiming.test.ts
 - test/integration/realInput/tableStaleRender.ts
 - test/page/fmtableReqFrontmatter.requirements.test.ts
-- test/page/runtimeBlockSelection.test.ts
+- test/page/runtimeEditorScenarios.test.ts
 - test/page/runtimeFrontmatterFields.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []

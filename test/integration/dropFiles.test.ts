@@ -49,6 +49,7 @@ async function dragFiles(page: Page, uris: string[], x: number, y: number, drop:
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S3
 /**
  * CR 146: in a real VS Code window, files dragged from the Explorer onto the preview in edit mode

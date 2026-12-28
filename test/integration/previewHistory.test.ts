@@ -42,8 +42,7 @@ function historyOf(): NonNullable<ReturnType<typeof getActivePreviewForTests>>["
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-051#S2
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-052#S3
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-052#S7
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S6
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-053#S4
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-060#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-060#S3

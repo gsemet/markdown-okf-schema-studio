@@ -50,14 +50,14 @@ When the writer presses the Edit figure button shown over a hovered figure in ed
 
 - GIVEN edit mode on and the pointer over a figure
 - WHEN the writer presses Edit figure, shown at the top right of the figure
-- THEN the block editor of the figure opens and, once its source arrives, the figure form; with the figure already being edited the form opens in the open editor
+- THEN the block editor of the figure opens and, once its source arrives, the figure form; while the editor of the figure is open the button is hidden
 
 ### Scenario S2 (boundary): Edit figure button hidden
 
 | Input | Outcome |
 | --- | --- |
 | edit mode off | the button is hidden |
-| a scroll | the button is hidden |
+| a scroll | the button follows the hovered figure and stays shown |
 | the pointer over another element | the button is hidden |
 | a press on the button | the focus never moves |
 

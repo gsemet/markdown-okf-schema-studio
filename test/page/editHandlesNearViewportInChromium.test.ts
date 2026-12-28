@@ -36,6 +36,10 @@ test("with edit mode off no handle is visible, focusable or exported", { timeout
     const page = await openPage(browser, await buildPage(groupedDocument(10), undefined, undefined, {}, SHIPPED_MARGIN));
     await editOn(page);
     await sweep(page);
+    // Every kind of handle was built before the mode goes off.
+    for (const selector of [".sphinx-preview-insert-point", "[data-okf-row-handle]", "[data-okf-col-handle]", "[data-okf-list-item-handle]"]) {
+      assert.ok(await page.evaluate((query) => document.querySelectorAll(query).length, selector) > 0, selector);
+    }
     await page.click("[data-sphinx-preview-edit-toggle]");
     await drawn(page);
     const visible = await page.evaluate(() => [...document.querySelectorAll(
@@ -53,6 +57,7 @@ test("with edit mode off no handle is visible, focusable or exported", { timeout
     const exported = buildHtmlExport(snapshot as ExportSnapshot, { stem: "page", maxContentWidth: 0, imageData: () => undefined }).html;
     const main = exported.slice(exported.indexOf("<main"), exported.lastIndexOf("</main>"));
     assert.ok(main.length > 100);
+    assert.doesNotMatch(main, /sphinx-preview-insert-point|data-okf-row-handle|data-okf-col-handle|data-okf-list-(handle|item-handle|shift)|data-okf-row-shift/);
     assert.doesNotMatch(main, /sphinx-preview-insert-point|data-okf-row-handle|data-okf-col-handle|data-okf-list-handle/);
   } finally { await browser.close(); }
 });
@@ -124,7 +129,6 @@ const within = (a: number, b: number): boolean => Math.abs(a - b) <= 0.1 * Math.
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-139#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-139#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-138#S1
 test("the elements a toggle and a block open touch do not grow with the size of the document", { timeout: TIMEOUT_MS * 6 }, async (t) => {
   const small = await workOf(t, 63);
   const large = await workOf(t, 250);
@@ -137,7 +141,7 @@ test("the elements a toggle and a block open touch do not grow with the size of 
   assert.deepEqual(failures, []);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-138#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-020#S6
 test("a block before a footnote definition in the middle of the source moves with its neighbour by line", { timeout: TIMEOUT_MS * 4 }, async (t) => {
   const browser = await launch(t);
   if (!browser) return;
@@ -171,6 +175,60 @@ test("a block before a footnote definition in the middle of the source moves wit
       }
     }
     assert.deepEqual(found, []);
+  } finally { await browser.close(); }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-138#S1
+test("edit mode builds the handles of the blocks near the view, those of a block farther away when it comes near", { timeout: TIMEOUT_MS * 4 }, async (t) => {
+  const browser = await launch(t);
+  if (!browser) return;
+  try {
+    const page = await openPage(browser, await buildPage(groupedDocument(63), undefined, undefined, {}, SHIPPED_MARGIN));
+    await hintOver(page);
+    await editOn(page);
+    // Of the blocks whose top is from `from` to `to` viewports below the top of the view: how many there are
+    // of each kind, and how many have their bar and, a table or a list, their handles.
+    const handled = (from: number, to: number) => page.evaluate(([low, high]) => {
+      const bars = new Set([...document.querySelectorAll(".sphinx-preview-insert-point")]
+        .map((bar) => bar.getAttribute("data-sphinx-insert-after-line")));
+      const items = new Set([...document.querySelectorAll("[data-okf-list-item-handle]")]
+        .map((handle) => handle.getAttribute("data-okf-list-item-line")));
+      const counts = { blocks: 0, bars: 0, tables: 0, tableHandles: 0, items: 0, itemHandles: 0 };
+      for (const block of document.querySelectorAll<HTMLElement>("#sphinx-myst-preview-content > *[data-sphinx-source-line]")) {
+        const top = block.getBoundingClientRect().top;
+        if (top < low! * window.innerHeight || top > high! * window.innerHeight) continue;
+        counts.blocks += 1;
+        if (bars.has(block.getAttribute("data-sphinx-source-end-line"))) counts.bars += 1;
+        const table = block.matches("table") ? block : block.querySelector("table");
+        if (table) {
+          counts.tables += 1;
+          if (table.getAttribute("data-okf-row-handles") === "true") counts.tableHandles += 1;
+        }
+        for (const item of block.matches("ul") ? block.querySelectorAll(":scope > li") : []) {
+          counts.items += 1;
+          if (items.has(item.getAttribute("data-sphinx-source-line"))) counts.itemHandles += 1;
+        }
+      }
+      return counts;
+    }, [from, to]);
+    const all = (counts: Awaited<ReturnType<typeof handled>>) => ({
+      ...counts, bars: counts.blocks, tableHandles: counts.tables, itemHandles: counts.items,
+    });
+    const near = await handled(-1, 2);
+    assert.ok(near.blocks > 0 && near.tables > 0 && near.items > 0, JSON.stringify(near));
+    assert.deepEqual(near, all(near), "the zone at the top");
+    const far = await handled(4, 1000);
+    assert.ok(far.tables > 0 && far.items > 0, JSON.stringify(far));
+    assert.deepEqual([far.bars, far.tableHandles, far.itemHandles], [0, 0, 0], "none farther away");
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await drawn(page);
+    await page.waitForFunction(() => {
+      const tables = [...document.querySelectorAll("#sphinx-myst-preview-content table")];
+      return tables.at(-1)!.getAttribute("data-okf-row-handles") === "true";
+    }, undefined, { timeout: TIMEOUT_MS });
+    const came = await handled(-0.9, 1);
+    assert.ok(came.blocks > 0 && came.tables > 0 && came.items > 0, JSON.stringify(came));
+    assert.deepEqual(came, all(came), "once they come near");
   } finally { await browser.close(); }
 });
 

@@ -18,8 +18,7 @@ function option(value: string, selection: [number, number]): Applied {
   };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S3
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S5
 test("option is a GFM block action listed right after checkbox, with no shortcut", () => {
   const ids = [...PALETTE_ACTION_IDS] as string[];
   assert.equal(ids.indexOf("option"), ids.indexOf("checkbox") + 1);
@@ -48,7 +47,6 @@ test("option removes an option marker, selected or not, and leaves the list item
   assert.equal(option("1. (X) done", [8, 8]).value, "1. done");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S5
 test("option keeps the caret on its text", () => {
   const out = option("- pick one", [5, 5]);
@@ -66,7 +64,7 @@ test("option on several lines is one action: all markers go, else all lines get 
   assert.equal(option("a\n\nb", [0, 4]).value, "- ( ) a\n\n- ( ) b");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-130#S5
 test("option replaces the task box of a line", () => {
   assert.equal(option("- [ ] a", [0, 7]).value, "- ( ) a");
   assert.equal(option("- [x] a\n- ( ) b", [0, 15]).value, "- ( ) a\n- ( ) b");

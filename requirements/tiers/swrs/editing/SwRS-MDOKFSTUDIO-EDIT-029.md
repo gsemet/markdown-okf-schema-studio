@@ -49,6 +49,7 @@ tested_in_files:
 - test/core/mapping/blockRange.test.ts
 - test/integration/realInput/blockKeys.ts
 - test/page/runtimeBlockSelection.test.ts
+- test/page/runtimeScroll.test.ts
 - test/session/blockReq.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
 ---

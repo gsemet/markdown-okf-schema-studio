@@ -109,6 +109,7 @@ test("a final save equal to the source is answered, on an LF file too", async (t
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-036#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-046#S2
 test("a final save with a real change in a CR LF file keeps every other byte and the CR LF", async (t) => {
   const host = await open(t, CRLF);
   t.after(() => closeHost(t.mock.timers));
@@ -119,6 +120,7 @@ test("a final save with a real change in a CR LF file keeps every other byte and
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-036#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-046#S3
 test("a final save with no change in a mixed-ending file leaves every byte, with an answer", async (t) => {
   const host = await open(t, MIXED);
   t.after(() => closeHost(t.mock.timers));

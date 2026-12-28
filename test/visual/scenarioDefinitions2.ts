@@ -80,8 +80,7 @@ import {
 
 export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
   {
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S5
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S8
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
     id: "edit-list-narrow",
     fixture: "11-list-editing",
     theme: "dark",
@@ -213,7 +212,7 @@ export const SCENARIO_DEFINITIONS_2: ScenarioDefinition[] = [
   },
   ...LINK_HINT_SCENARIOS,
   {
-    // @tests_req SwRS-MDOKFSTUDIO-EDIT-035#S8
+    // @tests_req SwRS-MDOKFSTUDIO-EDIT-035#S6
     id: "preview-edit-activation-scroll-wide",
     fixture: "05-long-chapter",
     theme: "dark",

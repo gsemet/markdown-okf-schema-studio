@@ -11,6 +11,7 @@ import { findButton, insertPointAfterLine, MOVE_IDENTIFIERS, patchMessage, plain
  */
 
 const SELECTED = "data-sphinx-preview-block-selected";
+const EMPTY_BODY = { emptyBody: true, previewStatus: "success" };
 const RUNS = "4-4 55-55 103-103";
 const key = (name: string, extra: Record<string, unknown> = {}): Record<string, unknown> => ({
   key: name, preventDefault: () => undefined, stopPropagation: () => undefined, ...extra,
@@ -73,7 +74,7 @@ function selectBlank(harness: RuntimeHarness, index: number): RuntimeElement {
   return blank;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
 test("edit mode makes one block per run of the host's list, each after the insertion bar above it", () => {
   const harness = harnessWithRuns();
   const blanks = blankBlocks(harness);
@@ -89,7 +90,7 @@ test("edit mode makes one block per run of the host's list, each after the inser
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S6
 test("reading mode has no blank-line block, and edit mode makes them again", () => {
   const harness = harnessWithRuns();
   harness.editModeButton.dispatch("click");
@@ -98,8 +99,7 @@ test("reading mode has no blank-line block, and edit mode makes them again", () 
   assert.equal(blankBlocks(harness).length, 3);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S5
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
 test("only the last element of the content gives the runs: authored attributes make nothing", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   harness.mappings[1]!.setAttribute("data-okf-blank-runs", "4-4");
@@ -110,19 +110,19 @@ test("only the last element of the content gives the runs: authored attributes m
   assert.equal(blankBlocks(harness).length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
 test("malformed or overlapping entries of the list are dropped", () => {
   const harness = harnessWithRuns("4-4 x-9 4-8 0-4 55-55 55-57 junk");
   assert.equal(blankBlocks(harness).length, 2);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S6
 test("a run inside a block gets no blank-line block", () => {
   const harness = harnessWithRuns("53-53", { secondBlockEndLine: 60 });
   assert.equal(blankBlocks(harness).length, 0);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S6
 test("a run next to a folded block gets no blank-line block, and unfolding makes it", () => {
   const harness = harnessWithRuns();
   harness.mappings[1]!.setAttribute("data-okf-folded", "");
@@ -135,7 +135,7 @@ test("a run next to a folded block gets no blank-line block, and unfolding makes
   assert.equal(blankBlocks(harness).length, 3);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
 test("a content patch makes the blank-line blocks of the new list", () => {
   const harness = harnessWithRuns();
   setRuns(harness, "55-55");
@@ -144,8 +144,8 @@ test("a content patch makes the blank-line blocks of the new list", () => {
   assert.ok(insertPointAfterLine(harness, 52).insertedElements.includes(blankAt(harness, 0)));
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-050#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S6
 test("a click on a blank-line block opens the editor of its run", () => {
   const harness = harnessWithRuns();
   const before = harness.messages.length;
@@ -156,8 +156,8 @@ test("a click on a blank-line block opens the editor of its run", () => {
   assert.deepEqual(runOf(open), [4, 4]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-050#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S4
 test("Enter on a selected blank-line block opens its editor", () => {
   const harness = harnessWithRuns();
   const blank = selectBlank(harness, 1);
@@ -167,8 +167,7 @@ test("Enter on a selected blank-line block opens its editor", () => {
   assert.deepEqual(runOf(open), [55, 55]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-050#S1
 test("Arrow Down and Up walk between blocks and blank-line blocks, and Escape clears", () => {
   const harness = harnessWithRuns();
   shiftClick(harness, harness.mappings[0]!);
@@ -184,8 +183,7 @@ test("Arrow Down and Up walk between blocks and blank-line blocks, and Escape cl
   assert.equal(blankAt(harness, 0).getAttribute(SELECTED), null);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-050#S3
 test("Shift+Arrow from a blank-line block starts a block selection on its neighbour", () => {
   const harness = harnessWithRuns();
   const blank = selectBlank(harness, 0);
@@ -197,18 +195,23 @@ test("Shift+Arrow from a blank-line block starts a block selection on its neighb
   assert.deepEqual(selectedLines(harness), [50]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-050#S3
 test("Shift+click on a blank-line block selects nothing and opens nothing", () => {
   const harness = harnessWithRuns();
   const before = harness.messages.length;
   blankAt(harness, 0).dispatch("click", { ...plainClick(), shiftKey: true });
   assert.deepEqual(selectedLines(harness), []);
   assert.equal(sent(harness, "previewEditOpen", before).length, 0);
+  // A range across the blank-line block never takes it in.
+  shiftClick(harness, harness.mappings[0]!);
+  shiftClick(harness, harness.mappings[1]!);
+  assert.deepEqual(selectedLines(harness), [1, 50]);
+  assert.ok(blankBlocks(harness).every((block) => block.getAttribute(SELECTED) === null));
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-050#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
 test("Delete and Backspace on a selected blank-line block post previewBlankRunDelete", () => {
   for (const name of ["Delete", "Backspace"]) {
     const harness = harnessWithRuns();
@@ -224,8 +227,8 @@ test("Delete and Backspace on a selected blank-line block post previewBlankRunDe
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S5
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
 test("the Delete block button of a blank-line block posts previewBlankRunDelete and opens no editor", () => {
   const harness = harnessWithRuns();
   const button = blankAt(harness, 1).childElements.find((element) =>
@@ -253,7 +256,6 @@ function lineOfBlank(harness: RuntimeHarness, index: number): number | undefined
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
 test("a range of several shown lines makes one block per line, in order, each labelled Blank line", () => {
   const harness = harnessWithRuns("4-6 55-55");
   const blanks = blankBlocks(harness);
@@ -268,15 +270,15 @@ test("a range of several shown lines makes one block per line, in order, each la
   assert.deepEqual([0, 1, 2, 3].map((index) => lineOfBlank(harnessWithRuns("4-6 55-55"), index)), [4, 5, 6, 55]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S5
 test("a line of text then six blank lines in a list gives six blocks, each its own line", () => {
   const { harness } = listHarness("12-17");
   assert.equal(blankBlocks(harness).length, 6);
   assert.deepEqual([0, 5].map((index) => lineOfBlank(listHarness("12-17").harness, index)), [12, 17]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-050#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S4
 test("Enter on the second block of a range opens the editor of that one line", () => {
   const harness = harnessWithRuns("4-6 55-55");
   const blank = selectBlank(harness, 1);
@@ -287,7 +289,21 @@ test("Enter on the second block of a range opens the editor of that one line", (
   assert.deepEqual([open!.line, open!.endLine, open!.insertAfterLine], [5, 5, 4]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-004#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-050#S1
+test("Down from the block above reaches each blank-line block, then the block below", () => {
+  const harness = harnessWithRuns("4-5");
+  harness.dispatchDocument("keydown", key("ArrowDown", { target: harness.body }));
+  assert.deepEqual(selectedLines(harness), [1], "the block above");
+  harness.dispatchDocument("keydown", key("ArrowDown", { target: harness.mappings[0] }));
+  assert.equal(blankAt(harness, 0).getAttribute(SELECTED), "true", "the first blank-line block");
+  harness.dispatchDocument("keydown", key("ArrowDown", { target: blankAt(harness, 0) }));
+  assert.equal(blankAt(harness, 1).getAttribute(SELECTED), "true", "then the second");
+  harness.dispatchDocument("keydown", key("ArrowDown", { target: blankAt(harness, 1) }));
+  assert.deepEqual(selectedLines(harness), [50], "then the block below them");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-050#S1
 test("Arrow Down stops on each block of a range, and selecting one says Blank line selected", () => {
   const harness = harnessWithRuns("4-6 55-55");
   selectBlank(harness, 0);
@@ -301,7 +317,6 @@ test("Arrow Down stops on each block of a range, and selecting one says Blank li
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
 test("Delete on the second block of a range posts a one-line previewBlankRunDelete", () => {
   const harness = harnessWithRuns("4-6 55-55");
   const blank = selectBlank(harness, 1);
@@ -311,6 +326,7 @@ test("Delete on the second block of a range posts a one-line previewBlankRunDele
   assert.deepEqual(messages.map((m) => [m.line, m.endLine]), [[5, 5]]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
 test("after a delete the block of the same line number in the same run is selected, else the one above, else nothing", () => {
   // Line 5 of 4-6 is deleted: the run is now 4-5 and line 5 (the old line 6) is selected.
@@ -343,7 +359,6 @@ test("after a delete the block of the same line number in the same run is select
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S4
 test("a refused blank run delete is announced and the key works again", () => {
   const harness = harnessWithRuns();
@@ -360,7 +375,8 @@ test("a refused blank run delete is announced and the key works again", () => {
   assert.equal(sent(harness, "previewBlankRunDelete", before).length, 2);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-050#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S3
 test("Ctrl+V on a selected blank-line block pastes in place of its run; Ctrl+C and Ctrl+X do nothing", () => {
   const harness = harnessWithRuns();
   const blank = selectBlank(harness, 1);
@@ -375,8 +391,7 @@ test("Ctrl+V on a selected blank-line block pastes in place of its run; Ctrl+C a
   assert.deepEqual(runOf(paste), [55, 55]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-050#S3
 test("Alt+Arrow on a blank-line block moves nothing", () => {
   const harness = harnessWithRuns();
   const blank = selectBlank(harness, 0);
@@ -388,14 +403,44 @@ test("Alt+Arrow on a blank-line block moves nothing", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
 test("an empty body with only blank lines shows its blank-line block before Start writing", () => {
-  const harness = harnessWithRuns("2-2", { emptyBody: true });
+  const harness = harnessWithRuns("2-2", EMPTY_BODY);
   assert.equal(blankBlocks(harness).length, 1);
+  assert.ok(startPoint(harness).insertedElements.includes(blankAt(harness, 0)), "before Start writing");
+});
+
+const startPoint = (harness: RuntimeHarness): RuntimeElement => harness.createdElements.find((element) =>
+  element.className.split(" ").includes("sphinx-preview-insert-point--start") && !element.removed)!;
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S3
+test("frontmatter then three blank lines and nothing else shows three blocks before Start writing", () => {
+  const harness = harnessWithRuns("4-6", EMPTY_BODY);
+  const blanks = blankBlocks(harness);
+  assert.equal(blanks.length, 3);
+  assert.ok(startPoint(harness).insertedElements.includes(blanks[0]!), "before Start writing");
+  assert.ok(blanks[0]!.insertedElements.includes(blanks[1]!) && blanks[1]!.insertedElements.includes(blanks[2]!), "in order");
+  assert.deepEqual([0, 1, 2].map((index) => lineOfBlank(harnessWithRuns("4-6", EMPTY_BODY), index)), [4, 5, 6]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+test("a line of text then six blank lines at the end of the body shows six blocks after it", () => {
+  const harness = harnessWithRuns("101-106");
+  const blanks = blankBlocks(harness);
+  assert.equal(blanks.length, 6);
+  assert.ok(insertPointAfterLine(harness, 100).insertedElements.includes(blanks[0]!));
+  blanks.slice(1).forEach((blank, index) => assert.ok(blanks[index]!.insertedElements.includes(blank), `block ${index + 2}`));
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
+test("the blank lines at the start of a file show first in the content, before the first block", () => {
+  const harness = harnessWithRuns("1-2", { firstMappedSourceLine: 3 });
+  const blanks = blankBlocks(harness);
+  assert.equal(blanks.length, 2);
+  assert.equal(harness.previewContent.childElements[0], blanks[0], "first in the content, before the first block");
+  assert.ok(blanks[0]!.insertedElements.includes(blanks[1]!), "the second follows it");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S5
 test("an editor opened from a blank-line block stays in its element across a patch without that run", () => {
   const harness = harnessWithRuns();
   const blank = blankAt(harness, 0);
@@ -424,8 +469,7 @@ test("an editor opened from a blank-line block stays in its element across a pat
   assert.deepEqual(runOf(cancel), [4, 4]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-050#S3
 test("Delete and Backspace post nothing on a blank-line block that is only focused", () => {
   for (const name of ["Delete", "Backspace"]) {
     const harness = harnessWithRuns();
@@ -436,8 +480,7 @@ test("Delete and Backspace post nothing on a blank-line block that is only focus
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-050#S3
 test("Delete on a focused blank-line block never deletes the selected real blocks", () => {
   for (const name of ["Delete", "Backspace"]) {
     const harness = harnessWithRuns();
@@ -450,7 +493,7 @@ test("Delete on a focused blank-line block never deletes the selected real block
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
 test("a run that starts on the separator line ending a list shows its blank-line block", () => {
   const harness = harnessWithRuns("53-53", { secondBlockEndLine: 52 });
   assert.equal(blankBlocks(harness).length, 1);
@@ -458,7 +501,7 @@ test("a run that starts on the separator line ending a list shows its blank-line
   assert.equal(blankBlocks(list).length, 1, "the list range ends on the run's first line");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
 test("the label is drawn by CSS: it is not in the element's text content", () => {
   const harness = harnessWithRuns();
   for (const blank of blankBlocks(harness)) {
@@ -467,7 +510,7 @@ test("the label is drawn by CSS: it is not in the element's text content", () =>
   }
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
 test("a forged runs element placed among the blocks and the insertion bars is ignored", () => {
   const harness = createRuntimeHarness({ savedState: { editMode: true } });
   const forged = (): RuntimeElement =>
@@ -566,8 +609,7 @@ test("a run between nested items is shown inside the nested item above", () => {
   assert.equal(blank!.parentElement, inner, "inside the nested item above");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S6
 test("a run inside a fence in a list item shows no blank-line block", () => {
   const fence: Shape = {
     tag: "ul", line: 10, end: 30, children: [
@@ -575,9 +617,29 @@ test("a run inside a fence in a list item shows no blank-line block", () => {
     ],
   };
   assert.equal(blankBlocks(listHarness("21-21", fence).harness).length, 0, "a fence in an item");
+  const table: Shape = {
+    tag: "ul", line: 10, end: 30, children: [
+      { tag: "li", line: 10, end: 30, children: [{ tag: "p", line: 10, end: 10 }, { tag: "table", line: 12, end: 28 }] },
+    ],
+  };
+  assert.equal(blankBlocks(listHarness("21-21", table).harness).length, 0, "a table in an item");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S6
+test("an HTML block, a block that is no container and an included list show no blank-line block", () => {
+  for (const tag of ["div", "p"]) {
+    const block: Shape = { tag, line: 10, end: 30, children: [{ tag: "p", line: 12, end: 12 }] };
+    assert.equal(blankBlocks(listHarness("21-21", block).harness).length, 0, tag);
+  }
+  const { harness, list } = listHarness("12-12 23-23");
+  assert.equal(blankBlocks(harness).length, 2);
+  list.setAttribute("data-sphinx-preview-included", "");
+  harness.editModeButton.dispatch("click");
+  harness.editModeButton.dispatch("click");
+  assert.equal(blankBlocks(harness).length, 0, "an included list");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S6
 test("a folded list shows no blank-line block, and unfolding shows them", () => {
   const { harness, list } = listHarness("12-12 23-23");
   assert.equal(blankBlocks(harness).length, 2);
@@ -696,7 +758,7 @@ test("Ctrl+V on a blank-line block of a list sends the item line with the run", 
   assert.deepEqual({ ...(paste!.replaceBlankRun as object) }, { line: 23, endLine: 23, itemLine: 15 });
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S3
 test("Delete on a blank-line block of a list posts the removal, then the list holds the selection", () => {
   const { harness } = listHarness("12-12 23-23");
@@ -814,4 +876,29 @@ test("an error answer to Done keeps the editor open across a patch, and a second
   assert.equal(openEditors(harness), 0, "the second final save's patch closes it");
   assert.equal(inPage(textarea), false);
   assert.equal(savingShown(harness), false);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S3
+test("in a list, the block now at that place is selected after Delete, Backspace and the button, else the one above", () => {
+  const press = (name: string) => (harness: RuntimeHarness, index: number): void => {
+    const blank = selectBlank(harness, index);
+    harness.dispatchDocument("keydown", key(name, { target: blank }));
+    harness.dispatchMessage({ type: "previewBlocksResult", ...MOVE_IDENTIFIERS, op: "delete-blank-lines", ok: true });
+  };
+  for (const [how, remove] of [["Delete", press("Delete")], ["Backspace", press("Backspace")], ["button", deleteLine]] as const) {
+    // Lines 12 and 13 are one run of the first item: deleting line 12 leaves the next line under that number.
+    const next = listHarness("12-13 23-23").harness;
+    remove(next, 0);
+    setRuns(next, "12-12 23-23");
+    next.dispatchMessage(patchMessage());
+    assert.equal(blankAt(next, 0).getAttribute(SELECTED), "true", `${how}: the block now at that place`);
+    assert.equal(blankAt(next, 1).getAttribute(SELECTED), null, how);
+    // Deleting the last line of the run, 13: the block above it is selected.
+    const above = listHarness("12-13 23-23").harness;
+    remove(above, 1);
+    setRuns(above, "12-12 23-23");
+    above.dispatchMessage(patchMessage());
+    assert.equal(blankAt(above, 0).getAttribute(SELECTED), "true", `${how}: the block just above`);
+    assert.equal(blankAt(above, 1).getAttribute(SELECTED), null, how);
+  }
 });

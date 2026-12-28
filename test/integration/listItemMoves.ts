@@ -139,6 +139,8 @@ async function scenarioOrderedDragAndUndo(page: Page): Promise<void> {
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
 /** An item with a sub-list moves with it. */
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S4
 async function scenarioSubListDrag(page: Page): Promise<void> {
   const source = lines("# Lists", "", "- alpha", "  - alpha one", "  - alpha two", "- beta", "");
   await withList(page, "listmoves-sublist", source, async (document) => {
@@ -161,6 +163,7 @@ async function scenarioAlertDrag(page: Page): Promise<void> {
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S7
 /** A drop over an item of another list leaves the document as it was. */
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S1
 async function scenarioDropOverAnotherList(page: Page): Promise<void> {
   const source = lines("# Lists", "", "- red", "- green", "", "Between.", "", "- left", "- right", "");
   await withList(page, "listmoves-other", source, async (document) => {
@@ -175,6 +178,7 @@ async function scenarioDropOverAnotherList(page: Page): Promise<void> {
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-024#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-024#S6
 /** Alt+Down on a focused handle moves its item; the whole-list chord of an item editor is unchanged. */
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-045#S2
 async function scenarioKeys(page: Page): Promise<void> {
   await withList(page, "listmoves-keys", ORDERED, async (document) => {
     const handle = await handleOf(page, "one");

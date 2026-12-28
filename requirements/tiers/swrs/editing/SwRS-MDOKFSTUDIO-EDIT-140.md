@@ -45,7 +45,7 @@ The page drops the handles it built when edit mode goes off, and builds those ne
 ### Verification notes
 
 - Method: test/page/editHandlesNearViewportInChromium.test.ts, in Chromium, with the export of the page built by `buildHtmlExport`.
-- Criteria: no handle passes `checkVisibility()`, the Tab list holds none, and the export holds no insert point nor `data-okf-row-handle`, `data-okf-col-handle` mark.
+- Criteria: handles of each kind were built before the mode goes off; then none passes `checkVisibility()`, the Tab list holds none, and the export holds no insert point nor `data-okf-row-handle`, `data-okf-col-handle`, `data-okf-row-shift`, `data-okf-list-handle`, `data-okf-list-item-handle` or `data-okf-list-shift` mark.
 
 <!-- okf:links:start -->
 ### Links

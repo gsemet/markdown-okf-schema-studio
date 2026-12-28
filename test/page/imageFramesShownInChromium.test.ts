@@ -326,7 +326,6 @@ test("no frame on a diagram file", async (t) => {
 
 test("no frame while the block editor of a picture is open", async (t) => {
   // @tests_req SwRS-MDOKFSTUDIO-REVIEW-066#S2
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S3
   const browser = await launch(t);
   if (!browser) return;
   try {

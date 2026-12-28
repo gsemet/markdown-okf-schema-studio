@@ -32,6 +32,8 @@ test("vega inserts a Vega bar chart fence with inline data, its title selected",
   const out = applyTo("vega", "Intro", [5, 5])!;
   assert.match(out.value, /^Intro\n\n```vega\n\{/u);
   assert.equal(out.value.slice(...out.selection), "Chart title");
+  const between = applyTo("vega", "Intro\n\nOutro", [5, 5])!;
+  assert.match(between.value, /^Intro\n\n```vega\n[\s\S]*\n```\n\nOutro$/u, "set apart from the text around it");
   const spec = JSON.parse(/```vega\n([\s\S]*?)\n```/u.exec(out.value)![1]!) as { marks: Array<{ type: string }>; data: Array<{ values: unknown[] }> };
   assert.equal(spec.marks[0]!.type, "rect");
   assert.equal(spec.data[0]!.values.length, 3);

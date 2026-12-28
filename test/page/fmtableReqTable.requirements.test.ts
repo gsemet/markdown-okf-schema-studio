@@ -125,6 +125,8 @@ test("the cell editor shows a loading status until the host sends the table sour
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S8
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-001#S9
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-008#S8
 test("a table with a two-dash delimiter opens the cell editor, not the raw Markdown editor", () => {
   const harness = createRuntimeHarness();
   const { request } = openCellWithoutSource(harness);
@@ -200,6 +202,7 @@ test("turning edit mode off saves a changed open cell and closes an unchanged or
   openTableCellEditorForTab(unchanged);
   unchanged.editModeButton.dispatch("click");
   assert.equal(saves(unchanged).length, 0);
+  assert.equal(cellEditorRegion(unchanged).removed, true, "the unchanged editor closes");
 
   const loading = createRuntimeHarness();
   openCellWithoutSource(loading);

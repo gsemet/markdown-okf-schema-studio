@@ -64,8 +64,7 @@ function assertSavedAndClosedByHost(harness: RuntimeHarness, textarea: RuntimeEl
     why + ": the editor is gone after the host's answer (still open: " + savingStatusShown(harness) + " with the Saving status)");
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S4
 test("grid card: a click outside after an autosave landed sends the final save and the host closes the editor", () => {
   const { harness, textarea } = openCardEditor();
   type(textarea);
@@ -78,7 +77,7 @@ test("grid card: a click outside after an autosave landed sends the final save a
   assertSavedAndClosedByHost(harness, textarea, "outside after an autosave");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S6
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S4
 test("grid card: a click outside after typing saves the card and closes the editor", () => {
   for (const related of [undefined, null, "body"] as const) {
     const { harness, textarea } = openCardEditor();
@@ -97,6 +96,7 @@ test("grid card: a click outside without typing closes the editor at once", () =
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S5
 test("grid card: a click on the palette keeps the text box focused, then a click outside saves", () => {
   const { harness, textarea } = openCardEditor(true);
   type(textarea);
@@ -148,7 +148,7 @@ test("grid card: Done saves and closes, whatever the palette covers", () => {
   assertSavedAndClosedByHost(harness, textarea, "Done");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S4
 test("grid card: the window losing the focus saves the card (BLOCK-047 regression guard)", () => {
   const { harness, textarea } = openCardEditor(true);
   type(textarea);
@@ -158,7 +158,6 @@ test("grid card: the window losing the focus saves the card (BLOCK-047 regressio
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S5
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-011#S7
 test("grid card: a click outside while the file dialog is open waits, and one after its answer saves", () => {
   for (const answer of [{ ok: true, cancelled: true }, { ok: false, reason: "Outside the workspace." }]) {
     const { harness, textarea } = openCardEditor(true);

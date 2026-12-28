@@ -1005,6 +1005,7 @@ const ACCEPTED_FIRST_BLOCKS = [
   ["an indented --- in a note", text(":::{note}", "Before.", "", " ---", ":::"), 2, 4],
   ["a heading in a warning with a title", text(":::{warning} T", "Before.", "", "# Head", ":::"), 2, 4],
   ["a heading in a dropdown", text(":::{dropdown}", "Before.", "", "# Head", ":::"), 2, 4],
+  ["a heading in a version admonition", text(":::{versionadded} 1.0", "", "Before.", "", "# Head", ":::"), 3, 5],
   ["a heading in a GitHub alert", text("> [!NOTE]", "> Before.", ">", "> # Head"), 2, 4],
   ["a heading under a body on the opening line", text(":::{note} Text", "", "Before.", "", "# Head", ":::"), 3, 5],
   ["--- under a comment", text(":::{note}", "<!-- c -->", "Before.", "", "---", ":::"), 3, 5],
@@ -1026,5 +1027,26 @@ test("the chord still moves a rule or a heading to a first place that renders it
     });
     assert.deepEqual(run.of("previewBlockMoveResult").map(({ ok, reason }) => [ok, reason]), [[true, undefined]], name);
     assert.equal(run.document.getText(), swapped(source, [upper, upper], [lower, lower]), name);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-043#S1
+test("Done in the editor of a numbered grid card title replaces its directive line only", async () => {
+  // The second title renders as text and an emphasis: its emphasised word is what is clicked.
+  for (const [title, shown] of [["2. Status projection", "2. Status projection"], ["Plain *title*", "title"]] as const) {
+    const source = text(
+      "# Grid", "", "::::{grid} 2", ":::{grid-item-card} 1. Link projection", "First.", ":::", "",
+      `:::{grid-item-card} ${title}`, "Second.", ":::", "::::",
+    );
+    const loaded = await load(source);
+    const opened = await loaded.open(leafReading(loaded.page.document, shown), false);
+    assert.deepEqual(opened.range, [8, 8], title);
+    assert.equal(opened.originalText, `:::{grid-item-card} ${title}\n`);
+    const run = fixture({ text: source });
+    await run.send("previewEditSave", {
+      editId: "e1", line: 8, endLine: 8, originalText: opened.originalText,
+      editedText: ":::{grid-item-card} Changed\n", final: true,
+    });
+    assert.equal(run.document.getText(), source.replace(`{grid-item-card} ${title}`, "{grid-item-card} Changed"));
   }
 });

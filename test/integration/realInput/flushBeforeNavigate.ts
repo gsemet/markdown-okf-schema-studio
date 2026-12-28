@@ -234,8 +234,7 @@ export async function selectAllInControl(page: Page, selector: string, label: st
 /**
  * CR 025: a link to another file, right after typing.
  * @accepts_req StRS-MDOKFSTUDIO-EDIT-004#S2
- * @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S2
- * @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S3
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S5
  */
 export async function scenarioFlushBeforeLink(page: Page, evidence: Evidence): Promise<void> {
   await withFlushDocuments("realinput-cr25a", async (first, second) => {

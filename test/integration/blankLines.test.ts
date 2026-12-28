@@ -91,10 +91,13 @@ async function withFixture(
  * each shown blank line is its own block (CR-476), the text replaces that one line (a separator is added only where the neighbour line exists and is not blank), a delete removes
  * that one line, the line endings stay, one undo brings the line back.
  */
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S6
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S2
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S7
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-052#S5
 export async function run(): Promise<void> {
   for (const [name, eol] of [["lf", "\n"], ["crlf", "\r\n"]] as const) {
     const original = LINES.join(eol);

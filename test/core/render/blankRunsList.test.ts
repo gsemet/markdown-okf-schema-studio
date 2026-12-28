@@ -13,20 +13,20 @@ function runsAttribute(html: string): string | undefined {
   return /<div hidden data-okf-blank-runs="([^"]*)"><\/div>$/u.exec(html)?.[1];
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
 test("the rendered content ends with a hidden list of the blank runs of the source", async () => {
   const { html } = await render("# Title\n\nA\n\n\n\nB\n\n\nC\n");
   assert.equal(runsAttribute(html), "5-6 9-9");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
 test("a source with no run has the list element with an empty value, and every render carries it", async () => {
   assert.equal(runsAttribute((await render("A\n\nB\n")).html), "");
   assert.equal(runsAttribute((await render("")).html), "");
   assert.equal(runsAttribute((await render("---\ntitle: x\n---\n\n\nbody\n")).html), "5-5");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
 test("an edit changes the list: the next render of the content patch carries the new runs", async () => {
   const before = await render("A\n\n\nB\n");
   const after = await render("A\n\nB\n");
@@ -42,15 +42,41 @@ test("the list names the shown blank lines: a line of text then six blank lines 
   assert.equal(runsAttribute((await render("\n\na\n")).html), "1-2", "at the top of a file every blank line shows");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S6
 test("a blank run in a code fence is not a run of the source's blocks", async () => {
   const { html } = await render("```\na\n\n\nb\n```\n");
   assert.ok(runsAttribute(html) !== undefined);
+  assert.match(html, /data-line="1" data-end-line="6"/u, "the fence holds the run, so the page shows no block for it");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S6
+test("a code or math directive holds the blank lines of its body, at the top level too", async () => {
+  for (const name of ["{code-block} python", "{code} python", "{code-cell} python", "{sourcecode} python", "{math}"]) {
+    const { html } = await render(`\`\`\`${name}\na\n\n\nb\n\`\`\`\n`);
+    assert.equal(runsAttribute(html), "4-4", name);
+    const holder = findElement(parseHtml(html), (e) => ["pre", "code"].includes(e.tagName) && attribute(e, "data-line") !== undefined);
+    assert.ok(holder, `${name}: a mapped code or math element`);
+    assert.deepEqual([attribute(holder, "data-line"), attribute(holder, "data-end-line")], ["1", "6"], name);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S6
+test("a code or math directive holds a run before or after its code, and one of an empty body", async () => {
+  const bodies = { "before": "\n\n\na\n", "after": "a\n\n\n", "empty body": "\n\n\n" };
+  for (const name of ["{code-block} python", "{code} python", "{math}"]) {
+    for (const [where, body] of Object.entries(bodies)) {
+      const source = `\`\`\`${name}\n${body}\`\`\`\n`;
+      const { html } = await render(source);
+      const holder = findElement(parseHtml(html), (e) => ["pre", "code", "div"].includes(e.tagName) && attribute(e, "data-line") !== undefined);
+      // An empty formula may render no element, and then no run is shown inside it either.
+      if (!holder && where === "empty body") continue;
+      assert.ok(holder, `${name}, ${where}: a mapped code or math element`);
+      assert.equal(attribute(holder, "data-end-line"), String(source.split("\n").length - 1), `${name}, ${where}`);
+    }
+  }
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S4
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S5
 test("a quote run and a plain run are in the list, sorted by line", async () => {
   const { html } = await render("> a\n>\n>\n> b\n\n\nc\n");
   assert.equal(runsAttribute(html), "3-3 6-6");
@@ -80,7 +106,6 @@ const holds = (element: HtmlElement | undefined, line: number, endLine: number, 
   return edges ? first <= line && endLine <= last : first < line && endLine < last;
 };
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S4
 test("a quote holds its run up to its edges: in its middle, at its start and at the end of the text", async () => {
   const { html } = await render("> a\n>\n>\n> b\n\n>\n>\n> c\n\nx\n>\n>\n");
@@ -100,7 +125,7 @@ async function containerOf(text: string, selector: (e: HtmlElement) => boolean):
   return element;
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S4
 test("an alert holds its run up to its edges", async () => {
   const alert = await containerOf("> [!NOTE]\n>\n>\n> x\n", (e) => e.tagName === "aside");
   assert.ok(attribute(alert, "data-okf-github-alert"));
@@ -108,7 +133,7 @@ test("an alert holds its run up to its edges", async () => {
   assert.ok(holds(alert, 2, 3, true));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S4
 test("an admonition, a closed dropdown and a context-tag panel hold their run, with their mapped paragraphs", async () => {
   const note = await containerOf("```{note}\na\n\n\nb\n```\n", (e) => e.tagName === "aside");
   assert.deepEqual(rangeOf(note), [1, 6]);
@@ -140,8 +165,7 @@ test("a quote directive, a figure and a card hold their run", async () => {
   assert.ok(holds(card, 3, 4, false));
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S5
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S4
 test("footnote paragraphs are mapped blocks inside the footnotes section, which carries no line", async () => {
   const { html } = await render("A[^a] B[^b] C[^c]\n\n[^a]: f1\n\n\n    f2\n\n[^b]:\n\n\n    body\n\n[^c]: f3\n");
   assert.equal(runsAttribute(html), "5-5 10-10");

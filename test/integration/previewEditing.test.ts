@@ -808,7 +808,6 @@ async function stepBodyEdits(ctx: EditingContext): Promise<void> {
   await waitForCurrentPreview(document);
   assert.match(document.getText(), /Autosaved final line\nAutosaved second line\n/u);
 
-  // @tests_req SwRS-MDOKFSTUDIO-EDIT-135#S1
   const latest = currentContext(document);
   const beforeMismatchedBlockEdit = document.getText();
   sendPreviewMessageForTests({
@@ -824,8 +823,6 @@ async function stepBodyEdits(ctx: EditingContext): Promise<void> {
 }
 
 /** A table is edited cell by cell, a new block is inserted with clean blank lines, and a cancelled insertion is removed. */
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-018#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-018#S3
 async function stepTableAndInsert(ctx: EditingContext): Promise<void> {
   const { document } = ctx;
   const tableContext = currentContext(document);

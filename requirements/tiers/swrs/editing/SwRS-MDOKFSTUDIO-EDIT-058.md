@@ -26,7 +26,9 @@ implemented_in_files:
 - src/core/mapping/rawCopy.ts
 tested_in_files:
 - test/core/mapping/rawCopy.test.ts
+- test/core/mapping/rawCopyBalanceBlocks.test.ts
 - test/integration/realInput/rawCopy.ts
+- test/page/runtimeRawCopy.test.ts
 - test/visual/rawCopyScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---

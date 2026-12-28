@@ -2,7 +2,7 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { createRuntimeHarness, type RuntimeElement, type RuntimeHarness } from "./runtimeHarness";
-import { sourceReply } from "./runtimeTestSupport";
+import { paletteButton, sourceReply } from "./runtimeTestSupport";
 
 /**
  * Plain Enter in the block editor opened on a one-line card part (a `:header:` or `:footer:`
@@ -65,7 +65,6 @@ function enterCommitsOneLine(partClass: string, source: string, typed: string): 
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S2
 test("card :header: option: plain Enter commits the single line and closes the editor", () => {
   enterCommitsOneLine(
     "myst-grid-card-option",
@@ -75,7 +74,6 @@ test("card :header: option: plain Enter commits the single line and closes the e
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S2
 test("card :footer: option: plain Enter commits the single line and closes the editor", () => {
   enterCommitsOneLine(
     "myst-grid-card-option",
@@ -85,7 +83,6 @@ test("card :footer: option: plain Enter commits the single line and closes the e
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S2
 test("card title (directive line): plain Enter commits the single line and closes the editor", () => {
   enterCommitsOneLine(
     "myst-grid-card-title",
@@ -95,7 +92,6 @@ test("card title (directive line): plain Enter commits the single line and close
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S2
 test("card one-line part: Shift+Enter is ignored, no newline and the editor stays open", () => {
   const typed = ":header: Since v2.1.154 Q";
   const { harness, textarea } = openLine(":header: Since v2.1.154\n", typed, { partClass: "myst-grid-card-option" });
@@ -108,7 +104,6 @@ test("card one-line part: Shift+Enter is ignored, no newline and the editor stay
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S2
 for (const [label, modifiers] of [
   ["Alt+Enter", { altKey: true }],
   ["Alt+Shift+Enter", { altKey: true, shiftKey: true }],
@@ -126,7 +121,6 @@ for (const [label, modifiers] of [
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S2
 for (const [label, shiftKey, typed] of [
   ["Tab", false, ":header: H"],
   ["Shift+Tab", true, "  :header: H"],
@@ -143,7 +137,6 @@ for (const [label, shiftKey, typed] of [
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S2
 test("card one-line part: Enter goes to the open slash menu and does not save", () => {
   const typed = ":header: H /";
   const { harness, textarea } = openLine(":header: H\n", ":header: H", { partClass: "myst-grid-card-option" });
@@ -164,7 +157,6 @@ test("card one-line part: Enter goes to the open slash menu and does not save", 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-008#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-008#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S1
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S2
 test("card one-line part: the status hint says Enter is done and drops Tab", () => {
   const apple = openLine(":header: H\n", ":header: H", { partClass: "myst-grid-card-option", platform: "MacIntel" });
   assert.equal(statusText(apple.harness), "Line 50 · Enter: done · Esc: cancel · ⌘↩: done");
@@ -173,8 +165,7 @@ test("card one-line part: the status hint says Enter is done and drops Tab", () 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-008#S2
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-008#S5
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-008#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S2
 for (const [kind, source] of [["paragraph", "One line paragraph\n"], ["heading", "## One line heading\n"]] as const) {
   test(`a one-line ${kind} (no single-line marker) keeps Enter as a new line and its hint`, () => {
@@ -183,6 +174,10 @@ for (const [kind, source] of [["paragraph", "One line paragraph\n"], ["heading",
     assert.equal(
       statusText(harness),
       "Line 50 · Enter: new line · Tab: indent · Esc: cancel · ⌘↩: done",
+    );
+    assert.equal(
+      statusText(openLine(source, typed, { platform: "Linux x86_64" }).harness),
+      "Line 50 · Enter: new line · Tab: indent · Esc: cancel · Ctrl+Enter: done",
     );
     let prevented = 0;
     textarea.dispatch("keydown", { key: "Enter", preventDefault: () => { prevented += 1; } });
@@ -196,3 +191,48 @@ for (const [kind, source] of [["paragraph", "One line paragraph\n"], ["heading",
     assert.equal(finalSaves(harness).length, 0, "Enter does not save");
   });
 }
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S1
+test("card one-line part: Cmd+Enter and Ctrl+Enter save the single line, done", () => {
+  for (const modifier of [{ metaKey: true }, { ctrlKey: true }]) {
+    const typed = ":header: H Q";
+    const { harness, textarea } = openLine(":header: H\n", typed, { partClass: "myst-grid-card-option" });
+    textarea.dispatch("keydown", { key: "Enter", ...modifier, preventDefault: () => undefined });
+    assert.deepEqual(finalSaves(harness).map((message) => message.editedText), [typed + "\n"]);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S1
+test("card one-line part: the Enter of a composition is left to the input method", () => {
+  const { harness, textarea } = openLine(":header: H\n", ":header: H", { partClass: "myst-grid-card-option" });
+  let prevented = 0;
+  textarea.dispatch("keydown", { key: "Enter", isComposing: true, preventDefault: () => { prevented += 1; } });
+  assert.equal(prevented, 0);
+  assert.equal(finalSaves(harness).length, 0);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S1
+test("card one-line part: Enter in the emoji picker picks the emoji and does not save", () => {
+  const { harness, textarea } = openLine(":header: H\n", ":header: H ", { partClass: "myst-grid-card-option" });
+  paletteButton(harness, "emoji").dispatch("click", { preventDefault: () => undefined });
+  const field = harness.createdElements.find((element) =>
+    element.tagName === "INPUT" && element.getAttribute("data-emoji-filter") !== null && !element.removed);
+  assert.ok(field, "the emoji picker is open");
+  field.value = "check mark button";
+  field.dispatch("input");
+  field.dispatch("keydown", { key: "Enter", preventDefault: () => undefined, stopPropagation: () => undefined });
+  assert.equal(textarea.value.includes("\u2705"), true, "the picker took Enter and inserted its emoji");
+  assert.equal(textarea.value.includes("\n"), false);
+  assert.equal(finalSaves(harness).length, 0, "the card line is not saved");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-044#S1
+test("card one-line part: Enter in the alt text of an image leaves the alt text and does not save", () => {
+  const typed = ":header: ![logo](a.png)";
+  const { harness, textarea } = openLine(":header: H\n", typed, { partClass: "myst-grid-card-option" });
+  textarea.setSelectionRange(typed.indexOf("logo"), typed.indexOf("logo") + 4);
+  textarea.dispatch("keydown", { key: "Enter", preventDefault: () => undefined });
+  assert.deepEqual([textarea.selectionStart, textarea.selectionEnd], [typed.length, typed.length], "the caret is after the image");
+  assert.equal(textarea.value, typed);
+  assert.equal(finalSaves(harness).length, 0);
+});

@@ -47,7 +47,7 @@ tested_in_files:
 - test/page/runtimeDetachedSaveEnds.test.ts
 - test/page/runtimeDetachedSaveKinds.test.ts
 - test/page/runtimeEditInFlight.test.ts
-- test/page/runtimeSaveEnds.test.ts
+- test/session/blockReq.requirements.test.ts
 - test/session/detachedSave.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -109,7 +109,7 @@ a final save in flight complete.
 - Method: test/page/runtimeBlockEditor.test.ts (`Cancel cancels only what reached the document`, `Escape in a changed Markdown block editor cancels and never saves a final text`: nothing autosaved; `Escape after an autosave restores the block with previewEditCancel`: after an autosave; `Escape during IME composition neither cancels nor saves a block edit`: IME composition); real-input scenario scenarioEscapeCancels (screenshot block-editing/r05).
 - Method: test/page/blockReq.requirements.test.ts (`Cancel and Escape close the editor while the final save is in flight`: cancel while saving and before saving), test/page/runtimeDetachedSave.test.ts and test/page/runtimeSaveEnds.test.ts (the detached record, the cell editor, the wait of a click).
 - Method: test/session/detachedSave.test.ts (done and renderFollows, the idle edit, the lock kept by a ready report, a newer page editor kept) and the real-window step of test/integration/previewEditing.test.ts (a held write, a detached save, the edit ends).
-- Method: test/integration/previewEditing.test.ts (cancel of an inserted block removes it; a cancel with a mismatched id is refused: host restore). The unit-level path of handleEditCancel has no test.
+- Method: test/integration/previewEditing.test.ts (cancel of an inserted block removes it; a cancel with a mismatched id is refused: host restore). test/session/blockReq.requirements.test.ts covers the unit-level path of handleEditCancel.
 - Criteria: previewEditCancel is posted exactly when hasAutosavedChange is true; cancelBlockEdit closes the editor with previewEditClosed and no previewEditCancel when finishing is true; the Escape branch of the keydown listener requires isComposing to be false; pendingText is set to the original text and drained as one edit.
 
 ### Related requirements

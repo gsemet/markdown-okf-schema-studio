@@ -20,6 +20,9 @@ const FILES: Record<string, string> = {
   "/w/notes/plain.md": "No heading.\n",
   "/w/img/logo.png": "png",
   "/outside/other.md": "# Other\n",
+  "/w/notes/deep.md": " ".repeat(65_536) + "\n# Too deep\n",
+  "/w/notes/guide.markdown": "# Markdown ext\n",
+  "/w/notes/page.mdx": "# Mdx ext\n",
 };
 
 async function settle(): Promise<void> {
@@ -32,13 +35,17 @@ function fixture(options: {
   reject?: boolean;
   readOnly?: boolean;
   standalone?: boolean;
+  untitled?: boolean;
+  text?: string;
   links?: Record<string, string>;
   folders?: string[];
 } = {}) {
   const store = createMemoryDocumentStore();
   const lookups: string[] = [];
   const documentFile = options.standalone ? "/lone/doc/a.md" : "/w/doc/a.md";
-  const document = store.add(`file://${documentFile}`, MARKDOWN, documentFile);
+  const document = options.untitled
+    ? store.add("untitled:Untitled-1", options.text ?? MARKDOWN)
+    : store.add(`file://${documentFile}`, options.text ?? MARKDOWN, documentFile);
   const applyCalls: Array<readonly TextEdit[]> = [];
   const reads: string[] = [];
   const documents = Object.assign(Object.create(store) as object, {
@@ -92,9 +99,9 @@ function fixture(options: {
   preview.page.readyRequestId = 1;
   (manager as unknown as { live: Set<PreviewSession> }).live.add(preview);
   manager.rendering.refreshPreviewDocument = () => Promise.resolve() as never;
-  const send = async (uris: string[], insertAfterLine = 3): Promise<void> => {
+  const send = async (uris: string[], insertAfterLine = 3, at = revision): Promise<void> => {
     await manager.handlePageMessage(preview, {
-      type: "previewDropFiles", documentId: document.id, revision, requestId: 1, insertAfterLine, uris,
+      type: "previewDropFiles", documentId: document.id, revision: at, requestId: 1, insertAfterLine, uris,
     });
     await settle();
   };
@@ -192,6 +199,7 @@ test("a drop of a good file and a refused one writes only the good one", async (
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S2
 test("dropped files are written as relative links and images after the line, titled by the first heading", async () => {
   const drop = fixture();
   await drop.send(["file:///w/notes/The%20Guide.md", "file:///w/img/logo.png", "file:///w/notes/plain.md"]);
@@ -231,6 +239,7 @@ test("a restricted-reads preview takes a drop, and a line past the end of the do
   assert.equal(stale.document.getText(), MARKDOWN);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S3
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-003#S1
 test("a dropped Markdown file is not read under restricted reads: its link has no title", async () => {
   const restricted = fixture({ restrictedReads: true });
@@ -241,6 +250,7 @@ test("a dropped Markdown file is not read under restricted reads: its link has n
   assert.equal(restricted.document.getText().includes("Getting"), false, "the heading is not read");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S3
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-001#S1
 test("a drop on a file VS Code holds read-only answers the read-only reason", async () => {
   for (const restrictedReads of [false, true]) {
@@ -253,6 +263,8 @@ test("a drop on a file VS Code holds read-only answers the read-only reason", as
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S4
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-003#S1
 test("a drop on a standalone file links any file relative to the document, reading none", async () => {
   const drop = fixture({ standalone: true, restrictedReads: true });
@@ -261,6 +273,38 @@ test("a drop on a standalone file links any file relative to the document, readi
   assert.deepEqual(drop.reads, [], "no file is read");
   assert.equal(
     drop.document.getText().includes("![logo](../img/logo.png) [The Guide](../../w/notes/The%20Guide.md)"),
+    true,
+  );
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S3
+test("a drop on an unsaved document, from a stale page or next to an included block is refused with a notice", async () => {
+  const untitled = fixture({ untitled: true });
+  await untitled.send(["file:///w/img/logo.png"]);
+  assert.equal(untitled.results()[0]!.ok, false);
+  assert.equal(typeof untitled.results()[0]!.reason, "string");
+  assert.equal(untitled.document.getText(), MARKDOWN);
+
+  const stale = fixture();
+  await stale.send(["file:///w/img/logo.png"], 3, stale.document.revision - 1);
+  assert.equal(stale.results()[0]!.ok, false);
+  assert.equal(typeof stale.results()[0]!.reason, "string");
+  assert.equal(stale.document.getText(), MARKDOWN);
+
+  const text = "# Title\n\n```{include} other.md\n```\n\nAfter.\n";
+  const included = fixture({ text });
+  await included.send(["file:///w/img/logo.png"], 3);
+  assert.equal(included.results()[0]!.ok, false);
+  assert.match(String(included.results()[0]!.reason), /included/u);
+  assert.equal(included.document.getText(), text);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S4
+test("the title is read from md, markdown and mdx files within their first 64 KiB", async () => {
+  const drop = fixture();
+  await drop.send(["file:///w/notes/guide.markdown", "file:///w/notes/page.mdx", "file:///w/notes/deep.md"]);
+  assert.equal(
+    drop.document.getText().includes("[Markdown ext](../notes/guide.markdown) [Mdx ext](../notes/page.mdx) [deep](../notes/deep.md)"),
     true,
   );
 });

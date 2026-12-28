@@ -36,6 +36,7 @@ implemented_in_files:
 tested_in_files:
 - test/integration/realInput/textEditing.ts
 - test/page/modules/slashMenu.test.ts
+- test/page/runtimeEditorFlush.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

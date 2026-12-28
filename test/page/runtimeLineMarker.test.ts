@@ -149,7 +149,7 @@ test("a page with no mapped block draws nothing", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-033#S1
-test("a code block with no end line (a code-block directive) takes the block top, not a span", () => {
+test("a code block with no end line takes the block top, not a span", () => {
   const harness = createRuntimeHarness({ secondBlockEndLine: 50 });
   const block = harness.mappings[1]!;
   [0, 1].forEach((index) => {
@@ -159,6 +159,26 @@ test("a code block with no end line (a code-block directive) takes the block top
   });
   reveal(harness, 52);
   // Line 52 is past the block's one known line: the top of the block (500), never a span.
+  assert.equal(top(overlays(harness)[0]), "500px");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-033#S1
+test("a code line of a directive that dropped its last blank lines takes its span", () => {
+  // Lines 50 to 55: fence, two code lines, two blank lines the render drops, fence.
+  const harness = createRuntimeHarness({ secondBlockEndLine: 55 });
+  const block = harness.mappings[1]!;
+  block.setAttribute("data-okf-marker-end-line", "53");
+  [0, 1].forEach((index) => {
+    const span = new RuntimeElement({}, harness.windowState, 520 + index * 20, 20, "span");
+    span.className = "myst-code-line";
+    block.appendChild(span);
+  });
+  reveal(harness, 52);
+  assert.equal(top(overlays(harness)[0]), "540px");
+  reveal(harness, 51);
+  assert.equal(top(overlays(harness)[0]), "520px");
+  // A dropped blank line has no span: the top of the block.
+  reveal(harness, 53);
   assert.equal(top(overlays(harness)[0]), "500px");
 });
 

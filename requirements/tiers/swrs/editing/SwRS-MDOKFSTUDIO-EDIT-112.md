@@ -40,6 +40,7 @@ tested_in_files:
 - test/core/protocol/pageToHost.test.ts
 - test/page/paletteReq.requirements.test.ts
 - test/page/runtimePaletteActions.test.ts
+- test/session/paletteReq.requirements.test.ts
 - test/visual/scenarioDefinitions1.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -99,7 +100,9 @@ No conversion is requested and the browser pastes the plain text.
 - Method: test/page/paletteReq.requirements.test.ts (pasting into the text box of a table cell editor stays native, whatever the clipboard holds)
 - Method: test/core/protocol/pageToHost.test.ts (previewPasteHtml accepts a bounded non-empty HTML string with an edit id)
 - Method: visual scenarios in test/visual/scenarioDefinitions1.ts, block-editing/v15 (dark, 460 px) and v16 (light, 900 px) (rich text with a heading, bold text, a link and a list replaces the selection in one native edit, one undo restores the text, autosave)
-- Method: untested, deduced from the code (pasteHtml.ts, hostRequests.ts, blockSourceEditor.ts): the page length limit (MAX_HTML_LENGTH), the error answer of the host, the guard for a closed editor and the clamp of the positions
+- Method: test/session/paletteReq.requirements.test.ts (the host converts in any preview without touching a file, and a failed conversion says why)
+- Method: test/page/paletteReq.requirements.test.ts (the plain text fallback, a gone editor, an answer for another edit and positions beyond the text)
+- Method: test/page/paletteReq.requirements.test.ts (one native edit, caret after it and autosave; Cmd and Ctrl+Shift+V with the modifier keys, blank and absent html, the 1,000,000 character limit)
 - Criteria: A blank html text is not taken over; nothing is inserted when both the Markdown and the plain text are empty; the insert hook clamps the range to the text length and applies one text edit followed by the autosave.
 - Details: the message is previewPasteHtml; the page takes over a clipboard with text/html of 1 to 1,000,000 characters that is not a paste as plain text; the answer is autosaved; when the conversion fails or is empty the plain text of the clipboard is inserted instead, only if that editor is still open (scenario The conversion fails or the editor is gone).
 

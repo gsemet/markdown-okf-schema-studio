@@ -52,8 +52,8 @@ the underline line, and copy the text between the edges alone when both edges li
 
 ### Scenario S2 (boundary): Both edges in one heading
 
-- GIVEN the setting is on
-- WHEN the reader copies from `l` to `o` in `Hello`
+- GIVEN the setting is on and `## Hello world`
+- WHEN the reader copies the `llo` of `Hello`, both edges before the end of the heading
 - THEN the clipboard holds `llo`
 
 ### Scenario S3 (nominal): Boundary crossed at the start

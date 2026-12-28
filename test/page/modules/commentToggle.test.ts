@@ -23,6 +23,7 @@ function run(id: string, input: string): string | undefined {
 }
 
 const commentCases: [string, string | undefined][] = [
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-123#S1
   ["a|bc", "<!-- a|bc -->"],
   ["[abc]", "[<!-- abc -->]"],
   ["<!-- a|bc -->", "a|bc"],
@@ -31,6 +32,8 @@ const commentCases: [string, string | undefined][] = [
   ["  |", "  <!-- | -->"],
   ["<!-- | -->", "|"],
   ["  [item]", "[  <!-- item -->]"],
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-123#S2
+  ["[  a\n    b]", "[  <!-- a -->\n    <!-- b -->]"],
   ["x\n[a\nb]\ny", "x\n[<!-- a -->\n<!-- b -->]\ny"],
   ["x\n[<!-- a -->\n<!-- b -->]\ny", "x\n[a\nb]\ny"],
   ["[a\n\nb]", "[<!-- a -->\n\n<!-- b -->]"],
@@ -51,6 +54,7 @@ for (const [input, expected] of commentCases) {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-123#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-123#S4
 test("the comment toggle is its own inverse and never wraps a line holding -->", () => {
   const original = "- one\n- two";
   const wrapped = run("comment", "[" + original + "]")!;
