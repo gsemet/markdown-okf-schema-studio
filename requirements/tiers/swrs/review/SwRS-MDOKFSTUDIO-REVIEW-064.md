@@ -41,10 +41,11 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/comments/commentJobs.ts
 - src/core/comments/inFileFormat.ts
 - src/core/comments/inFileSource.ts
+- src/core/comments/targetPlans.ts
 - src/session/features/comments.ts
-- src/session/features/documentComments.ts
 tested_in_files:
 - test/core/comments/retargetPlan.test.ts
 - test/core/render/linearScans.test.ts

@@ -215,3 +215,29 @@ test("two Studios share one worker: both render through it, disposing one leaves
   assert.deepEqual(workers.state("worker script"), { instances: 0, running: false });
   await settle();
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-004#S4
+test("comment jobs of two instances share the worker: each answered to its own, a comment action before a listing", () => {
+  const { workers, started } = pool();
+  const first = workers.acquire("script");
+  const second = workers.acquire("script");
+  const worker = started[0]!;
+  const one = first.start();
+  const two = second.start();
+  const heard: string[] = [];
+  one.onMessage((message) => heard.push(`one:${message.type}`));
+  two.onMessage((message) => heard.push(`two:${message.type}`));
+  worker.emit({ type: "ready" });
+  const comment = (id: number, priority: "action" | "listing"): ToRenderWorker => ({ type: "comment", id, job: { kind: "read", source: priority }, priority });
+  one.postMessage(render(1));
+  two.postMessage(comment(1, "listing"));
+  one.postMessage(comment(2, "action"));
+  worker.emit({ type: "failed", id: 1, message: "stop" });
+  assert.deepEqual(worker.posted.map((message) => message.type === "comment" ? message.id : message.type), ["render", 2], "the action goes first");
+  worker.emit({ type: "commentDone", id: 2, result: { seen: [], threads: [] } });
+  assert.ok(heard.includes("one:commentDone") && !heard.includes("two:commentDone"));
+  worker.emit({ type: "commentDone", id: 1, result: { seen: [], threads: [] } });
+  assert.ok(heard.includes("two:commentDone"));
+  first.release();
+  second.release();
+});

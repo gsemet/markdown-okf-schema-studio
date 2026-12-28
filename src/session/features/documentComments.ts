@@ -3,30 +3,22 @@
  * and the one path every change of them takes into the editor buffer. Nothing here writes a file.
  */
 
-import { type CodeTarget, findCodeTarget } from "../../core/comments/codeTarget";
-import { type DiagramTarget, isTargetElement } from "../../core/comments/diagramTarget";
+import { DOCUMENT_CHANGED, type PlannedComment } from "../../core/comments/plannedComment";
 import type { ThreadChangeUpdate } from "../../core/comments/threadChangeUpdate";
 import type { PlacedRender } from "../../core/comments/inFilePlacement";
-import { classifyCreate } from "../../core/comments/threadCreateChange";
-import { classifyMove } from "../../core/comments/threadMoveChange";
+import { threadUpdate } from "../../core/comments/commentJobs";
 import { writtenLines, type WrittenLines } from "../../core/comments/threadChangeDiagnostics";
-import { classifyThreadChange, type ThreadActionKind } from "../../core/comments/threadOnlyChange";
-import { planRetarget } from "../../core/comments/inFileFormat";
-import { readThreadSource } from "../../core/comments/inFileSource";
-import { type DocumentThread, editableThread } from "../../core/comments/inFileThreads";
-import type { ImageTarget } from "../../core/comments/imageTarget";
-import { codesBeforeMarker, diagramsBeforeMarker } from "../../core/comments/shownCode";
-import { applyTextEdits, sourceLines, type TextEdit } from "../../core/edits/textEdit";
+import { readThreadSource, type ThreadSource } from "../../core/comments/inFileSource";
+import type { DocumentThread } from "../../core/comments/inFileThreads";
+import { applyTextEdits, sourceLines } from "../../core/edits/textEdit";
 import type { PostedCommentThread } from "../../core/protocol/hostToPage";
 import { STALE_REQUEST } from "../../core/protocol/staleRequest";
-import { renderMyst, type MystRenderContext } from "../../core/render/mystRenderer";
 import type { DocumentStore, HostDocument } from "../../host-api/documentStore";
 import type { PreviewSession } from "../previewSession";
 import { applyWrittenEdits, isDocumentEligible } from "../sessionDocuments";
 import { OWN_EDIT_ECHO_MS } from "./scrollSync";
 
 const OPEN_EDIT = "Save or cancel the open Markdown edit before changing a thread.";
-export const DOCUMENT_CHANGED = "The document changed meanwhile. Try again.";
 const NOT_APPLIED = "VS Code could not apply the change.";
 export const UNSAVED_DOCUMENT = "save the document first.";
 
@@ -35,27 +27,6 @@ export const UNSAVED_DOCUMENT = "save the document first.";
  * `conflict`: the passage of a new comment, or the thread of a reply, is gone or in doubt.
  */
 export type CommentOutcome = { ok: true; unchanged?: true } | { ok: false; reason: string; conflict?: true };
-
-/** The thread an action changes and how: what the classifier of a thread-only change needs. */
-export interface ThreadChange {
-  thread: DocumentThread;
-  kind: ThreadActionKind;
-}
-
-/**
- * The edits of one action, or why it cannot run. An action on a thread of the document names its
- * `change`, and one that writes a new thread the pages its placement check rendered (`rendered`), so
- * the session can take it for a change the page applies in place.
- */
-export type PlannedComment =
-  | {
-    edits: readonly TextEdit[];
-    change?: ThreadChange;
-    rendered?: PlacedRender;
-    /** The markers of a text thread move: `rendered` holds the page before (of the text as it is) and after. */
-    moved?: true;
-  }
-  | { refused: string; conflict?: true };
 
 /** A comment action's change the session may show without a render (CR 602). */
 export interface ThreadChangeClaim {
@@ -96,9 +67,15 @@ function postedTarget(
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-047
-/** The threads of `source` as the page gets them, in the order of their blocks. */
-export async function postedDocumentThreads(source: string): Promise<PostedCommentThread[]> {
-  const { threads } = await readThreadSource(source);
+/**
+ * The threads of `source` as the page gets them, in the order of their blocks. `read` reads them of
+ * the text: in a comment job where a worker runs, on the host otherwise.
+ */
+export async function postedDocumentThreads(
+  source: string,
+  read: (source: string) => Promise<ThreadSource> = readThreadSource,
+): Promise<PostedCommentThread[]> {
+  const { threads } = await read(source);
   if (threads.length === 0) return [];
   const lines = sourceLines(source);
   /** The 1-based line of an offset. */
@@ -134,94 +111,6 @@ export async function postedDocumentThreads(source: string): Promise<PostedComme
       ...(retarget && (target || retarget !== "content") ? { retarget } : {}),
     };
   });
-}
-
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
-/**
- * The rank, among the code blocks between the markers of a thread just planned, of the block the
- * page's target names, when its passage stands there at its positions; else none. The page counts
- * the rank in one of its elements: the code that element holds ahead of the start marker comes off.
- * No other block is looked at, so a passage never moves to another block with the same text.
- */
-export async function placedTargetBlock(
-  source: string,
-  edits: readonly TextEdit[],
-  threadId: string,
-  context?: MystRenderContext,
-): Promise<number | undefined> {
-  const written = applyTextEdits(source, edits);
-  const { threads } = await readThreadSource(written);
-  const thread = threads.find((candidate) => candidate.id === threadId);
-  if (thread?.target?.kind !== "code") return undefined;
-  const target = thread.target;
-  const block = target.block - codesBeforeMarker((await renderMyst(written, context)).html, threadId);
-  const code = thread.codes?.[block - 1];
-  return code !== undefined && findCodeTarget(code, target)?.exact ? block : undefined;
-}
-
-/** Whether the thread `threadId` of `written` names the element of `target`, at its positions, in a flowchart. */
-export async function standsOnElement(written: string, threadId: string, target: DiagramTarget): Promise<boolean> {
-  const thread = (await readThreadSource(written)).threads.find((candidate) => candidate.id === threadId);
-  return isTargetElement(thread?.element, target);
-}
-
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
-/**
- * The rank, among the diagrams between the markers of a thread just planned, of the diagram the
- * page's target names. The page counts the rank in one of its elements: the diagrams that element
- * holds ahead of the start marker come off.
- */
-export async function placedDiagramRank(
-  source: string,
-  edits: readonly TextEdit[],
-  threadId: string,
-  target: DiagramTarget,
-  context?: MystRenderContext,
-): Promise<number> {
-  return target.diagram - diagramsBeforeMarker((await renderMyst(applyTextEdits(source, edits), context)).html, threadId);
-}
-
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-092
-/**
- * The edit that gives the thread `threadId` the element `target` of a diagram between its markers,
- * when that element stands there today and the thread may take it: a thread on an element, found or
- * not, or one without a target whose markers wrap that diagram and nothing else.
- */
-export async function planDiagramRetarget(source: string, threadId: string, target: DiagramTarget): Promise<PlannedComment> {
-  const thread = editableThread((await readThreadSource(source)).threads, threadId);
-  if (thread === undefined) return { refused: DOCUMENT_CHANGED };
-  if ("refused" in thread) return thread;
-  // A thread on a passage of code or on a picture never takes an element.
-  if (thread.target ? thread.target.kind !== "diagram" : !thread.loneDiagram) return { refused: DOCUMENT_CHANGED };
-  const edits = planRetarget(source, thread.block, target);
-  return await standsOnElement(applyTextEdits(source, edits), threadId, target)
-    ? { edits, change: { thread, kind: "retarget" } }
-    : { refused: DOCUMENT_CHANGED };
-}
-
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-064
-/**
- * The edit that gives the thread `threadId` the code target `target`, when the passage stands at its
- * positions in that code block between the markers today and the thread may take it there; else the
- * refusal, and no edit.
- */
-export async function planCodeRetarget(source: string, threadId: string, target: CodeTarget): Promise<PlannedComment> {
-  const thread = editableThread((await readThreadSource(source)).threads, threadId);
-  if (thread === undefined) return { refused: DOCUMENT_CHANGED };
-  if ("refused" in thread) return thread;
-  // Markers inside a line, an orphan, or no target on markers around more than a code block. A thread
-  // on a picture or on an element of a diagram never takes a code passage.
-  if ((thread.target && thread.target.kind !== "code")
-    || !thread.retarget || thread.retarget === "text" || (!thread.target && thread.retarget === "content")) {
-    return { refused: DOCUMENT_CHANGED };
-  }
-  const edits = planRetarget(source, thread.block, target);
-  // The code blocks between the markers are read of a thread with a target: the text as written has one.
-  const written = (await readThreadSource(applyTextEdits(source, edits))).threads.find((one) => one.id === threadId);
-  const code = written?.codes?.[target.block - 1];
-  return code !== undefined && findCodeTarget(code, target)?.exact
-    ? { edits, change: { thread, kind: "retarget" } }
-    : { refused: DOCUMENT_CHANGED };
 }
 
 /** The document of a preview a thread action may change, else the refusal. */
@@ -271,10 +160,7 @@ export async function editDocument(
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
   // The session shows a change of the thread alone without a render, while the change event of this
   // very edit reaches it: the claim is held until the edit is applied.
-  const update = !hold ? undefined : planned.change
-    ? classifyThreadChange({ before: source, edits: planned.edits, thread: planned.change.thread, kind: planned.change.kind })
-    : planned.rendered && planned.moved ? classifyMove({ before: source, edits: planned.edits, rendered: planned.rendered })
-      : planned.rendered ? classifyCreate({ before: source, edits: planned.edits, rendered: planned.rendered }) : undefined;
+  const update = hold ? threadUpdate(source, planned) : undefined;
   const release = hold && update
     ? hold({
       documentId: current.id, before: source, after: applyTextEdits(source, planned.edits), update,

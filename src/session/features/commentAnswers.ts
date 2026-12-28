@@ -6,6 +6,7 @@
 import { commentFailureReason, CommentsFileError } from "../../core/comments/commentFailures";
 import { COMMENTS_OFF } from "../../core/comments/inFileFormat";
 import { COMMENT_THREAD_REMOVED_ALERT, type CommentOutcomeFields } from "../../core/protocol/commentMessages";
+import { RenderCanceledError } from "../../core/render/renderPipeline";
 import { fireAndForget } from "../../host-api/logger";
 import type { PreviewManager } from "../previewManager";
 import type { PreviewSession } from "../previewSession";
@@ -84,8 +85,14 @@ export async function answerComment(
     // With the setting off neither the document nor the comments file is touched.
     outcome = preview.configuration.showComments ? await run() : { ok: false, reason: COMMENTS_OFF };
   } catch (error) {
-    manager.host.logger.error("A review comment action failed.", error instanceof CommentsFileError ? error.error : error);
-    outcome = { ok: false, reason: commentFailureReason(error) };
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-004
+    // Canceled: the preview closed while its comment work waited. Nothing is said.
+    if (error instanceof RenderCanceledError) {
+      outcome = { ok: false, reason: error.message, silent: true };
+    } else {
+      manager.host.logger.error("A review comment action failed.", error instanceof CommentsFileError ? error.error : error);
+      outcome = { ok: false, reason: commentFailureReason(error) };
+    }
   }
   if (kind === "reply" && !outcome.ok && outcome.reason === `${THREAD_GONE}.`) {
     outcome = { ok: false, reason: COMMENT_THREAD_REMOVED_ALERT, conflict: true };

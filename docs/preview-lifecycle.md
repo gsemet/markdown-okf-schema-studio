@@ -91,6 +91,10 @@ The trusted extension-host suites verify:
   host thread (the sanitizer and the source mapping still run there); an aborted render
   terminates its worker at once, and a worker that cannot start leaves the render in-process with
   the same output;
+- the same worker does the comment work that reads the whole document (listing the threads,
+  planning a comment action, placing a new-comment box), one job at a time: a person's comment
+  action first, then a waiting render, then a waiting listing; an aborted render never loses a
+  waiting comment job, and the host still applies the edits itself;
 - the wait after the last edit is 40 ms, or twice the last render time when that is longer (at most
   1 s); a running render finishes first unless it has run more than 1 s and more than twice the
   wall-clock time of the last render when the newer render is due, in which case it is aborted;

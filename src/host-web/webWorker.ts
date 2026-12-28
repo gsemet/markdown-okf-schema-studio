@@ -3,10 +3,12 @@
  * build) started from a `blob:` URL. One worker is shared by every Studio of the window's JavaScript
  * realm: the first instance starts it, each instance's renderer works through a lease on it, and it
  * stops when the last instance is disposed or when a render is aborted (the next render starts a
- * fresh one). Renders of several instances run one after the other, so a file query of the worker
- * always belongs to the render in flight; disposing one instance never stops what another uses.
+ * fresh one). The renders and comment jobs of several instances run one after the other, a person's
+ * comment action first and a listing of the threads last, so a file query of the worker always
+ * belongs to the one in flight; disposing one instance never stops what another uses.
  */
 
+import { jobRank } from "../core/comments/commentJobs";
 import type { RenderWorker } from "../host-memory/endpointRenderer";
 import type { FromRenderWorker, ToRenderWorker } from "../core/render/renderWorkerProtocol";
 
@@ -47,7 +49,9 @@ export interface SharedRenderWorkers {
   state(text: string): { instances: number; running: boolean };
 }
 
-type RenderMessage = Extract<ToRenderWorker, { type: "render" }>;
+type WorkMessage = Extract<ToRenderWorker, { type: "render" | "comment" }>;
+
+const rankOf = (message: WorkMessage): number => jobRank(message.type === "comment" ? message.priority : undefined);
 
 interface Lease {
   messages: Array<(message: FromRenderWorker) => void>;
@@ -59,10 +63,10 @@ interface Shared {
   instances: number;
   worker?: RenderWorker;
   ready: boolean;
-  /** The lease whose render is in flight, and the id of that render. */
+  /** The lease whose render or comment job is in flight, and its id. */
   owner?: Lease;
   ownerId?: number;
-  queue: Array<{ lease: Lease; message: RenderMessage }>;
+  queue: Array<{ lease: Lease; message: WorkMessage }>;
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-EMBED-016
@@ -108,12 +112,14 @@ export function createSharedRenderWorkers(startActual: (text: string) => RenderW
     });
   };
 
-  /** Posts the next waiting render when the worker is ready and runs none. */
+  /** Posts the waiting work whose turn it is when the worker is ready and runs none. */
   const pump = (text: string, shared: Shared): void => {
     if (shared.owner || shared.queue.length === 0 || shared.instances === 0) return;
     ensureWorker(text, shared);
     if (!shared.ready || !shared.worker) return;
-    const job = shared.queue.shift()!;
+    // The first of the lowest rank, whichever instance asked it.
+    const turn = shared.queue.reduce((best, job, index) => (rankOf(job.message) < rankOf(shared.queue[best]!.message) ? index : best), 0);
+    const [job] = shared.queue.splice(turn, 1) as [{ lease: Lease; message: WorkMessage }];
     shared.owner = job.lease;
     shared.ownerId = job.message.id;
     shared.worker.postMessage(job.message);
@@ -129,7 +135,7 @@ export function createSharedRenderWorkers(startActual: (text: string) => RenderW
     return {
       postMessage(message) {
         if (mine.dead || shared.instances === 0) return;
-        if (message.type === "render") {
+        if (message.type === "render" || message.type === "comment") {
           shared.queue.push({ lease: mine, message });
           pump(text, shared);
         } else if (shared.owner === mine) {

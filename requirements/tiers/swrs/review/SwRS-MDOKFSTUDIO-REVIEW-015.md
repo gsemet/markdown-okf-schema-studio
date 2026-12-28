@@ -50,16 +50,17 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/comments/commentJobs.ts
+- src/core/comments/commentPassage.ts
 - src/core/comments/commentStore.ts
 - src/core/comments/diagramTarget.ts
 - src/core/comments/inFilePlacement.ts
 - src/core/comments/shownCode.ts
+- src/core/comments/targetPlans.ts
 - src/core/protocol/commentMessages.ts
 - src/core/protocol/pageToHost.ts
 - src/host-vscode/vscodeHost.ts
-- src/session/features/commentPassage.ts
 - src/session/features/comments.ts
-- src/session/features/documentComments.ts
 tested_in_files:
 - test/core/comments/commentEditing.test.ts
 - test/core/comments/inFilePlacement.test.ts

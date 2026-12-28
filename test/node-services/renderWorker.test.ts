@@ -5,6 +5,8 @@ import * as path from "node:path";
 import { test } from "node:test";
 import { threadId } from "node:worker_threads";
 
+import { type CommentJob, runCommentJob } from "../../src/core/comments/commentJobs";
+import { markerText, serializeThreadBlock } from "../../src/core/comments/inFileFormat";
 import { RenderCanceledError, renderPreviewSource, type SourceRenderInput } from "../../src/core/render/renderPipeline";
 import { createWorkerRenderer } from "../../src/node-services/renderWorker";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
@@ -209,8 +211,8 @@ function stubWorker(root: string, readyMs = 0): string {
 const { parentPort } = require("node:worker_threads");
 const received = [];
 parentPort.on("message", (message) => {
-  if (message.type !== "render") return;
-  const text = message.input.text;
+  if (message.type !== "render" && message.type !== "comment") return;
+  const text = message.type === "render" ? message.input.text : message.job.source;
   received.push(text);
   if (text === "die") process.exit(1);
   if (text.startsWith("never:")) return require("node:fs").writeFileSync(text.slice(6), "");
@@ -218,7 +220,8 @@ parentPort.on("message", (message) => {
   setTimeout(() => parentPort.postMessage({
     type: "done",
     id: message.id,
-    output: { html: received.join(","), diagnostics: [], dependencies: [], plantUmlBases: [] },
+    // A comment job answers with what the thread was asked, as a render does.
+    output: { html: received.join(","), diagnostics: [], dependencies: [], plantUmlBases: [], seen: [], threads: [] },
     threadId: 1,
   }), delay);
 });
@@ -316,4 +319,113 @@ test("an idle worker stops after the idle time, so the next render starts a new 
   assert.equal(renderer.stats().started, 2, "the idle thread was stopped, a new one serves the render");
   assert.equal(renderer.stats().workerRenders, 2);
   assert.equal(renderer.stats().fallbackRenders, 0);
+});
+
+/** A job that reads the threads of `source`. */
+const read = (source: string): CommentJob & { kind: "read" } => ({ kind: "read", source });
+const THREADED = [
+  `A ${markerText("t_1", "start")}passage${markerText("t_1", "end")} here.`, "",
+  serializeThreadBlock("t_1", false, [{ id: "c_1", author: "Ada", createdAt: "2026-12-03T13:00:00.000Z", body: "first" }], "\n"), "",
+].join("\n");
+/** What the stub thread was asked so far, as a comment job tells it. */
+const asked = (result: unknown): string => (result as { html: string }).html;
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-004#S4
+test("a comment job runs in the worker thread, with the answer of the host", async (context) => {
+  const renderer = createWorkerRenderer();
+  context.after(() => renderer.dispose());
+  const fromWorker = await renderer.comments!(read(THREADED), "action");
+  assert.deepEqual(fromWorker, await runCommentJob(read(THREADED), createNodeFileSystem()));
+  assert.equal(fromWorker.threads.length, 1);
+  const stats = renderer.stats();
+  assert.deepEqual([stats.workerComments, stats.fallbackComments, stats.workerRenders], [1, 0, 0]);
+  assert.notEqual(stats.lastThreadId, threadId);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-004#S4
+test("waiting work takes its turn: a comment action, then a render, then a listing of the threads", async (context) => {
+  const root = workspace(context);
+  const renderer = createWorkerRenderer({ scriptPath: stubWorker(root), fallback: inProcessStub });
+  context.after(() => renderer.dispose());
+  const first = renderer.render(input(root, "slow:150"));
+  const listing = renderer.comments!(read("listing"), "listing");
+  const second = renderer.render(input(root, "render"));
+  const action = renderer.comments!(read("action"), "action");
+  await Promise.all([first, second, action]);
+  assert.equal(asked(await listing), "slow:150,action,render,listing");
+  assert.equal(renderer.stats().started, 1, "one thread does them all");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-004#S4
+test("an aborted render stops the thread, and the comment job that waits runs on a new one", async (context) => {
+  const root = workspace(context);
+  const renderer = createWorkerRenderer({ scriptPath: stubWorker(root), fallback: inProcessStub });
+  context.after(() => renderer.dispose());
+  const received = path.join(root, "received");
+  const controller = new AbortController();
+  const render = renderer.render(input(root, `never:${received}`), controller.signal);
+  const waiting = renderer.comments!(read("comment"), "action");
+  while (!fs.existsSync(received)) await new Promise((resolve) => setTimeout(resolve, 5));
+  controller.abort();
+  await assert.rejects(render, RenderCanceledError);
+  assert.equal(asked(await waiting), "comment");
+  const stats = renderer.stats();
+  assert.deepEqual([stats.started, stats.aborted, stats.workerComments], [2, 1, 1]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-004#S4
+test("an aborted comment job ends at once and never stops the thread; what waits follows it", async (context) => {
+  const root = workspace(context);
+  const renderer = createWorkerRenderer({ scriptPath: stubWorker(root), fallback: inProcessStub });
+  context.after(() => renderer.dispose());
+  await renderer.render(input(root, "warm"));
+  const controller = new AbortController();
+  const running = renderer.comments!(read("slow:200"), "listing", controller.signal);
+  const next = renderer.render(input(root, "next"));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  controller.abort();
+  await assert.rejects(running, RenderCanceledError);
+  assert.equal((await next).html, "warm,slow:200,next");
+  const stats = renderer.stats();
+  assert.deepEqual([stats.started, stats.aborted], [1, 0]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-004#S4
+test("a thread that dies during a comment job fails it; after three such deaths the host does the work", async (context) => {
+  const root = workspace(context);
+  const renderer = createWorkerRenderer({ scriptPath: stubWorker(root), fallback: inProcessStub });
+  context.after(() => renderer.dispose());
+  for (let death = 1; death <= 3; death += 1) {
+    await assert.rejects(renderer.comments!(read("die"), "action"), /stopped during the render/u);
+    assert.equal(renderer.stats().started, death);
+  }
+  assert.match(renderer.stats().disabledReason ?? "", /stopped 3 times in a row/u);
+  assert.deepEqual(await renderer.comments!(read(THREADED), "action"), await runCommentJob(read(THREADED), createNodeFileSystem()));
+  assert.deepEqual([renderer.stats().started, renderer.stats().fallbackComments], [3, 1]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-004#S4
+test("with a thread that cannot start, the comment job runs in the host with the same answer", async (context) => {
+  const root = workspace(context);
+  const failing = path.join(root, "failing-worker.js");
+  fs.writeFileSync(failing, "process.exit(1);\n");
+  const expected = await runCommentJob(read(THREADED), createNodeFileSystem());
+  for (const scriptPath of [path.join(root, "missing-worker.js"), failing]) {
+    const renderer = createWorkerRenderer({ scriptPath });
+    context.after(() => renderer.dispose());
+    assert.deepEqual(await renderer.comments!(read(THREADED), "action"), expected);
+    assert.deepEqual([renderer.stats().workerComments, renderer.stats().fallbackComments], [0, 1]);
+    assert.match(renderer.stats().disabledReason ?? "", /could not start/u);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-004#S4
+test("disposing the renderer cancels the comment jobs, the running one and the waiting one", async (context) => {
+  const root = workspace(context);
+  const renderer = createWorkerRenderer({ scriptPath: stubWorker(root), fallback: inProcessStub });
+  const running = renderer.comments!(read("slow:500"), "action");
+  const waiting = renderer.comments!(read("waiting"), "listing");
+  renderer.dispose();
+  await assert.rejects(running, RenderCanceledError);
+  await assert.rejects(waiting, RenderCanceledError);
 });

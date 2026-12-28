@@ -61,5 +61,5 @@ When a newer edit, a cancel or a closed preview supersedes a render in progress,
 - Derives from:
   - [StRS-MDOKFSTUDIO-WORK-003](../../strs/workspace/StRS-MDOKFSTUDIO-WORK-003.md): A writer sees the preview update in place as the text changes
 - Relates to:
-  - [SwRS-MDOKFSTUDIO-WORK-004](SwRS-MDOKFSTUDIO-WORK-004.md): A long render never blocks the text editor
+  - [SwRS-MDOKFSTUDIO-WORK-004](SwRS-MDOKFSTUDIO-WORK-004.md): A long render or comment work never blocks the text editor
 <!-- okf:links:end -->

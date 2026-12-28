@@ -4,18 +4,19 @@
  * that asks where its box goes.
  */
 
+import type { CommentJobResults } from "../../core/comments/commentJobs";
+import { type PagePassage, placeOf } from "../../core/comments/commentPassage";
 import {
   COMMENT_PASSAGE_UNSURE_ALERT,
   type CommentOutcomeFields,
   type PreviewCommentBoxLocateResultMessage,
 } from "../../core/protocol/commentMessages";
 import type { PageMessageOf } from "../../core/protocol/pageToHost";
-import type { RenderStage } from "../../core/render/renderPipeline";
+import { RenderCanceledError, type RenderStage } from "../../core/render/renderPipeline";
 import { fireAndForget, type Logger } from "../../host-api/logger";
 import type { PageMessageRouter } from "../pageMessages";
 import type { PreviewSession } from "../previewSession";
 import { revisionOfStage } from "../sessionDocuments";
-import { type PagePassage, placeOf, type PlanEnvironment, planPassage } from "./commentPassage";
 
 /** What the host keeps of one box, from the first message that names it until its close. */
 export interface CommentBox {
@@ -92,25 +93,34 @@ function openBox(preview: PreviewSession, { boxId, documentId, revision }: PageM
   box.text = state.shown.filter((one) => one.documentId === documentId && one.revision === revision).at(-1)?.text;
 }
 
-/** Where the passage of a box is in the text the page shows, or why it cannot be told. */
-async function locatePassage(
-  env: PlanEnvironment,
+/** Plans where `passage` is in `source`, a text the box was not opened on (`held` is the one it was). */
+export type PassageLocator = (
+  preview: PreviewSession,
   source: string,
   held: string | undefined,
   passage: PagePassage,
-  logger: Logger,
+) => Promise<CommentJobResults["locate"]>;
+
+interface LocateTools {
+  plan: PassageLocator;
+  logger: Logger;
+}
+
+/** Where the passage of a box is in the text the page shows, or why it cannot be told. */
+async function locatePassage(
+  preview: PreviewSession,
+  source: string,
+  held: string | undefined,
+  passage: PagePassage,
+  { plan, logger }: LocateTools,
 ): Promise<Pick<PreviewCommentBoxLocateResultMessage, "place" | "conflict" | "reason">> {
   // The same text: the passage is where the box was opened.
   if (held === source) return { place: placeOf(source, passage) };
   try {
-    // The plan a Save would make, on a thread that is never written.
-    const planned = await planPassage(env, source, passage, { id: "t_00000000", resolved: false, comments: [] }, {
-      ...(held !== undefined ? { text: held } : {}),
-      stale: true,
-    });
-    return "planned" in planned ? { place: placeOf(source, planned.passage) } : { conflict: true, reason: planned.refused };
+    return await plan(preview, source, held, passage);
   } catch (error) {
-    logger.error("The passage of a comment box could not be located.", error);
+    // Canceled: the preview closed, and no answer is posted.
+    if (!(error instanceof RenderCanceledError)) logger.error("The passage of a comment box could not be located.", error);
     return { conflict: true, reason: COMMENT_PASSAGE_UNSURE_ALERT };
   }
 }
@@ -123,16 +133,16 @@ async function locatePassage(
 async function locate(
   preview: PreviewSession,
   message: PageMessageOf<"previewCommentBoxLocate">,
-  env: PlanEnvironment,
-  logger: Logger,
+  tools: LocateTools,
 ): Promise<void> {
+  const { logger } = tools;
   const { boxId, documentId, selection, target } = message;
   const stage = preview.stage;
   if (!stage || preview.disposed || typeof stage.sourceText !== "string") return;
   const found = preview.comments.boxes.boxes.get(boxId);
   const box = found?.documentId === documentId ? found : undefined;
   const passage = selection && !box?.outcome?.ok
-    ? await locatePassage(env, stage.sourceText, box?.text, { selection, ...(target ? { target } : {}) }, logger)
+    ? await locatePassage(preview, stage.sourceText, box?.text, { selection, ...(target ? { target } : {}) }, tools)
     : {};
   if (preview.disposed) return;
   // Read now: a Save that ended meanwhile is told as an outcome.
@@ -153,12 +163,12 @@ async function locate(
 /** Registers the handlers of the messages of the comment boxes. */
 export function registerCommentBoxes(
   router: PageMessageRouter,
-  environment: (preview: PreviewSession) => PlanEnvironment,
+  plan: PassageLocator,
   logger: Logger,
 ): void {
   router.on("previewCommentBoxOpen", (message, preview) => openBox(preview, message));
   router.on("previewCommentBoxClose", (message, preview) => {
     preview.comments.boxes.boxes.delete(message.boxId);
   });
-  router.on("previewCommentBoxLocate", (message, preview) => locate(preview, message, environment(preview), logger));
+  router.on("previewCommentBoxLocate", (message, preview) => locate(preview, message, { plan, logger }));
 }

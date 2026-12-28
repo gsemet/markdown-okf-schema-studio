@@ -31,15 +31,15 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/comments/commentPassage.ts
 - src/core/comments/diagramPassage.ts
 - src/core/comments/followPassage.ts
+- src/core/comments/imageComments.ts
 - src/core/comments/inFileSource.ts
 - src/core/comments/sameBlock.ts
 - src/core/protocol/commentMessages.ts
 - src/core/protocol/pageToHost.ts
 - src/session/features/commentBoxes.ts
-- src/session/features/commentPassage.ts
-- src/session/features/imageComments.ts
 tested_in_files:
 - test/core/comments/followPassage.test.ts
 - test/core/protocol/hostToPage.test.ts

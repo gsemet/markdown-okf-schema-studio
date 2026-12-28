@@ -48,6 +48,7 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/comments/commentJobs.ts
 - src/core/comments/threadChangeLines.ts
 - src/core/comments/threadChangeUpdate.ts
 - src/core/comments/threadCreateChange.ts

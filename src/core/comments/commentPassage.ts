@@ -1,28 +1,27 @@
 /**
  * The passage of a new comment made on an older text: where it is in the current one, and the edits
- * of the thread there. The host follows the passage of the four kinds of comment (text, whole block,
+ * of the thread there. A comment job follows the passage of the four kinds of comment (text, whole block,
  * passage of code, picture), then runs the planner of the kind; today's rule for an older render
  * stays as the second chance. Nothing here writes.
  */
 
-import { type CodeTarget, findCodeTarget } from "../../core/comments/codeTarget";
-import { followDiagramPassage } from "../../core/comments/diagramPassage";
-import type { DiagramTarget } from "../../core/comments/diagramTarget";
-import { followCodeTarget, type FollowFailure, followLines, followRange, followSelection } from "../../core/comments/followPassage";
-import type { CommentSelection, ThreadComment } from "../../core/comments/inFileFormat";
-import { CANNOT_PLACE_COMMENT, onlyPassage, planNewThread, type SourceRange } from "../../core/comments/inFilePlacement";
-import type { ImageTargetRequest } from "../../core/comments/imageTarget";
-import { lineOf, type RawNode, type RawScan, scanSource } from "../../core/mapping/rawCopyScan";
-import { applyTextEdits } from "../../core/edits/textEdit";
+import { type CodeTarget, findCodeTarget } from "./codeTarget";
+import { followDiagramPassage } from "./diagramPassage";
+import type { DiagramTarget } from "./diagramTarget";
+import { followCodeTarget, type FollowFailure, followLines, followRange, followSelection } from "./followPassage";
+import type { CommentSelection, ThreadComment } from "./inFileFormat";
+import { CANNOT_PLACE_COMMENT, onlyPassage, planNewThread, type SourceRange } from "./inFilePlacement";
+import type { ImageTargetRequest } from "./imageTarget";
+import { lineOf, type RawNode, type RawScan, scanSource } from "../mapping/rawCopyScan";
+import { applyTextEdits } from "../edits/textEdit";
 import {
   COMMENT_PASSAGE_CHANGED_ALERT,
   COMMENT_PASSAGE_UNSURE_ALERT,
   type CommentBoxPlace,
-} from "../../core/protocol/commentMessages";
-import type { MystRenderContext } from "../../core/render/mystRenderer";
-import {
-  DOCUMENT_CHANGED, placedDiagramRank, placedTargetBlock, type PlannedComment, standsOnElement,
-} from "./documentComments";
+} from "../protocol/commentMessages";
+import type { MystRenderContext } from "../render/mystRenderer";
+import { DOCUMENT_CHANGED, type PlannedComment } from "./plannedComment";
+import { placedDiagramRank, placedTargetBlock, standsOnElement } from "./targetPlans";
 import { planImageThread, type ShownAddresses, type WrittenPicture, writtenPictures } from "./imageComments";
 
 /** The passage a comment is about: what the page selected, and the code, the frames or the element inside it. */

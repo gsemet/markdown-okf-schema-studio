@@ -264,6 +264,24 @@ export async function readThreadSource(source: string): Promise<ThreadSource> {
   return read;
 }
 
+/**
+ * The thread read of `source` when telling it needs no parse: one kept, or a text that holds no
+ * thread comment; else undefined.
+ */
+export function knownThreadRead(source: string): ThreadSource | undefined {
+  const known = recentReads.get(source);
+  if (known) return copyData(known);
+  return findThreadComments(source).length === 0 ? { seen: [], threads: [] } : undefined;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-WORK-004
+/** Keeps the thread read of `source` another thread made (the render worker), as `readThreadSource()` keeps its own. */
+export function keepThreadRead(source: string, read: ThreadSource): void {
+  recentReads.delete(source);
+  recentReads.set(source, copyData(read));
+  if (recentReads.size > RECENT_READS) recentReads.delete(recentReads.keys().next().value!);
+}
+
 /** How many texts the thread read keeps the result of. */
 const RECENT_READS = 4;
 

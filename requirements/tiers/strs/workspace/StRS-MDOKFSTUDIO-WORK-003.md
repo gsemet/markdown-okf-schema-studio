@@ -108,7 +108,7 @@ sequenceDiagram
 <!-- Generated from the frontmatter relations; edit them instead. -->
 
 - Derived by:
-  - [SwRS-MDOKFSTUDIO-WORK-004](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-004.md): A long render never blocks the text editor
+  - [SwRS-MDOKFSTUDIO-WORK-004](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-004.md): A long render or comment work never blocks the text editor
   - [SwRS-MDOKFSTUDIO-WORK-008](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-008.md): A reader refreshes the shown document from its buffer
   - [SwRS-MDOKFSTUDIO-WORK-010](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-010.md): Typing queues a render after a short pause and writes no file
   - [SwRS-MDOKFSTUDIO-WORK-011](../../swrs/workspace/SwRS-MDOKFSTUDIO-WORK-011.md): A change to a file or setting the render depends on renders again

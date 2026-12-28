@@ -6,6 +6,7 @@ import MarkdownIt from "markdown-it";
 import type { CommentThread } from "../../../src/core/comments/commentModel";
 import type { CommentSelection, SelectionEdge } from "../../../src/core/comments/inFileFormat";
 import { planJsonMove } from "../../../src/core/comments/inFileMove";
+import rawCopyScan = require("../../../src/core/mapping/rawCopyScan");
 import { CANNOT_PLACE_COMMENT, onlyPassage, planNewThread, type NewThread, type SourceRange } from "../../../src/core/comments/inFilePlacement";
 import { readThreadSource } from "../../../src/core/comments/inFileSource";
 import { planDelete } from "../../../src/core/comments/inFileThreads";
@@ -982,6 +983,22 @@ test("a start at the first character of a heading's text stays after its # marks
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S5
 test("an indented code block that starts with # is not read as a heading", () => {
   assert.equal(onlyPassage("Intro.\n\n    # a comment\n", words(3, "# a comment\n", "comment")), true);
+});
+
+// A scan at each line made a comment on an older render of a large document take minutes.
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-015#S5
+test("the check that a passage is the only one scans the document once, whatever its length", () => {
+  const scanner: typeof rawCopyScan = rawCopyScan;
+  const scan = scanner.scanSource;
+  let scans = 0;
+  scanner.scanSource = (source) => { scans += 1; return scan(source); };
+  try {
+    const source = `${"Filler line of the document.\n\n".repeat(200)}Alpha beta gamma.\n`;
+    assert.equal(onlyPassage(source, words(401, "Alpha beta gamma.", "beta")), true);
+  } finally {
+    scanner.scanSource = scan;
+  }
+  assert.equal(scans, 1);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-045#S3
