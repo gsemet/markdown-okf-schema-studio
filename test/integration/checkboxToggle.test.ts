@@ -190,6 +190,7 @@ export async function run(): Promise<void> {
       await frame.locator("html").getAttribute("data-sphinx-preview-edit-mode") === "on");
     await capture(evidence, page, frame, "gfm/r03-task-edit-unchecked",
       "Edit mode is on (pencil pressed); the Unit tests table cell checkbox is unchecked.");
+    // @tests_req SwRS-MDOKFSTUDIO-MDEXT-003#S1
     await checkboxAtLine(frame, 8).click();
     const cellSource = source.replace("| Unit tests | [ ] |", "| Unit tests | [x] |");
     await waitFor("the table cell checkbox to reach the source buffer", () => document.getText() === cellSource);

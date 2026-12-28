@@ -90,8 +90,8 @@ When a span style declares a colour or a background colour, Markdown OKF Studio 
 - Colour grammar: a named colour (a closed list of the CSS colour names and transparent), one of the keywords currentcolor, inherit, initial and unset, hex (#rgb, #rgba, #rrggbb, #rrggbbaa), rgb()/rgba() or hsl()/hsla() in the comma form or in the space form with an optional '/ alpha' (never mixed), with numbers in range. The same grammar serves the styles of raw HTML tables (SwRS-MDOKFSTUDIO-GFM-017), and a span inside a raw HTML table follows the same rule.
 - Kept colours: exposed as data attributes of the span, applied on the page through the CSSOM after the page revalidates each value with the same grammar.
 - Removed: var(), url(), expression(), !important, comments, escapes, semicolon or brace injection, other keywords and other properties; the diagnostic removed-unsafe-style ('Removed unsafe style attribute.') is recorded for a removed declaration.
-- Method: test/core/render/mystPaletteRendering.test.ts (hex and rgba kept, unsafe values removed: unit tests on the render pipeline output).
-- Method: test/security/html-policy.test.ts (kept and removed values, diagnostic: unit test "span style keeps only hex and rgb colour and background-color as data attributes").
+- Method: test/core/render/mystPaletteRendering.test.ts (hex, rgb and named colours kept, unsafe values and other properties removed: unit tests on the render pipeline output).
+- Method: test/security/html-policy.test.ts (kept and removed values, diagnostic: unit test "span style keeps only named, hex, rgb and hsl colour and background-color as data attributes").
 - Method: test/page/modules/spanColors.test.ts (valid attribute applied, hand-edited invalid attribute: page unit tests).
 - Method: test/core/security/spanColors.test.ts (grammar and injection shapes), test/core/render/mystFeatures.test.ts (a colour span in a raw HTML table).
 - Criteria: Only valid named, hex, rgb/rgba and hsl/hsla values are retained and only grammar-valid values reach styles; the diagnostic is present only when something is removed.

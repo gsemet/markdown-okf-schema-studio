@@ -27,7 +27,6 @@ function changedLines(before: string, after: string): number[] {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S1
-// @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S2
 test("selecting an option writes (x) on it and ( ) on the old one: two characters on two lines", () => {
   const plan = planRadioSelect(PLAN, 5, 2, GROUP);
   assert.ok("edits" in plan, JSON.stringify(plan));
@@ -45,7 +44,6 @@ test("selecting the only selected option writes nothing", () => {
   assert.deepEqual(planRadioSelect(upper, 3, 2, GROUP), { unchanged: true }, "(X) is already selected");
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S1
 // @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S2
 test("with two selected options, a choice normalises the group in one plan", () => {
   const two = PLAN.replace("- ( ) Leave", "- (X) Leave");
@@ -78,6 +76,7 @@ test("a group whose markers moved, an unknown target or a repeated option is ref
     "a line that is not a radio item");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-005#S2
 test("a radio marker starts a list item and is followed by a space or a tab", () => {
   assert.equal(radioMarkerColumn("- ( ) a"), 2);
   assert.equal(radioMarkerColumn("  * (x) a"), 4);

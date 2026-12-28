@@ -35,6 +35,7 @@ implemented_in_files:
 - src/core/security/html-sanitizer.ts
 tested_in_files:
 - test/core/render/checkboxMarkers.test.ts
+- test/core/render/checkboxRendering.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
 ---
@@ -84,7 +85,7 @@ When a paragraph, table cell, directive body or admonition title contains [ ], [
 ### Verification notes
 
 - Method: test/core/render/checkboxRendering.test.ts (markers in paragraphs, table cells, directive bodies and admonition titles, line and column counting, literal contexts, defined reference label: unit and integration tests on the render pipeline output and DOM classes; sanitizer scenario: unit test on the sanitizer output).
-- Method: test/core/render/checkboxMarkers.test.ts (literal contexts and defined reference label: unit tests on the render pipeline output).
+- Method: test/core/render/checkboxMarkers.test.ts (line and column counting, literal contexts and defined reference label: unit tests on the marker preparation, before rendering).
 - Criteria: Checkbox count and positions equal the source markers outside list items, in LF and CRLF; checkbox elements appear only in the allowed contexts; checkbox inputs keep their state and source attributes after sanitizing.
 
 <!-- okf:links:start -->

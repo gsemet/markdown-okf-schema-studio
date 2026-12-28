@@ -29,6 +29,7 @@ function position(element: HtmlElement): string {
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-016#S3
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-002#S1
 test("task lists, paragraphs and table cells render interactive checkboxes mapped to the source", async () => {
   const source = [
     "---",
@@ -66,16 +67,18 @@ test("task lists, paragraphs and table cells render interactive checkboxes mappe
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-016#S2
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-002#S2
 test("CRLF documents keep exact columns", async () => {
-  const source = "Before\r\n\r\n| a [ ] | [x] |\r\n|---|---|\r\n| [ ] | b |\r\n";
+  const source = "Before\r\n\r\n| a [ ] | [x] |\r\n|---|---|\r\n| [ ] | b |\r\n\r\n- [ ] listed\r\n- [x] done\r\n";
   for (const text of [source, source.replaceAll("\r\n", "\n")]) {
     const { html } = await renderMyst(text);
-    assert.deepEqual(checkboxes(html).map(position), ["3:4: ", "3:10:x", "5:2: "]);
+    assert.deepEqual(checkboxes(html).map(position), ["3:4: ", "3:10:x", "5:2: ", "7:2: ", "8:2:x"]);
   }
 });
 
 // Raw HTML blocks are dropped by the writer; the case only checks that no placeholder leaks.
-test("markers stay literal in code, math, diagrams, links, headings and raw HTML", async () => {
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-002#S3
+test("markers stay literal in code, math, diagrams, links, headings, directive arguments and raw HTML", async () => {
   const source = [
     "# Heading [ ]",
     "",
@@ -92,6 +95,10 @@ test("markers stay literal in code, math, diagrams, links, headings and raw HTML
     "",
     "<div>[ ] raw</div>",
     "",
+    ":::{figure} plan[ ].png",
+    "A caption.",
+    ":::",
+    "",
   ].join("\n");
   const { html } = await renderMyst(source);
   assert.deepEqual(checkboxes(html), []);
@@ -101,6 +108,7 @@ test("markers stay literal in code, math, diagrams, links, headings and raw HTML
   assert.match(html, /- \[ \] fenced/u);
   assert.match(html, /A\[x\] --(?:>|&gt;) B\[ \]/u);
   assert.match(html, /a\[x\]b/u);
+  assert.match(html, /<img src="plan\[ \]\.png"/u);
   assert.doesNotMatch(html, /[-]/u, "no placeholder may leak into the output");
 });
 
@@ -109,7 +117,16 @@ test("markers inside directives and their titles become checkboxes", async () =>
   assert.deepEqual(checkboxes(html).map(position), ["1:15: ", "2:2:x"]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-002#S4
+test("a defined [x] reference label renders [x] as a link and [ ] as a checkbox", async () => {
+  const { html } = await renderMyst("See [x] and [ ].\n\n[x]: https://example.com\n");
+  assert.deepEqual(checkboxes(html).map(position), ["1:12: "]);
+  const links = findElements(parseHtml(html), (element) => element.tagName === "a");
+  assert.deepEqual(links.map((link) => [attribute(link, "href"), textContent(link)]), [["https://example.com", "x"]]);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-GFM-016#S6
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-002#S5
 test("the webview sanitizer keeps checkbox inputs and their source attributes", async () => {
   const { html } = await renderMyst("- [x] keep me\n- [ ] and me\n");
   const rewritten = rewriteSphinxHtml(html, {

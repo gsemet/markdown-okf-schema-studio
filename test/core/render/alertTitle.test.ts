@@ -95,6 +95,15 @@ test("a legacy bold-marker alert keeps a heading in the body", async () => {
   assert.deepEqual(bodyOf(note), [["h1", "h"], ["p", "b"]]);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-001#S1
+test("a bold marker alone on its line gives the admonition of its type, whatever its letter case", async () => {
+  for (const [marker, kind, title] of [["note", "note", "Note"], ["WARNING", "warning", "Warning"]] as const) {
+    const panel = admonitionOf(await render(`> **${marker}**\n> b\n`), kind);
+    assert.equal(titleOf(panel), title);
+    assert.deepEqual(bodyOf(panel), [["p", "b"]]);
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-MDEXT-001#S2
 test("a bold marker followed by more text on its line stays a plain block quote", async () => {
   const doc = await render("> **Note** and more\n");

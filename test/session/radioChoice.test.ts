@@ -73,7 +73,7 @@ function controller(options: { text?: string; blockEditOpen?: boolean; applyWrit
   };
 }
 
-// @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S3
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S1
 test("a radio choice is applied as one undo step that changes the old and the new option", async () => {
   const host = controller();
   await host.run(choice());
@@ -85,8 +85,7 @@ test("a radio choice is applied as one undo step that changes the old and the ne
     [["previewCheckboxResult", "checkbox-9-1", true]]);
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S1
-// @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S3
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-006#S2
 test("a choice of the selected option applies nothing and is answered as saved", async () => {
   const host = controller();
   await host.run(choice({ line: 3, endLine: 3 }));

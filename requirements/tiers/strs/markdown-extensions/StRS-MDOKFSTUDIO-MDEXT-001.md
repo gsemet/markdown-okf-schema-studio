@@ -11,10 +11,10 @@ scope: markdown-extensions
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-16T17:40:40+01:00'
+approved_at: '2026-12-28T05:21:43+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-16T17:40:40+01:00'
+  at: '2026-12-28T05:21:43+01:00'
 origin: native
 tier: StRS
 derives_from: []
@@ -63,6 +63,16 @@ sequenceDiagram
 ```
 
 ### Main paths
+
+#### Path S1: Legacy bold alert markers and coloured spans
+
+1. A document holds a block quote that starts with a bold Note, Important or Warning marker alone on its line, and a coloured span
+   - SwRS-MDOKFSTUDIO-MDEXT-001: the page shows the block quote as an admonition of the marker's type, with the quoted lines as its body
+   - Option SwRS-MDOKFSTUDIO-MDEXT-001 (refusal): a marker followed by more text on its line stays in a plain block quote
+2. The block quote is shown as an admonition
+   - SwRS-MDOKFSTUDIO-MDEXT-004: the page gives the span its safe colours and nothing else of its style
+   - Option SwRS-MDOKFSTUDIO-MDEXT-004 (refusal): a span with no safe colour keeps its text, uncoloured
+3. The coloured text is shown in its safe colours only
 
 <!-- okf:links:start -->
 ### Links

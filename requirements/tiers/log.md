@@ -19,6 +19,13 @@ Reason: CR-713. The four paths of the embed use case had an "Accepted by" and no
 - SwRS-MDOKFSTUDIO-EDIT-015 (proposed): the select-all row says who selects inside a web application.
 - SwRS-MDOKFSTUDIO-EMBED: markers that named another scenario are moved or removed (EMBED-001, 020, 021, 022) and EMBED-011#S4 is marked on the test of an unknown theme.
 - Verification: test/host-web/studioInChromium.test.ts, test/embed/editing.test.ts and test/page/hostHandBack.test.ts.
+### Use case walks of the markdown-extensions area: StRS-MDOKFSTUDIO-MDEXT-001 Main paths, SwRS-MDOKFSTUDIO-MDEXT scenarios marked
+
+Reason: CR-714. The use cases of the markdown-extensions area had no walk of their paths, StRS-MDOKFSTUDIO-MDEXT-001 had no path, and markers named another scenario. No behaviour of the product changes.
+
+- Approved requirement changed: StRS-MDOKFSTUDIO-MDEXT-001. The owner agreed on 2026-12-26 (question walks-markdown-extensions-Q1), recorded in the change specification: path S1 "Legacy bold alert markers and coloured spans" written under Main paths, which was empty. `approved_by` unchanged, `approved_at` now `2026-12-28T05:21:43+01:00`, `verified` regenerated.
+- StRS-MDOKFSTUDIO-MDEXT-001 S1: walked in test/walks/markdown-extensions.test.ts and accepted in real VS Code by test/integration/acceptance/gfm.acceptance.ts. StRS-MDOKFSTUDIO-MDEXT-002 S1 is walked in the same walk file, and accepted by test/integration/radioChoice.test.ts as before.
+- SwRS-MDOKFSTUDIO-MDEXT-001 to MDEXT-006: the scenarios that no test marked now have one, and markers that named another scenario are moved or removed. Verification notes of MDEXT-002, MDEXT-003, MDEXT-004 and MDEXT-005 (proposed) corrected.
 
 ### Two scenario rows of the MyST area corrected to the product: SwRS-MDOKFSTUDIO-MYST-002 S2 and MYST-003 S2
 

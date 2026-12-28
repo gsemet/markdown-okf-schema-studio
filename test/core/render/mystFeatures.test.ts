@@ -951,7 +951,8 @@ test("raw HTML table cell styles are preserved as safe preview metadata", async 
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-MDEXT-004#S1
-// @tests_req SwRS-MDOKFSTUDIO-MDEXT-004#S4
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-004#S2
+// @tests_req SwRS-MDOKFSTUDIO-MDEXT-004#S3
 test("a colour span inside a raw HTML table keeps named, hex, rgb and hsl colours", async () => {
   const result = await renderPreviewDocument({
     files: createNodeFileSystem(),
