@@ -55,7 +55,7 @@ One example, from the `trust-security` area:
 | Security | `just security`, `just audit`, `just ci-security` | `static`, `static-windows`, `security`; every pull request | SwRS scenario; may accept a TRUST-006 path; tests TRUST-006 and TRUST-005 paths | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-006 |
 | Release and tooling | `just release-tests` | `static`, `static-windows`; every pull request | SwRS scenario; tests and accepts the DELIV-002 path | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for DELIV-002 |
 | Simulated VS Code host | `just ci-visual`, `just ci-equality [SHARD]`, `just ci-viewer-graph` | `visual-scope`, `visual`, `visual-2`, `visual-3`, `visual-4`, `equality`, `viewer-graph`; pull request in the visual scope (`viewer-graph`: every pull request; `equality`: also a change to a shipped document it edits), push to `main`, dispatch | SwRS scenario; StRS path **tested**; `viewer-graph` also accepts the DELIV-003 and DELIV-004 paths | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for DELIV-003 and DELIV-004 |
-| Embedded in a web page | `just ci-embed` | `embed`; every pull request, push to `main`, dispatch | the packed Studio sample and the built Copilot canvas plugin in Chromium (EMBED-001 and DELIV-005..007 paths, their SwRS) | `@accepts_req <StRS-ID>#S<n>` (EMBED-001 and DELIV-005..007); `@tests_req <StRS-ID>#S<n>` (DELIV-005..007); `@tests_req <SwRS-ID>#S<n>` |
+| Embedded in a web page | `just ci-embed` | `embed`; every pull request, push to `main`, dispatch | the packed Studio sample and the built Copilot canvas plugin in Chromium: EMBED-001 paths **accepted** (they are **tested** on the test page of `test/host-web`, job `visual`), DELIV-005..007 paths, their SwRS | `@accepts_req <StRS-ID>#S<n>` (EMBED-001 and DELIV-005..007); `@tests_req <StRS-ID>#S<n>` (DELIV-005..007); `@tests_req <SwRS-ID>#S<n>` |
 | Real VS Code integration | `just ci-integration [PART]` | `integration` (three parts, `integration (1)`, `integration (2)` and `integration (3)`); push to `main`, heavy dispatch | SwRS scenario; StRS path **accepted** (suites that walk one) | `@tests_req <SwRS-ID>#S<n>`, `@accepts_req <StRS-ID>#S<n>` |
 | Acceptance | `just ci-acceptance [GROUP]` | `acceptance` (one shard per group with a file); push to `main`, heavy dispatch | StRS path **accepted** | `@accepts_req <StRS-ID>#S<n>` |
 | Stress | `just ci-stress [REPEAT] [SHARD]` | `stress` (two shards, `stress (1)` and `stress (2)`); push to `main`, heavy dispatch; the reverse-migration launch is repeated on demand only (`stress (1)`) | that a passing test passes every time | none |
@@ -75,14 +75,16 @@ The rules of the markers, which `just check-markers` holds:
 - Some use cases have a product that is not the editor: StRS-MDOKFSTUDIO-DELIV-002 (the release),
   StRS-MDOKFSTUDIO-DELIV-003 (the site), StRS-MDOKFSTUDIO-DELIV-004 (the CFM specification pages) and StRS-MDOKFSTUDIO-TRUST-006 (the built VSIX). They may be
   accepted on the test closest to their product, under `test/build`, `test/security`, `test/site` or
-  `test/core`. StRS-MDOKFSTUDIO-EMBED-001 (the Studio embedded in a web application) is accepted in
-  Chromium, over `http://127.0.0.1`, under `test/host-web`, and again on the packed package in the
-  sample application, under `test/embed`: its product is the browser host, not the editor.
+  `test/core`. StRS-MDOKFSTUDIO-EMBED-001 (the Studio embedded in a web application) is tested on the
+  test page of `test/host-web`, and accepted in Chromium, over `http://127.0.0.1`, there and again on
+  the packed package in the sample application, under `test/embed`: its product is the browser host,
+  not the editor.
   StRS-MDOKFSTUDIO-DELIV-005, StRS-MDOKFSTUDIO-DELIV-006 and StRS-MDOKFSTUDIO-DELIV-007 (the Copilot canvas)
   are walked on the built plugin in `test/embed/copilotCanvasWalks.test.ts`, with an additional
   SDK/app walkthrough for plugin integration.
 - Where the test runs on the product itself, it carries both markers: the paths of
-  StRS-MDOKFSTUDIO-DELIV-002 to StRS-MDOKFSTUDIO-DELIV-007. Substitutes stand for what a test cannot
+  StRS-MDOKFSTUDIO-DELIV-002 to StRS-MDOKFSTUDIO-DELIV-007, and those of StRS-MDOKFSTUDIO-EMBED-001 on
+  the test page. Substitutes stand for what a test cannot
   run, on the paths named here only: the test supplies the results of the GitHub jobs, and a bare repository on
   disk the remote, for DELIV-002; copying the plugin's files stands for the install, and a stand-in
   replaces Copilot's SDK, for DELIV-001 and DELIV-005 to 007.
@@ -186,6 +188,12 @@ The edit equality tests, in `test/page` and `test/host-web`, also run in Chromiu
 command and CI job: they check that an edit of a document leaves the preview equal to a fresh render
 of it.
 
+The walks of the embed use case (StRS-MDOKFSTUDIO-EMBED-001) are in
+`test/host-web/studioInChromium.test.ts`. A page of the test calls `createStudio` of the web host
+built at the head, over files in memory. The reader acts in the frame of the Studio by real clicks
+and keys, and the test plays the application through the public API. They run in Chromium with the
+page tests of `just ci-visual` (job `visual`, `test:breakout`), not in `test:walks`.
+
 The walks of the use case paths are in `test/walks`, one file per scope (`test/walks/trust.test.ts`).
 Their bench, `test/walks/bench.ts`, shows in Chromium a page driven by the real preview session,
 render, sanitizer, page builder, policy and built page, over files in memory, with the capabilities of
@@ -240,9 +248,12 @@ SDK/app walkthrough too.
 - Command: `just ci-embed` (builds the package and the sample first).
 - CI job: `embed`, on every pull request, every push to `main` and every dispatch; it is one of the
   jobs `checks` requires.
-- Marker: `@accepts_req StRS-MDOKFSTUDIO-EMBED-001#S1` to `#S4` on scenarios 4, 5, 7 and 11 (the same
-  four paths as `test/host-web`, walked on the packed package built by Vite), and `@tests_req` of the
-  SwRS of the page, the host and the package at the scenario that checks each of them end to end.
+- Marker: `@accepts_req StRS-MDOKFSTUDIO-EMBED-001#S1` to `#S4` on scenarios 4, 5, 7 and 11 (the
+  packed walks), and `@tests_req` of the SwRS of the page, the host and the package at the scenario
+  that checks each of them end to end. The same four paths are walked on the test page of
+  `test/host-web`, which carries their `@tests_req` and `@accepts_req` (see "Simulated VS Code
+  host"). In both sets the reader acts by real clicks and keys, and the application acts through the
+  public API or the sample's own controls.
 
 ### Real VS Code integration
 

@@ -374,7 +374,9 @@ real-browser paths, and its filesystem/protocol unit tests run in `just check`.
   VS Code under `test/integration/`, run on pushes to `main`. The only exceptions are the StRS of the
   release (DELIV-002), the site (DELIV-003), the CFM specification pages (DELIV-004), the built VSIX (TRUST-006) and the Studio embedded in a web
   application (EMBED-001, walked in Chromium), whose `@accepts_req` sits on the test closest to that
-  product under `test/build`, `test/security`, `test/site`, `test/core` or `test/host-web`.
+  product under `test/build`, `test/security`, `test/site`, `test/core`, `test/host-web` or
+  `test/embed`. The paths of EMBED-001 are walked on the test page of `test/host-web`, which carries
+  their `@tests_req` too, and on the packed package in the sample application under `test/embed`.
   The use case walks on the simulated VS Code host are in `test/walks/` (`npm run test:walks`): see
   "Benches" in `requirements/guidelines/project.guidelines.md` for their rule.
   `just check-markers` fails an `@accepts_req` elsewhere, one on a SwRS, and a `@tests_req StRS-...`

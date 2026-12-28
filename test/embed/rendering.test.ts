@@ -31,7 +31,7 @@ async function figureLoaded(session: Session, expectedOrigin: string | undefined
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-043#S1
 // @tests_req SwRS-MDOKFSTUDIO-EMBED-024#S3
 test("scenario 3: every engine draws once, the image comes from the other origin, and the frame asks for images only", { timeout: 8 * TIMEOUT_MS }, async (t) => {
-  // @tests_req SwRS-MDOKFSTUDIO-EMBED-001#S4
+  // @tests_req SwRS-MDOKFSTUDIO-EMBED-001#S1
   // @tests_req SwRS-MDOKFSTUDIO-MYST-026#S1
   // @tests_req SwRS-MDOKFSTUDIO-EMBED-018#S1
   const browser = await launchSample(t);
@@ -55,6 +55,8 @@ test("scenario 3: every engine draws once, the image comes from the other origin
       assert.ok(images.length >= 1 && images.every((hit) => hit.type === "image" && hit.status === 200), "the image loaded across origins");
       const headers = await (await session.page.request.get(`${session.assets}/${FIGURE}`)).headersArray();
       assert.deepEqual(headers.filter(({ name }) => name.toLowerCase().startsWith("access-control-")), [], "no CORS header on the assets origin");
+      const asks = (await session.calls()).filter((call) => call.method === "url" && call.path === FIGURE);
+      assert.equal(asks.length, 1, "the application is asked once for the address of the image");
 
       // @tests_req SwRS-MDOKFSTUDIO-EMBED-019#S3
       // @tests_req SwRS-MDOKFSTUDIO-EMBED-020#S1

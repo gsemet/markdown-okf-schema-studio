@@ -2,13 +2,18 @@
  * The reader edits in the sample application's frame and the application hears it: the autosave, undo
  * and redo, the save key, the clipboard, the modes at run time, a text the application sets while a
  * block is open, and dispose. Scenarios 4, 5, 7 and 11 of the proof (`just ci-embed`), on the plain
- * document of the sample, under the desktop application's CSP.
+ * document of the sample, under the desktop application's CSP. They walk the four paths of
+ * StRS-MDOKFSTUDIO-EMBED-001: the reader acts in the frame by real clicks and keys, the application is
+ * played by the test through the public API or the sample's own controls.
  */
 import * as assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
+
+import type { Frame, Page } from "playwright-core";
 
 import {
-  enterEditMode, fixtureText, launchSample, leaveTextBox, openSample, type Session, SETTLE_MS, TEXTBOX, TIMEOUT_MS, typeInBlock,
+  doubleClickFirstWord, enterEditMode, fixtureText, launchSample, leaveTextBox, openSample, type Session, SETTLE_MS, TEXTBOX,
+  TIMEOUT_MS, typeInBlock, typeOver,
 } from "./sampleHarness";
 
 const FIRST = "First paragraph of the plain note.";
@@ -34,6 +39,50 @@ async function setText(session: Session, text: string): Promise<void> {
     return "done";
   }, text);
   assert.equal(answer, "done");
+}
+
+/** How many times a walk types again when the autosave went before the application's call. */
+const TRIES = 5;
+
+/**
+ * The reader types over the open first paragraph, then the application calls `method` on its instance
+ * while that text is not yet written: what it has heard is read and the call is made in one script
+ * call, with the focus left in the frame. When the autosave went first, no call is made (a disposed
+ * Studio could not be tried again) and another text is typed. Returns the typed line, the whole text
+ * with it, what the application had heard when it made the call, and what it had heard when the call
+ * resolved.
+ */
+async function callBeforeTheAutosave(
+  t: TestContext,
+  session: Session,
+  frame: Frame,
+  call: { method: "setMode"; args: ["limited"] } | { method: "dispose"; args: [] },
+): Promise<{ line: string; typed: string; before: string[]; after: string[] }> {
+  for (let attempt = 1; attempt <= TRIES; attempt += 1) {
+    const line = attempt === 1 ? "Typed, not yet saved." : `Typed again, ${attempt}.`;
+    if (attempt > 1) await typeOver(frame, TEXTBOX, line);
+    const typed = PLAIN.replace(FIRST, line);
+    const heard = await session.page.evaluate(async ({ text, method, args }) => {
+      const sample = (window as unknown as { __sample: { log: Array<{ kind: string; text?: string }>; instance(name: string): Record<string, (...rest: unknown[]) => Promise<void>> } }).__sample;
+      const changes = (): string[] => sample.log.filter((entry) => entry.kind === "change").map((entry) => entry.text!);
+      const before = changes();
+      if (before.includes(text)) return null;
+      await sample.instance("a")[method]!(...args);
+      return { before, after: changes() };
+    }, { text: typed, ...call });
+    if (heard) {
+      t.diagnostic(`${call.method} was called before the autosave at try ${attempt}`);
+      return { line, typed, ...heard };
+    }
+  }
+  assert.fail(`the autosave went before ${call.method} ${TRIES} times: the state "typed and not yet written" was not reached`);
+}
+
+/** Waits until the page runs no worker any more: a terminated worker leaves a moment later. */
+async function noRenderWorkerLeft(page: Page): Promise<void> {
+  const deadline = Date.now() + TIMEOUT_MS;
+  while (page.workers().length > 0 && Date.now() < deadline) await page.waitForTimeout(50);
+  assert.equal(page.workers().length, 0, "the page has no render worker left");
 }
 
 /** Runs a scenario in a tab of its own, with the reports written whatever happens. */
@@ -63,6 +112,7 @@ async function scenario(
 test("scenario 4: an edit is one autosave and one undo step, the save key writes first, and the clipboard works", { timeout: 8 * TIMEOUT_MS }, async (t) => {
   await scenario(t, "04-edit-readwrite", async (session) => {
     const frame = await plainStudio(session);
+    assert.match(await frame.innerText("body"), /First paragraph of the plain note\./u, "the text is shown");
     assert.deepEqual(await session.changes(), [], "showing the text changes nothing");
     await enterEditMode(frame);
     await session.shot("edit mode on");
@@ -70,7 +120,7 @@ test("scenario 4: an edit is one autosave and one undo step, the save key writes
     const first = PLAIN.replace(FIRST, "First, edited.");
     assert.deepEqual(await session.changesHeard(1), [first], "the whole text, after the autosave");
 
-    await frame.fill(TEXTBOX, "First, edited twice.");
+    await typeOver(frame, TEXTBOX, "First, edited twice.");
     const second = PLAIN.replace(FIRST, "First, edited twice.");
     assert.deepEqual(await session.changesHeard(2), [first, second], "a second autosave is a second step");
 
@@ -82,8 +132,7 @@ test("scenario 4: an edit is one autosave and one undo step, the save key writes
     await session.shot("undo and redo");
 
     // The save key: the typed text arrives first, then a new key event, not trusted, on the container.
-    await frame.click(`p:has-text("${SECOND}")`);
-    await frame.fill(TEXTBOX, "Second, typed, then saved.");
+    await typeInBlock(frame, SECOND, "Second, typed, then saved.");
     const keysBefore = (await session.log()).length;
     await frame.press(TEXTBOX, "Control+s");
     await session.page.waitForFunction((start) => (window as unknown as { __sample: { log: Array<{ kind: string; key?: string }> } }).__sample.log.slice(start).some((entry) => entry.kind === "key" && entry.key === "s"), keysBefore, { timeout: TIMEOUT_MS });
@@ -149,34 +198,46 @@ test("scenario 5: the mode at run time: limited checks a task, read-only changes
     assert.equal(await frame.locator(`[data-sphinx-preview-edit-toggle]`).isVisible(), true, "no mode means read-write");
     await enterEditMode(frame);
     await typeInBlock(frame, FIRST, "Typed, not yet saved.");
-    const typed = PLAIN.replace(FIRST, "Typed, not yet saved.");
 
     // Leaving read-write first writes the typed text, before `setMode` is done.
-    await session.page.selectOption("#mode", "limited");
-    await session.waitForEntry("done", "setMode");
-    const log = await session.log();
-    const changeAt = log.findIndex((entry) => entry.kind === "change");
-    const doneAt = log.findIndex((entry) => entry.kind === "done" && entry.summary === "setMode");
-    assert.ok(changeAt >= 0 && changeAt < doneAt, "onChange is heard before setMode is done");
-    assert.deepEqual(await session.changes(), [typed]);
+    const { line, typed, before, after } = await callBeforeTheAutosave(t, session, frame, { method: "setMode", args: ["limited"] });
+    assert.ok(!before.includes(typed), "the typed text was not yet written when the application changed the mode");
+    assert.deepEqual(after, [...before, typed], "onChange is heard before setMode resolves");
     await frame.waitForSelector("[data-sphinx-preview-edit-toggle]", { state: "hidden" });
     await frame.waitForSelector(TEXTBOX, { state: "detached" });
 
     // Limited: a checkbox toggles and the text is reported.
     await frame.click("input.myst-checkbox");
     const ticked = typed.replace("- [ ] a task", "- [x] a task");
-    assert.deepEqual(await session.changesHeard(2), [typed, ticked]);
+    assert.deepEqual(await session.changesHeard(after.length + 1), [...after, ticked]);
+
+    // Limited: a comment is stored in the Markdown and reported with the author the application named.
+    await doubleClickFirstWord(frame, SECOND);
+    await frame.click("[data-okf-comment-create]");
+    await typeOver(frame, "[data-okf-comment-compose-input]", "A note for the author.");
+    await frame.click("[data-okf-comment-compose-save]");
+    const commented = (await session.changesHeard(after.length + 2)).at(-1)!;
+    assert.match(commented, /A note for the author\./u);
+    assert.match(commented, /<!-- COMMENT:\w+:start -->/u, "the comment is stored in the Markdown");
+    assert.match(commented, /name="Reviewer"/u, "the author is the name the application gave");
     await session.shot("limited");
 
-    // Read-only: no edit button, no text box, a disabled checkbox, and nothing is heard.
+    // Read-only: no edit button, no text box, a disabled checkbox and Comment button, and nothing is heard.
+    const logged = (await session.log()).length;
     await session.page.selectOption("#mode", "readonly");
-    await session.waitForEntry("done", "setMode", log.length);
+    await session.waitForEntry("done", "setMode", logged);
+    await frame.waitForSelector("[data-sphinx-preview-edit-toggle]", { state: "hidden" });
     await frame.press("body", "e");
     await frame.click(`p:has-text("${SECOND}")`);
+    await frame.click("input.myst-checkbox", { force: true });
     await session.page.waitForTimeout(SETTLE_MS);
+    assert.equal(await frame.locator("[data-sphinx-preview-edit-toggle]").isVisible(), false, "there is still no edit button");
     assert.equal(await frame.locator(TEXTBOX).count(), 0, "no text box opens");
     assert.equal(await frame.locator("input.myst-checkbox").isDisabled(), true, "the checkbox is disabled");
-    assert.deepEqual(await session.changes(), [typed, ticked], "nothing changes the text");
+    await doubleClickFirstWord(frame, line);
+    await session.page.waitForTimeout(SETTLE_MS);
+    assert.equal(await frame.locator("[data-okf-comment-create]").isDisabled(), true, "the Comment button is shown unavailable");
+    assert.deepEqual(await session.changes(), [...after, ticked, commented], "nothing changes the text");
     await session.shot("read only");
   });
 
@@ -223,6 +284,7 @@ test("scenario 7: a text the application sets while a block is open never overwr
     await session.page.waitForTimeout(SETTLE_MS);
     assert.equal((await session.changes()).length, before, "after Reload, undo changes nothing");
     assert.equal((await session.changes()).length, 1, "setText is never reported back");
+    assert.match(await frame.innerText("body"), /First, set by the application\./u, "the application's text is still shown");
     await session.shot("reloaded");
   });
 });
@@ -234,25 +296,30 @@ test("scenario 11: dispose writes the typed text last, removes the frame, and a 
   await scenario(t, "11-dispose", async (session) => {
     const frame = await plainStudio(session);
     await enterEditMode(frame);
-    await typeInBlock(frame, FIRST, "Typed at the end.");
-    const typed = PLAIN.replace(FIRST, "Typed at the end.");
+    await typeInBlock(frame, FIRST, "Typed, not yet saved.");
+    assert.equal(session.page.workers().length, 1, "the render worker runs while the Studio is there");
 
-    await session.page.click("#dispose");
-    await session.waitForEntry("done", "dispose");
-    const log = await session.log();
-    const last = log.filter((entry) => entry.kind === "change").at(-1);
-    assert.ok(last?.kind === "change" && last.text === typed, "the last onChange is the text typed and not yet saved");
-    assert.ok(log.findIndex((entry) => entry.kind === "change") < log.findIndex((entry) => entry.kind === "done" && entry.summary === "dispose"), "heard before dispose is done");
+    const { line, typed, before, after } = await callBeforeTheAutosave(t, session, frame, { method: "dispose", args: [] });
+    assert.ok(!before.includes(typed), "the typed text was not yet written when the application disposed the Studio");
+    assert.deepEqual(after, [...before, typed], "the last onChange is the text typed and not yet saved, before dispose resolves");
     assert.equal(await session.page.locator("#studio-a iframe").count(), 0, "the frame is removed");
+    await noRenderWorkerLeft(session.page);
     await session.shot("disposed");
+
+    // The old instance brings nothing back.
+    await setText(session, "# Set on a disposed Studio\n");
+    await session.page.waitForTimeout(SETTLE_MS);
+    assert.equal(await session.page.locator("#studio-a iframe").count(), 0, "no frame comes back");
+    assert.equal(session.page.workers().length, 0, "no render worker comes back");
+    assert.deepEqual(await session.changes(), after, "and nothing more is reported");
 
     // Create again from the page: the application keeps the saved text.
     const fresh = await session.create();
-    assert.match(await fresh.innerText("body"), /Typed at the end\./u);
+    assert.ok((await fresh.innerText("body")).includes(line), "the new Studio shows the saved text");
     assert.equal(await session.page.locator("#studio-a iframe").count(), 1);
     await enterEditMode(fresh);
     await typeInBlock(fresh, SECOND, "Second, in the new Studio.");
-    const heard = await session.changesHeard(log.filter((entry) => entry.kind === "change").length + 1);
+    const heard = await session.changesHeard(after.length + 1);
     assert.equal(heard.at(-1), typed.replace(SECOND, "Second, in the new Studio."));
     await session.shot("new studio");
   });

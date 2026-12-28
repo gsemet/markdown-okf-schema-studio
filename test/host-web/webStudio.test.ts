@@ -200,6 +200,7 @@ test("refresh reads the application's files again and renders again", async () =
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EMBED-011#S2
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-011#S4
 test("setTheme tells the page the new theme kind, and an unknown theme is ignored", async () => {
   const started = await startStudio({ text: MARKDOWN, theme: "light" });
   started.frame.posted.length = 0;
@@ -468,7 +469,6 @@ test("CR-600: a page that acknowledges a patch and reports ready after more than
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-076#S1
-// @tests_req SwRS-MDOKFSTUDIO-EMBED-021#S1
 test("CR-602: a reply in read-write mode adds no render and no load: the page is told what moved and answers", async () => {
   const block = serializeThreadBlock("t_1", false, [{ id: "c_1", author: "Ada", createdAt: "2026-12-03T13:00:00.000Z", body: "first" }], "\n");
   const text = `# Title\n\nA ${markerText("t_1", "start")}passage${markerText("t_1", "end")} here.\n\n${block}\n\nAfter the thread.\n`;
