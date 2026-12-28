@@ -17,6 +17,13 @@ Reason: CR-721. When the host's answer to Replace came after the new content, a 
 - SwRS-MDOKFSTUDIO-PREVIEW-043 (proposed): in S7, the accepted answer of such a replacement asks the dry run that fell due while it was in flight; a refused or timed-out answer does not.
 - Verification: test/page/modules/findBar.test.ts and test/page/ownScroll.test.ts.
 
+### Files dropped on the preview stay inside the workspace: SwRS-MDOKFSTUDIO-EDIT-075 S3
+
+Reason: CR-722. A drop message with a disguised path could make the extension read a Markdown file outside the workspace; this needs a script already running in the preview page, and no way for a document to get one there was found. The requirement stays proposed; StRS-MDOKFSTUDIO-EDIT-016 is unchanged.
+
+- SwRS-MDOKFSTUDIO-EDIT-075 (proposed): the S3 row on a file outside every workspace folder also names a path that leads outside by `..` or by a symbolic link, and a network address. A file behind a link that leaves the workspace was accepted before and is now refused.
+- Verification: test/core/mapping/dropReferences.test.ts, test/session/dropFiles.requirements.test.ts, test/host-web/webHost.test.ts and test/integration/dropFiles.test.ts.
+
 ### Use case walks of the embed area, tested and accepted: SwRS-MDOKFSTUDIO-EDIT-003 S3 new, SwRS-MDOKFSTUDIO-EMBED markers corrected
 
 Reason: CR-713. The four paths of the embed use case had an "Accepted by" and no "Tested by", and their walks left steps unproven. The walks found one defect, fixed here: in a Studio embedded in a web application, the undo, redo, select all and delete line keys did nothing in a block or table-cell text box. No approved requirement changes.

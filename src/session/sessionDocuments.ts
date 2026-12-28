@@ -14,13 +14,16 @@ import type { Revision } from "../core/protocol/revision";
 import type { RenderStage } from "../core/render/renderPipeline";
 import type { PreviewSession } from "./previewSession";
 
-/** True when `candidate` is `root` or below it (no `..` escape, same drive). */
+/**
+ * True when `candidate` is `root` or below it (no `..` escape, same drive). Only a `..` segment
+ * leaves the root: a file or folder whose name starts with two dots is below it.
+ */
 export function isPathWithin(root: string | undefined, candidate: string): boolean {
   if (!root) {
     return false;
   }
   const relative = path.relative(root, candidate);
-  return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
+  return relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }
 
 /** A preview shows saved Markdown files only: a file document with the `.md` extension. */

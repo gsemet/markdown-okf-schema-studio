@@ -40,7 +40,7 @@ import type { PageMessageOf } from "../../core/protocol/pageToHost";
 import type { PageMessageRouter } from "../pageMessages";
 import type { PreviewManager } from "../previewManager";
 import type { PreviewSession } from "../previewSession";
-import { applyWrittenEdits, currentPreviewDocument } from "../sessionDocuments";
+import { applyWrittenEdits, currentPreviewDocument, isPathWithin } from "../sessionDocuments";
 import { fireAndForget } from "../../host-api/logger";
 
 type BlocksOp = "copy" | "cut" | "delete" | "paste" | "delete-blank-lines";
@@ -599,10 +599,25 @@ export class SourceEditController {
 
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-075
   /**
+   * The real path (links resolved) of a dropped file whose path and real path are both inside a
+   * workspace folder, any of them, else `undefined`. A path outside every folder is not looked up
+   * on disk.
+   */
+  private realPathInWorkspace(file: string): string | undefined {
+    const { host, canonicalPath } = this.manager;
+    if (host.workspace.folderOf(file) === undefined) return undefined;
+    const real = canonicalPath(file);
+    return host.workspace.folders().some((folder) => isPathWithin(canonicalPath(folder.path), real)) ? real : undefined;
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-075
+  /**
    * Files dropped from the Explorer: one relative Markdown reference per file, written as a new
-   * block after the line of the drop. Only `file:` addresses count, inside a workspace folder unless
-   * the document is a standalone file; the first heading of a Markdown file is read (at most 64 KiB) for the link text. Refused like a
-   * paste of blocks (open editor, stale version, next to an included block).
+   * block after the line of the drop. Only `file:` addresses count, inside a workspace folder (by
+   * their path and by their real path) unless the document is a standalone file; the first heading
+   * of a Markdown file is read (at most 64 KiB) for the link text, from the real path that was
+   * checked, while the reference names the dropped path. Refused like a paste of blocks (open
+   * editor, stale version, next to an included block).
    */
   private handleDropFiles(
     preview: PreviewSession,
@@ -627,25 +642,28 @@ export class SourceEditController {
     // A document in a workspace folder takes files of a workspace folder; a standalone file (no
     // workspace folder holds it) takes any `file:` address, linked relative to the document.
     const standalone = host.workspace.folderOf(documentPath) === undefined;
-    const paths = message.uris
-      .map(droppedFilePath)
-      .filter((file): file is string => file !== undefined && (standalone || host.workspace.folderOf(file) !== undefined));
-    if (paths.length === 0) {
+    const dropped = message.uris.flatMap((uri) => {
+      const file = droppedFilePath(uri);
+      if (file === undefined) return [];
+      const real = standalone ? file : this.realPathInWorkspace(file);
+      return real === undefined ? [] : [{ file, real }];
+    });
+    if (dropped.length === 0) {
       refuse("Only files inside a workspace folder can be dropped.");
       return undefined;
     }
-    const describe = async (file: string): Promise<DroppedFile> => {
+    const describe = async ({ file, real }: { file: string; real: string }): Promise<DroppedFile> => {
       // Restricted reads: no file is read for a title, the link is written without one.
       if (preview.restrictedReads || !isMarkdownFileName(file)) return { path: file };
       try {
-        const bytes = await host.files.readFile(file);
+        const bytes = await host.files.readFile(real);
         const title = firstHeadingTitle(new TextDecoder().decode(bytes.subarray(0, MAX_HEADING_SCAN_BYTES)));
         return title === undefined ? { path: file } : { path: file, title };
       } catch {
         return { path: file };
       }
     };
-    return Promise.all(paths.map(describe)).then((files) => {
+    return Promise.all(dropped.map(describe)).then((files) => {
       if (preview.document !== document || document.revision !== message.revision) {
         refuse("The document changed while dropping. Try again.");
         return undefined;

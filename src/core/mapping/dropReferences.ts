@@ -5,6 +5,7 @@
  */
 
 import { stripThreadMarkers } from "../comments/inFileFormat";
+import * as path from "../path/hostPath";
 import { isImageFileName, relativeImageReference } from "./imageReference";
 
 /** How many files one drop may bring. */
@@ -67,17 +68,29 @@ function escapeLinkText(text: string): string {
   return text.replace(/[\\[\]]/gu, "\\$&");
 }
 
+/** A decoded address path that starts with a drive letter. */
+const DRIVE_PATH = /^\/[A-Za-z]:[\\/]/u;
+
+/** Two leading slashes or backslashes name a network file: another way to write a remote host. */
+const NETWORK_PATH = /^[\\/]{2}/u;
+
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-075
 /**
- * The local path a dropped `file:` address names (a Windows drive path keeps its backslashes), or
- * `undefined` for any other scheme, a remote host or an address that is not valid.
+ * The local path a dropped `file:` address names, normalized (no `.` or `..` part left; a Windows
+ * drive path takes backslashes), or `undefined` for any other scheme, a remote host, a network path
+ * or an address that is not valid. The address is decoded after it was parsed, so an encoded `..`
+ * is only resolved here.
  */
 export function droppedFilePath(uri: string): string | undefined {
   try {
     const url = new URL(uri);
     if (url.protocol !== "file:" || (url.hostname !== "" && url.hostname !== "localhost")) return undefined;
     const decoded = decodeURIComponent(url.pathname);
-    if (decoded.includes("\0")) return undefined;
-    return /^\/[A-Za-z]:\//u.test(decoded) ? decoded.slice(1).replace(/\//gu, "\\") : decoded;
+    if (decoded.includes("\0") || NETWORK_PATH.test(decoded)) return undefined;
+    // Resolving a POSIX path can uncover a drive or a network path (`/./C:/…`, `/./\server`).
+    const local = DRIVE_PATH.test(decoded) ? decoded : path.posix.resolve(decoded);
+    if (NETWORK_PATH.test(local)) return undefined;
+    return DRIVE_PATH.test(local) ? path.win32.resolve(local.slice(1)) : local;
   } catch {
     return undefined;
   }

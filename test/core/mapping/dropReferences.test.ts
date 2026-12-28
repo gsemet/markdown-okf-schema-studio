@@ -45,3 +45,16 @@ test("droppedFilePath reads local file addresses only", () => {
   assert.equal(droppedFilePath("file:///w/a%00.md"), undefined);
   assert.equal(droppedFilePath("not an address"), undefined);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S3
+test("droppedFilePath resolves an encoded .. and refuses a network path", () => {
+  assert.equal(droppedFilePath("file:///C:/ws/..%2F..%2FUsers/v/notes/secret.md"), "C:\\Users\\v\\notes\\secret.md");
+  assert.equal(droppedFilePath("file:///C:/ws/..%5C..%5Cx.md"), "C:\\x.md");
+  assert.equal(droppedFilePath("file:///w/..%2Foutside/other.md"), "/outside/other.md");
+  assert.equal(droppedFilePath("file:////server/share/a.md"), undefined);
+  // Other ways to write the same two: an encoded `\` after the drive, or in place of a slash.
+  assert.equal(droppedFilePath("file:///C:%5Cws%5C..%5C..%5Cx.md"), "C:\\x.md");
+  assert.equal(droppedFilePath("file:///.%2FC:/ws/..%5C..%5Cx.md"), "C:\\x.md");
+  assert.equal(droppedFilePath("file:///%5C%5Cserver/share/a.md"), undefined);
+  assert.equal(droppedFilePath("file:///.%2F%5Cserver/share/a.md"), undefined);
+});

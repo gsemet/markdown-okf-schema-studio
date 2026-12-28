@@ -49,11 +49,13 @@ async function dragFiles(page: Page, uris: string[], x: number, y: number, drop:
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S3
 /**
  * CR 146: in a real VS Code window, files dragged from the Explorer onto the preview in edit mode
  * show a drop marker at the nearest insertion point and, dropped, write a relative Markdown link
  * (a Markdown file, with its first heading as text) or an image (a picture) as a paragraph of its
- * own there; the rest of the source never changes. Screenshots go to `STUDIO_DROP_FILES_SHOTS`
+ * own there; the rest of the source never changes. An address that leaves the workspace by an encoded
+ * `..` (CR-722) is refused with a notice and writes nothing. Screenshots go to `STUDIO_DROP_FILES_SHOTS`
  * (default out/reports/e2e/drop-files) as `<tag>-<mode>-*.png`; tag `before` records the behaviour of
  * the unchanged code without failing the run. The theme comes from STUDIO_DROP_FILES_MODE (`cream` or `dark`).
  */
@@ -73,6 +75,10 @@ export async function run(): Promise<void> {
   });
   fs.mkdirSync(fixture.path("img"), { recursive: true });
   fs.writeFileSync(fixture.path("img/logo.png"), PNG);
+  // A Markdown file of no workspace folder: beside the checkout, as the Linux window also opens /tmp.
+  const outside = fs.mkdtempSync(path.join(path.dirname(path.resolve(__dirname, "../../..")), "studio-drop-outside-"));
+  const secret = path.join(outside, "secret.md");
+  fs.writeFileSync(secret, "# Outside heading\n");
   const workbench = vscode.workspace.getConfiguration("workbench");
   const originalTheme = workbench.inspect<string>("colorTheme")?.workspaceValue;
   const failures: string[] = [];
@@ -148,6 +154,25 @@ export async function run(): Promise<void> {
       expect("source after the image drop", source.getText(), afterImage);
       await waitForRender(source).catch(() => undefined);
       await shoot("3-image");
+      // 3. An address inside the fixture that leaves the workspace by an encoded `..` (CR-722).
+      assert.equal(vscode.workspace.getWorkspaceFolder(vscode.Uri.file(secret)), undefined, "the file is outside the workspace");
+      const escaping = pathToFileURL(fixture.directory).toString() + "/"
+        + path.relative(fixture.directory, secret).split(path.sep).map(encodeURIComponent).join("%2F");
+      const end = await lowerHalf("Second paragraph");
+      markProgress("drop-files: third drop (outside the workspace)");
+      await dragFiles(page, [escaping], end.x, end.y, true);
+      const notice = (): Promise<string> => withCurrentFrame(page, (frame) =>
+        frame.evaluate(() => window.document.querySelector(".sphinx-preview-selection-status")?.textContent ?? ""));
+      const refusal = "Only files inside a workspace folder can be dropped.";
+      // The unchanged source proves nothing before the drop is handled: wait for the notice first.
+      try {
+        await waitFor("the refusal notice", async () => await notice() === refusal, 5_000);
+      } catch {
+        // Recorded below (the unchanged code writes the link).
+      }
+      expect("notice after the outside drop", await notice(), refusal);
+      expect("source after the outside drop", source.getText(), afterImage);
+      await shoot("4-outside");
       await currentPreviewFrame(page);
       if (tag !== "before") assert.deepEqual(failures, [], failures.join("\n"));
       else console.log(`drop-files BEFORE state (not failing): ${JSON.stringify(failures)}`);
@@ -167,5 +192,6 @@ export async function run(): Promise<void> {
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
     await browser.close();
     fixture.dispose();
+    fs.rmSync(outside, { recursive: true, force: true });
   }
 }
