@@ -2,50 +2,57 @@
  * CR-728: the comment actions with the render worker. Each runs twice, in the worker and in the host:
  * the page is told the same, the document is written the same, and with the worker the host parses no
  * whole document. An edit made while a plan runs is planned again, and a listing for an old text or a
- * closed preview ends without a word.
+ * closed preview ends without a word. CR-732: the threads on an element of a diagram file also read
+ * that file, so they run in the Node worker, in a web worker and in the host, with the same results.
  */
 
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { after, test, type TestContext } from "node:test";
+import { after, afterEach, test, type TestContext } from "node:test";
 
 import { codeTargetAt } from "../../src/core/comments/codeTarget";
 import { type CommentJob, type CommentJobRunner, runCommentJob } from "../../src/core/comments/commentJobs";
 import { serializeSidecar } from "../../src/core/comments/commentModel";
-import { diagramTargetOf } from "../../src/core/comments/diagramTarget";
+import { type DiagramTarget, diagramTargetOf } from "../../src/core/comments/diagramTarget";
 import { readFlowchart } from "../../src/core/comments/flowchartSource";
 import { markerText, serializeThreadBlock } from "../../src/core/comments/inFileFormat";
-import { RenderCanceledError } from "../../src/core/render/renderPipeline";
+import {
+  COMMENT_PASSAGE_CHANGED_ALERT as CHANGED,
+} from "../../src/core/protocol/commentMessages";
+import { RenderCanceledError, renderPreviewSource } from "../../src/core/render/renderPipeline";
 import { serveSourceRenders } from "../../src/core/render/renderWorkerProtocol";
 import { loadEngine } from "../../src/core/render/mystEngine";
 import * as mystRenderer from "../../src/core/render/mystRenderer";
+import { MAX_INCLUDED_FILE_BYTES } from "../../src/core/security/resource-policy";
 import type { PreviewRenderer } from "../../src/host-api/previewRenderer";
 import { createEndpointRenderer, type RenderWorker } from "../../src/host-memory/endpointRenderer";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { createWorkerRenderer } from "../../src/node-services/renderWorker";
-import { BLOCK, DATE, fixture, root, settle, TEXT } from "./threadChangeFixture";
+import { BLOCK, DATE, FILE, fixture, root, settle, TEXT } from "./threadChangeFixture";
 
 type Fixture = ReturnType<typeof fixture>;
 type Options = NonNullable<Parameters<typeof fixture>[0]>;
 
 const worker = createWorkerRenderer();
 after(() => worker.dispose());
-/** The comment jobs the worker runs now. */
+/** The comment jobs the workers run now. */
 let running = 0;
-const renderer: PreviewRenderer = {
-  render: worker.render,
+/** `inner`, with its comment jobs counted while they run. */
+const tracked = (inner: PreviewRenderer): PreviewRenderer => ({
+  render: inner.render,
   comments: (async (...asked: Parameters<CommentJobRunner>) => {
     running += 1;
     try {
-      return await worker.comments!(...asked);
+      return await inner.comments!(...asked);
     } finally {
       running -= 1;
     }
   }) as CommentJobRunner,
-  warm: () => worker.warm(),
+  warm: () => inner.warm(),
   dispose: () => undefined,
-};
+});
+const renderer = tracked(worker);
 
 fs.writeFileSync(path.join(root, "part.md"), "Included words.\n");
 fs.writeFileSync(path.join(root, "a.png"), "png");
@@ -80,9 +87,21 @@ function selected(text: string, shown: string, words: string) {
 const lineOf = (text: string, value: string): number => text.split(/\r?\n/u).indexOf(value) + 1;
 const block = (line: number, endLine = line) => ({ kind: "block", line, endLine });
 
+/** The fixtures of the test that runs. */
+const made: Fixture[] = [];
+// As the manager does when a preview closes: no comment debounce of a test fires in the next one, where
+// its listing of a diagram file would be counted as a parse of that test.
+afterEach(() => {
+  for (const host of made.splice(0)) {
+    host.preview.disposed = true;
+    host.manager.comments.clear(host.preview);
+  }
+});
+
 /** The fixture of one run: besides the comments file and the `conf.py`, it reads the files on disk, as the worker does. */
 function hosted(options: Options, previewRenderer: PreviewRenderer | undefined): Fixture {
   const host = fixture({ ...options, previewRenderer });
+  made.push(host);
   const services = host.manager.host as unknown as { files: ReturnType<typeof createNodeFileSystem> };
   const faked = services.files;
   const real = createNodeFileSystem();
@@ -268,7 +287,7 @@ for (const [name, value] of Object.entries(CASES)) {
 }
 
 /** A web worker in this thread: its messages are copied and delivered later, as between two threads. */
-const webRenderer = createEndpointRenderer(createNodeFileSystem(), () => {
+const webRenderer = tracked(createEndpointRenderer(createNodeFileSystem(), () => {
   let toHost: Parameters<RenderWorker["onMessage"]>[0] = () => undefined;
   let toWorker: Parameters<Parameters<typeof serveSourceRenders>[0]["onMessage"]>[0] = () => undefined;
   serveSourceRenders({
@@ -281,7 +300,7 @@ const webRenderer = createEndpointRenderer(createNodeFileSystem(), () => {
     onError: () => undefined,
     terminate: () => undefined,
   };
-});
+}));
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-004#S4
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S4
@@ -292,6 +311,211 @@ test("CR-732: a comment on a diagram file with a web worker whose host answers t
   assert.deepEqual(inWorker.results, [[true, undefined], [true, undefined]]);
   assert.equal(inWorker.seen, inHost.seen);
   assert.match(inHost.seen, /"name":"B"/u, "the element is found in the file");
+});
+
+/** The three places the comment work and the renders of a preview run. */
+const PLACES = [["node", renderer], ["web", webRenderer], ["host", undefined]] as const;
+
+/** A diagram file that changes on disk, with a box, an arrow and its two ends. */
+const LIVE = "flowchart LR\n  A[Request] --> B[Review]\n  B -->|yes| C\n";
+/** `LIVE` with a statement written above its elements. */
+const MOVED = LIVE.replace("\n", "\n  Z --> A\n");
+const onLive = "# Title\n\n```{mermaid} live.mmd\n```\n\nAfter the diagram.\n";
+const liveElement = (text: string, body = LIVE): DiagramTarget =>
+  diagramTargetOf(readFlowchart(body)!.elements.find((one) => one.text === text)!, 1);
+/** Writes `content` into the file `name` of the document's folder; undefined: removes it. */
+function onDisk(name: string, content: string | undefined): void {
+  if (content === undefined) fs.rmSync(path.join(root, name), { force: true });
+  else fs.writeFileSync(path.join(root, name), content);
+}
+/** A diagram file of `size` bytes. */
+const sized = (size: number): string => `${LIVE}%% `.padEnd(size, "x");
+const targetWritten = (text: string): string | undefined => /<target [\s\S]*?<\/target>/u.exec(text)?.[0];
+
+/** What the host warned or logged. */
+function complaintsOf(host: Fixture): unknown[] {
+  const complaints: unknown[] = [];
+  Object.assign(host.manager.host.logger, {
+    error: (...args: unknown[]) => complaints.push(args), warn: (...args: unknown[]) => complaints.push(args),
+  });
+  Object.assign(host.manager.host.ui, {
+    showWarning: (message: string) => { complaints.push(message); return Promise.resolve(undefined); },
+  });
+  return complaints;
+}
+
+/** What the page is told of a thread on a box of a diagram file, at each state of the file. */
+async function fileStates(previewRenderer: PreviewRenderer | undefined, mark: string) {
+  const small = "flowchart TB\n  X --> Y\n";
+  onDisk("big-a.mmd", small);
+  onDisk("big-b.mmd", small);
+  onDisk("live.mmd", undefined);
+  const source = [
+    "# Title", "", "```{mermaid} big-a.mmd", "```", "", "```{mermaid} big-b.mmd", "```", "",
+    markerText("t_9", "start"), "", "```{mermaid} live.mmd", "```", "", markerText("t_9", "end"), "",
+    serializeThreadBlock("t_9", false, [{ id: "c_9", author: "Ada", createdAt: DATE, body: "why" }], "\n", liveElement("[Review]")),
+    "", `Run ${mark}.`, "",
+  ].join("\n");
+  const host = hosted({ text: source }, previewRenderer);
+  const complaints = complaintsOf(host);
+  const told = async (): Promise<unknown[]> => {
+    await listed(host);
+    await idle(host);
+    const [thread] = listings(host).at(-1)!.threads;
+    return [thread.targetNotFound ?? false, thread.orphaned, thread.target.name ?? null];
+  };
+  const states: Record<string, unknown[]> = {};
+  for (const [state, content] of [
+    ["missing", undefined],
+    ["appeared", LIVE],
+    ["moved", MOVED],
+    ["renamed", LIVE.replace(/\bB\b/gu, "E")],
+    ["deleted", small],
+    ["restored", LIVE],
+    ["removed", undefined],
+    ["back", LIVE],
+    ["too large", sized(MAX_INCLUDED_FILE_BYTES + 1)],
+    ["small again", LIVE],
+  ] as const) {
+    onDisk("live.mmd", content);
+    states[state] = await told();
+  }
+  // Two files of the largest size a diagram file has use up the include budget of a render.
+  onDisk("big-a.mmd", sized(MAX_INCLUDED_FILE_BYTES));
+  onDisk("big-b.mmd", sized(MAX_INCLUDED_FILE_BYTES));
+  states["over the budget"] = await told();
+  onDisk("big-a.mmd", small);
+  onDisk("big-b.mmd", small);
+  states["within the budget"] = await told();
+  assert.equal(host.document.getText(), source, "nothing is written");
+  assert.deepEqual(complaints, []);
+  return states;
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-004#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-088#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S8
+test("CR-732: a diagram file changed on disk: the same threads from the Node worker, the web worker and the host", async () => {
+  const states = [];
+  for (const [mark, previewRenderer] of PLACES) states.push(await fileStates(previewRenderer, mark));
+  const [first, ...others] = states;
+  for (const other of others) assert.deepEqual(other, first);
+  const name = first!.appeared![2];
+  assert.ok(name);
+  assert.ok(first!.renamed![2] && first!.renamed![2] !== name, "told with its new name");
+  const found = [false, false, name];
+  const lost = [true, false, null];
+  assert.deepEqual(first, {
+    missing: lost, appeared: found, moved: found, renamed: [false, false, first!.renamed![2]], deleted: lost,
+    restored: found, removed: lost, back: found, "too large": lost, "small again": found,
+    "over the budget": lost, "within the budget": found,
+  });
+});
+
+/** A new-comment box on an element of `LIVE`, and what the file holds when the box is saved. */
+interface BoxCase {
+  name: string;
+  element: string;
+  now: string | undefined;
+  /** The block that names the file moves in the document too. */
+  movedBlock?: true;
+  /** The preview has not drawn the file again when the page asks. */
+  notRedrawn?: true;
+}
+
+const BOX_CASES: readonly BoxCase[] = [
+  { name: "a moved box", element: "[Review]", now: MOVED },
+  { name: "a moved arrow in a moved block", element: "-->|yes|", now: MOVED, movedBlock: true },
+  { name: "another text", element: "[Review]", now: LIVE.replace("[Review]", "[Check]") },
+  { name: "another id", element: "[Review]", now: LIVE.replace("B[Review]", "E[Review]") },
+  { name: "another end of the arrow", element: "-->|yes|", now: LIVE.replace("| C", "| D") },
+  { name: "a removed file", element: "[Review]", now: undefined },
+  { name: "another text, not drawn again", element: "[Review]", now: LIVE.replace("[Review]", "[Check]"), notRedrawn: true },
+];
+
+/** The preview renders the document and its diagram files as they are now, where its renders run. */
+async function draw(host: Fixture, previewRenderer: PreviewRenderer | undefined): Promise<void> {
+  const text = host.document.getText();
+  const input = { text, documentPath: FILE, workspaceRoot: root, restrictedReads: false };
+  const drawn = previewRenderer
+    ? await previewRenderer.render(input)
+    : await renderPreviewSource(input, createNodeFileSystem());
+  const { diagramFiles: _old, ...stage } = host.preview.stage!;
+  host.preview.stage = {
+    ...stage, sourceText: text, activeDocumentRevision: host.document.revision,
+    ...(drawn.diagramFiles ? { diagramFiles: drawn.diagramFiles } : {}),
+  };
+}
+
+/** Opens the box, changes the file, then does what a reloaded page and its Save do. */
+async function savedBox(one: BoxCase, previewRenderer: PreviewRenderer | undefined, mark: string) {
+  onDisk("live.mmd", LIVE);
+  const host = hosted({ text: `${onLive}\nRun ${mark}.\n` }, previewRenderer);
+  const complaints = complaintsOf(host);
+  await draw(host, previewRenderer);
+  await host.request("previewCommentBoxOpen", { boxId: "box-1" });
+  onDisk("live.mmd", one.now);
+  if (one.movedBlock) await host.store.applyEdits(host.document, [{ start: 0, end: 0, text: "New words.\n\n" }]);
+  if (!one.notRedrawn) await draw(host, previewRenderer);
+  const before = host.document.getText();
+  // The lines the page picked, on the text the box was opened on.
+  const passage = { boxId: "box-1", selection: block(3, 4), target: liveElement(one.element) };
+  await host.request("previewCommentBoxLocate", passage);
+  await host.request("previewCommentCreate", { ...passage, body: "why?" });
+  await idle(host);
+  const located = host.posted.find((message) => message.type === "previewCommentBoxLocateResult")!;
+  return {
+    located: { line: located.place?.line, conflict: located.conflict ?? false, reason: located.reason },
+    results: host.results().map((result) => [result.ok, result.reason, result.conflict ?? false]),
+    target: targetWritten(host.document.getText()),
+    untouched: host.document.getText() === before,
+    complaints,
+  };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-004#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-084#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-085#S2
+test("CR-732: a diagram file changed while the box is open: the same save from the Node worker, the web worker and the host", async () => {
+  for (const one of BOX_CASES) {
+    const saved = [];
+    for (const [mark, previewRenderer] of PLACES) saved.push(await savedBox(one, previewRenderer, mark));
+    const [first, ...others] = saved;
+    for (const other of others) assert.deepEqual(other, first, one.name);
+    const line = one.movedBlock ? 5 : 3;
+    if (one.now === MOVED) {
+      const expected = serializeThreadBlock("t_0", false, [], "\n", liveElement(one.element, MOVED));
+      assert.deepEqual(first, {
+        located: { line, conflict: false, reason: undefined }, results: [[true, undefined, false]],
+        target: targetWritten(expected), untouched: false, complaints: [],
+      }, one.name);
+    } else {
+      // Until the preview draws the file again, the box stays where it is: the Save tells.
+      const located = one.notRedrawn
+        ? { line, conflict: false, reason: undefined }
+        : { line: undefined, conflict: true, reason: CHANGED };
+      assert.deepEqual(first, {
+        located, results: [[false, CHANGED, true]], target: undefined, untouched: true,
+        complaints: [`Could not save the comment: ${CHANGED}`],
+      }, one.name);
+    }
+  }
+});
+
+// The Node worker only: the web worker of these tests runs in this thread, where its parses count.
+// @tests_req SwRS-MDOKFSTUDIO-WORK-004#S4
+test("CR-732: with the worker no listing, plan or box location on a diagram file parses on the host thread", async (t) => {
+  const count = await counting(t);
+  const before = count();
+  await fileStates(renderer, "counted files");
+  assert.equal(count() - before, 0, "listing");
+  for (const one of BOX_CASES) {
+    await savedBox(one, renderer, "counted box");
+    assert.equal(count() - before, 0, one.name);
+  }
+  // The count does see the work when the host does it.
+  await savedBox(BOX_CASES[0]!, undefined, "counted in the host");
+  assert.ok(count() > before);
 });
 
 /** Opens a comment box on a passage of `text`, edits the document, then asks where the passage is. */

@@ -49,6 +49,7 @@ tested_in_files:
 - test/page/commentHighlightBlocksInChromium.test.ts
 - test/page/modules/commentDocumentThreads.test.ts
 - test/page/widthVerdictsInChromium.test.ts
+- test/session/commentWorkerHosts.test.ts
 - test/session/diagramComments.test.ts
 - test/session/diagramFileComments.test.ts
 - test/session/documentComments.requirements.test.ts

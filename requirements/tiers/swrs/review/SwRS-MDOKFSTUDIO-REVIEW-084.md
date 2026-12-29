@@ -47,6 +47,7 @@ tested_in_files:
 - test/core/protocol/pageToHost.test.ts
 - test/host-web/webStudio.test.ts
 - test/integration/commentDraftWindow.ts
+- test/session/commentWorkerHosts.test.ts
 - test/session/concurrentComments.test.ts
 - test/session/diagramCreate.test.ts
 - test/session/diagramFileComments.test.ts
