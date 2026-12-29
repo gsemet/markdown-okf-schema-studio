@@ -27,9 +27,12 @@ derived_by: []
 default_owner_email: gaetan@xeberon.net
 implemented_in_files:
 - src/core/preview/styles/contentBlockStyles.ts
+- src/core/preview/styles/editModeStyles.ts
+- src/page/features/blockMoves.ts
 tested_in_files:
 - test/core/preview/previewStyles.test.ts
 - test/page/blockEditorInChromium.test.ts
+- test/visual/deleteBlockBarScenarios.ts
 ---
 
 ## A click near a horizontal rule opens its editor
@@ -41,7 +44,7 @@ When a writer clicks just above or below the line of a horizontal rule in edit m
 ### Scenario S1 (nominal): Click above or below the line
 
 - GIVEN a rendered page with a horizontal rule and edit mode on
-- WHEN the writer clicks 10 px above or below the line of the rule
+- WHEN the writer clicks 10 px above or below the line of the rule, anywhere across the column, its left edge included
 - THEN the click lands on the rule and opens its block editor
 
 ### Scenario S2 (boundary): Spacing unchanged
@@ -53,8 +56,9 @@ When a writer clicks just above or below the line of a horizontal rule in edit m
 ### Verification notes
 
 - Method: test/core/preview/previewStyles.test.ts (the hr rule has 12px padding, content-box and a margin reduced by the padding); visual scenarios palette-slash/v23-edit-bar-tooltip-rule-cream-900 and v24-edit-bar-tooltip-rule-dark-900 (element at 10 px above and below the line is the rule, box 25 px tall).
+- Method: test/page/blockEditorInChromium.test.ts (the move and Delete block buttons of the insert point in front of a rule end above its zone at several zooms; a click 10 px above the line at the x of each of them opens the rule; in front of other blocks the buttons keep their size); visual scenarios block-editing/v60-delete-block-bar-rule-light-900 and v61-delete-block-bar-rule-dark-900 (the bar above a rule).
 - Criteria: The rule box is at least 24 px tall and document.elementFromPoint 10 px above and below its line returns the rule.
-- Details: the horizontal rule box is 25 px tall: the 1 px line plus 12 px of transparent padding above and below, taken from the margin so that the page spacing is unchanged; a click within 12 px of the line opens the rule's block editor, which SwRS-MDOKFSTUDIO-EDIT-005 specifies.
+- Details: the horizontal rule box is 25 px tall: the 1 px line plus 12 px of transparent padding above and below, taken from the margin so that the page spacing is unchanged; a click within 12 px of the line opens the rule's block editor, which SwRS-MDOKFSTUDIO-EDIT-005 specifies. In front of a rule, the move and Delete block buttons of the insert point are less tall, so that they end above that zone.
 
 ### Related requirements
 

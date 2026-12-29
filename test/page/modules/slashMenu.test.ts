@@ -1315,3 +1315,14 @@ test("the Full palette adds the chart and PlantUML buttons after those of MyST, 
   for (const query of ["plantuml", "uml"]) assert.equal(found("full", query)[0], "plantuml", "/" + query);
   for (const mode of ["myst", "full"] as const) assert.equal(found(mode, "tab-set")[0], "tabs", mode + " /tab-set");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-115#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-005#S1
+test("a sample chosen with a query typed in the middle of a paragraph goes after it, in one replacement", () => {
+  const h = setup("gfm", "one two\n\nNext.");
+  h.box.selectionStart = h.box.selectionEnd = 4;
+  h.type("/mermaid");
+  h.key("Enter");
+  assert.equal(h.box.edits.length, 1);
+  assert.match(h.box.value, /^one two\n\n```mermaid\n[\s\S]*\n```\n\nNext\.$/u);
+});

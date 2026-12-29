@@ -4,8 +4,7 @@ id: SwRS-MDOKFSTUDIO-EDIT-097
 uuid: 87eb9197-6b57-4a24-841a-4dd09a11d04d
 title: "The Definition list button adds a definition under the selection"
 description: "When the writer presses Definition list, Markdown OKF Studio SHALL add
-  a definition line below the touched lines and select its text, or insert a sample
-  term and definition after the text when nothing is selected."
+  a definition line below the touched lines and select its text, or insert a sample term and definition after the paragraph that holds the caret when nothing is selected."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -29,6 +28,7 @@ implemented_in_files:
 - src/page/modules/blockEditActions.ts
 tested_in_files:
 - test/page/modules/editActions.test.ts
+- test/page/modules/sampleInsertion.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -36,7 +36,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer presses Definition list, Markdown OKF Studio SHALL add a definition line below the touched lines and select its text, or insert a sample term and definition after the text when nothing is selected.
+When the writer presses Definition list, Markdown OKF Studio SHALL add a definition line below the touched lines and select its text, or insert a sample term and definition after the paragraph that holds the caret when nothing is selected.
 
 ### Scenario S1 (nominal): Selection
 
@@ -59,6 +59,7 @@ When the writer presses Definition list, Markdown OKF Studio SHALL add a definit
 ### Verification notes
 
 - Method: test/page/modules/editActions.test.ts, through test/page/modules/editActions.test.ts (unit test "deflist makes the selection the term and selects the definition": scenarios Selection, Sample and The term text)
+- Method: test/page/modules/sampleInsertion.test.ts (the sample with the caret in the middle of a paragraph).
 - Criteria: The text of the term is not changed.
 - Details: the definition line is written : Definition.
 

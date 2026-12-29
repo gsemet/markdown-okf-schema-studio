@@ -384,7 +384,7 @@ export function installEditorChrome(rt: PageRuntime): EditorChrome {
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-126
   // The Card and Grid forms (palette buttons and the `/` menu): they take the link panel's slot, so
   // typing, a click in the text box and the end of the editor close them the same way. Insert
-  // writes the directive after the selection remembered when the form opened.
+  // writes the directive after the paragraph of the selection remembered when the form opened.
   const openDirectivePanel: EditorChrome["openDirectivePanel"] = (control, onFallbackInput, kind) => {
     const edit = state.activeBlockEdit;
     if (!edit || edit.finishing || edit.textarea !== control || !edit.palette) return;
@@ -664,10 +664,6 @@ export function installEditorChrome(rt: PageRuntime): EditorChrome {
     if (!state.editMode || state.activeFrontmatterEdit) return;
     if (state.activeBlockEdit) {
       if (state.activeBlockEdit.finishing || state.activeBlockEdit.selectedCell) return;
-      if (state.activeBlockEdit.target === figure) {
-        if (state.activeBlockEdit.textarea) openFigurePanel(state.activeBlockEdit.textarea, () => undefined, true);
-        return;
-      }
       rt.blockEditor.saveBlockEdit();
       return;
     }

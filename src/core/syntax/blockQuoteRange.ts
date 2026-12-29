@@ -83,7 +83,7 @@ function cellCount(row: string): number {
  * for kinds 6 and 7 (kind 7 only with `kind7`: no paragraph is open, kind 7 cannot interrupt
  * one), `undefined` when the line starts none or the block already ends on it.
  */
-function htmlBlockEnd(line: string, kind7: boolean): RegExp | "blank" | undefined {
+export function htmlBlockEnd(line: string, kind7: boolean): RegExp | "blank" | undefined {
   for (const [start, end] of HTML_BLOCK_ENDS) {
     if (start.test(line)) return end.test(line) ? undefined : end;
   }

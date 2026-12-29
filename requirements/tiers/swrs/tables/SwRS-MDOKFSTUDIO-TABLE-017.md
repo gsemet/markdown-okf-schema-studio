@@ -32,6 +32,7 @@ implemented_in_files:
 - src/page/modules/tableEditActions.ts
 tested_in_files:
 - test/page/modules/editActions.test.ts
+- test/page/modules/sampleInsertion.test.ts
 - test/page/modules/tableInsertAfterTable.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -55,7 +56,7 @@ When a writer runs Table with caption, Markdown OKF Studio SHALL wrap the pipe t
 ### Scenario S3 (nominal): Caret in a paragraph
 - GIVEN the caret in a paragraph
 - WHEN Table with caption is run
-- THEN a :::{table} Caption directive holding a two-column table with one empty row is inserted on its own lines, after the selection, with the word Caption selected
+- THEN a :::{table} Caption directive holding a two-column table with one empty row is inserted on its own lines, after the paragraph, which stays whole, with the word Caption selected
 
 ### Scenario S4 (boundary): Caret in another table form
 - GIVEN the caret in a {list-table} or an HTML table
@@ -64,6 +65,7 @@ When a writer runs Table with caption, Markdown OKF Studio SHALL wrap the pipe t
 
 ### Verification notes
 - Method: test/page/modules/editActions.test.ts (T30: tableCaption wraps the pipe table at the caret, or inserts a new one; wrap and paragraph scenarios; the list-table and HTML table rows are in test/page/modules/tableInsertAfterTable.test.ts; the "Already captioned" refusal is asserted by the same T30 test; the mode rule is checked by the test that ref, doc, cite, dropdown, tableCaption and roleKbd are myst-only without shortcut).
+- Method: test/page/modules/sampleInsertion.test.ts (the captioned table with the caret in the middle of a paragraph, and with a selection).
 - Criteria: The wrapped or inserted text and the selection of the word Caption.
 
 ### Related requirements

@@ -114,8 +114,8 @@ An admonition is one undoable edit around the touched lines.
   - [SwRS-MDOKFSTUDIO-EDIT-098](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-098.md): The Math button writes the selection as inline or display math
   - [SwRS-MDOKFSTUDIO-EDIT-099](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-099.md): The Label button writes a label line above the block
   - [SwRS-MDOKFSTUDIO-EDIT-124](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-124.md): The type list opens when the caret is on an alert or admonition type
-  - [SwRS-MDOKFSTUDIO-EDIT-125](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-125.md): The Card form writes a MyST card after the selection
-  - [SwRS-MDOKFSTUDIO-EDIT-126](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-126.md): The Grid form writes a MyST grid of cards after the selection
+  - [SwRS-MDOKFSTUDIO-EDIT-125](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-125.md): The Card form writes a MyST card after the paragraph
+  - [SwRS-MDOKFSTUDIO-EDIT-126](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-126.md): The Grid form writes a MyST grid of cards after the paragraph
   - [SwRS-MDOKFSTUDIO-EDIT-127](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-127.md): The Code-block button edits a MyST code-block directive in a form
   - [SwRS-MDOKFSTUDIO-EDIT-129](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-129.md): Inline marker buttons toggle their markers around the selection
   - [SwRS-MDOKFSTUDIO-EDIT-131](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-131.md): Starter blocks insert a chart, a diagram or content tabs

@@ -5,7 +5,7 @@ uuid: e014bb68-5c90-4609-8605-0a8b34568d1a
 title: "The Admonition button wraps lines in a colon fence of a type"
 description: "When the writer presses Admonition and chooses a type from its menu,
   Markdown OKF Studio SHALL wrap the touched lines in a colon fence of that type,
-  or insert an empty fence with the caret on its empty body line when nothing is selected."
+  or insert an empty fence after the paragraph that holds the caret, with the caret on its empty body line, when nothing is selected."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -40,6 +40,7 @@ implemented_in_files:
 tested_in_files:
 - test/page/modules/editActions.test.ts
 - test/page/modules/editPalette.test.ts
+- test/page/modules/sampleInsertion.test.ts
 - test/page/runtimePaletteActions.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
@@ -49,7 +50,7 @@ supersedes: []
 
 ### Normative behavior
 
-When the writer presses Admonition and chooses a type from its menu, Markdown OKF Studio SHALL wrap the touched lines in a colon fence of that type, or insert an empty fence with the caret on its empty body line when nothing is selected.
+When the writer presses Admonition and chooses a type from its menu, Markdown OKF Studio SHALL wrap the touched lines in a colon fence of that type, or insert an empty fence after the paragraph that holds the caret, with the caret on its empty body line, when nothing is selected.
 
 ### Scenario S1 (nominal): The menu of eleven types
 
@@ -69,7 +70,7 @@ When the writer presses Admonition and chooses a type from its menu, Markdown OK
 | --- | --- | --- |
 | The lines one, two and three with the first two selected | warning | The first two lines are inside `:::{warning}` and `:::`, the body is selected and three is outside |
 | A selection from the start of one to the start of two | note | Only the first line is wrapped |
-| No selection | a type | An empty fence set apart by blank lines is inserted, with the caret on the empty body line |
+| No selection | a type | An empty fence set apart by blank lines is inserted after the paragraph that holds the caret, with the caret on the empty body line |
 | A selection with list item lines | a type | The list item lines stay together inside the fence |
 
 ### Scenario S4 (nominal): The fence has one colon more than the longest fence inside
@@ -119,6 +120,7 @@ Only the ten types, custom and the three version types of the `/` menu (SwRS-MDO
 
 - Method: test/page/modules/editActions.test.ts, through test/page/modules/editActions.test.ts (unit tests "the MyST actions are myst-only with no shortcut; sub and sup also work in a cell": scenarios "The menu of eleven types" and "Other modes"; "admonition wraps the touched lines in a colon fence and selects the body", "admonition without a selection inserts an empty body with the caret in it", "a selection ending at a line start does not pull that line into the admonition", "admonition keeps list items together and ignores an unknown type", "admonition uses one more colon than the longest fence inside": the wrap, fence and refusal scenarios)
 - Method: test/page/modules/editActions.test.ts (unit tests "custom admonition writes a titled block with a class and selects the title": Custom wrap, empty and option line; "dropdown inserts a note with :class: dropdown or wraps the touched lines": Dropdown sample and nested fence)
+- Method: test/page/modules/sampleInsertion.test.ts (Admonition and Dropdown with the caret in the middle of a paragraph).
 - Criteria: The option values are note, tip, important, warning, caution, danger, attention, error, hint, seealso and custom; list item lines of the selection stay together inside the fence; the colon count is the longest fence inside plus one and at least three; only the ten types and custom are accepted.
 - Details: the fence is written :::{type} and closed by :::; the types are the ten of the menu and custom, any other type or no type is refused (scenario Unknown or missing type).
 

@@ -4,7 +4,7 @@ id: SwRS-MDOKFSTUDIO-DIAG-005
 uuid: 309dea1a-1462-48cf-a653-8f69219c50c4
 title: "The Mermaid action inserts a starter flowchart in GFM mode"
 description: "When a writer picks Mermaid in the GFM edition palette or slash menu,
-  Markdown OKF Studio SHALL insert a starter flowchart fence after the selection,
+  Markdown OKF Studio SHALL insert a starter flowchart fence after the paragraph that holds the caret,
   set apart from the text around it, with the label Start selected."
 project: markdown-okf-schema-studio
 scope: diagrams
@@ -37,6 +37,7 @@ tested_in_files:
 - test/core/render/mystPaletteRendering.test.ts
 - test/page/modules/editActions.test.ts
 - test/page/modules/editPalette.test.ts
+- test/page/modules/sampleInsertion.test.ts
 - test/page/modules/slashMenu.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []
@@ -46,13 +47,13 @@ supersedes: []
 
 ### Normative behavior
 
-When a writer picks Mermaid in the GFM edition palette or slash menu, Markdown OKF Studio SHALL insert a starter flowchart fence after the selection, set apart from the text around it, with the label Start selected.
+When a writer picks Mermaid in the GFM edition palette or slash menu, Markdown OKF Studio SHALL insert a starter flowchart fence after the paragraph that holds the caret, set apart from the text around it, with the label Start selected.
 
 ### Scenario S1 (nominal): Insert after text
 
 - GIVEN the caret at the end of a paragraph
 - WHEN the writer picks Mermaid
-- THEN a blank line and the fenced mermaid flowchart are inserted after the selection and the word Start is selected
+- THEN a blank line and the fenced mermaid flowchart are inserted after the paragraph and the word Start is selected
 
 ### Scenario S2 (boundary): Empty document
 
@@ -79,6 +80,7 @@ When a writer picks Mermaid in the GFM edition palette or slash menu, Markdown O
 - Method: test/core/palette/paletteActions.test.ts (GFM mode offers Mermaid, other modes: the registry entry lists mode gfm only)
 - Method: test/page/modules/editPalette.test.ts (GFM mode offers Mermaid, other modes do not: the palette)
 - Method: test/page/modules/slashMenu.test.ts (the aliases diagram, chart, graph and flowchart resolve to Mermaid)
+- Method: test/page/modules/sampleInsertion.test.ts (the flowchart with the caret in the middle of a paragraph, and with a selection).
 - Criteria: The inserted text renders as a Mermaid diagram figure; the registry entry lists mode gfm only and the aliases resolve to it.
 - Detail: the starter block is a fenced mermaid block with a top-down flowchart from a node labelled Start to a node labelled End, the label Start selected.
 
