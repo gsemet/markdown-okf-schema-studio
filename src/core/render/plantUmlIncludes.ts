@@ -376,6 +376,10 @@ const withoutTrailingComment = (line: string): string => {
   return open >= 0 && /'\/[ \t]*$/u.test(line) ? line.slice(0, open) : line;
 };
 
+/** The part of an include or theme argument that says whether it names the standard library. */
+const libraryArgument = (argument: string): string =>
+  argument.trimStart().startsWith("<") ? withoutTrailingComment(argument) : argument;
+
 /** The text with every block comment (`/'` ... `'/`) replaced by `replacement`; an unclosed one stays. */
 function withoutBlockComments(text: string, replacement: string): string {
   let output = "";
@@ -663,7 +667,7 @@ export async function findEscapingPlantUmlInclude(
         const usual = directive?.toLowerCase() !== "includeurl" && /^\s/u.test(include ?? "");
         if (include?.trim() && (usual || !narrow)) {
           widened ||= !usual;
-          const library = includeNames(withoutTrailingComment(include)).every(isStandardLibrary);
+          const library = includeNames(libraryArgument(include)).every(isStandardLibrary);
           const names = (value: string): string[] => library ? [] : includeNames(value).filter((name) => !isStandardLibrary(name));
           const urls = directive?.toLowerCase() === "import" ? undefined : WEB_URL;
           const refusal = await examine(include, names, urls, true, baseDirectory, depth);
@@ -673,7 +677,7 @@ export async function findEscapingPlantUmlInclude(
         }
         const theme = THEME_LINE.exec(line);
         if (theme?.[2]?.trim()) {
-          const library = isStandardLibrary(themeFolder(withoutTrailingComment(theme[2])));
+          const library = isStandardLibrary(themeFolder(libraryArgument(theme[2])));
           const refusal = await examine(
             `${themeFolder(theme[2])}/puml-theme-${unquoted(theme[1] as string)}.puml`,
             (name) => library || isStandardLibrary(name.slice(0, name.lastIndexOf("/puml-theme-"))) ? [] : [name],
