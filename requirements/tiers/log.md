@@ -2,6 +2,13 @@
 
 ## 2026-12-29
 
+### A closing context tag under a line of text shows nothing: SwRS-MDOKFSTUDIO-MYST-005 S4 and S10
+
+Reason: CR-736. A context tag written directly under a line of text is part of that paragraph and shows nothing, but its closing tag showed as literal text. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-MYST-005 (proposed): S10 is new, for the closing tag whose opening tag is a line of a paragraph above it in the same container; S4 points to it.
+- Verification: test/core/render/mystScenarios.test.ts, test/core/render/linearScans.test.ts, test/core/render/contextTagDepth.test.ts and test/core/comments/inFilePlacement.test.ts.
+
 ### Faster first preview in a large workspace: SwRS-MDOKFSTUDIO-WORK-004 verification notes updated
 
 Reason: the first preview of a small Markdown file in a large workspace waited for costs that do not depend on the file. No normative behaviour and no scenario changes.

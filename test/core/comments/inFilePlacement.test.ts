@@ -1015,3 +1015,24 @@ test("a comment placed, and a thread moved, beside comments that hold one anothe
   assert.equal(ids.length, 2, moved);
   assert.ok(!ids.includes("t_old"), ids.join(" "));
 });
+
+// The page shows nothing of the closing tag: a comment near it changes nothing of that, and its
+// deletion gives the source back.
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S10
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-046#S2
+test("a comment in text between context tags under a line of text is written and deleted", async () => {
+  for (const [source, from] of [
+    ["Some text.\n<context>\n\nHeld words.\n\n</context>\n", "text"],
+    ["Some text.\n<context>\n\nHeld words.\n\n</context>\n", "words"],
+    ["Some text.\n<context>\n> [!NOTE]\n> Alerted words.\n</context>\n\nAfter it.\n", "Alerted"],
+    ["> Some text.\n> <context>\n>\n> Held words.\n>\n> </context>\n", "Held"],
+    ["- Some text.\n  <context>\n\n  Held words.\n\n  </context>\n", "text"],
+    ["Some text.\n<outer>\n<inner>\n\nHeld words.\n\n</inner>\n</outer>\n", "words"],
+  ] as const) {
+    const after = await place(source, around(source, from));
+    await assertUnchanged(source, after);
+    assert.doesNotMatch(await studio(after), /&#x3C;\//u, after);
+    const { threads } = await readThreadSource(after);
+    assert.equal(applyTextEdits(after, planDelete(after, threads[0]!)!), source);
+  }
+});

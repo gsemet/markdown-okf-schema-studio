@@ -18,6 +18,7 @@ import { htmlTagLines } from "../../../src/core/render/mystBoxLines";
 import { normalizeContextTagContainers } from "../../../src/core/render/mystContextTags";
 import { expandToctrees, firstHeading, type GridNode } from "../../../src/core/render/mystGridToctree";
 import type { MystNode } from "../../../src/core/render/mystNode";
+import { renderMyst } from "../../../src/core/render/mystRenderer";
 import { detectMystSyntax } from "../../../src/core/render/mystSyntaxDetect";
 import { withinAsync } from "../../shared/hostileInputs";
 import { createPlatformMemoryFileSystem } from "../../shared/memoryHostPaths";
@@ -94,6 +95,13 @@ test("a tag name followed by 100,000 spaces and no > is read within a second, as
   const tree = rootOf(html(`<a${" ".repeat(100_000)}<`));
   await quickly(() => normalizeContextTagContainers(tree));
   assert.equal(tree.children![0]!.type, "html");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S10
+test("a document of 20,000 context tags that nothing closes is rendered within three seconds", async () => {
+  await renderMyst("Loads the engine.\n");
+  const { html } = await quickly(() => renderMyst("<x>\n\n".repeat(20_000)), 3000);
+  assert.equal(html.split("&#x3C;x>").length - 1, 20_000);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-005#S10

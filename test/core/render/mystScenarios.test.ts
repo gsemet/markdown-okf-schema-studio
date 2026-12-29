@@ -166,6 +166,64 @@ test("a GitHub alert between context tags hides nothing, however the tag lines a
   }
 });
 
+const ALERT = "> [!NOTE]\n> Alerted.";
+
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S10
+test("a closing context tag shows nothing when its opening tag is a line of a paragraph above", async () => {
+  for (const source of [
+    `Some text.\n<context>\n${ALERT}\n</context>`,
+    `Some text.\n<context>\n\n${ALERT}\n\n</context>`,
+    `Some text.\n<context>\n${ALERT}\n</context>\nAfter.`,
+    `> Some text.\n> <context>\n> ${ALERT.replaceAll("\n", "\n> ")}\n> </context>`,
+    `- Some text.\n  <context>\n  ${ALERT.replaceAll("\n", "\n  ")}\n  </context>`,
+    `- item\n\n  > Some text.\n  > <context>\n  >\n  > Alerted.\n  >\n  > </context>`,
+    `Some text.\n<outer>\n<inner>\n${ALERT}\n</inner>\n</outer>`,
+    `Some text.\n<context>\n:::{card} Title\n${ALERT}\n:::\n</context>`,
+    `Some text.\n<context>\n\n- Alerted.\n\n</context>`,
+    `Some text.\r\n<context>\r\n> [!NOTE]\r\n> Alerted.\r\n</context>`,
+    // A review thread marker shows nothing: the opening tag is still alone on its line.
+    "Some <!-- COMMENT:t_1:start -->text.\n<context><!-- COMMENT:t_1:end -->\n\nAlerted.\n\n</context>\n\n"
+      + "<!-- COMMENT:t_1:thread\n<comment id=\"c_1\" name=\"Ada\" date=\"2026-12-10T10:00:00.000Z\">\nwhy?\n</comment>\n-->",
+  ]) {
+    for (const html of await renderBothWays(source)) {
+      const shown = textContent(html).replace(/\s+/gu, " ");
+      assert.doesNotMatch(shown, /<\/?(?:context|outer|inner)>/u, source);
+      assert.match(shown, /Some text\..*Alerted\./u, source);
+      if (source.includes("After.")) assert.match(shown, /After\./u, source);
+      assert.equal(byClass(html, "myst-context-admonition").length, 0, source);
+    }
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S4
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S10
+test("a closing context tag with no such opening line stays visible, and a later pair still makes its panel", async () => {
+  for (const [source, literals, panels] of [
+    ["Held.\n\n</context>", 1, 0],
+    ["See <context> here.\n\n</context>", 1, 0],
+    ["Some text.\n<other>\n\n</context>", 1, 0],
+    // The opening tag is the text of another container.
+    ["- <context>\n\n</context>", 1, 0],
+    ["> Some text.\n> <context>\n\n</context>", 1, 0],
+    ["- Some text.\n  <context>\n\n</context>", 1, 0],
+    // An opening tag on a line of its own block, which stays visible, opens nothing.
+    ["<context>\n\n</other>\n\n</context>", 1, 0],
+    // The closing tag stands above the line.
+    ["</context>\n\nSome text.\n<context>", 1, 0],
+    // One opening line takes one closing tag.
+    ["Some text.\n<context>\n\n</context>\n\n</context>", 1, 0],
+    ["Some text.\n<context>\nHeld.\n</context>\n\n</context>", 1, 0],
+    ["</context>\n\n<context>\n\nHeld.\n\n</context>", 1, 1],
+    ["Some text.\n<context>\n\nHeld.\n\n</context>\n\n<context>\n\nHeld.\n\n</context>", 0, 1],
+  ] as const) {
+    const html = await render(source);
+    const found = byClass(html, "myst-context-admonition");
+    assert.equal(found.length, panels, source);
+    const titles = found.map(titleOf).join("");
+    assert.equal(textContent(html).replace(titles, "").split("</context>").length - 1, literals, source);
+  }
+});
+
 /** `part` rendered as the document itself, then as a document that another one includes. */
 async function renderBothWays(part: string): Promise<Root[]> {
   const included = await renderMyst("Top.\n\n```{include} part.md\n```\n", {

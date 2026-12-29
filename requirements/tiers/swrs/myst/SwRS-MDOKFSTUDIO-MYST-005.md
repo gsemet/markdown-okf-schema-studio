@@ -35,6 +35,8 @@ scenarios:
   title: Deeply nested context tags in one HTML block
 - id: S9
   title: A tag name followed by a long run of spaces
+- id: S10
+  title: A closing tag under an opening tag that is a line of a paragraph shows nothing
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -42,6 +44,7 @@ implemented_in_files:
 - src/core/render/mystContextTags.ts
 - src/core/render/mystGithubAlerts.ts
 tested_in_files:
+- test/core/comments/inFilePlacement.test.ts
 - test/core/render/contextTagDepth.test.ts
 - test/core/render/contextTagSplit.test.ts
 - test/core/render/linearScans.test.ts
@@ -83,7 +86,7 @@ When a document holds a lower-case context tag alone on its line with a matching
 
 - GIVEN a context tag with a missing or mismatched closing tag, a tag with attributes, a self-closing tag, or an inner pair with a missing closing tag
 - WHEN the preview renders
-- THEN the tag and its body show as literal text and no panel is made, the unpaired inner tag staying literal text inside the outer panel
+- THEN the tag and its body show as literal text and no panel is made, the unpaired inner tag staying literal text inside the outer panel; a closing tag whose opening tag is a line of a paragraph above it is the case of S10
 
 ### Scenario S5 (refusal): Non-context tags are never grouped
 
@@ -121,13 +124,30 @@ When a document holds a lower-case context tag alone on its line with a matching
 - WHEN the preview renders the document
 - THEN it is read as no context tag, in time proportional to the text
 
+### Scenario S10 (boundary): A closing tag under an opening tag that is a line of a paragraph shows nothing
+
+- GIVEN a context tag opening line written directly under a line of text, where it is part of the paragraph and shows nothing, and its closing tag alone on its line further down in the same container
+- WHEN the preview renders
+- THEN neither tag shows, the content between them shows without a panel, and the tags are paired in time proportional to the text
+
+| Input | Outcome |
+| --- | --- |
+| The same in a block quote, a list item, an included document, around a card or with nested tags | The closing tag shows nothing |
+| A closing tag whose opening tag is inside a sentence, in another container or below it, or missing | The closing tag stays visible as text |
+| A second closing tag for one opening line | The second one stays visible as text |
+| A well-formed pair later in the document | It still makes its panel |
+| A review thread marker on the line of the opening tag | The closing tag shows nothing |
+
 ### Verification notes
 
 - Method: test/core/render/contextTagDepth.test.ts (4,000 nested pairs render with at most 257 parses; 5, 100 and 256 levels give one panel per level; Markdown below level 256 is not parsed); test/security/trustReq.pageBuild.requirements.test.ts (the page of a 4,000-deep block holds the depth marker)
 - Method: test/core/render/mystFeatures.test.ts (standalone, tag pattern and inline tag: "standalone hyphenated context tags render as mapped Markdown admonitions"; nested and nested unpaired inner tag: "nested context tags preserve each wrapper range"; unpaired and non-context tags: "unsupported context boundaries stay literal and fenced XML stays code")
 - Method: test/core/render/mystScenarios.test.ts ("context tags in a list item, a block quote or a definition make their panel inside it": containers; "an upper-case or dotted tag, or an HTML tag, never makes a panel"; "a raw HTML block of context tags around a GitHub alert is split and the alert is rendered"; "a GitHub alert between context tags hides nothing, however the tag lines are written"; "no line between or after context tags is hidden by what it means at the start of a document"; "the parts of a split HTML block that holds an HTML element all stay visible"; "context tags around a GitHub alert make a panel in an included document too"; "the blank line after a GitHub alert still ends the HTML block around the alert")
 - Method: test/visual/scenarioDefinitions1.ts (grouping inside containers: visual scenario `context-tags-${theme}-wide`)
-- Method: test/core/render/linearScans.test.ts (scenario S9)
+- Method: test/core/render/linearScans.test.ts (scenario S9; scenario S10: 20,000 unclosed tags are rendered within three seconds)
+- Method: test/core/render/mystScenarios.test.ts (scenario S10: "a closing context tag shows nothing when its opening tag is a line of a paragraph above"; scenarios S4 and S10: "a closing context tag with no such opening line stays visible, and a later pair still makes its panel")
+- Method: test/core/comments/inFilePlacement.test.ts (scenario S10: "a comment in text between context tags under a line of text is written and deleted")
+- Method: test/core/render/contextTagDepth.test.ts (scenario S3: sibling tag pairs make panels down to the depth the tree keeps)
 - Criteria: Only the pattern `[a-z][a-z0-9_-]*` with a matching closing tag becomes a panel; each pair maps to its own lines; grouping works in all listed containers.
 
 <!-- okf:links:start -->
