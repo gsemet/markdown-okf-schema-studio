@@ -199,8 +199,9 @@ compile:
 check-types:
     {{ npm }} run check-types
 
-# Run unit tests.
+# Run unit tests. A web host already built (out/embed/host/) is rebuilt from the sources first, page bundle included; without one, its tests are skipped and left to CI.
 unit:
+    if [ -d out/embed/host ]; then {{ npm }} run bundle && {{ npm }} run bundle:web-host; fi
     {{ npm }} run test:unit
 
 # Run contract tests.
@@ -249,7 +250,8 @@ check:
     set -euo pipefail
     # A step starts when the steps after its colon have passed: `format` rewrites the justfile that
     # others read, so it runs alone first; `unit`, `contracts` and `security` run the files that
-    # `compile` writes to out/. The other steps read the sources and write only their own folder
+    # `compile` writes to out/; `unit` also rebuilds a web host already built, so it never tests a
+    # stale one. The other steps read the sources and write only their own folder
     # (out/boundaries, out/reports/<suite>) or nothing. `release-tests` starts first: it is the longest.
     bash scripts/run-steps.sh --label check --log-dir out/reports/check \
         format \

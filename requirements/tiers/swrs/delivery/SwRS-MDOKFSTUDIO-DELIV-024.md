@@ -30,6 +30,8 @@ scenarios:
   title: pytest runs in parallel and needs pytest-xdist
 - id: S7
   title: A run limited to named steps
+- id: S8
+  title: The unit tests load no stale web host
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -90,9 +92,15 @@ step, end with a summary and the total time, and exit non-zero on a failure or a
 - WHEN the run starts
 - THEN it runs the named steps and their prerequisites, direct and indirect, and no other step; a name that is not a step of the run (unknown, renamed or left out by `STUDIO_STEPS_SKIP`), or a value that names no step, stops it before any step starts, with a line that names the variable and exit status 2
 
+### Scenario S8 (nominal): The unit tests load no stale web host
+
+- GIVEN a web host bundle built earlier in `out/embed/host/`
+- WHEN `just check` or `just unit` runs
+- THEN the page bundle (`npm run bundle`) and then the web host (`npm run bundle:web-host`) are built from the current sources before the first unit test starts, and a failed build of either fails `unit` with no test run; without that folder nothing is built and the tests that need it are skipped
+
 ### Verification notes
 
-- Method: test/build/test_check_runner.py runs `scripts/run-steps.sh` on a scratch justfile of stub steps (all pass, one fails, a failed prerequisite, steps that overlap, the logs, and an interrupt that must leave no grandchild process), and reads the `check` and `release-tests` recipes of the justfile. It runs in `just release-tests`, on Linux and on Windows.
+- Method: test/build/test_check_runner.py runs `scripts/run-steps.sh` on a scratch justfile of stub steps (all pass, one fails, a failed prerequisite, steps that overlap, the logs, and an interrupt that must leave no grandchild process), reads the `check` and `release-tests` recipes of the justfile, and runs its `unit` recipe with a stand-in for npm (with and without a web host, and with each build failing). It runs in `just release-tests`, on Linux and on Windows.
 - Criteria: the exit status, the lines, the whole failed log, the not-run rows and the wall time of two sleeping steps are as above, and the process started by a step's child is gone after an interrupt. The time gain on the owner's PC and on the CI runners is measured by hand and is not a criterion.
 - The command of the statement is just check.
 - Statement before the rewrite, kept for its details: When a maintainer runs `just check`, the repository check SHALL run its independent steps at the same time, write one log per step under out/reports/check/, report one line per finished step with its result and time, print the whole log of a failed step, end with a summary and the total time, and exit non-zero when a step failed or the run was interrupted.
