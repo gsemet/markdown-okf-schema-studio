@@ -48,7 +48,7 @@ When a PlantUML diagram includes a file that leaves the folders the document may
 - GIVEN a diagram with an include directive naming ../outside.puml, an absolute path into a sibling folder whose name starts with the workspace folder name, a symbolic link that points out of the folder, a file that itself includes such a path, or a path computed by a function or variable
 - WHEN the preview is rendered
 - THEN no process is started for that diagram, which shows a message that the include is outside the workspace folder (or is computed and cannot be checked), and a warning is reported
-- AND includes inside the folder, URLs and standard-library names are passed to the process unchanged
+- AND includes inside the folder, `http(s)` URLs and standard-library names are passed to the process unchanged
 
 ### Scenario S2 (refusal): An escaping read hidden from a plain line check
 | Input | Outcome |
@@ -58,10 +58,21 @@ When a PlantUML diagram includes a file that leaves the folders the document may
 | a `!define` path (`!define UP ..`) used in an include, defined in the same file or in an included file read earlier | the same refusal |
 | `%load_json("../x.json")`, `!theme name from ../dir` or `<img:../x.png>` | the same refusal; the JSON file and the image are checked, not read further |
 | the same constructs naming a file inside the workspace folder | the diagram is rendered |
+| `!includeurl ../x.puml`, or `!include`, `!import`, `!includesub`, `!include_many`, `!include_once` or `!includeurl` with no space before the name (`!include../x.puml`, `!include"../x.puml"`) | the same refusal; a file read by an include form is followed into its own includes |
+| `<img ../x.png>`, `<img src=../x.png>`, `<img src="../x.png">`, `<img:src=../x.png>`, with or without `vspace`, `valign` or `{scale=N}`, or a tag that can be read in two ways | the same refusal when one reading leaves the folder; the image is checked, not read further |
+| `sprite $name ../x.png`, `sprite name ../x.zip~entry` | the same refusal; an archive is checked by the name before its last `~` |
+| `<img` starting inside another tag (`~<img x <img ../x.png>`) | the same refusal: each start is checked; more than 16 starts before one end of tag are refused as not checkable |
+| those new forms naming a file inside the workspace folder or an `http(s)` URL; a `jar:` sprite, a sprite drawn in the diagram (with restricted reads too), a `<standard library>` name followed on its line by a block comment, `!includedef`, `!includefoo`, `<image` or `img src=` in plain text | the diagram is rendered |
+| those new forms with a computed path or a `file:` URL | refused with the message that the include is computed and cannot be checked |
 | an included file read again after a `!define` changed a definition since it was read (`!include a.puml`, `!define P ..`, `!include a.puml`, with `!include P/x.puml` in `a.puml`) | the file is checked again with the new definitions: refused as outside, or as computed when the word was defined twice; a definition that no include uses refuses nothing |
 | a `!define` inside a block comment, followed by the real one | not a definition: a harmless include is rendered; an include inside a comment is still checked |
-| a URL in an include, `%load_json` or `<img:>` (`https:`, `data:`, `ftp:`) | passed through to the JAR; a `file:` URL is refused with the message that the include is computed and cannot be checked |
-| a line of 100,000 `<img:` with no `>`, or a long run of spaces after a directive | checked in linear time (well under a second) |
+| an `http://` or `https://` URL in an include, `!theme from`, `%load_json` or an image tag; an image name that starts with `http:` or `https:`; a `data:image` PNG or SVG in an image tag | passed through to the JAR; a `file:` URL is refused with the message that the include is computed and cannot be checked |
+| any other `scheme:` name (`zz:/../../x`, `data:/../../x`; `http:/../../x` in an include), and any URL in `!import` or `sprite` (`http://../../x`) | checked as the path PlantUML opens: refused as outside when it climbs out, as computed when it holds a `$variable` or a `%function()`, rendered when it stays inside |
+| a `~` that hides a character of an image path (`<img src=a~/b/../../x.png>`, `<img a~/b/../../x.png>`, `<img:a~/b/../../x.png>`) | read as written, with the character hidden, and without the `~` as in a heading: refused when one reading leaves the folder, so `<img:~/x.png>` is refused too |
+| `~/x.puml` in an include directive other than `!import`, or `~/dir` in `!theme from` | the same refusal, always: PlantUML opens it from the home folder, even when the workspace has a folder named `~` |
+| `::x.puml` or `::/x.puml` in an include directive other than `!import`, or in `!theme from` | read from the folder PlantUML is started in, the workspace folder, and as the name it is written: `::../x.puml` is refused, `::x.puml` is rendered |
+| a definition read from a file that PlantUML may not open (`!includeurl`, a directive with no space, a `scheme:`, `::` or unclosed `<` name) | cannot make a path accepted: the paths are checked with these definitions and without them |
+| a line of 100,000 `<img:`, `<img ` or `<img src=` with no `>`, a long run of `~`, or of spaces after a directive (`!includeurl` included) | checked in linear time |
 | an include whose argument uses a `!define` with parameters, a `!definelong` or a word defined twice | refused with the message that the include is computed and cannot be checked, even when it would stay inside |
 
 ### Scenario S3 (refusal): An include tree the check cannot read whole
@@ -87,7 +98,10 @@ When a PlantUML diagram includes a file that leaves the folders the document may
 
 - Method: test/core/render/plantUmlJarIncludes.test.ts (parent-segment and absolute sibling-prefix includes, symlink, nested and computed includes are refused with no process started; inside includes pass). Containment compares path segments after realpath. Verification of the JAR itself: with PlantUML 1.2026.8 its own ALLOWLIST check alone reads those two paths, which is why the extension checks first.
 - Method: test/core/render/plantUmlJarIncludes.test.ts scenarios S2 to S4 (each escaping form refused and its inside counterpart rendered; a file read again after a changed definition, the definition in a comment, the URL rows and the long hostile line; the chain, file-count, size and unreadable rows; the dot-folder and home-folder rows with restricted reads), test/core/render/plantUmlRenderer.test.ts (the include rules handed to the JAR) and test/core/render/plantUmlEngine.test.ts (the pipeline hands restricted reads to the renderer). The JAR semantics the check follows (comments, continuations, !define, # in a name, !theme from, <img:>) are taken from the security report, not proved here: a Verifier confirms them against a real JAR.
-- Criteria: no process starts for a diagram whose include leaves the allowed folders or cannot be checked; an include inside the folder, a URL and a standard-library name pass; the diagram shows the message.
+- Method, the other forms that read a file (`!includeurl`, a directive with no space, `<img>` with a space or `src=`, `sprite`): test/core/render/plantUmlJarIncludes.test.ts shows each outside path refused and its inside, computed, URL and `file:` counterparts, the `scheme:` names checked as paths and the tag starts inside a tag; no process is started for the outside path of any of these forms. The forms are read from the source of PlantUML 1.2026.8; the tests run no JAR, so whether the JAR reads each form is not proved by them.
+- Method, names PlantUML reads in its own way (`~` in an image path, `~/` and `::` in an include): the same test file, from the same source and with the same limit.
+- Known limits: deeper preprocessor forms, such as procedures, variables and indirect calls, are not covered. A standard library include or theme followed by a `'` note, or by a block comment closed on a later line, may be refused because of that text (a `%`, a `$` or a `..` path), or when reads are restricted in a broad folder.
+- Criteria: no process starts for a diagram whose include leaves the allowed folders or cannot be checked; an include inside the folder, an `http(s)` URL and a standard-library name pass; the diagram shows the message.
 
 ### Related requirements
 
