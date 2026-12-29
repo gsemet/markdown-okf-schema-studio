@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- perf: on a long document, each keystroke now costs less to show: after the render, only the part of the document that changed is read again for the files it needs, and the content is no longer sent twice from the renderer (CR-726 keystroke-moves-chunks-not-the-whole-doc)
 - fix: in a list, an Arabic or Hebrew item now has its bullet, number or box on the right, beside its text, in the preview and in an exported HTML file; the code, tables and other blocks of such an item stay left-to-right, and in any Arabic or Hebrew text inline code, formulas and code blocks are no longer painted with their punctuation moved; export again a file exported before (CR-737 right-to-left-list-bullet)
 - fix: a `{code-cell}` no longer shows a `+++` line above its code (CR-735 a-code-cell-shows-no-stray-line)
 - feat: a comment can name a box, an arrow or a group of a Mermaid sequence, class, state or ER diagram too, as on a flowchart: a participant, a message, a class, a relation, a state, a transition, an entity or a relationship is picked in the drawing, highlighted and found again when the diagram changes; version 0.2 of CFM defines these targets (CR-731 comment-an-element-of-the-other-diagram)

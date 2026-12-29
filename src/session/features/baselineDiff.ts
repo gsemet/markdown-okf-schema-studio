@@ -55,7 +55,7 @@ export async function renderBaselineContent(
   try {
     const page = await buildPreviewWebviewHtml(
       host.files,
-      result.html,
+      result.htmlChunks ? undefined : result.html,
       result.stage.outputDirectory,
       preview.panel.assets,
       manager.rendering.runtimeContext(result.stage),

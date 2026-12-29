@@ -12,6 +12,7 @@ import type { DefaultTreeAdapterTypes } from "parse5";
 
 import { shiftAttributes } from "../render/attributeShift";
 import { BoundedCache } from "../render/boundedCache";
+import { joinChunkedContent } from "../render/chunkedContent";
 import type { RenderedHtmlChunk } from "../render/incrementalRender";
 import { countPageParse } from "../preview/pageParseCounter";
 import { createNonce } from "./csp";
@@ -61,11 +62,6 @@ export interface ChunkedRewriteResult extends HtmlRewriteResult {
 /** What a content patch refuses in the content (the same test as `contentPatch.ts`). */
 const NONCE_OR_SCRIPT = /nonce\s*=|<script/iu;
 
-/** The content of a chunked page: its chunks joined by a newline, then the blank runs. */
-export function joinChunkedContent(chunks: readonly string[], tail: string): string {
-  return chunks.join("\n") + tail;
-}
-
 interface ResourceCheck {
   readonly request: string;
   readonly path: string;
@@ -94,6 +90,7 @@ interface CachedSanitizedChunk {
 
 const MAX_CACHED_CHUNKS = 256;
 const MAX_CACHED_CHARS = 12_000_000;
+const MAX_CACHED_TAG_ANSWER_CHARS = 100_000;
 
 const sanitizeCache = new BoundedCache<CachedSanitizedChunk>(
   MAX_CACHED_CHUNKS,
@@ -101,13 +98,28 @@ const sanitizeCache = new BoundedCache<CachedSanitizedChunk>(
   (key, entry) => key.length + entry.sanitizedHtml.length,
 );
 
-/** Clears the per-chunk sanitization cache (for tests and isolation). */
+/** Whether a chunk holds a document-level tag, by chunk key: an unchanged chunk is not read again. */
+const documentTagCache = new BoundedCache<boolean>(MAX_CACHED_CHUNKS, MAX_CACHED_TAG_ANSWER_CHARS);
+
+/** Clears the per-chunk sanitization caches (for tests and isolation). */
 export function clearIncrementalSanitizeCache(): void {
   sanitizeCache.clear();
+  documentTagCache.clear();
 }
 
 // Document-level tags that require full-document `parse5.parse` (head/body/main/style/script/link/meta/title).
 const DOCUMENT_LEVEL_TAG = /<(?:!doctype|html|head|body|main|style|script|link|meta|title)\b/iu;
+
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-022
+/** The tag check of one chunk; the answer depends on the chunk's HTML alone, which its key names. */
+function holdsDocumentLevelTag(chunk: RenderedHtmlChunk): boolean {
+  let answer = documentTagCache.get(chunk.key);
+  if (answer === undefined) {
+    answer = DOCUMENT_LEVEL_TAG.test(chunk.html);
+    documentTagCache.set(chunk.key, answer);
+  }
+  return answer;
+}
 
 // @implements_req SwRS-MDOKFSTUDIO-TRUST-022
 /** Shifts line attributes, line-based tab/radio IDs, and `source-block-N` IDs in the start tags of sanitized chunk HTML. */
@@ -147,9 +159,11 @@ export function rewriteSphinxHtmlChunks(
   ...args: Parameters<typeof sanitizeEachChunk>
 ): ChunkedRewriteResult | undefined {
   const endRender = sanitizeCache.startRender();
+  const endTagRender = documentTagCache.startRender();
   try {
     return sanitizeEachChunk(...args);
   } finally {
+    endTagRender();
     endRender();
   }
 }
@@ -162,7 +176,7 @@ function sanitizeEachChunk(
 ): ChunkedRewriteResult | undefined {
   if (chunks.length === 0) return undefined;
   for (let index = 0; index < chunks.length; index += 1) {
-    if (DOCUMENT_LEVEL_TAG.test(chunks[index]!.html)) return undefined;
+    if (holdsDocumentLevelTag(chunks[index]!)) return undefined;
   }
   if (blankRunsHtml && DOCUMENT_LEVEL_TAG.test(blankRunsHtml)) return undefined;
 

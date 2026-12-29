@@ -40,6 +40,14 @@ Reason: CR-735. The preview showed a `+++` paragraph above the code of every `{c
 - SwRS-MDOKFSTUDIO-MYST-030 (proposed): S1 gains a row for a `{code-cell}`, which shows its code and its output note with no `+++` paragraph, and the verification notes follow. The normative sentence is unchanged.
 - Verification: test/core/render/blockBreakInContainer.test.ts and test/core/render/mystScenarios.test.ts.
 
+### After a keystroke, the file search and the tag check read only the changed chunk: SwRS-MDOKFSTUDIO-WORK-015 S21 new
+
+Reason: CR-726. After a keystroke in a document rendered by chunks, the whole HTML was sent a second time by the renderer and read again for the files it asks for and for document-level tags. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-WORK-015 (proposed): S21 new, with its memory rule and verification notes.
+- SwRS-MDOKFSTUDIO-TRUST-022 (proposed): S2 gains the file added or removed under an unchanged chunk; the criteria say what is kept by chunk.
+- Verification: test/session/webview.keystrokeCost.test.ts, test/session/webview.chunkedContent.test.ts, test/session/baselineDiff.test.ts, test/node-services/renderWorker.test.ts and test/host-memory/browserRenderWorker.test.ts.
+
 ## 2026-12-28
 
 ### Placing the blank-line blocks does not search every block for each run: SwRS-MDOKFSTUDIO-EDIT-049 S9

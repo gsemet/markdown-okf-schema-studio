@@ -282,7 +282,7 @@ export class RenderingController extends PageDocumentController {
     // itself and assets like figures), so the workspace folder is the single localResourceRoot.
     const webview = await buildPreviewWebviewHtml(
       manager.host.files,
-      result.html,
+      result.htmlChunks ? undefined : result.html,
       result.stage.outputDirectory,
       preview.panel.assets,
       context,

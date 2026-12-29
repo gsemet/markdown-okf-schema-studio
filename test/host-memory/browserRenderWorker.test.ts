@@ -9,11 +9,20 @@ import * as path from "node:path";
 import { before, test } from "node:test";
 import * as vm from "node:vm";
 
-import { RenderCanceledError, renderPreviewSource, type SourceRenderInput } from "../../src/core/render/renderPipeline";
+import { wholeRenderedHtml } from "../../src/core/render/chunkedContent";
+import { loadEngine } from "../../src/core/render/mystEngine";
+import { renderSinglePass } from "../../src/core/render/mystRenderer";
+import {
+  blankRunsMarker,
+  RenderCanceledError,
+  renderPreviewSource,
+  type SourceRenderInput,
+} from "../../src/core/render/renderPipeline";
 import type { FromRenderWorker, ToRenderWorker } from "../../src/core/render/renderWorkerProtocol";
 import type { FileSystem } from "../../src/host-api/fileSystem";
 import { createEndpointRenderer, type RenderWorker } from "../../src/host-memory/endpointRenderer";
 import { createMemoryFileSystem } from "../../src/host-memory/memoryFileSystem";
+import { documentOf, sections } from "../core/render/incrementalCorpus";
 import { createPlatformMemoryFileSystem } from "../shared/memoryHostPaths";
 
 const root = path.resolve(__dirname, "../../..");
@@ -117,8 +126,8 @@ test("the browser worker renders as the in-process render does, with web globals
   try {
     const actual = await renderer.render(input(browserPaths));
 
-    assert.match(actual.html, /Included/u);
-    assert.match(actual.html, /class="math-inline"/u);
+    assert.match(actual.html!, /Included/u);
+    assert.match(actual.html!, /class="math-inline"/u);
     assert.equal(actual.html, expected.html);
     assert.deepEqual(actual.diagnostics.map((entry) => entry.message), expected.diagnostics.map((entry) => entry.message));
     assert.deepEqual(actual.dependencies, ["/ws/docs/part.md"]);
@@ -135,7 +144,7 @@ test("the worker refuses the home folder of the host as a root of restricted rea
   const render = async (host: FileSystem): Promise<string> => {
     const renderer = createEndpointRenderer(host, workers().start);
     try {
-      return (await renderer.render(input(browserPaths, text, true))).html;
+      return (await renderer.render(input(browserPaths, text, true))).html!;
     } finally {
       renderer.dispose();
     }
@@ -159,10 +168,25 @@ test("an aborted render stops its worker and the next render gets a fresh one", 
 
     await assert.rejects(aborted, RenderCanceledError);
     assert.equal(pool.terminated(), 1);
-    assert.match((await renderer.render(input(browserPaths))).html, /Included/u);
+    assert.match((await renderer.render(input(browserPaths))).html!, /Included/u);
     assert.equal(pool.started(), 2);
   } finally {
     renderer.dispose();
   }
   await assert.rejects(renderer.render(input(browserPaths)), RenderCanceledError);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S21
+test("CR-726 C5: a chunked output of the web worker carries the HTML once", async () => {
+  const text = documentOf(sections(120));
+  const whole = (await renderSinglePass(text, undefined, await loadEngine())).html + blankRunsMarker(text);
+  const renderer = createEndpointRenderer(createMemoryFileSystem(), workers().start);
+  try {
+    const output = await renderer.render(input(browserPaths, text));
+    assert.ok(output.htmlChunks && output.htmlChunks.length >= 2, "rendered in chunks");
+    assert.equal(output.html, undefined, "no second copy of the HTML");
+    assert.equal(wholeRenderedHtml(output), whole, "the joined chunks are the whole render");
+  } finally {
+    renderer.dispose();
+  }
 });

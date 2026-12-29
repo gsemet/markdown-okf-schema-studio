@@ -1,6 +1,7 @@
 import * as path from "../path/hostPath";
 
 import { shownBlankLines } from "../mapping/blankRuns";
+import { wholeRenderedHtml } from "./chunkedContent";
 import type { GlobFiles } from "./documentGlob";
 import type { RenderedHtmlChunk } from "./incrementalRender";
 import { loadEngine } from "./mystEngine";
@@ -71,7 +72,11 @@ export interface RenderStage {
 /** What one render produced: the stage, the HTML and the deferred PlantUML work. */
 export interface RenderResult {
   stage: RenderStage;
-  html: string;
+  /**
+   * The whole page HTML. For a chunked render it is joined on the first read: a keystroke reads
+   * `htmlChunks`, and copies a result with {@link withStage}, never with an object spread.
+   */
+  readonly html: string;
   /** Optional rendered chunks (without blank-runs marker) for incremental sanitization. */
   htmlChunks?: readonly RenderedHtmlChunk[];
   /** Optional trailing blank-runs marker HTML paired with `htmlChunks`. */
@@ -155,7 +160,8 @@ export interface SourceRenderInput {
 
 /** What the source render produced, plain data only. */
 export interface SourceRenderOutput {
-  html: string;
+  /** The page HTML. Absent when `htmlChunks` is there: the chunks are not sent a second time. */
+  html?: string;
   /** Optional rendered chunks (without blank-runs marker) for incremental sanitization. */
   htmlChunks?: readonly RenderedHtmlChunk[];
   /** Optional trailing blank-runs marker HTML paired with `htmlChunks`. */
@@ -271,8 +277,10 @@ export async function renderPreviewSource(
   }
   const blankRunsHtml = blankRunsMarker(input.text);
   return {
-    html: rendered.html + blankRunsHtml,
-    ...(rendered.htmlChunks ? { htmlChunks: rendered.htmlChunks, blankRunsHtml } : {}),
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-015
+    ...(rendered.htmlChunks
+      ? { htmlChunks: rendered.htmlChunks, blankRunsHtml }
+      : { html: rendered.html + blankRunsHtml }),
     diagnostics,
     dependencies: rendered.dependencies,
     plantUmlBases: rendered.plantUmlBases,
@@ -319,9 +327,10 @@ export async function renderPreviewDocument(options: RenderOptions): Promise<Ren
     options.signal?.removeEventListener("abort", abortDeferred);
     originalDispose();
   };
-  let html: string;
+  let html: string | undefined;
   let htmlChunks: readonly RenderedHtmlChunk[] | undefined;
   let blankRunsHtml: string | undefined;
+  const wholeHtml = (): string => html ??= wholeRenderedHtml({ htmlChunks, blankRunsHtml });
   let renderMs: number | undefined;
   let resolvePlantUml: () => Promise<PlantUmlRenderResult> = () => Promise.resolve({
     diagrams: [],
@@ -362,7 +371,7 @@ export async function renderPreviewDocument(options: RenderOptions): Promise<Ren
     if (!renderOverride && options.plantUmlEngine !== "builtin") {
       let plantUmlPromise: Promise<PlantUmlRenderResult> | undefined;
       resolvePlantUml = (): Promise<PlantUmlRenderResult> => {
-        plantUmlPromise ??= renderPlantUmlDiagrams(html, {
+        plantUmlPromise ??= renderPlantUmlDiagrams(wholeHtml(), {
           jarPath: options.plantUmlJarPath,
           processes: options.plantUmlProcesses,
           environment: options.plantUmlProcesses?.environment,
@@ -406,7 +415,9 @@ export async function renderPreviewDocument(options: RenderOptions): Promise<Ren
 
   return {
     stage,
-    html,
+    get html(): string {
+      return wholeHtml();
+    },
     ...(htmlChunks ? { htmlChunks, blankRunsHtml } : {}),
     resolvePlantUml,
     plantUmlEngine: options.plantUmlEngine ?? "jar",
@@ -414,4 +425,15 @@ export async function renderPreviewDocument(options: RenderOptions): Promise<Ren
     latencyMs: performance.now() - started,
     ...(renderMs === undefined ? {} : { renderMs }),
   };
+}
+
+/**
+ * A copy of `result` with another stage, `html` still unread: an object spread would call its getter
+ * and join the chunks.
+ */
+export function withStage(result: RenderResult, stage: RenderStage): RenderResult {
+  return Object.defineProperties({}, {
+    ...Object.getOwnPropertyDescriptors(result),
+    stage: { value: stage, enumerable: true, writable: true, configurable: true },
+  }) as RenderResult;
 }

@@ -145,7 +145,8 @@ test("CR-720 C7: code shows its markers and a marker of an included file is hidd
     restrictedReads: false,
     hiddenComments: LIST,
   };
-  const { html } = await renderPreviewSource(source, createNodeFileSystem());
+  const output = await renderPreviewSource(source, createNodeFileSystem());
+  const html = output.html!;
   const doc = parseHtml(html);
   assert.match(textContent(doc), /<!-- markspec:inline -->/u);
   assert.match(textContent(doc), /<!-- markspec:fenced -->/u);
@@ -184,6 +185,6 @@ test("CR-720 C14: the list reaches a render in the worker thread", async (contex
     restrictedReads: false,
     hiddenComments: LIST,
   });
-  assert.deepEqual(titles(parseHtml(html)), ["kept"], html);
+  assert.deepEqual(titles(parseHtml(html!)), ["kept"], html);
   assert.equal(renderer.stats().workerRenders, 1);
 });

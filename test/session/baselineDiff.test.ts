@@ -7,6 +7,7 @@ import { test } from "node:test";
 
 import { extractMainContent, parsedPageCount, wholePageBuiltCount } from "../../src/core/preview/contentPatch";
 import { pageText } from "../../src/core/preview/pageParts";
+import { joinedRenderCount } from "../../src/core/render/chunkedContent";
 import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { renderBaselineContent } from "../../src/session/features/baselineDiff";
@@ -129,4 +130,14 @@ test("CR632: the baseline of a chunked document parses no whole page and puts no
   // pages counted here are whole pages, of which a baseline of a chunked document has none.
   assert.equal(wholePageBuiltCount() - built, 0, "whole pages put together for the baseline: 0");
   assert.equal(parsedPageCount() - parsed, 0, "whole pages parsed for the baseline: 0");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S21
+test("CR-726 C6: the baseline of a chunked document does not put its HTML together", async () => {
+  const { manager, preview } = stubs();
+  const joins = joinedRenderCount();
+  const html = await renderBaselineContent(manager, preview, stage, documentOf(sections(120)));
+  assert.ok(html !== undefined);
+  assert.match(html, /Body paragraph 120 /u, "the baseline holds the last chunk");
+  assert.equal(joinedRenderCount(), joins);
 });
