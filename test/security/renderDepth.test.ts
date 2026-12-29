@@ -58,7 +58,7 @@ const AFTER = "\n\nMarkdown **inside**.\n\n- item\n\n\n# Heading after\n\nParagr
 const afterHtml = (lines: number): string => {
   const at = (line: number, end = line): string => `data-line="${lines + line}" data-end-line="${lines + end}" dir="auto"`;
   return `<p ${at(3)}>Markdown <strong>inside</strong>.</p><ul data-line="${lines + 5}" data-end-line="${lines + 7}">\n<li ${at(5, 7)}>\n`
-    + `<p data-line="${lines + 5}" dir="auto">item</p>\n</li>\n</ul><h1 ${at(8)}>Heading after</h1>`
+    + `<p data-line="${lines + 5}">item</p>\n</li>\n</ul><h1 ${at(8)}>Heading after</h1>`
     + `<p ${at(10)}>Paragraph <em>after</em>.</p>`;
 };
 
@@ -85,9 +85,9 @@ const CHAINS: ReadonlyArray<{ name: string; source: (count: number) => string; p
   {
     name: "<li><p>",
     source: (count) => `<li><p>${ITEM}\n`.repeat(count) + AFTER,
-    page: (count) => `${first("li", count)}<p dir="auto">${ITEM}</p></li>`
-      + `<li dir="auto"><p dir="auto">${ITEM}</p></li>`.repeat(count - 2)
-      + `<li dir="auto"><p dir="auto">${ITEM}</p>${afterHtml(count)}${EMPTY}</li>` + EMPTY.repeat(count - 1),
+    page: (count) => `${first("li", count)}<p>${ITEM}</p></li>`
+      + `<li dir="auto"><p>${ITEM}</p></li>`.repeat(count - 2)
+      + `<li dir="auto"><p>${ITEM}</p>${afterHtml(count)}${EMPTY}</li>` + EMPTY.repeat(count - 1),
   },
   {
     name: "<dt> and <dd>",
