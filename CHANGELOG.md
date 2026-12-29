@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: a file dropped on the preview and refused now says why in a short notice by the insertion bar, not only to screen readers (CR-743 refused-drop-notice)
 - fix: with your own PlantUML JAR or command, a diagram that reads a file outside the workspace folder through `!includeurl`, an include written with no space, an image tag with a space or `src=`, or `sprite` is now refused before PlantUML starts, as `!include` and the image tag with a colon already were; so are scheme-like names that PlantUML opens as files, an image tag written inside another, an image path that hides a character with `~`, and an include that starts at the home folder (CR-724 tool-chain-minor-points)
 - fix: installing the agent plugin with Claude Code or Codex now takes the skills of the last release, not those of the latest commit of the repository (CR-724 tool-chain-minor-points)
 - perf: on a long document, Studio does less work after each keystroke: only the changed part is searched again for files and tags, and the renderer sends the page once instead of twice (documents of about 2 MB, preparing and posting the page after a one-word edit: 19 ms → 11 ms in prose, 29 ms → 17 ms in a mixed document; medians in Node, outside VS Code). The time from keystroke to preview as a whole does not measurably change (CR-726 keystroke-moves-chunks-not-the-whole-doc)

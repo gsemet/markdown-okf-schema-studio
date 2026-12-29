@@ -101,7 +101,7 @@ function fixture(options: {
   manager.rendering.refreshPreviewDocument = () => Promise.resolve() as never;
   const send = async (uris: string[], insertAfterLine = 3, at = revision): Promise<void> => {
     await manager.handlePageMessage(preview, {
-      type: "previewDropFiles", documentId: document.id, revision: at, requestId: 1, insertAfterLine, uris,
+      type: "previewDropFiles", documentId: document.id, revision: at, requestId: 1, insertAfterLine, uris, dropId: 4,
     });
     await settle();
   };
@@ -203,7 +203,7 @@ test("a drop of a good file and a refused one writes only the good one", async (
 test("dropped files are written as relative links and images after the line, titled by the first heading", async () => {
   const drop = fixture();
   await drop.send(["file:///w/notes/The%20Guide.md", "file:///w/img/logo.png", "file:///w/notes/plain.md"]);
-  assert.deepEqual(drop.results().map(({ ok, op }) => ({ ok, op })), [{ ok: true, op: "paste" }]);
+  assert.deepEqual(drop.results().map(({ ok, op, dropId }) => ({ ok, op, dropId })), [{ ok: true, op: "drop", dropId: 4 }]);
   assert.equal(
     drop.document.getText(),
     "# Title\n\nFirst paragraph.\n\n[Getting started](../notes/The%20Guide.md) ![logo](../img/logo.png) [plain](../notes/plain.md)\n\nSecond paragraph.\n",
@@ -307,4 +307,23 @@ test("the title is read from md, markdown and mdx files within their first 64 Ki
     drop.document.getText().includes("[Markdown ext](../notes/guide.markdown) [Mdx ext](../notes/page.mdx) [deep](../notes/deep.md)"),
     true,
   );
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S5
+test("a refused drop is answered as a drop, with its reason, also when the message never reaches the handler", async () => {
+  const picture = "file:///w/img/logo.png";
+  const cases: Array<{ options: Parameters<typeof fixture>[0]; uri?: string; line?: number; pageRevision?: number; reason: RegExp }> = [
+    { options: {}, uri: "file:///outside/other.md", reason: /^Only files inside a workspace folder can be dropped\.$/u },
+    { options: { readOnly: true }, reason: /^This file is read-only in VS Code\.$/u },
+    { options: {}, line: 99, reason: /./u },
+    // A request from an older render: src/session/pageMessages.ts answers it, not the drop handler.
+    { options: {}, pageRevision: -1, reason: /./u },
+  ];
+  for (const { options, uri, line, pageRevision, reason } of cases) {
+    const drop = fixture(options);
+    await drop.send([uri ?? picture], line, pageRevision);
+    assert.deepEqual(drop.results().map(({ ok, op, dropId }) => ({ ok, op, dropId })), [{ ok: false, op: "drop", dropId: 4 }], String(reason));
+    assert.match(String(drop.results()[0]!.reason), reason);
+    assert.equal(drop.document.getText(), MARKDOWN);
+  }
 });

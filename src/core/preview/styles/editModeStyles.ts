@@ -165,7 +165,8 @@ html:not([data-sphinx-preview-edit-mode="on"]) .sphinx-preview-insert-point {
 
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-020
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-070
-/** The up and down move buttons of an insert point. */
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-075
+/** The up and down move buttons of an insert point, and the notices beside them. */
 const MOVE_BUTTONS_CSS = `/* The block actions follow what moved last: while the keyboard selection owns them, the hovered
    block does not show them and the bar of the selection does. */
 html[data-sphinx-preview-actions-owner="keyboard"]
@@ -205,7 +206,9 @@ html[data-sphinx-preview-block-editing="true"] .sphinx-preview-insert-point .sph
   display: none;
 }
 
-.sphinx-preview-move-status {
+/* The reason of a refused move, and of a refused file drop (features/fileDrop.ts). */
+.sphinx-preview-move-status,
+.sphinx-preview-drop-notice {
   position: absolute;
   left: 4.2em;
   top: -0.9em;
@@ -217,6 +220,12 @@ html[data-sphinx-preview-block-editing="true"] .sphinx-preview-insert-point .sph
   background: var(--studio-editorWidget-background, Canvas);
   color: var(--studio-editorWidget-foreground, CanvasText);
   font-size: 0.85em;
+}
+
+/* The bar of an empty document holds the "Start writing" button: the drop notice goes under it. */
+.sphinx-preview-insert-point--start .sphinx-preview-drop-notice {
+  left: 0;
+  top: 100%;
 }
 
 `;

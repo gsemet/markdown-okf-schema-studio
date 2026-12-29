@@ -110,6 +110,8 @@ export function registerHostHandlers(rt: PageRuntime): void {
   hostMessages.on("previewPlantUmlIncludesChanged", () => bus.emit("plantUmlIncludesChanged", undefined));
   hostMessages.on("previewBlocksResult", (message) => {
     rt.selection.receiveBlocksResult(message);
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-075
+    if (message.op === "drop") rt.fileDrop.receiveResult(message);
   });
   hostMessages.on("previewBlockMoveResult", (message) => {
     rt.blockMoves.receiveBlockMoveResult(message);

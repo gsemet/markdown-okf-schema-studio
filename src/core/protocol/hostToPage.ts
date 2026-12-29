@@ -163,11 +163,13 @@ export interface PreviewBlockMoveResultMessage extends RenderMessage<"previewBlo
   reason?: string;
 }
 
-/** The answer to a copy, cut or paste of blocks. */
+/** The answer to a copy, cut, delete or paste of blocks, or to files dropped on the page. */
 export interface PreviewBlocksResultMessage extends RenderMessage<"previewBlocksResult"> {
-  op: "copy" | "cut" | "delete" | "paste" | "delete-blank-lines";
+  op: "copy" | "cut" | "delete" | "paste" | "drop" | "delete-blank-lines";
   ok: boolean;
   reason?: string;
+  /** The `dropId` of the drop answered (`op: "drop"`). */
+  dropId?: number;
 }
 
 /** The page message types that are host round trips answered by `<type>Result`. */

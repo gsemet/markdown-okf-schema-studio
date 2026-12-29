@@ -286,7 +286,8 @@ export class PageMessageDispatcher {
         fireAndForget(this.manager.host.logger, preview.postToPage({
           ...identity,
           type: "previewBlocksResult",
-          op: value.type === "previewBlocksCopy" ? "copy" : value.type === "previewBlocksCut" ? "cut" : value.type === "previewBlocksDelete" ? "delete" : value.type === "previewBlankRunDelete" ? "delete-blank-lines" : "paste",
+          op: value.type === "previewBlocksCopy" ? "copy" : value.type === "previewBlocksCut" ? "cut" : value.type === "previewBlocksDelete" ? "delete" : value.type === "previewBlankRunDelete" ? "delete-blank-lines" : value.type === "previewDropFiles" ? "drop" : "paste",
+          ...("dropId" in value && value.dropId !== undefined ? { dropId: value.dropId } : {}),
           ok: false,
           reason,
         }), "postToPage");

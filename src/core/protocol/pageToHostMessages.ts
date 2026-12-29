@@ -398,6 +398,8 @@ export interface PreviewBlocksPasteMessage extends PageMessageBase<"previewBlock
 /** Files dropped from the Explorer: their `file:` addresses and the source line to write the links after. */
 export interface PreviewDropFilesMessage extends PageMessageBase<"previewDropFiles"> {
   insertAfterLine: number;
+  /** The page's number of this drop, which the answer repeats. */
+  dropId?: number;
   uris: string[];
   pinLine?: number;
   pinViewportTop?: number;

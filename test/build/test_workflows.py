@@ -383,7 +383,7 @@ def test_ci_visual_runs_the_table_breakout_width_tests_with_chromium_required(
                      "longPageInChromium", "commentThreadActionInChromium", "renderWorkerInChromium", "standaloneFrameInChromium",
                      "standaloneEnginesInChromium", "standaloneThemeInChromium", "contentPatchDeltaInChromium", "figureSizesInChromium", "editCostInChromium", "commentEscapeInChromium", "percentCommentLineInChromium", "rawCopyChromeInChromium",
                      "flowchartElementsInChromium", "diagramElementsInChromium", "diagramPickInChromium", "diagramTypesInChromium", "localPathsInChromium",
-                     "stickyBandInChromium", "themeHostsInChromium", "tocColumnInChromium", "toolbarPlaceInChromium", "listDirectionInChromium")]
+                     "stickyBandInChromium", "themeHostsInChromium", "tocColumnInChromium", "toolbarPlaceInChromium", "listDirectionInChromium", "dropNoticeInChromium")]
     chromium_files += [f"out/test/host-web/{name}.test.js" for name in ("studioInChromium", "hostBridgeInChromium", "fieldUndoInChromium", "longPageInChromium", "commentThenEditInChromium", "commentEscapeInChromium", "findReplaceInChromium")]
     assert scripts["test:breakout"].endswith(" ".join(chromium_files))
     # The walks run by `test:walks` alone: no walk file anywhere in `test:breakout`.
