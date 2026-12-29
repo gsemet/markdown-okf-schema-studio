@@ -32,6 +32,14 @@ export interface RawCopyPoint<N> {
 
 type Side = "start" | "end";
 
+/** A subtree as one text, with where each of its texts and whole constructs stands in it. */
+interface Reading<N> {
+  text: string;
+  places: { node: N; start: number; length: number }[];
+  /** The offset in `text` of the point that was asked for, when the subtree holds it. */
+  offset?: number;
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-059
 /**
  * Reads a tree for one selection: the content container and what counts as chrome inside it. Nothing
@@ -208,6 +216,64 @@ export class RawCopyTree<N> {
       if (current === ancestor) return true;
     }
     return false;
+  }
+
+  /** The texts of a subtree in order, a construct copied whole as one placeholder, chrome left out. */
+  private read(root: N, point?: RawCopyPoint<N>, side: Side = "start"): Reading<N> {
+    const read: Reading<N> = { text: "", places: [] };
+    const add = (node: N, text: string): void => {
+      read.places.push({ node, start: read.text.length, length: text.length });
+      read.text += text;
+    };
+    const mark = (): void => { read.offset = read.text.length; };
+    const visit = (node: N): void => {
+      if (this.tree.isText(node)) {
+        if (node === point?.node) read.offset = read.text.length + point.offset;
+        add(node, this.tree.data(node));
+        return;
+      }
+      const chrome = node !== root && this.isChrome(node);
+      const whole = node !== root && (isAtomicInline(this.probe(node)) || isAtomicBlock(this.probe(node)));
+      if (chrome || whole) {
+        const holds = point !== undefined && this.contains(node, point.node);
+        if (holds && side === "start") mark();
+        if (!chrome) add(node, RAW_COPY_PLACEHOLDER);
+        if (holds && side === "end") mark();
+        return;
+      }
+      const children = this.tree.children(node);
+      children.forEach((child, index) => {
+        if (node === point?.node && index === point.offset) mark();
+        visit(child);
+      });
+      if (node === point?.node && point.offset >= children.length) mark();
+    };
+    visit(root);
+    return read;
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-055
+  /**
+   * The point of the block `to` where `point` stands in `from`, a copy of it whose words may be wrapped
+   * in other elements (the current side of a side-by-side card). `undefined` when the two do not read the same.
+   */
+  counterpart(point: RawCopyPoint<N>, side: Side, from: N, to: N): RawCopyPoint<N> | undefined {
+    const whole = (): RawCopyPoint<N> => ({ node: to, offset: side === "start" ? 0 : this.tree.children(to).length });
+    // A block copied whole is taken whole, whatever its copy shows of it (a diagram drawn later).
+    if (isAtomicBlock(this.probe(to))) return whole();
+    const source = this.read(from, point, side);
+    const target = this.read(to);
+    const { offset } = source;
+    if (offset === undefined || source.text !== target.text) return undefined;
+    // The start edge stands before the character after it, the end edge after the character before it.
+    const place = side === "start"
+      ? target.places.find((one) => one.start + one.length > offset) ?? target.places[target.places.length - 1]
+      : target.places.find((one) => one.start + one.length >= offset && one.length > 0);
+    if (place === undefined) return whole();
+    if (this.tree.isText(place.node)) return { node: place.node, offset: offset - place.start };
+    const parent = this.tree.parent(place.node)!;
+    const index = this.tree.children(parent).indexOf(place.node);
+    return { node: parent, offset: offset > place.start ? index + 1 : index };
   }
 
   /** The edge of a selection at a point; `side` says whether it opens or closes the selection. */

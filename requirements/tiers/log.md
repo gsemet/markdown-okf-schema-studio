@@ -10,7 +10,7 @@ Reason: CR-730. On a large document with many runs of blank lines, turning edit 
 - Sources: src/page/features/blankRunHosts.ts, src/page/features/blankLines.ts.
 - Verification: test/page/runtimeBlankLinesContainers.test.ts and test/page/blankRunSearch.test.ts.
 
-### Editing scenarios: a test for each unmarked one, some rows corrected, seven product bugs fixed
+### Editing scenarios: a test for each unmarked one, some rows corrected, eight product bugs fixed
 
 Reason: CR-709. 207 scenarios of the editing scope had no test that named them. Each one now has a marked test, existing, completed or new, and markers that named another scenario are moved. Each scenario was then read against its tests row by row and outcome by outcome, and the missing assertions were added. No requirement or scenario is added or removed. Where a test found a product bug, the product is fixed; where a row contradicted the product or another row, the row is corrected. All these requirements stay proposed.
 
@@ -21,6 +21,7 @@ Product fixes:
 - SwRS-MDOKFSTUDIO-EDIT-038: keyboard navigation entered an included block held by an admonition or another container; it passes over it, as at the top level.
 - SwRS-MDOKFSTUDIO-EDIT-047: a GitHub alert in a document with lone CR line endings was not rendered as an alert.
 - SwRS-MDOKFSTUDIO-EDIT-049: blank lines inside a code or math directive outside a box were shown as blank-line blocks.
+- SwRS-MDOKFSTUDIO-EDIT-055: a copy of a selection inside the current side of a side-by-side card held the shown text, and one that started or ended there, or ended right after its block, could leave that block out of the Markdown; it now copies the Markdown, as for any block. No row changes; the verification notes follow.
 - SwRS-MDOKFSTUDIO-EDIT-113: rich text pasted as Markdown lost blank lines inside its code blocks.
 - SwRS-MDOKFSTUDIO-EDIT-129: Inline code beside a lone backtick wrote a broken run of backticks; it now makes no edit.
 

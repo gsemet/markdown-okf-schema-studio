@@ -26,11 +26,13 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/mapping/rawCopyTree.ts
 - src/page/features/rawCopy.ts
 tested_in_files:
 - test/integration/realInput/rawCopy.ts
 - test/page/localPathsInChromium.test.ts
 - test/page/percentCommentLineInChromium.test.ts
+- test/page/rawCopyChromeInChromium.test.ts
 - test/page/runtimeRawCopy.test.ts
 - test/visual/capture_raw_copy.py
 default_owner_email: gaetan@xeberon.net
@@ -64,7 +66,7 @@ text for it, and cancel the browser's copy.
 
 ### Verification notes
 
-- Method: unit tests of the page in test/page/runtimeRawCopy.test.ts (a copy with the source text of the shown render puts the Markdown on the clipboard and cancels the browser's copy; a collapsed selection, a selection outside the content and one in a text control stay native; a selection only in interface chrome or with an edge in an old-side card holds the shown text; a copy before the text arrived, and one with a block selection in edit mode, holds the shown text, in reading mode a leftover block selection does not block it); real VS Code input test test/integration/realInput/rawCopy.ts; visual capture test/visual/capture_raw_copy.py; test/page/percentCommentLineInChromium.test.ts (a copy on a page that holds a `% text` line); test/page/localPathsInChromium.test.ts (S2 and S3 in Chromium).
+- Method: unit tests of the page in test/page/runtimeRawCopy.test.ts (a copy with the source text of the shown render puts the Markdown on the clipboard and cancels the browser's copy; a collapsed selection, a selection outside the content and one in a text control stay native; a selection only in interface chrome or with an edge in an old-side card holds the shown text; a copy before the text arrived, and one with a block selection in edit mode, holds the shown text, in reading mode a leftover block selection does not block it); real VS Code input test test/integration/realInput/rawCopy.ts; visual capture test/visual/capture_raw_copy.py; test/page/percentCommentLineInChromium.test.ts (a copy on a page that holds a `% text` line); test/page/localPathsInChromium.test.ts (S2 and S3 in Chromium); test/page/rawCopyChromeInChromium.test.ts (S1 in Chromium: a selection inside, from or to the current side of a side-by-side card is copied as Markdown).
 - Detail: an edge that cannot be placed snaps to its element (SwRS-MDOKFSTUDIO-EDIT-069).
 - Detail: a `% text` line in the page does not stop the raw copy.
 - Criteria: each native case leaves the clipboard to the browser; each shown-text case holds no local path
