@@ -37,12 +37,14 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- scripts/myst-patches.mjs
 - src/core/render/fastMystToHtml.ts
 - src/core/render/htmlWalk.ts
 - src/core/render/mystNode.ts
 - src/core/security/html-sanitizer.ts
 - src/core/security/svgSanitizer.ts
 tested_in_files:
+- test/core/render/mystTreeBound.test.ts
 - test/security/html-policy.test.ts
 - test/security/renderDepth.test.ts
 - test/security/trustReq.pageBuild.requirements.test.ts
@@ -121,6 +123,7 @@ The list holds the elements and attributes the supported rendering needs: the HT
 | 50 000 sibling elements of an unknown name | all removed, each with the diagnostic blocked-element, in well under a second |
 | Nesting of 10 000 levels | no error; content deeper than 256 levels is replaced by a visible marker and the diagnostic truncated-depth is recorded |
 | a Markdown document of 16 000 lines of unclosed `<div>`, `<span>` or `<details>`, or of 2 000 `:::{note}` lines | the render completes; content deeper than 256 levels is replaced by the marker, with truncated-depth |
+| a Markdown document whose tree is deeper than the renderer keeps | the render completes; content deeper than 256 levels is replaced by the marker, with truncated-depth |
 | a Markdown document of 16 000 lines of unclosed `<p>` | the render completes and the text is shown: an HTML parser closes an open paragraph at the next one |
 
 ### Scenario S8 (refusal): Remote references of an SVG element
@@ -140,6 +143,7 @@ The list holds the elements and attributes the supported rendering needs: the HT
 - Method: Unit test test/security/trustReq.requirements.test.ts (an automatic refresh is removed in any letter case and the viewport meta stays; event, srcdoc and style attributes are removed and each removal is recorded; an image without an alternative text gets an empty one, an existing one is kept) checks the Automatic refresh, Event, srcdoc and style attributes and Alternative text of an image scenarios.
 - Method: Unit test test/security/trustReq.pageBuild.requirements.test.ts (an embed, an object and a form are removed with their content and each records blocked-active-element) covers embed, object and form, with their content and the message of each removal.
 - Method: Unit test test/security/renderDepth.test.ts renders the Markdown inputs of the Many removals and deep nesting scenario and then sanitizes them; it also renders them followed by tables, diagrams and the other constructs that have a pass of their own.
+- Method: Unit test test/core/render/mystTreeBound.test.ts gives the parser tokens built in code, nested far deeper than the renderer keeps, and checks that the tree is bounded before it is read (the row of the deeper tree; the cut and its marker are those of the other rows).
 - Criteria: No element of the removed names remains in the sanitized page, no meta refresh remains, and no element keeps an on* attribute, srcdoc or a style attribute, except the data-okf values of SwRS-MDOKFSTUDIO-MDEXT-004. No style element written by the document remains; the stylesheet the extension appends has the page nonce. Every img of the sanitized page has an alt attribute. The code blocked-event-attribute is also recorded when a plain style attribute is removed; a colour span style that is cleaned records removed-unsafe-style instead (visible to the test hook only). An element or attribute is removed or rewritten only by a rule of SwRS-MDOKFSTUDIO-TRUST-005, SwRS-MDOKFSTUDIO-TRUST-008 or SwRS-MDOKFSTUDIO-TRUST-010, or by SwRS-MDOKFSTUDIO-GFM-017, SwRS-MDOKFSTUDIO-MDEXT-004 or SwRS-MDOKFSTUDIO-PREVIEW-022.
 - Criteria: The active elements are embed, foreignObject, form, iframe, object and style, and a meta element whose http-equiv is refresh. The active attributes are every attribute whose name starts with on, srcdoc and style, except the style of a span and the table style attribute that other rules handle.
 - Criteria: Content nested deeper than 256 levels is cut with a visible marker.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: two crafted documents no longer stall or crash the preview (case 1: fences; case 2: emphasis), and two further crashes of the preview are fixed too (CR-744 two-crafted-documents-still-stall-or-cra)
 - feat: a comment can name a box, an arrow or a group of a Mermaid diagram kept in a `.mmd` file, as on a diagram written in the document: a click on an element comments it, a click beside every element or with Ctrl or Cmd opens the file as before, and the file is never written; a diagram file now counts in the rank of the diagrams between the markers of a comment (CR-732 comment-an-element-of-a-mermaid-diagram)
 - fix: a file dropped on the preview and refused now says why in a short notice by the insertion bar, not only to screen readers (CR-743 refused-drop-notice)
 - fix: with your own PlantUML JAR or command, a diagram that reads a file outside the workspace folder through `!includeurl`, an include written with no space, an image tag with a space or `src=`, or `sprite` is now refused before PlantUML starts, as `!include` and the image tag with a colon already were; so are scheme-like names that PlantUML opens as files, an image tag written inside another, an image path that hides a character with `~`, and an include that starts at the home folder (CR-724 tool-chain-minor-points)

@@ -196,11 +196,12 @@ The MyST packages still declare release lines that no longer get fixes:
   5.6.0 (2024). It parses the CSV of the `csv-table` directive.
 
 Nothing writes into `node_modules`: there is no `postinstall` script. `myst-parser` and
-`myst-to-html` are pinned to exact versions, and six source patches (the import-path correction
+`myst-to-html` are pinned to exact versions, and seven source patches (the import-path correction
 for `myst-to-html` and `markdown-it-dollarmath` with Markdown-It 14, the single line split of
 `markdown-it-myst`, the citations rule of `markdown-it-myst`, the strikethrough rule of
 `markdown-it`, which strikes one or two matching tildes as GFM does, except a single tilde glued
-between two letters or digits, which stays text, and the footnotes of `markdown-it-footnote`) are
+between two letters or digits, which stays text, the footnotes of `markdown-it-footnote`, and the
+depth of the tree of `myst-parser`) are
 applied in memory by `scripts/myst-patches.mjs`. The esbuild bundle uses it as a plugin; Node-run code (unit and security tests, `visual:render`, `site`) loads it
 with `node --import ./scripts/register-myst-patches.mjs`. A package version or file content that
 differs from the reviewed one fails the build or the run with a message asking for a review.
@@ -214,6 +215,11 @@ The patch of the footnotes exists because `markdown-it-footnote` 4.0.0 copies th
 for each note it moves to the end of the document, a time that grows with the number of notes times
 the size of the document. It changes no token. Remove it when a reviewed `markdown-it-footnote`
 release appends the tokens of a note instead of copying the list.
+
+The patch of the tree depth exists because `myst-parser` 1.8.1 reads the tree it built with
+recursive walks, before the renderer can cut it. It
+bounds the depth of that tree to the depth the renderer keeps (`MAX_TREE_DEPTH`), so it cuts only
+what the renderer cuts anyway. Remove it when a reviewed `myst-parser` release walks a tree of any depth.
 
 Revisit the overrides when you update a MyST package, during `just update`, or when an advisory
 names one of these parsers. Run `npm ls markdown-it csv-parse`: remove an override once every
