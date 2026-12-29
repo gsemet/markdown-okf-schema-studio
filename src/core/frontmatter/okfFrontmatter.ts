@@ -13,6 +13,7 @@
  */
 
 import * as path from "../path/hostPath";
+import { isWithin } from "../path/isWithin";
 import { parseDocument } from "yaml";
 import type { FileLinkInspectionOptions, FrontmatterLinkResult, LinkRootSource } from "./fileLinkTypes";
 import {
@@ -216,8 +217,7 @@ type RefTarget = { path: string } | { refused: true } | undefined;
 
 /** True when `target` is `folder` or below it, compared by path segments. */
 export function isInsideFolder(folder: string, target: string): boolean {
-  const relative = path.relative(folder, target);
-  return relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+  return isWithin(folder, target);
 }
 
 function refTarget(files: SchemaFiles, schemaDir: string, ref: string): RefTarget {

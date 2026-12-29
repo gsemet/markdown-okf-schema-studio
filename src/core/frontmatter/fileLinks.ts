@@ -1,4 +1,5 @@
 import * as path from "../path/hostPath";
+import { isWithin } from "../path/isWithin";
 import { parseDocument } from "yaml";
 import { markdownMarkerLine } from "../navigation/previewNavigation";
 import {
@@ -100,11 +101,6 @@ async function rootPath(files: LinkFiles, candidate: string | undefined): Promis
   } catch {
     return undefined;
   }
-}
-
-function isWithin(root: string, candidate: string): boolean {
-  const relative = path.relative(root, candidate);
-  return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
 }
 
 async function pathExists(files: LinkFiles, candidate: string): Promise<boolean> {

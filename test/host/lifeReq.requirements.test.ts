@@ -914,6 +914,26 @@ test("file events below build and tool folders do not trigger a render (only the
   assert.deepEqual(checked, [at("docs"), underTmp], "a tmp-like folder below the root is still ignored");
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S3
+test("a file event below a folder whose name starts with two dots is read from the root, not as a whole path", async (t) => {
+  const studio = start(t);
+  await studio.openSide(writeFile("# Two dots\n"));
+  const session = studio.manager.active!;
+  const checked: string[] = [];
+  (session.queue as unknown as { dependsOn: (filePath: string) => boolean }).dependsOn = (filePath) => {
+    checked.push(filePath);
+    return false;
+  };
+  const root = path.join(path.sep, "home", "me", "tmp", "book");
+  (session as unknown as { workspaceRoot: string }).workspaceRoot = root;
+  const include = path.join(root, "..drafts", "include.md");
+  studio.manager.events.refreshReferencedPath(session, include);
+  assert.deepEqual(checked, [include], "a two-dot folder below the root is examined");
+  studio.manager.events.refreshReferencedPath(session, path.join(root, "..drafts", "out", "include.md"));
+  studio.manager.events.refreshReferencedPath(session, path.join(path.sep, "home", "me", "tmp", "other", "include.md"));
+  assert.deepEqual(checked, [include], "a build folder below the root, or a tmp folder in a path outside it, is ignored");
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-WORK-023#S6
 test("deactivating the extension disposes the sessions and leaves the panels to VS Code", async (t) => {
   const studio = start(t);

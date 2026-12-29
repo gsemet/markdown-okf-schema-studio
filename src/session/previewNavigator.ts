@@ -5,6 +5,7 @@
  * the `FileSystem` port.
  */
 import * as path from "../core/path/hostPath";
+import { isWithin } from "../core/path/isWithin";
 
 import type { FileSystem } from "../host-api/fileSystem";
 import {
@@ -184,9 +185,4 @@ export function createPreviewNavigator(files: NavigationFiles): PreviewNavigator
   }
 
   return { resolvePreviewNavigation, validateResolvedPreviewNavigation, validatePreviewNavigation };
-}
-
-function isWithin(root: string, candidate: string): boolean {
-  const relative = path.relative(root, candidate);
-  return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
 }

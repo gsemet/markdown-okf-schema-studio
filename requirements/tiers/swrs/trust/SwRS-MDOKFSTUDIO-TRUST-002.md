@@ -67,12 +67,12 @@ reading nothing when that folder is broad, and show the reason as a diagnostic.
 ### Scenario S3 (refusal): Dot-directory
 
 - GIVEN a preview with restricted reads in any folder
-- WHEN an include or a resource names a path with a segment that starts with a dot below the folder of the document (.ssh/id_rsa, .agents/rule.md), or a symbolic link that leads to such a path
+- WHEN an include or a resource names a path with a segment that starts with a dot below the folder of the document (.ssh/id_rsa, .agents/rule.md, and ..drafts/pic.png, whose name starts with two dots), or a symbolic link that leads to such a path
 - THEN it is refused with the code hidden-path and the diagnostic "A preview with restricted reads does not read paths inside dot-directories such as .ssh or .config."
 
 ### Scenario S4 (refusal): Broad folder
 
-- GIVEN a preview with restricted reads whose document is in the home folder, in a folder that contains it (such as /Users) or in a file-system or drive root
+- GIVEN a preview with restricted reads whose document is in the home folder, in a folder that contains it (such as /Users, also when the name of the home folder starts with two dots) or in a file-system or drive root
 - WHEN an include or a resource that is not an image is requested, even a plain file next to the document
 - THEN it is refused with the code restricted-root and the diagnostic that names the home folder
 
@@ -84,7 +84,7 @@ reading nothing when that folder is broad, and show the reason as a diagnostic.
 
 ### Verification notes
 
-- Method: Unit tests test/session/readOnlyImages.test.ts (includes and non-image files still refused; the policy is asked directly for the non-image gate). Unit test test/security/readOnlyRoot.requirements.test.ts covers the broad roots, the policy refusals with their codes, the symbolic link into a dot-directory, the render of includes with diagnostics and the unchanged trusted behaviour.
+- Method: Unit tests test/session/readOnlyImages.test.ts (includes and non-image files still refused; the policy is asked directly for the non-image gate). Unit test test/security/readOnlyRoot.requirements.test.ts covers the broad roots, the policy refusals with their codes, the symbolic link into a dot-directory, the render of includes with diagnostics, the unchanged trusted behaviour, and names that start with two dots: the hidden path and the folder that contains such a home folder.
 - Criteria: The home folder is read from USERPROFILE (HOME first outside Windows), then HOMEDRIVE+HOMEPATH, after realpath, compared case-insensitively on Windows and macOS (the core layer cannot import node:os); a folder is broad when it equals or contains it, or is a file-system root. The dot-segment test runs on the path relative to the root, before and after resolving symbolic links.
 - Criteria: A preview has restricted reads when it has no workspace folder or runs in Restricted Mode; editing is not affected. A folder is broad when it is the home folder of the user, a folder that contains it or a file-system root.
 - Criteria: The images of a preview with restricted reads follow SwRS-MDOKFSTUDIO-TRUST-017.

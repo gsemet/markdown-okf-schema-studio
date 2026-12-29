@@ -88,6 +88,7 @@ When a link annotation uses the filename-stem resolution, Markdown OKF Studio SH
 | --- | --- |
 | Files named like stems inside node_modules, dist, out, output, _build, .venv, .git or a hidden folder (name starting with a dot) | None of them is found; the exclusion applies at every depth |
 | A file in an ordinary folder | Its stem is found |
+| A file ..top.md in an ordinary folder, and a file below a folder ..drafts | The stem ..top is found; the folder ..drafts is skipped like any folder whose name starts with a dot |
 | A file whose name does not end in lowercase `.md`, or a symbolic link to a folder | Not indexed; symbolic links to folders are not entered |
 
 ### Scenario S6 (nominal): Index follows the workspace
@@ -100,7 +101,7 @@ When a link annotation uses the filename-stem resolution, Markdown OKF Studio SH
 
 ### Verification notes
 
-- Method: test/core/frontmatter/okfFrontmatter.test.ts (unique stem, fragment, ambiguous and unknown stem, broken symbolic link, readable candidate), test/core/frontmatter/stemIndex.test.ts (unique stem, excluded folders, ordinary folder, unavailable flag, file created, folder removed, host events). The case "Same.md does not satisfy the stem same" has no test (untested).
+- Method: test/core/frontmatter/okfFrontmatter.test.ts (unique stem, fragment, ambiguous and unknown stem, broken symbolic link, readable candidate), test/core/frontmatter/stemIndex.test.ts (unique stem, excluded folders, ordinary folder, unavailable flag, file created, folder removed, host events). The case "Same.md does not satisfy the stem same" has no test (untested). The row of ..top.md and ..drafts: test/core/frontmatter/stemIndex.test.ts (a file whose name starts with two dots is found by its stem, and a folder of such a name is skipped).
 - Method: test/session/eventFanOut.test.ts (saving a Markdown file keeps the cached index; creating or deleting one rebuilds it).
 - Criteria: The cached index of a workspace root is invalidated by a created or deleted Markdown file, not by a change. The stem is the file name without .md; a match whose real path leaves its root is refused. A stale index is rebuilt once before the answer is given. An unreadable candidate is neither a match nor a not-found. The exclusion of node_modules, .git, _build, .venv, out, dist, output and dot-folders applies at every depth. Stems are compared case-sensitively and only files whose name ends in lowercase `.md` are indexed.
 - Detail: the resolution is `filename-stem`; the errors are E10 "is ambiguous" and "was not found", and the warning W15 reports an unreadable candidate.

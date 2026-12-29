@@ -304,3 +304,31 @@ test("several notes of the name block the wikilink, unless all but one are outsi
     fs.rmSync(f.parent, { recursive: true, force: true });
   }
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-057#S1
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-058#S1
+test("a link and a wikilink to a note below a folder whose name starts with two dots open, and leaving the workspace does not", async () => {
+  const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "studio-two-dots-")));
+  try {
+    const workspace = path.join(parent, "workspace");
+    const drafts = path.join(workspace, "..drafts");
+    const outside = path.join(parent, "outside");
+    for (const folder of [drafts, outside]) fs.mkdirSync(folder, { recursive: true });
+    const source = path.join(workspace, "active.md");
+    const note = path.join(drafts, "note.md");
+    for (const file of [source, note, path.join(parent, "secret.md"), path.join(outside, "secret.md")]) {
+      fs.writeFileSync(file, "# A\n");
+    }
+    // A junction needs no privilege on Windows; elsewhere the type is ignored.
+    fs.symlinkSync(outside, path.join(drafts, "linked"), "junction");
+    const discover = async (): Promise<string[]> => [note];
+    const opened = { kind: "local", path: note, suffix: "" };
+    assert.deepEqual(await resolvePreviewNavigation("..drafts/note.md", source, workspace, discover), opened);
+    assert.deepEqual(await resolvePreviewNavigation("wiki:note", source, workspace, discover), opened);
+    assert.deepEqual(await resolvePreviewNavigation("../secret.md", source, workspace, discover),
+      { kind: "blocked", reason: "The navigation target is outside the workspace." });
+    assert.equal((await resolvePreviewNavigation("..drafts/linked/secret.md", source, workspace, discover)).kind, "blocked");
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+});

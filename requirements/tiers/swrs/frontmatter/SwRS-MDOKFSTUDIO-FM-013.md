@@ -70,6 +70,8 @@ When a link annotation names a resolution, Markdown OKF Studio SHALL resolve the
 | bundle-relative | A bundle root holding docs/t.md and the value docs/t.md | The link is valid |
 | bundle-relative-stem | The same bundle root and the value docs/t (`.md` is added to the target for the stem form) | The link is valid |
 | project-relative | A project root and the value bundle/docs/t.md naming an existing file below it | The link is valid |
+| document-relative, bundle-relative or project-relative | A target below a folder ..drafts of the root, whose name starts with two dots | The link is valid |
+| bundle-relative or project-relative | A configured or default root named ..drafts, or a document in such a folder below the default roots | The root is used and found as with any other folder name |
 
 ### Scenario S2 (nominal): Default bundle and project roots
 
@@ -147,6 +149,7 @@ When a link annotation names a resolution, Markdown OKF Studio SHALL resolve the
 ### Verification notes
 
 - Method: test/core/frontmatter/fileLinks.test.ts (sibling file, missing file, project root found, git root inside and outside the workspace, absolute and escaping targets), test/core/frontmatter/diagReq.frontmatter.requirements.test.ts (absolute target, parent traversal, symbolic link out), test/core/frontmatter/okfFrontmatter.test.ts (both bundle forms, convention bundle root, no bundle root).
+- Method: test/core/frontmatter/fileLinks.test.ts (links, configured roots and default roots accept a name that starts with two dots) covers the two rows of the folder ..drafts, with ../outside.md still refused.
 - Criteria: Containment is checked on the path and again on the real path (symlinks). Without a workspace folder the navigation root is the document's folder. The project root is the configured one, else the nearest git root inside a workspace folder. Otherwise bundle-relative and project-relative links show the warning W15 with the label Link root unavailable.
 - Method: test/core/configuration/frontmatterConfiguration.test.ts (accepted values and defaults of the settings, unusable root), test/core/frontmatter/okfFrontmatter.test.ts (configured bundle root, bundle root that does not exist), test/core/frontmatter/fileLinks.test.ts (configured project root, project root that does not exist, setting off, inside the workspace, setting on, other resolutions).
 - Criteria: Default empty string for the two roots and false for the boolean; the value of a root is trimmed; an absolute path is used as it is; any non-folder value is treated as unavailable. Navigation with allowOutsideWorkspaceLinks on is not tested end to end (untested).

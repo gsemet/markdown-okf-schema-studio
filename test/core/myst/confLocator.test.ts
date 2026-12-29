@@ -184,3 +184,26 @@ test("D29: fallback candidates are checked concurrently rather than one after an
   assert.equal(located, undefined);
   assert.equal(fallbackStatted.size, 5, "all five fallback candidates were queried in parallel");
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-MYST-016#S2
+// @tests_req SwRS-MDOKFSTUDIO-MYST-016#S3
+test("a document below a folder whose name starts with two dots gets the conf.py of the workspace root, or the fallback", async (context) => {
+  const { root: parent, clean } = workspace();
+  context.after(clean);
+  const root = path.join(parent, "workspace");
+  const chapters = path.join(root, "..drafts", "chapters");
+  const outside = path.join(parent, "outside");
+  for (const folder of [chapters, outside, path.join(root, "sphinx")]) fs.mkdirSync(folder, { recursive: true });
+  const atRoot = path.join(root, "conf.py");
+  const fallback = path.join(root, "sphinx", "conf.py");
+  fs.writeFileSync(atRoot, CONF);
+  fs.writeFileSync(fallback, CONF);
+  const locator = createConfLocator({ files: createNodeFileSystem() });
+  const inside = path.join(chapters, "x.md");
+  assert.equal(await locator.locate(inside, root), atRoot);
+  assert.equal(await locator.locate(path.join(outside, "x.md"), root), undefined);
+  fs.rmSync(atRoot);
+  locator.invalidate();
+  assert.equal(await locator.locate(inside, root), fallback);
+  assert.equal(await locator.locate(path.join(outside, "x.md"), root), undefined);
+});
