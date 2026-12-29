@@ -151,10 +151,10 @@ What the preview reads and runs is narrowed:
   (SwRS-MDOKFSTUDIO-DIAG-044, `test/core/render/plantUmlEnvironment.test.ts`,
   `test/node-services/processRunner.test.ts`). A document with restricted reads follows the include
   rules of the built-in engine (SwRS-MDOKFSTUDIO-DIAG-048, `test/core/render/plantUmlRenderer.test.ts`).
-- An include, an image (`<img:...>`, `<img src=...>`) or a `sprite` path that leaves the workspace
-  folder is refused before the process starts, and an `http(s)` URL in an include or an image is passed to
-  PlantUML. Deeper preprocessor forms, such as procedures, variables and indirect calls, are not
-  covered (SwRS-MDOKFSTUDIO-DIAG-048, `test/core/render/plantUmlJarIncludes.test.ts`).
+- An include, an image tag or a `sprite` path that leaves the workspace folder is refused before the
+  process starts, and an `http(s)` URL in an include or an image is passed to PlantUML. Deeper
+  preprocessor forms, such as procedures, variables and indirect calls, are not covered
+  (SwRS-MDOKFSTUDIO-DIAG-048, `test/core/render/plantUmlJarIncludes.test.ts`).
 - Input, output, running time and process lifetime are bounded (SwRS-MDOKFSTUDIO-DIAG-018,
   `test/node-services/processRunner.test.ts`).
 
