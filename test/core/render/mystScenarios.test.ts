@@ -228,6 +228,18 @@ test("a block break inside a panel of an included document is text, and the docu
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-MYST-030#S1
+test("a code cell of an included document shows its code and output note, with no +++ paragraph", async () => {
+  const cell = "```{code-cell} python\nprint(1)\n```";
+  for (const part of [cell, `:::{note}\n${cell}\n:::`]) {
+    for (const html of await renderBothWays(part)) {
+      assert.deepEqual(findElements(html, isTag("pre")).map((pre) => textContent(pre).trim()), ["print(1)"], part);
+      assert.equal(byClass(html, "myst-code-cell-output").length, 1, part);
+      assert.equal(findElements(html, isTag("p")).filter((p) => textContent(p).includes("+++")).length, 0, part);
+    }
+  }
+});
+
 // The page drops an HTML block of an unknown tag whole; it must end where the writer ended it.
 test("the blank line after a GitHub alert still ends the HTML block around the alert", async () => {
   const html = await render("<Example>\n> [!NOTE]\n> Alerted.\n\nLast words.");

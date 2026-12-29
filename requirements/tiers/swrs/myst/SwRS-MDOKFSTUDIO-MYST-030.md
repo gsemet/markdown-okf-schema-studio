@@ -48,6 +48,7 @@ When a +++ line sits inside a container such as a directive, a quote, a list ite
 | `+++` or `+++ {"a": 1}` in a directive body | a paragraph holding the line as text |
 | `> +++` (a quote) and `- +++` (a list item) | a paragraph holding `+++` in the quote or the item |
 | `+++` last in an alert, or a `- +++` item after an alert | a paragraph holding `+++` |
+| a `{code-cell}` (a block the parser makes with no `+++` line), at the root, in a container or in an included document | its code and its output note, with no `+++` paragraph |
 
 ### Scenario S2 (boundary): A +++ line at the root stays a block break
 
@@ -57,7 +58,7 @@ When a +++ line sits inside a container such as a directive, a quote, a list ite
 
 ### Verification notes
 
-- Method: test/core/render/blockBreakInContainer.test.ts (one render per +++ input, and the root-level break).
+- Method: test/core/render/blockBreakInContainer.test.ts (one render per +++ input, the root-level break, and a `{code-cell}` at the root, in each container, beside a written `+++` line and with a `+++` line in its code); test/core/render/mystScenarios.test.ts (a `+++` line and a `{code-cell}` in an included document).
 - Criteria: inside a container the line is a paragraph of text and the document renders; at the root it is a block break.
 
 <!-- okf:links:start -->
