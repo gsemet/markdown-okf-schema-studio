@@ -43,7 +43,7 @@ import type { PreviewSession } from "../previewSession";
 import { applyWrittenEdits, currentPreviewDocument, isPathWithin } from "../sessionDocuments";
 import { fireAndForget } from "../../host-api/logger";
 
-type BlocksOp = "copy" | "cut" | "delete" | "paste" | "delete-blank-lines";
+type BlocksOp = "copy" | "cut" | "delete" | "paste" | "drop" | "delete-blank-lines";
 
 type BlocksMessage = PageMessageOf<
   "previewBlocksCopy" | "previewBlocksCut" | "previewBlocksDelete" | "previewBlankRunDelete" | "previewBlocksPaste" | "previewDropFiles"
@@ -400,11 +400,12 @@ export class SourceEditController {
       revision: message.revision,
       requestId: message.requestId,
       op,
+      ...("dropId" in message && message.dropId !== undefined ? { dropId: message.dropId } : {}),
       ...result,
     }), "postToPage");
   }
 
-  /** Open-editor and stale-version refusals shared by copy, cut and paste of blocks. */
+  /** Open-editor and stale-version refusals shared by copy, cut and paste of blocks, and the file drop. */
   private blocksDocument(
     preview: PreviewSession,
     message: BlocksMessage,
@@ -624,11 +625,11 @@ export class SourceEditController {
     message: PageMessageOf<"previewDropFiles">,
   ): PromiseLike<void> | undefined {
     const { host } = this.manager;
-    const document = this.blocksDocument(preview, message, "paste");
+    const document = this.blocksDocument(preview, message, "drop");
     if (!document) {
       return undefined;
     }
-    const refuse = (reason: string): void => this.postBlocksResult(preview, message, "paste", { ok: false, reason });
+    const refuse = (reason: string): void => this.postBlocksResult(preview, message, "drop", { ok: false, reason });
     const documentPath = document.path;
     if (documentPath === undefined) {
       refuse("Save the document before dropping files into it.");
@@ -686,7 +687,7 @@ export class SourceEditController {
           pinLine: message.pinLine,
           pinViewportTop: message.pinViewportTop,
         }, document.revision);
-        this.postBlocksResult(preview, message, "paste", { ok: true });
+        this.postBlocksResult(preview, message, "drop", { ok: true });
       });
     }).then(undefined, (error: unknown) => refuse(error instanceof Error ? error.message : String(error)));
   }

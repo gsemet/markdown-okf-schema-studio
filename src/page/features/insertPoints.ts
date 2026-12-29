@@ -101,6 +101,8 @@ export function installInsertPoints(rt: PageRuntime): InsertPoints {
     rebuildInsertPoints(scope);
     // The bar of the block under a pointer that did not move shows again, as its `:hover` did.
     rt.insertHover.refresh();
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-075
+    rt.fileDrop.barsRefreshed();
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-017

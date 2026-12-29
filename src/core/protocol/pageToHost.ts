@@ -377,6 +377,7 @@ export const PAGE_TO_HOST_VALIDATORS: { readonly [T in PageToHostType]: MessageV
     && message.uris.length > 0 && message.uris.length <= MAX_DROPPED_FILES
     && message.uris.every((uri) => isBoundedString(uri, MAX_DROPPED_URI_LENGTH) && uri !== "")
     && (message.pinLine === undefined || isSourceLine(message.pinLine))
+    && (message.dropId === undefined || (Number.isSafeInteger(message.dropId) && (message.dropId as number) >= 0))
     && isPinViewportTop(message.pinViewportTop),
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
   // Review comments (T43): a new thread on a selection and a reply. The host picks the author, the

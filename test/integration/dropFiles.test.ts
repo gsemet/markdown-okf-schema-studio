@@ -51,12 +51,14 @@ async function dragFiles(page: Page, uris: string[], x: number, y: number, drop:
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-075#S5
 /**
  * CR 146: in a real VS Code window, files dragged from the Explorer onto the preview in edit mode
  * show a drop marker at the nearest insertion point and, dropped, write a relative Markdown link
  * (a Markdown file, with its first heading as text) or an image (a picture) as a paragraph of its
  * own there; the rest of the source never changes. An address that leaves the workspace by an encoded
- * `..` (CR-722) is refused with a notice and writes nothing. Screenshots go to `STUDIO_DROP_FILES_SHOTS`
+ * `..` (CR-722) is refused with a notice and writes nothing; the notice is on screen by the insertion
+ * bar (CR-743). Screenshots go to `STUDIO_DROP_FILES_SHOTS`
  * (default out/reports/e2e/drop-files) as `<tag>-<mode>-*.png`; tag `before` records the behaviour of
  * the unchanged code without failing the run. The theme comes from STUDIO_DROP_FILES_MODE (`cream` or `dark`).
  */
@@ -172,6 +174,18 @@ export async function run(): Promise<void> {
         // Recorded below (the unchanged code writes the link).
       }
       expect("notice after the outside drop", await notice(), refusal);
+      // CR-743: the refusal is on screen too, not only in the status element of the screen readers.
+      const shown = await withCurrentFrame(page, (frame) => frame.evaluate(() => {
+        const element = window.document.querySelector(".sphinx-preview-drop-notice");
+        if (!element) return null;
+        const box = element.getBoundingClientRect();
+        return {
+          text: element.textContent,
+          inside: box.width > 1 && box.height > 1 && box.left >= 0 && box.top >= 0
+            && box.right <= window.innerWidth && box.bottom <= window.innerHeight,
+        };
+      }));
+      expect("visible notice after the outside drop", shown, { text: "Drop refused: " + refusal, inside: true });
       expect("source after the outside drop", source.getText(), afterImage);
       await shoot("4-outside");
       await currentPreviewFrame(page);

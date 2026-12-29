@@ -56,6 +56,15 @@ Reason: CR-738. After a rebase, `just check` ran new tests against a web host bu
 - SwRS-MDOKFSTUDIO-DELIV-024 (proposed): new scenario S8, `just unit` rebuilds a web host that was built earlier before the first unit test, and a failed build fails it with no test run.
 - Verification: test/build/test_check_runner.py.
 
+### A refused file drop says why on screen: SwRS-MDOKFSTUDIO-EDIT-075 S5
+
+Reason: CR-743. When the host refused a drop, the reason went only to the status element that screen readers read, so a sighted writer saw nothing. The requirement stays proposed; StRS-MDOKFSTUDIO-EDIT-016 is unchanged.
+
+- SwRS-MDOKFSTUDIO-EDIT-075 (proposed): new scenario S5 (the notice by the insertion bar, its text, its 6 seconds, the window edge when the bar is out of view, announced once); the refusal rows of S3 cite it; the verification notes follow.
+- S5 also says that an answer arriving after the page took a newer render is discarded and shows nothing, that a render which builds the bar again keeps the notice, and that the notice shows at the bar of the drop it answers.
+- The host answers a drop as a drop (`op: "drop"`) instead of a paste, so the page can tell the two apart, and repeats the page's number of the drop (`dropId`).
+- Verification: test/page/runtimeFileDrop.test.ts, test/session/dropFiles.requirements.test.ts and test/page/dropNoticeInChromium.test.ts; test/integration/dropFiles.test.ts runs in CI.
+
 ## 2026-12-28
 
 ### Plugin installs serve the last release, and the JAR check sees more of the forms that read a file: SwRS-MDOKFSTUDIO-DELIV-003 and DELIV-004, SwRS-MDOKFSTUDIO-DIAG-048 S2

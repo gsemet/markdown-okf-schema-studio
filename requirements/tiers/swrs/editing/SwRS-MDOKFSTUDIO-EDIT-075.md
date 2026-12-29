@@ -24,19 +24,25 @@ scenarios:
   title: What is refused or left alone
 - id: S4
   title: The written reference
+- id: S5
+  title: A refused drop says why on screen
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/mapping/dropReferences.ts
+- src/core/preview/styles/editModeStyles.ts
 - src/core/protocol/pageToHost.ts
 - src/page/features/fileDrop.ts
+- src/page/features/hostHandlers.ts
+- src/page/features/insertPoints.ts
 - src/page/modules/dropFiles.ts
 - src/session/features/sourceEdits.ts
 tested_in_files:
 - test/core/mapping/dropReferences.test.ts
 - test/host-web/webHost.test.ts
 - test/integration/dropFiles.test.ts
+- test/page/dropNoticeInChromium.test.ts
 - test/page/modules/dropFiles.test.ts
 - test/page/runtimeFileDrop.test.ts
 - test/session/dropFiles.requirements.test.ts
@@ -68,13 +74,13 @@ block with one relative Markdown reference per file, in one undo step.
 | Case | Outcome |
 | --- | --- |
 | a drag that carries no file addresses, a block editor or property editor open, or edit mode off | no marker, no message; the page does nothing |
-| a file outside every workspace folder, also by a path that leads there by `..` or by a symbolic link (a standalone document takes any file), a network address, or an address that is not `file:` | not written; when none is left the host answers with a notice and the source is unchanged |
+| a file outside every workspace folder, also by a path that leads there by `..` or by a symbolic link (a standalone document takes any file), a network address, or an address that is not `file:` | not written; when none is left the drop is refused (S5) and the source is unchanged |
 | a preview with restricted reads and a Markdown file | the file is not read: its link text is its name without extension |
-| a file that VS Code holds read-only | refused with "This file is read-only in VS Code.", nothing written |
-| a document that is not a saved file, a stale version | refused with a notice, nothing written |
-| the insertion point is next to a block that comes from an included file | refused with the notice of the paste of blocks |
+| a file that VS Code holds read-only | refused with "This file is read-only in VS Code." (S5), nothing written |
+| a document that is not a saved file, a stale version | refused with a reason (S5), nothing written |
+| the insertion point is next to a block that comes from an included file | refused with the reason of a refused paste of blocks (S5) |
 | more than 50 files in one drop | the page sends the first 50 |
-| a file on another drive than the document, or a name with angle brackets or a line break | no reference for that file |
+| a file on another drive than the document, or a name with angle brackets or a line break | no reference for that file; when none can be referenced the drop is refused (S5) |
 
 ### Scenario S4 (boundary): The written reference
 
@@ -84,11 +90,25 @@ block with one relative Markdown reference per file, in one undo step.
 | link text | first heading of a Markdown file (md, markdown, mdx; first 64 KiB, outside front matter and code, emphasis marks removed); else the name without extension; `[`, `]` and `\` escaped |
 | several files | their references on one line separated by a space, in drag order |
 
+### Scenario S5 (boundary): A refused drop says why on screen
+
+| Case | Outcome |
+| --- | --- |
+| the host refuses the whole drop, for any reason of S3 | the reason is announced to screen readers, and a notice "Drop refused: " followed by the reason shows by the insertion bar that took the drop; it is written as text, takes no focus and is hidden from screen readers, so the reason is read once |
+| 6 seconds later | the notice is gone |
+| the answer arrives after the page took a newer render | the page discards it: no notice and no announcement |
+| an in-place update of the page within the 6 seconds builds that bar again | the notice moves to the bar that replaced it and keeps the rest of its time |
+| several bars share the line of the drop (bars among included blocks), or another drop was sent before the answer | the notice shows at the bar that took the drop it answers; an earlier drop accepted late leaves a later refusal's notice |
+| another drop is refused, or a drop is accepted, while it shows | the new notice replaces it; an accepted drop removes it |
+| that bar is outside the window, or the toolbar or the heading band would cover the notice | the notice shows at the edge of the window nearest to the bar, clear of the toolbar; the page does not scroll |
+| a drop written in part, a drag the page ignores (S3), or a refused copy, cut, paste or delete of blocks | no notice |
+
 ### Verification notes
 
 - Method: test/core/mapping/dropReferences.test.ts (heading, escaping, relative encoding, images)
 - Method: test/page/modules/dropFiles.test.ts and test/page/runtimeFileDrop.test.ts (drag data, nearest bar, marker, message)
 - Method: test/session/dropFiles.requirements.test.ts (host: workspace check of the path and of the real path, heading read, no read under restricted reads, standalone document, read-only file, edit, refusals)
+- Method: test/page/runtimeFileDrop.test.ts (the notice of a refused drop: place, text, duration, replacement, which drop it answers, hidden from screen readers, no focus) and test/page/dropNoticeInChromium.test.ts (real browser: a bar outside the window, the toolbar, no scroll, bars of included blocks, a render while it shows)
 - Method: test/integration/dropFiles.test.ts (real VS Code window: drag events from the Explorer over the preview, marker and written source)
 - Detail: an image (png, jpg, jpeg, gif, svg or webp) becomes ![name](path), any other file [title](path), with the first heading of a Markdown file as its title, which a preview with restricted reads does not read (S3); the page marks the nearest insertion point while the files are over it.
 - Criteria: the text outside the inserted block is identical before and after the drop.

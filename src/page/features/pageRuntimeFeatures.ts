@@ -372,6 +372,10 @@ export interface InsertPoints {
 /** Files dragged from the Explorer onto the page (`features/fileDrop.ts`). */
 export interface FileDrop {
   bindEvents(): void;
+  /** The host's answer to a drop: a refused one shows a notice by the bar that took the drop. */
+  receiveResult(message: PreviewBlocksResultMessage): void;
+  /** The insertion bars were refreshed: a notice whose bar was built again moves to the new one. */
+  barsRefreshed(): void;
 }
 
 /** Moves of blocks and block selections (`features/blockMoves.ts`). */
