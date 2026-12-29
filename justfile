@@ -204,10 +204,6 @@ unit:
     if [ -d out/embed/host ]; then {{ npm }} run bundle && {{ npm }} run bundle:web-host; fi
     {{ npm }} run test:unit
 
-# Run contract tests.
-contracts:
-    {{ npm }} run test:contracts
-
 # Type-check src/ against @types/vscode 1.95, the engines.vscode minimum (tsconfig.vscode-min.json), so no API newer than 1.95 slips in.
 check-min-vscode:
     {{ npm }} run check:min-vscode
@@ -244,12 +240,12 @@ embed-api-check:
 generate-settings:
     {{ npm }} run generate:settings
 
-# Format the justfile, then run its independent steps at the same time (scripts/run-steps.sh): TypeScript, minimum-VS-Code type, browser build, boundary, size, unused-export, marker companion, settings schema, embed API snapshot, clip kit storyboard, release tests, release notes, detect-secrets (`check-secrets`) and requirements checks, and, as soon as `compile` passes, the unit, contract and security tests. One line per finished step, the whole log of a failed step, a summary and the total time; each step's log is out/reports/check/<step>.log. Every step is also a target of its own.
+# Format the justfile, then run its independent steps at the same time (scripts/run-steps.sh): TypeScript, minimum-VS-Code type, browser build, boundary, size, unused-export, marker companion, settings schema, embed API snapshot, clip kit storyboard, release tests, release notes, detect-secrets (`check-secrets`) and requirements checks, and, as soon as `compile` passes, the unit and security tests. One line per finished step, the whole log of a failed step, a summary and the total time; each step's log is out/reports/check/<step>.log. Every step is also a target of its own.
 check:
     #!/usr/bin/env bash
     set -euo pipefail
     # A step starts when the steps after its colon have passed: `format` rewrites the justfile that
-    # others read, so it runs alone first; `unit`, `contracts` and `security` run the files that
+    # others read, so it runs alone first; `unit` and `security` run the files that
     # `compile` writes to out/; `unit` also rebuilds a web host already built, so it never tests a
     # stale one. The other steps read the sources and write only their own folder
     # (out/boundaries, out/reports/<suite>) or nothing. `release-tests` starts first: it is the longest.
@@ -270,7 +266,6 @@ check:
         embed-api-check:format \
         check-secrets:format \
         unit:compile \
-        contracts:compile \
         security:compile
 
 # Audit the npm dependencies against the registry advisories (online): fails on high or critical in the production dependencies, and in every package that ships (VSIX, embed package, Copilot canvas plugin), development dependencies included. It removes out/bundle and builds the three.
@@ -567,7 +562,7 @@ _merge-check-base:
     target="${GITHUB_BASE_REF:-${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-}}"
     echo "origin/${target:-main}"
 
-# CI jobs "static" and "static-unit" (on Linux), "static-windows" and "static-windows-unit". `just ci-static` (preflight, local runs): no merge commit in the branch, no requirement id the branch adds that another branch adds too (`requirements-ids-check`), justfile format check, then the steps of `check` less `check-secrets` (TypeScript, minimum-VS-Code type, boundary, size, marker companion, settings schema, unit, contract, security and requirements checks), online npm audit (which also builds the VSIX bundles, the embed package and the canvas plugin and judges the advisories of what they hold), Sphinx contract, requirements report. The scope `windows` keeps the steps whose result can depend on the OS and leaves `requirements-lint` (a step of `check`), `audit` and `requirements-report` to the Linux jobs: okfreq and the npm audit read the same sources and the same lock file on every OS, so they give the same verdict. Neither runs `check-secrets` (a step of `check`): `just dev-ci` does not fill .venv/security, and the `security` job runs detect-secrets on every pull request. CI shares each of the two between two jobs that run side by side: `checks` and `windows-checks` run everything but the step `unit`, `unit` and `windows-unit` run `unit` and the steps it needs. Any other scope is refused.
+# CI jobs "static" and "static-unit" (on Linux), "static-windows" and "static-windows-unit". `just ci-static` (preflight, local runs): no merge commit in the branch, no requirement id the branch adds that another branch adds too (`requirements-ids-check`), justfile format check, then the steps of `check` less `check-secrets` (TypeScript, minimum-VS-Code type, boundary, size, marker companion, settings schema, unit, security and requirements checks), online npm audit (which also builds the VSIX bundles, the embed package and the canvas plugin and judges the advisories of what they hold), Sphinx contract, requirements report. The scope `windows` keeps the steps whose result can depend on the OS and leaves `requirements-lint` (a step of `check`), `audit` and `requirements-report` to the Linux jobs: okfreq and the npm audit read the same sources and the same lock file on every OS, so they give the same verdict. Neither runs `check-secrets` (a step of `check`): `just dev-ci` does not fill .venv/security, and the `security` job runs detect-secrets on every pull request. CI shares each of the two between two jobs that run side by side: `checks` and `windows-checks` run everything but the step `unit`, `unit` and `windows-unit` run `unit` and the steps it needs. Any other scope is refused.
 ci-static SCOPE="":
     #!/usr/bin/env bash
     set -uo pipefail

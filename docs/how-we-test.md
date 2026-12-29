@@ -51,7 +51,7 @@ One example, from the `trust-security` area:
 | Test level | Command | CI job, when | Proves | Marker |
 | --- | --- | --- | --- | --- |
 | Unit | `just unit` | `static-unit`, `static-windows-unit`; every pull request | SwRS scenario | `@tests_req <SwRS-ID>#S<n>` |
-| Contract | `just contracts`, `just sphinx-check` | `static`, `static-windows`; every pull request | SwRS scenario (no contract test carries a marker today) | `@tests_req <SwRS-ID>#S<n>` |
+| Contract | `just sphinx-check` | `static`, `static-windows`; every pull request | SwRS scenario (no contract test carries a marker today) | `@tests_req <SwRS-ID>#S<n>` |
 | Security | `just security`, `just audit`, `just ci-security` | `static`, `static-windows`, `security`; every pull request | SwRS scenario; may accept a TRUST-006 path; tests TRUST-006 and TRUST-005 paths | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for TRUST-006 |
 | Release and tooling | `just release-tests` | `static`, `static-windows`; every pull request | SwRS scenario; tests and accepts the DELIV-002 path | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for DELIV-002 |
 | Simulated VS Code host | `just ci-visual`, `just ci-equality [SHARD]`, `just ci-viewer-graph` | `visual-scope`, `visual`, `visual-2`, `visual-3`, `visual-4`, `equality`, `viewer-graph`; pull request in the visual scope (`viewer-graph`: every pull request; `equality`: also a change to a shipped document it edits), push to `main`, dispatch | SwRS scenario; StRS path **tested**; `viewer-graph` also accepts the DELIV-003 and DELIV-004 paths | `@tests_req <SwRS-ID>#S<n>`, `@tests_req <StRS-ID>#S<n>`; `@accepts_req <StRS-ID>#S<n>` allowed for DELIV-003 and DELIV-004 |
@@ -118,13 +118,12 @@ A unit test that needs Chromium is skipped where none can start, as in these CI 
 
 ### Contract tests
 
-The Python Sphinx source-mapping contract, with its tests and fixtures in `sphinx/tests`. A second
-command runs the files `test/core/render/*.contract.ts`; no such file exists today.
+The Python Sphinx source-mapping contract, with its tests and fixtures in `sphinx/tests`.
 
-- Command: `just sphinx-check`; `just contracts`, after `just compile`.
+- Command: `just sphinx-check`.
 - CI job: `static` and `static-windows`, through `just ci-static checks` and
   `just ci-static windows-checks`, on every pull request.
-  `just check` runs `just contracts` but not `just sphinx-check`.
+  `just check` does not run it.
 - Marker: `@tests_req <SwRS-ID>#S<n>`. The Sphinx contract carries none today.
 
 ### Security tests

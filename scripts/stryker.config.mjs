@@ -72,7 +72,7 @@ export default {
   incrementalFile: outputs.incrementalFile,
   clearTextReporter: { allowColor: false, reportTests: false, reportMutants: false, reportScoreTable: true },
   nodeTest: {
-    include: ["out/test/core/**/*.test.js", "out/test/core/render/*.contract.js"],
+    include: ["out/test/core/**/*.test.js"],
     // Test files that cannot run in the sandbox: pattern -> reason (listed in the report).
     leftOut: {},
     manifest: outputs.nodeTestManifest,
