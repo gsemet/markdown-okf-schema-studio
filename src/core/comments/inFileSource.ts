@@ -348,13 +348,15 @@ function findElements(
     const target = thread.target;
     if (target?.kind !== "diagram" || thread.reason) continue;
     const index = diagramsBefore.get(thread.starts[0]!.start)! + target.diagram - 1;
-    if (index >= diagramsBefore.get(thread.ends[0]!.start)! || diagrams[index]?.kind !== "mermaid") continue;
-    // The elements of a diagram file are found in a render, which reads the file.
-    if (diagrams[index]!.file !== undefined) {
-      thread.fileDiagram = true;
+    const diagram = index < diagramsBefore.get(thread.ends[0]!.start)! ? diagrams[index] : undefined;
+    if (!diagram) continue;
+    // The elements of a Mermaid diagram file are found in a render, which reads the file; a PlantUML
+    // file has none.
+    if (diagram.file !== undefined) {
+      if (diagram.kind === "mermaid") thread.fileDiagram = true;
       continue;
     }
-    if (!charts.has(index)) charts.set(index, readDiagram(diagrams[index]!.source));
+    if (!charts.has(index)) charts.set(index, readDiagram(diagram.source, diagram.kind));
     const chart = charts.get(index);
     const element = chart && findDiagramTarget(chart, target);
     if (element) thread.element = element;

@@ -18,7 +18,7 @@ export interface DiagramElement {
   /** The ids an arrow goes from and to, in the order the source writes them. */
   from?: string;
   to?: string;
-  /** The name Mermaid draws the element with (the `data-id` of the drawing). */
+  /** The name the drawing is asked for: Mermaid's `data-id`; of a PlantUML element, one of the listing alone. */
   name: string;
   /** The source text of the element, without what the other fields say. */
   text: string;

@@ -40,6 +40,7 @@ tested_in_files:
 - test/page/diagramPickInChromium.test.ts
 - test/session/diagramCreate.test.ts
 - test/session/diagramFileComments.test.ts
+- test/session/plantUmlComments.test.ts
 - test/visual/diagramPickScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -100,7 +101,7 @@ The rank written counts the diagrams between the two markers.
 
 ### Verification notes
 
-- Method: test. `test/page/diagramPickInChromium.test.ts` (S1, S3, S5), `test/session/diagramCreate.test.ts` and `test/session/diagramFileComments.test.ts` (S2 to S4),
+- Method: test. `test/page/diagramPickInChromium.test.ts` (S1, S3, S5), `test/session/diagramCreate.test.ts` and `test/session/diagramFileComments.test.ts` (S2 to S4), `test/session/plantUmlComments.test.ts` (S2, S4), `test/page/plantUmlPickInChromium.test.ts` (S1),
   `test/visual/diagramPickScenarios.ts` (S1) and `test/integration/realInput/diagramPick.ts` (S1, in VS Code).
 - Criteria: Each accepted **Set target** changes the `<target>` element alone, and each refused one leaves the
   document byte for byte.

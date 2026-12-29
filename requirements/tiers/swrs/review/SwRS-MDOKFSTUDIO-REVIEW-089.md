@@ -23,6 +23,10 @@ scenarios:
   title: The highlight follows the page
 - id: S4
   title: The drawing and the content stay as they are
+- id: S5
+  title: A PlantUML element is tied to one thing drawn
+- id: S6
+  title: A PlantUML box an include and the diagram both write
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -30,12 +34,18 @@ implemented_in_files:
 - src/core/preview/styles/reviewCommentStyles.ts
 - src/page/modules/commentPlan.ts
 - src/page/modules/diagramElements.ts
+- src/page/modules/diagramLayout.ts
 - src/page/modules/diagramOverlay.ts
+- src/page/modules/plantUmlTie.ts
 tested_in_files:
 - test/page/diagramElementsInChromium.test.ts
 - test/page/diagramPickInChromium.test.ts
 - test/page/diagramTypesInChromium.test.ts
 - test/page/modules/commentDiagramTargets.test.ts
+- test/page/plantUmlDrawnByHostInChromium.test.ts
+- test/page/plantUmlPickInChromium.test.ts
+- test/page/plantUmlTieCost.test.ts
+- test/page/plantUmlTiesInChromium.test.ts
 - test/visual/diagramPickScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -48,7 +58,7 @@ When the page shows a thread whose element is drawn, Markdown OKF Studio SHALL h
 
 ### Scenario S1 (nominal): The highlight stands over the drawn element
 
-- GIVEN threads on a box, an arrow and a group of a flowchart, sequence, class, state or ER diagram, written in the document or kept in a `.mmd` file, and on a box of a diagram with `:width:`
+- GIVEN threads on a box, an arrow and a group of a flowchart, sequence, class, state or ER diagram, written in the document or kept in a `.mmd` file, of a PlantUML diagram of SwRS-MDOKFSTUDIO-REVIEW-088 S9 written in the document, and on a box of a diagram with `:width:`
 - WHEN the page shows them, at 100%, zoomed out and zoomed in
 - THEN each highlight stands within 1.5 CSS pixels of its element as the browser draws it: a frame around a box or a group, a wide stroke along an arrow and the fill of its label
 - AND a participant of a sequence diagram, drawn above and below its lifeline, has its highlight on both drawings, and each opens the thread
@@ -79,9 +89,34 @@ When the page shows a thread whose element is drawn, Markdown OKF Studio SHALL h
 - WHEN both are shown
 - THEN the diagrams and the text of the content are the same, each targeted drawing is read once, and a page with no diagram target reads no drawing
 
+### Scenario S5 (boundary): A PlantUML element is tied to one thing drawn
+
+Each element of a PlantUML source is tied to one thing drawn, from the names and source lines the engine writes in its drawing; an element that cannot be tied to exactly one, or one that two drawn things fit, is neither highlighted nor offered.
+
+| Element | Tied by |
+| --- | --- |
+| a box or a group | the same name and the line of its first mention; the line after the opening one when a note on several lines names a participant first |
+| a message | the same line and ends, then the same label |
+| another link | the same ends in either order, then the order of the links between them; none when the counts or a label differ |
+| a `box` frame of a sequence | its order among the frames drawn, those without title or colour counted, and its title |
+| any | none when the drawing is of another type than the one listed, or hides or removes the element (`hide <<x>>`, `remove <<x>>`) |
+
+A drawing of the built-in engine says that the engine drew it. A drawing of a JAR or of the `plantuml` command is read the same way; one that holds no element information ties nothing. A JAR that counts the lines in another way can tie an element to its neighbour: nothing detects it.
+
+### Scenario S6 (boundary): A PlantUML box an include and the diagram both write
+
+| The diagram, with an included file that holds `class Foo` | `Foo`, built-in engine |
+| --- | --- |
+| has the include first, then names or declares `Foo` | none: the include made it |
+| has a macro, its own or the included file's, make `Foo`, then names it | none |
+| declares or names `Foo`, then includes, the included `Foo` on another line number | the box |
+| the same, the included file holding `Foo` on the same line number | none: the drawing does not say which text made it |
+
+An included text that the page does not hold is a doubt: none. For a drawing of a JAR, which gives the page no included text, the name and the line alone are compared, so a box the include makes can be tied to the box of that name in the diagram.
+
 ### Verification notes
 
-- Method: test. `test/page/diagramElementsInChromium.test.ts` (S1 to S4), `test/page/diagramTypesInChromium.test.ts` (S1), `test/page/modules/commentDiagramTargets.test.ts` (S3, the diagrams that are not the document's).
+- Method: test. `test/page/plantUmlTiesInChromium.test.ts` (S5, S6), `test/page/plantUmlDrawnByHostInChromium.test.ts` (S1, S6), `test/page/plantUmlPickInChromium.test.ts` (S1, S2), `test/page/diagramElementsInChromium.test.ts` (S1 to S4), `test/page/diagramTypesInChromium.test.ts` (S1), `test/page/modules/commentDiagramTargets.test.ts` (S3, the diagrams that are not the document's).
 - Criteria: The highlights stand on their elements at each zoom and open their thread, and the content of the page is unchanged.
 - Detail: The highlights are drawn in a layer after the content, as the frames of a picture are, so a copy and an export hold no highlight. The drawing is a picture whose elements cannot be reached: a copy of its SVG, without styles, scripts and picture addresses, is laid out once, hidden, to read where they stand.
 

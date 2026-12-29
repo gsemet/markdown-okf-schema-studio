@@ -43,6 +43,8 @@ test/host/
 test/probe/perf547Document.ts
 # The page of a formula the fixtures renderer typesets (a test helper of the math renderer).
 test/core/render/renderMathPage.ts
+# The fake process runner the PlantUML host-drawn element breakout test renders with.
+test/core/render/plantUmlFakes.ts
 # The documents the edit-equality breakout tests edit (shared with the incremental render tests).
 test/core/render/incrementalCorpus.ts
 

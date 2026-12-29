@@ -201,3 +201,60 @@ const FILED_SCENARIOS = (["light", "dark"] as const).map((theme, at): ScenarioDe
 });
 
 DIAGRAM_PICK_SCENARIOS.push(...FILED_SCENARIOS);
+
+/**
+ * The six PlantUML types (CR 733), on `111-plantuml-diagram-elements`: the box of each highlighted for its
+ * thread and the arrow in the middle picked. A participant of a sequence has two drawings.
+ */
+const PLANTUML = [
+  { type: "sequence", line: 7, endLine: 13, box: "Reader", drawings: 2 },
+  { type: "class", line: 21, endLine: 27, box: "Document", drawings: 1 },
+  { type: "state", line: 35, endLine: 41, box: "Open", drawings: 1 },
+  { type: "component", line: 49, endLine: 53, box: "Preview", drawings: 1 },
+  { type: "usecase", line: 61, endLine: 67, box: "Comment", drawings: 1 },
+  { type: "deployment", line: 75, endLine: 81, box: "Server", drawings: 1 },
+] as const;
+
+const PLANTUML_THREADS_MESSAGE = {
+  data: {
+    type: "previewComments",
+    threads: PLANTUML.map(({ type, line, endLine, box }) => ({
+      id: `t_visual_puml_${type}`,
+      source: "document",
+      orphaned: false,
+      anchor: { line, endLine, quote: "", prefix: "", suffix: "" },
+      resolved: false,
+      createdAt: "2 days ago",
+      comments: [{ id: `c_visual_puml_${type}`, author: "Marie Dubois", createdAt: "2 days ago", body: "Is this one still needed?" }],
+      target: { kind: "diagram", diagram: 1, element: "box", name: `box:${box}` },
+    })),
+  },
+};
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S2
+const PLANTUML_SCENARIOS: ScenarioDefinition[] = PLANTUML.flatMap(({ type, line, box, drawings }, index) =>
+  (["light", "dark"] as const).map((theme, at): ScenarioDefinition => {
+    const diagram = `${MAIN} figure[data-sphinx-source-line="${line}"] .myst-plantuml-diagram`;
+    const picked = `${OUTLINE}[data-okf-comment-pick-state="picked"]`;
+    return {
+      id: `review-annotations/v${69 + 2 * index + at}-plantuml-${type}-element-${theme}-900`,
+      fixture: "111-plantuml-diagram-elements",
+      theme,
+      plantumlExpectation: "builtin" as const,
+      ...WIDE,
+      scroll: { kind: "selector" as const, value: diagram, offset: 120 },
+      render: { commentsEnabled: true as const, hostMessages: [PLANTUML_THREADS_MESSAGE] },
+      pageActions: [{ click: `${diagram} img`, waitMs: 500 }],
+      contentAssertions: [
+        { message: `the box ${box} is highlighted where it is drawn`, count: drawings, visible: true,
+          selector: `[data-okf-comment-element][data-okf-comment-thread="t_visual_puml_${type}"]` },
+        { message: "the arrow in the middle of the diagram is picked", count: 1, visible: true,
+          selector: `${picked}[data-okf-comment-pick-outline="arrow"]` },
+        { message: "the Comment button is shown", selector: COMMENT, count: 1, visible: true, text: "Comment" },
+      ],
+      description: `A PlantUML ${type} diagram shows the highlight of a box with a thread and a picked arrow with its Comment button, ${theme} theme.`,
+    };
+  }));
+
+DIAGRAM_PICK_SCENARIOS.push(...PLANTUML_SCENARIOS);

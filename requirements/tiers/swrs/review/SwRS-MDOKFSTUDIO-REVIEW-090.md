@@ -34,6 +34,7 @@ tested_in_files:
 - test/page/diagramElementsInChromium.test.ts
 - test/page/diagramPickInChromium.test.ts
 - test/page/modules/commentDiagramTargets.test.ts
+- test/page/plantUmlDrawnByHostInChromium.test.ts
 - test/session/diagramComments.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -65,13 +66,13 @@ A diagram file that cannot be read keeps its rank: the badge of a thread on one 
 
 ### Scenario S3 (boundary): The drawing does not hold the element
 
-- GIVEN a drawing that holds no element, or two elements, of the name of the commented one; the two drawings of a sequence participant are one element
+- GIVEN a drawing that holds no element, or two elements, of the name of the commented one, or one that ties to none (SwRS-MDOKFSTUDIO-REVIEW-089 S5), as that of a PlantUML JAR without the element information; the two drawings of a sequence participant are one element
 - WHEN the page shows the thread
 - THEN there is no highlight, and the thread has a badge below the diagram whose popover shows the line
 
 ### Verification notes
 
-- Method: test. `test/page/modules/commentDiagramTargets.test.ts` (S1, S2), `test/session/diagramComments.test.ts` (S1) and `test/page/diagramElementsInChromium.test.ts` (S1 to S3).
+- Method: test. `test/page/modules/commentDiagramTargets.test.ts` (S1, S2), `test/session/diagramComments.test.ts` (S1) and `test/page/diagramElementsInChromium.test.ts` (S1 to S3) and `test/page/plantUmlDrawnByHostInChromium.test.ts` (S3).
 - Criteria: Each row gives its badge and line; no case lists the thread as orphaned or changes the document.
 
 ### Related requirements

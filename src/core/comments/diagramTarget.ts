@@ -3,7 +3,8 @@
  * thread, which box, arrow or subgraph of it, and the source text of that element with where it
  * stands. The positions count the source of the diagram as its "Diagram source" panel shows it:
  * 1-based lines and code point columns, the first and the last character both included. The
- * elements of a Mermaid flowchart, sequence, class, state or ER diagram can be named.
+ * elements of a Mermaid flowchart, sequence, class, state or ER diagram can be named, and those of a
+ * PlantUML sequence, class, state, component, use case or deployment diagram.
  *
  * Pure module with no host API, no DOM and no parser: the thread format, the host and the page share it.
  */
@@ -31,7 +32,7 @@ export interface DiagramTarget {
 
 /**
  * What the page is told of a diagram target: the diagram and the kind of the element, and the name
- * Mermaid draws the element under; no name: not found.
+ * of the element in the listing of the diagram; no name: not found.
  */
 export interface PostedDiagramTarget {
   kind: "diagram";

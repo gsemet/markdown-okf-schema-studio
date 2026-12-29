@@ -39,7 +39,9 @@ implemented_in_files:
 - src/core/render/diagramFigures.ts
 tested_in_files:
 - test/core/comments/diagramTarget.test.ts
+- test/core/comments/plantUmlSources.test.ts
 - test/page/diagramPickInChromium.test.ts
+- test/page/plantUmlPickInChromium.test.ts
 - test/session/diagramFileComments.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -88,10 +90,10 @@ A rank that names no diagram between the markers leaves the element not found (S
 
 ### Scenario S5 (boundary): The source the positions count
 
-| Block, with two blank lines before `flowchart LR` | Line 1 of `start` and `end` |
+| Block, with two blank lines before its first statement (`flowchart LR`, `@startuml`) | Line 1 of `start` and `end` |
 | --- | --- |
-| a `mermaid` fence | the first blank line |
-| a `{mermaid}` directive, fenced or with colons, with option lines or not, and `{code-block} mermaid` | `flowchart LR` |
+| a `mermaid` or `plantuml` fence | the first blank line |
+| a `{mermaid}`, `{plantuml}` or `{uml}` directive, fenced or with colons, with option lines or not, and `{code-block} mermaid` | the first statement |
 | a `.mmd` file that a directive with a path, an image link or a figure shows | the first blank line, the first line of the file |
 
 In each case line 1 is the first line of the "Diagram source" panel.

@@ -231,3 +231,83 @@ export async function scenarioCommentDiagramFile(page: Page): Promise<void> {
     assert.equal(text(), written, "a change of the file wrote in the document");
   }, undefined, { "flow.mmd": FLOW_FILE });
 }
+
+const MESSAGES = ["```plantuml", "@startuml", "Alice -> Bob : Hello", "@enduml", "```"].join("\n");
+const COMPONENTS = ["```plantuml", "@startuml", "[Preview] --> [Renderer]", "@enduml", "```"].join("\n");
+const PLANTUML = ["# PlantUML", "", MESSAGES, "", COMPONENTS, ""].join("\n");
+const DRAWING = ".myst-plantuml-diagram img";
+
+/**
+ * A message of a PlantUML sequence and a box of a PlantUML component diagram, both written in the
+ * document, picked and commented with the mouse by the built-in engine: the document holds each
+ * target, the diagrams are untouched and one undo removes each thread.
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S3
+ */
+export async function scenarioCommentPlantUml(page: Page): Promise<void> {
+  await withDocument("realinput-comment-plantuml", PLANTUML, async (document) => {
+    const text = (): string => bufferText(document).replace(/\r\n/gu, "\n");
+    const count = (selector: string) => withCurrentFrame(page, (frame) => frame.locator(selector).count());
+    const boxOf = (selector: string, at = 0) => withCurrentFrame(page, async (frame) => {
+      const box = await frame.locator(selector).nth(at).boundingBox();
+      assert.ok(box, selector);
+      return box;
+    });
+    const clickOn = async (selector: string): Promise<void> => {
+      await waitFor(selector, async () => await count(selector) === 1);
+      const box = await boxOf(selector);
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    };
+    const drawn = () => waitFor("the two drawings", () => withCurrentFrame(page, (frame) => frame.evaluate((selector) => {
+      const images = Array.from(window.document.querySelectorAll<HTMLImageElement>(selector));
+      return images.length === 2 && images.every((image) => image.complete && image.naturalWidth > 0);
+    }, DRAWING)));
+    const shown = async (at: number) => {
+      await withCurrentFrame(page, (frame) => frame.locator(DRAWING).nth(at).scrollIntoViewIfNeeded());
+      return boxOf(DRAWING, at);
+    };
+    const save = async (body: string, target: string): Promise<void> => {
+      await clickOn(CREATE);
+      await waitFor("the comment box with the focus", () => withCurrentFrame(page, (frame) => frame.evaluate(() =>
+        window.document.activeElement?.matches("[data-okf-comment-compose-input]") === true)));
+      await page.keyboard.type(body);
+      await clickOn("[data-okf-comment-compose-save]");
+      await waitFor(`the thread on ${target}`, () => text().includes(target));
+      await waitForRender(document);
+      await drawn();
+    };
+
+    await openSidePreview(document);
+    await waitForRender(document);
+    await drawn();
+
+    // The message runs between the two lifelines: down the middle of the drawing until its line is met.
+    const sequence = await shown(0);
+    let met = false;
+    for (let step = 20; step <= 80 && !met; step += 2) {
+      await page.mouse.move(sequence.x + sequence.width / 2, sequence.y + (sequence.height * step) / 100);
+      await page.waitForTimeout(100);
+      met = await count(ARROW_OUTLINE) === 1;
+    }
+    assert.ok(met, "the message is outlined under the pointer");
+    await page.mouse.down();
+    await page.mouse.up();
+    await save("Why hello?", 'element="arrow" from="Alice" to="Bob" start="2:14" end="2:20"');
+    const first = text();
+    assert.ok(first.includes(MESSAGES), "the source of the sequence diagram is unchanged");
+    await waitFor("the highlight of the message", async () => await count(HIGHLIGHT) === 1);
+
+    // The first component of the two stands at the top of its drawing.
+    const components = await shown(1);
+    await page.mouse.click(components.x + components.width / 2, components.y + components.height * 0.15);
+    await save("Which preview?", 'element="box" id="Preview"');
+    const second = text();
+    assert.ok(second.includes(COMPONENTS), "the source of the component diagram is unchanged");
+    await waitFor("both highlights", async () => await count(HIGHLIGHT) === 2);
+
+    await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+    await vscode.commands.executeCommand("undo");
+    await waitFor("one undo to remove the second thread", () => text() === first);
+    await vscode.commands.executeCommand("undo");
+    await waitFor("one undo to remove the first thread", () => text() === PLANTUML);
+  });
+}

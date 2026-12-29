@@ -1,5 +1,5 @@
 /**
- * The element of a drawn Mermaid diagram under a point of the window (CR 698, CR 731). The source
+ * The element of a drawn diagram under a point of the window (CR 698, CR 731, CR 733). The source
  * panel of the diagram is read as the host reads the document (core/comments/readDiagram.ts), so that
  * the element the page names is the one the host finds; a drawing is laid out only for a diagram the
  * pointer entered. A box wins over an arrow, an arrow over a group, the innermost group first.
@@ -10,6 +10,7 @@ import { isTargetElement } from "../../core/comments/diagramTarget";
 import type { DiagramElement } from "../../core/comments/diagramSource";
 import { readDiagram } from "../../core/comments/readDiagram";
 import { createDrawings, type Drawing, type DrawingPoint, type DrawnElement, sidesOf } from "./diagramElements";
+import { diagramSourceText } from "./diagramLayout";
 import { type Fit, fitDrawing } from "./diagramOverlay";
 
 /** How far from the line of an arrow the pointer still names it, in CSS pixels. */
@@ -78,23 +79,12 @@ export function createDiagramHits(document: Document, window: Window & typeof gl
   const drawings = createDrawings(document, window);
   const sources = new Map<string, readonly DiagramElement[]>();
 
-  /** The source of the diagram, as the panel that follows it shows it: of a file, after the link to it. */
-  const sourceOf = (diagram: Element): string | undefined => {
-    const framed = diagram.parentElement?.matches("a.myst-diagram-file") ? diagram.parentElement : diagram;
-    for (let next = framed.nextElementSibling; next; next = next.nextElementSibling) {
-      if (next.classList.contains("myst-diagram-source")) {
-        return next.querySelector("code")?.textContent?.replace(/\r\n?/gu, "\n");
-      }
-      if (next.classList.contains("myst-diagram")) return undefined;
-    }
-    return undefined;
-  };
-
   // A name the drawing gives two elements of the source ties to none.
-  const elementsOf = (source: string): readonly DiagramElement[] => {
-    const kept = sources.get(source);
+  const elementsOf = (source: string, kind: "mermaid" | "plantuml"): readonly DiagramElement[] => {
+    const key = `${kind}\n${source}`;
+    const kept = sources.get(key);
     if (kept) return kept;
-    const all = readDiagram(source)?.elements ?? [];
+    const all = readDiagram(source, kind)?.elements ?? [];
     const names = new Map<string, number>();
     for (const element of all) {
       const key = `${element.element}\n${element.name}`;
@@ -102,20 +92,22 @@ export function createDiagramHits(document: Document, window: Window & typeof gl
     }
     const unique = all.filter((element) => names.get(`${element.element}\n${element.name}`) === 1);
     if (sources.size >= KEPT_SOURCES) sources.delete(sources.keys().next().value!);
-    sources.set(source, unique);
+    sources.set(key, unique);
     return unique;
   };
 
   const read = (diagram: Element) => {
-    if (diagram.getAttribute("data-diagram-kind") !== "mermaid"
+    const kind = diagram.getAttribute("data-diagram-kind");
+    // A PlantUML diagram kept in a file of its own offers no element.
+    if (!(kind === "mermaid" || (kind === "plantuml" && !diagram.hasAttribute("data-diagram-file")))
       || diagram.getAttribute("data-render-state") !== "rendered") return undefined;
     const image = diagram.querySelector("img");
-    const source = image ? sourceOf(diagram) : undefined;
+    const source = image ? diagramSourceText(diagram) : undefined;
     // Read before the drawing: a diagram of another type has no element, and is not laid out.
-    const elements = source === undefined ? [] : elementsOf(source);
+    const elements = source === undefined ? [] : elementsOf(source, kind);
     if (!image || elements.length === 0) return undefined;
     const drawn = image.getAttribute("src") ?? "";
-    const drawing = drawings(drawn);
+    const drawing = drawings(diagram, image);
     const fit = drawing && fitDrawing(window, image, drawing);
     return drawing && fit ? { diagram, drawn, image, drawing, fit, elements } : undefined;
   };

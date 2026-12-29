@@ -259,7 +259,8 @@ test("CR 696 C4: the rank counts the diagrams written between the markers, of ev
   for (const second of [fence(chart), `\`\`\`{mermaid}\n:width: 50%\n\n${chart}\n\`\`\``, `\`\`\`{code-block} mermaid\n${chart}\n\`\`\``]) {
     const blocks = [code, file, empty, other, second].join("\n\n");
     assert.equal((await only(document(blocks, target))).element?.id, "B", second);
-    assert.equal((await only(document(blocks, { ...target, diagram: 2 }))).element, undefined, second);
+    // The second diagram is the PlantUML one, whose participant B is listed since CR 733.
+    assert.equal((await only(document(blocks, { ...target, diagram: 2 }))).element?.name, "box:B", second);
     assert.equal((await only(document(blocks, { ...target, diagram: 4 }))).element, undefined, second);
   }
 });

@@ -12,6 +12,7 @@ import {
   PLANTUML_INCLUDE_MAX_DEPTH,
   PLANTUML_INCLUDE_MAX_FILES,
 } from "../../core/render/plantUmlLimits";
+import type { DrawnFromTexts } from "./diagramLayout";
 import { sizeDrawnDiagram } from "./figureSizes";
 
 /** `renderToString` of `@plantuml/core`: exactly one callback is called, once, in call order. */
@@ -134,7 +135,7 @@ export function isDarkBackground(color: string): boolean {
 }
 
 type Outcome = { usesFiles: boolean; cacheable: boolean } & (
-  | { kind: "svg"; svg: string }
+  | { kind: "svg"; svg: string; included: readonly string[] }
   | { kind: "error" | "unavailable"; text: string }
   | { kind: "skipped" }
 );
@@ -257,6 +258,8 @@ interface IncludeSession {
   depthOf: Map<string, number>;
   characters: number;
   usesFiles: boolean;
+  /** The texts the engine was given for the includes: the page reads what they may have drawn. */
+  included: string[];
   failures: string[];
   unsupported?: UnsupportedPlantUmlFeature;
 }
@@ -356,6 +359,7 @@ export function createPlantUmlDiagramRenderer(
         return;
       }
       current.usesFiles = true;
+      current.included.push(file.text);
       ok(file.id, file.text);
     });
   };
@@ -369,6 +373,7 @@ export function createPlantUmlDiagramRenderer(
         depthOf: new Map(base ? [[base, 0]] : []),
         characters: source.length,
         usesFiles: false,
+        included: [],
         failures: [],
       };
       session = current;
@@ -390,7 +395,7 @@ export function createPlantUmlDiagramRenderer(
         } else if (current.failures.length > 0) {
           resolve({ ...flags, kind: "error", text: includeFailureMessage([...new Set(current.failures)]) });
         } else if ("svg" in result) {
-          resolve({ ...flags, kind: "svg", svg: result.svg });
+          resolve({ ...flags, kind: "svg", svg: result.svg, included: current.included });
         } else {
           resolve({ ...flags, kind: "error", text: engineErrorMessage(result.error) });
         }
@@ -492,6 +497,8 @@ export function createPlantUmlDiagramRenderer(
         diagram.removeAttribute("data-plantuml-includes");
       }
       if (result.kind === "svg") {
+        // Before the drawing shows: what reads it then finds what it was made from.
+        (diagram as DrawnFromTexts).okfIncludedTexts = result.included;
         showImage(diagram, result.svg, source);
       } else {
         showMessage(diagram, result.text, result.kind);
