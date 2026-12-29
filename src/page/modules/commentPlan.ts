@@ -1,5 +1,5 @@
 import { GENERATED_TITLE } from "../../core/comments/inFileFormat";
-import type { FlowElementKind } from "../../core/comments/flowchartSource";
+import type { ElementKind } from "../../core/comments/diagramSource";
 import type { ImageFrame } from "../../core/comments/imageTarget";
 import { codesIn } from "./codeSelection";
 import { codeTarget, locate, type PageCommentThread } from "./commentThreadData";
@@ -94,7 +94,7 @@ export type ThreadPlace =
   /** The frames of a picture; without any, the pictures are only outlined. */
   | { kind: "frames"; pictures: Element[]; frames: readonly ImageFrame[] }
   /** An element of a diagram, by the name Mermaid draws it under. */
-  | { kind: "element"; diagram: Element; element: FlowElementKind; name: string }
+  | { kind: "element"; diagram: Element; element: ElementKind; name: string }
   | { kind: "badge"; block: Element; after: boolean }
   | { kind: "orphan" };
 

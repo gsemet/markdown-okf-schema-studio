@@ -28,7 +28,7 @@ cell, a list item or a note too, and the exact passage commented inside a code b
 around a whole code block, with no target, outlines the block itself (click it to open the thread)
 and shows its badge below it. When the passage cannot be highlighted (math, or a diagram with no
 element named), a small badge marks the block instead; a thread can name one
-[element of a flowchart](#comments-on-an-element-of-a-flowchart), which the preview highlights. Of two threads around one code block, the one whose start marker
+[element of a diagram](#comments-on-an-element-of-a-diagram), which the preview highlights. Of two threads around one code block, the one whose start marker
 comes first outlines it and the other shows its badge beside it. A thread on a passage of code whose
 code block is no longer between the markers shows its badge beside the first code block there, and its
 popover says the passage was not found.
@@ -66,7 +66,7 @@ When the passage itself changed, or its place cannot be told for sure (identical
 row added, for example), nothing is written. The box keeps your text, says why, and offers **Select
 again** and **Cancel**. Press **Select again**, select the passage and open a comment box as usual
 (the button, the shortcut, **Thread**, frames on a picture or a picked element of a
-flowchart): your text is in it.
+diagram): your text is in it.
 
 ### What happens to text you typed
 
@@ -123,8 +123,8 @@ range widens to the whole block, with each marker on its own line.
 
 The Comment button is not shown while a block editor is open, or over diagrams, display math or the
 properties table. Two places are different: inside a code block it comments on the selected passage
-(see [Comment on a passage of code](#comment-on-a-passage-of-code)), and in a Mermaid flowchart it
-comments on the element you click (see [Pick an element](#pick-an-element-and-comment-it)). The markers are part of the source, so a block editor shows them in its
+(see [Comment on a passage of code](#comment-on-a-passage-of-code)), and in a Mermaid box-and-arrow
+diagram it comments on the element you click (see [Pick an element](#pick-an-element-and-comment-it)). The markers are part of the source, so a block editor shows them in its
 text. Keep both when you rewrite the passage. Edit mode never offers a marker, a thread block or a
 blank line inside one as a block of its own.
 
@@ -350,8 +350,8 @@ as for **Resolve**.
 
 A passage of more than 10 000 characters shows no **Comment** button. Code shown by
 `{literalinclude}`, included content, a diagram, math and a code block written as HTML
-(`<pre><code>`) take no comment on a passage (a Mermaid flowchart takes one on each of its
-[elements](#pick-an-element-and-comment-it)). A version of the Studio that does not know `<target>`
+(`<pre><code>`) take no comment on a passage (a Mermaid box-and-arrow diagram takes one on each of
+its [elements](#pick-an-element-and-comment-it)). A version of the Studio that does not know `<target>`
 lists such a thread as orphaned ("the thread block is not valid") and does not rewrite it.
 
 ## Comment on frames of an image
@@ -431,17 +431,32 @@ A comment on a whole picture takes frames too, when its two markers surround tha
 nothing else: open it and drag on the picture. A comment whose target is not found takes a new one:
 open it and draw a frame on any picture between its markers.
 
-## Comments on an element of a flowchart
+## Comments on an element of a diagram
 
-A thread can be about one box, arrow or subgraph of a Mermaid flowchart (a `mermaid` fence or a
-`{mermaid}` directive that holds its source). The preview highlights that element in the drawing, in
-preview and in edit mode, and a click on the highlight opens the thread.
+A thread can be about one box, arrow or group of a Mermaid box-and-arrow diagram: a flowchart, a
+sequence diagram, a class diagram, a state diagram or an entity relationship diagram (a `mermaid`
+fence or a `{mermaid}` directive that holds its source). The preview highlights that element in the
+drawing, in preview and in edit mode, and a click on the highlight opens the thread.
+
+| Diagram | Box | Arrow | Group |
+| --- | --- | --- | --- |
+| `flowchart`, `graph` | a node | a link | a subgraph |
+| `sequenceDiagram` | a participant or an actor | a message | a `box` with a title or a colour |
+| `classDiagram` | a class (a click on a member picks it) | a relation, the link of an interface circle too | a `namespace` |
+| `stateDiagram`, `stateDiagram-v2` | a simple state | a transition, those of `[*]` too | a composite state |
+| `erDiagram` | an entity (a click on an attribute picks it) | a relationship | a `subgraph` |
+
+Notes, the `alt`, `loop` and `opt` blocks of a sequence, lifelines, activation bars, titles, the
+`[*]`, choice, fork and join points of a state diagram, the regions of a concurrent state and the
+circle of a class interface take no comment of their own. A participant is drawn above and below its
+lifeline: click either drawing, and both are highlighted. A diagram with more than 500 arrows offers
+no element.
 
 ### Pick an element and comment it
 
-In reading mode, point at a box, an arrow or a subgraph of the drawing: a dotted outline shows which
+In reading mode, point at a box, an arrow or a group of the drawing: a dotted outline shows which
 element a click would take. An arrow is taken within 6 pixels of its line, or on its label. Where
-elements overlap, a box comes before an arrow, an arrow before a subgraph, and the innermost subgraph
+elements overlap, a box comes before an arrow, an arrow before a group, and the innermost group
 before the one around it. Click the element: a **Comment** button appears beside it (or press
 Cmd+Alt+M on macOS, Ctrl+Alt+M elsewhere). The box quotes the element as the source writes it; write
 the comment and press **Save**. Escape, a click elsewhere or a text selection drops the outline and
@@ -499,11 +514,12 @@ Who reviews here?
 
 - `diagram` is the rank of the diagram among the diagrams between the two markers: 1, unless they
   surround several. A diagram read from a file does not count.
-- `element` is `box`, `arrow` or `subgraph`. `id` is the id the source writes; a subgraph written
-  without one has none. An arrow has `from` and `to`, the ids of its two ends, and `id` only when it
-  is named (`e1@-->`).
+- `element` is `box`, `arrow` or `subgraph` (any group). `id` is the id the source writes; a
+  flowchart subgraph written without one and a sequence `box` have none. An arrow has `from` and `to`,
+  the ids of its two ends, and `id` only when a flowchart names it (`e1@-->`).
 - The text is the source of the element without what the attributes already say (`[Review]`,
-  `-->|yes|`, the title of a subgraph), with `&`, `<` and `>` written `&amp;`, `&lt;` and `&gt;`.
+  `-->|yes|`, the title of a subgraph; `as Alice`, the `: Hello` of a message), with `&`, `<` and `>`
+  written `&amp;`, `&lt;` and `&gt;`.
 - `start` and `end` are the `line:column` of the first and the last character of that text in the
   source of the diagram, both counted from 1.
 
@@ -512,7 +528,8 @@ elements of the same kind:
 
 1. by its `id`; an arrow without one, or whose id is gone, by its `from` and `to`;
 2. else by the stored text, exactly. An arrow is looked for by its text only when it carries a label,
-   so a bare `-->` whose end was renamed is not found. Of several arrows between the same ends, only
+   so a bare `-->` whose end was renamed is not found, and neither is a reworded message among several
+   between the same two participants: press **Set target**. Of several arrows between the same ends, only
    those with the stored text are kept;
 3. of several matches, the nearest to the stored start wins (of two at the same distance, the one
    after).

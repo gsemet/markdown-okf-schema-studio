@@ -1,5 +1,5 @@
 /**
- * "Set target" on an element of a flowchart (CR 698): the button beside Comment that gives the thread
+ * "Set target" on an element of a diagram (CR 698): the button beside Comment that gives the thread
  * of the popover the picked element. As the one of a code passage (codeRetarget.ts), it waits for the
  * host's answer, disabled, and shows a refusal, or a missing answer, beside it.
  */

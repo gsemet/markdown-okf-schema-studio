@@ -246,14 +246,19 @@ Should these two buttons look the same?
 -->
 ````
 
-A thread on one box, arrow or subgraph of a Mermaid flowchart (a `mermaid` fence or a `{mermaid}`
-directive that holds its source). The diagram holds no marker: the markers stand around the whole
+A thread on one box, arrow or group of a Mermaid flowchart, sequence, class, state or ER diagram (a
+`mermaid` fence or a `{mermaid}` directive that holds its source). The diagram holds no marker: the markers stand around the whole
 block, and one `target` element, before the first message, names the element. `diagram` is the rank
 of the diagram among the diagrams between the markers (1 for one diagram), `element` is `box`,
-`arrow` or `subgraph`, `id` is the id the source writes (a subgraph written without one has none; an
-arrow has one only when written `e1@-->`), and an arrow also has `from` and `to`, the ids of its two
-ends. The body is the source of the element without what the attributes say (`[Review]`, `-->|yes|`,
-a subgraph title), with `&`, `<` and `>` escaped, and `start` and `end` are the `line:column` of its
+`arrow` or `subgraph`, `id` is the id the source writes (a flowchart subgraph written without one and
+a sequence `box` have none; an arrow has one only when a flowchart writes `e1@-->`), and an arrow also
+has `from` and `to`, the ids of its two ends. A box is a node, a participant, a class, a simple state
+or an entity; an arrow is a link, a message, a relation, a transition or a relationship; a `subgraph`
+is a subgraph, a sequence `box` with a title or colour, a `namespace` or a composite state. Notes,
+sequence blocks and the start, end, choice, fork and join points of a state diagram take none. The body
+is the source of the element without what the attributes say (`[Review]`, `-->|yes|`, a subgraph
+title; `as Alice` of a participant, `: Hello` with the colon of a labelled arrow, the link of a bare
+one; the id of a box written with no label), with `&`, `<` and `>` escaped, and `start` and `end` are the `line:column` of its
 first and last character, counted from 1 in the source of the diagram, without its fence.
 
 ````markdown

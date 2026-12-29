@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-091
 uuid: d126011d-0968-4d0c-8cee-7c82899695ef
-title: A reader picks an element of a flowchart and comments it
-description: When a reader clicks a box, an arrow or a subgraph of a Mermaid
-  flowchart in reading mode, Markdown OKF Studio SHALL offer a comment on that
-  element and save it as a thread that names the element, its markers around the
-  block of the diagram and the source unchanged.
+title: A reader picks an element of a diagram and comments it
+description: When a reader clicks a box, an arrow or a group of a Mermaid
+  box-and-arrow diagram in reading mode, Markdown OKF Studio SHALL offer a
+  comment on that element and save it as a thread that names the element, its
+  markers around the block of the diagram and the source unchanged.
 project: markdown-okf-schema-studio
 scope: review
 req_lifecycle: proposed
@@ -42,23 +42,25 @@ implemented_in_files:
 tested_in_files:
 - test/integration/realInput/diagramPick.ts
 - test/page/diagramPickInChromium.test.ts
+- test/page/diagramTypesInChromium.test.ts
 - test/session/diagramCreate.test.ts
 - test/visual/diagramPickScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
-## A reader picks an element of a flowchart and comments it
+## A reader picks an element of a diagram and comments it
 
 ### Normative behavior
 
-When a reader clicks a box, an arrow or a subgraph of a Mermaid flowchart in reading mode, Markdown OKF Studio SHALL offer a comment on that element and save it as a thread that names the element, its markers around the block of the diagram and the source unchanged.
+When a reader clicks a box, an arrow or a group of a Mermaid box-and-arrow diagram in reading mode, Markdown OKF Studio SHALL offer a comment on that element and save it as a thread that names the element, its markers around the block of the diagram and the source unchanged.
 
 ### Scenario S1 (nominal): The element under the pointer is outlined
 
-- GIVEN a Mermaid flowchart (`flowchart`, `graph` or `flowchart-elk`), a fence or a `{mermaid}` directive with its source in the document, drawn in reading mode
-- WHEN the pointer is on a box, on a subgraph, or on an arrow (within 6 CSS pixels of its path as shown, or on its label)
-- THEN that element gets a dotted outline, a box and a subgraph around their area and an arrow along its path, at every zoom
-- AND a box wins over an arrow, an arrow over a subgraph, and the innermost subgraph over the one around it
+- GIVEN a Mermaid box-and-arrow diagram (`flowchart`, `graph`, `flowchart-elk`, `sequenceDiagram`, `classDiagram`, `classDiagram-v2`, `stateDiagram`, `stateDiagram-v2` or `erDiagram`), a fence or a `{mermaid}` directive with its source in the document, drawn in reading mode
+- WHEN the pointer is on a box, on a group, or on an arrow (within 6 CSS pixels of its path as shown, or on its label)
+- THEN that element gets a dotted outline, a box and a group around their area and an arrow along its path, at every zoom
+- AND a box wins over an arrow, an arrow over a group, and the innermost group over the one around it
+- AND either drawing of a sequence participant picks that participant, and a member of a class or an attribute of an entity picks the class or the entity
 - AND a subgraph written without an id is outlined like any other
 - AND an element that already has a thread gets no outline
 
@@ -86,7 +88,9 @@ When a reader clicks a box, an arrow or a subgraph of a Mermaid flowchart in rea
 | edit mode, or a Studio that is read-only | none |
 | comments hidden or turned off (`preview.showComments`) | none |
 | a block editor open, blocks selected, a save in flight or a comment box already open | none |
-| another Mermaid diagram type, another diagram kind, a diagram file, a diagram that failed to draw | none |
+| a Mermaid diagram of another type than those of S1, another diagram kind, a diagram file, a diagram that failed to draw | none |
+| what is never an element (SwRS-MDOKFSTUDIO-REVIEW-088 S7), such as a note, an `alt` frame, a `[*]` point or the circle of an interface | none of its own |
+| a diagram with more than 500 arrows | none |
 | an element that cannot be tied to one element of the source | none |
 | included content, the old side of a comparison card | none |
 
@@ -99,7 +103,7 @@ When a reader clicks a box, an arrow or a subgraph of a Mermaid flowchart in rea
 
 ### Scenario S6 (boundary): A block around the diagram
 
-| Block that holds the flowchart | Written |
+| Block that holds the diagram | Written |
 | --- | --- |
 | a `mermaid` fence, or a `{mermaid}` directive with option lines | markers around it, rank 1 |
 | a list item or a note that holds two diagrams, the second one picked | markers around the top-level block, rank 2 |
@@ -109,12 +113,12 @@ When a reader clicks a box, an arrow or a subgraph of a Mermaid flowchart in rea
 
 | State at the save | Outcome |
 | --- | --- |
-| the element does not stand at the sent positions, in a flowchart of the block | nothing is written, the text is kept, "The document changed and this passage can no longer be found for sure. Your text is kept." |
+| the element does not stand at the sent positions, in a diagram of the block | nothing is written, the text is kept, "The document changed and this passage can no longer be found for sure. Your text is kept." |
 | a Markdown edit of a block is open | nothing is written, the text is kept, "Save or cancel the open Markdown edit before changing a thread." |
 
 ### Verification notes
 
-- Method: test. `test/page/diagramPickInChromium.test.ts` (S1 to S5), `test/session/diagramCreate.test.ts` (S3, S6, S7),
+- Method: test. `test/page/diagramPickInChromium.test.ts` (S1 to S5), `test/page/diagramTypesInChromium.test.ts` (S1, S2, S4), `test/session/diagramCreate.test.ts` (S3, S6, S7),
   `test/visual/diagramPickScenarios.ts` (S1, S2) and `test/integration/realInput/diagramPick.ts` (S3, in VS Code).
 - Criteria: The outline is within 1.5 CSS pixels of the drawn element, the save writes the markers and the target and
   no other change, each case of S4 shows no outline and no button, and each refusal leaves the document byte for byte.

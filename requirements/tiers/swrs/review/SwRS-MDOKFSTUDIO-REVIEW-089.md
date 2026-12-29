@@ -34,7 +34,9 @@ implemented_in_files:
 tested_in_files:
 - test/page/diagramElementsInChromium.test.ts
 - test/page/diagramPickInChromium.test.ts
+- test/page/diagramTypesInChromium.test.ts
 - test/page/modules/commentDiagramTargets.test.ts
+- test/visual/diagramPickScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -46,9 +48,10 @@ When the page shows a thread whose element is drawn, Markdown OKF Studio SHALL h
 
 ### Scenario S1 (nominal): The highlight stands over the drawn element
 
-- GIVEN threads on a box, an arrow and a subgraph, and on a box of a diagram with `:width:`
+- GIVEN threads on a box, an arrow and a group of a flowchart, sequence, class, state or ER diagram, and on a box of a diagram with `:width:`
 - WHEN the page shows them, at 100%, zoomed out and zoomed in
-- THEN each highlight stands within 1.5 CSS pixels of its element as the browser draws it: a frame around a box or a subgraph, a wide stroke along an arrow and the fill of its label
+- THEN each highlight stands within 1.5 CSS pixels of its element as the browser draws it: a frame around a box or a group, a wide stroke along an arrow and the fill of its label
+- AND a participant of a sequence diagram, drawn above and below its lifeline, has its highlight on both drawings, and each opens the thread
 
 ### Scenario S2 (nominal): The highlight opens the thread
 
@@ -77,7 +80,7 @@ When the page shows a thread whose element is drawn, Markdown OKF Studio SHALL h
 
 ### Verification notes
 
-- Method: test. `test/page/diagramElementsInChromium.test.ts` (S1 to S4), `test/page/modules/commentDiagramTargets.test.ts` (S3, the diagrams that are not the document's).
+- Method: test. `test/page/diagramElementsInChromium.test.ts` (S1 to S4), `test/page/diagramTypesInChromium.test.ts` (S1), `test/page/modules/commentDiagramTargets.test.ts` (S3, the diagrams that are not the document's).
 - Criteria: The highlights stand on their elements at each zoom and open their thread, and the content of the page is unchanged.
 - Detail: The highlights are drawn in a layer after the content, as the frames of a picture are, so a copy and an export hold no highlight. The drawing is a picture whose elements cannot be reached: a copy of its SVG, without styles, scripts and picture addresses, is laid out once, hidden, to read where they stand.
 

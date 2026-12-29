@@ -2,8 +2,8 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-REVIEW-092
 uuid: eeb0d115-0528-4699-a3ac-0bf4647751b8
-title: Set target gives a thread the picked element of a flowchart
-description: When a reader picks an element of a flowchart that has no thread
+title: Set target gives a thread the picked element of a diagram
+description: When a reader picks an element of a diagram that has no thread
   while a thread popover is open or was just closed by that click, Markdown OKF
   Studio SHALL offer a Set target button where the thread can take that element,
   and on its press write the target of that thread alone.
@@ -43,16 +43,16 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Set target gives a thread the picked element of a flowchart
+## Set target gives a thread the picked element of a diagram
 
 ### Normative behavior
 
-When a reader picks an element of a flowchart that has no thread while a thread popover is open or was just closed by that click, Markdown OKF Studio SHALL offer a Set target button where the thread can take that element, and on its press write the target of that thread alone.
+When a reader picks an element of a diagram that has no thread while a thread popover is open or was just closed by that click, Markdown OKF Studio SHALL offer a Set target button where the thread can take that element, and on its press write the target of that thread alone.
 
 ### Scenario S1 (nominal): Set target moves the thread to the picked element
 
 - GIVEN the popover of a thread that can take an element is open, or was just closed by the click that picks
-- WHEN the reader clicks an element of a flowchart that has no thread
+- WHEN the reader clicks an element of a diagram that has no thread
 - THEN **Set target** shows beside **Comment**
 - AND its press sends the thread and the element, and once the editor takes it the button and the pick go and the thread shows on the element
 
@@ -71,7 +71,7 @@ In each case only the `<target>` element changes, as one undo step.
 
 | Thread | **Set target** |
 | --- | --- |
-| a diagram target, found or not | offered for an element of a flowchart between its markers |
+| a diagram target, found or not | offered for an element of a diagram between its markers |
 | no target, markers that wrap one diagram and nothing else | offered for an element of that diagram |
 | no target, other content between the markers | not offered |
 | a code, picture or text target | not offered |
@@ -85,7 +85,7 @@ The rank written counts the diagrams between the two markers.
 
 | Retarget sent | Outcome |
 | --- | --- |
-| the element does not stand at its positions in a flowchart between the markers | nothing is written, "The document changed meanwhile. Try again." |
+| the element does not stand at its positions in a diagram between the markers | nothing is written, "The document changed meanwhile. Try again." |
 | a thread with a code, picture or text target | nothing is written, the reason of SwRS-MDOKFSTUDIO-REVIEW-064 |
 | any other state SwRS-MDOKFSTUDIO-REVIEW-064 refuses | nothing is written, its reason |
 

@@ -6,14 +6,15 @@
 
 import type { DiagramTarget } from "./diagramTarget";
 import { isTargetElement } from "./diagramTarget";
-import { type FlowElement, type Flowchart, readFlowchart } from "./flowchartSource";
+import { readDiagram } from "./readDiagram";
+import type { DiagramElement, DiagramListing } from "./diagramSource";
 import { type FollowFailure, followRange, type TextLines, textLines } from "./followPassage";
 import type { CommentSelection } from "./inFileFormat";
 import { readWrittenDiagrams, type WrittenDiagram } from "./inFileSource";
 
 /** A diagram with the place of its source in the text of the document. */
 interface PlacedDiagram extends WrittenDiagram {
-  chart: Flowchart;
+  chart: DiagramListing;
   /** The 0-based line of the first line of the source. */
   first: number;
   /** For each line of the source, the characters of the document's line before it. */
@@ -40,7 +41,7 @@ function written(text: TextLines, source: readonly string[], from: number): { fi
   return undefined;
 }
 
-/** The flowcharts of `source` with their places, in page order. */
+/** The Mermaid diagrams of `source` with their places, in page order. */
 async function placedDiagrams(source: string): Promise<{ text: TextLines; diagrams: PlacedDiagram[] }> {
   const text = textLines(source);
   const diagrams: PlacedDiagram[] = [];
@@ -50,7 +51,7 @@ async function placedDiagrams(source: string): Promise<{ text: TextLines; diagra
     const at = written(text, lines, Math.max(cursor, diagram.line));
     if (!at) continue;
     cursor = at.first + lines.length;
-    const chart = diagram.kind === "mermaid" ? readFlowchart(diagram.source) : undefined;
+    const chart = diagram.kind === "mermaid" ? readDiagram(diagram.source) : undefined;
     if (chart) diagrams.push({ ...diagram, ...at, chart });
   }
   return { text, diagrams };
@@ -113,7 +114,7 @@ export async function followDiagramPassage(
   if (!found) return "doubtful";
   const start = positionOf(after.text, found, moved.start, false);
   const end = positionOf(after.text, found, moved.end, true);
-  const same = (candidate: FlowElement): boolean => isTargetElement(candidate, { ...target, start, end });
+  const same = (candidate: DiagramElement): boolean => isTargetElement(candidate, { ...target, start, end });
   if (!found.chart.elements.some(same)) return "changed";
   const shift = found.first - picked.first;
   const grown = found.indents.length - picked.indents.length;

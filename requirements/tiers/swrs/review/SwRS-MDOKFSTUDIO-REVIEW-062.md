@@ -33,7 +33,7 @@ scenarios:
 - id: S8
   title: A refusal after the selection collapsed
 - id: S9
-  title: A picked element of a flowchart takes Set target
+  title: A picked element of a diagram takes Set target
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -113,9 +113,9 @@ passage, and send the thread id and the target when it is pressed.
 - THEN the alert shows the reason beside the disabled button, also when the threads are posted again
 - AND it goes at the next press elsewhere or when the popover closes
 
-### Scenario S9 (boundary): A picked element of a flowchart takes Set target
+### Scenario S9 (boundary): A picked element of a diagram takes Set target
 
-| Thread | Passage of code | Picked element of a flowchart |
+| Thread | Passage of code | Picked element of a diagram |
 | --- | --- | --- |
 | a diagram target around a note that also holds code | **Set target** is not offered | offered (SwRS-MDOKFSTUDIO-REVIEW-092) |
 | a code, picture or text thread | as in S3 | not offered |
@@ -133,7 +133,7 @@ passage, and send the thread id and the target when it is pressed.
 
 - SwRS-MDOKFSTUDIO-REVIEW-061: the grips move a found target.
 - SwRS-MDOKFSTUDIO-REVIEW-064: what the host writes and refuses.
-- SwRS-MDOKFSTUDIO-REVIEW-092: Set target on an element of a flowchart.
+- SwRS-MDOKFSTUDIO-REVIEW-092: Set target on an element of a diagram.
 
 <!-- okf:links:start -->
 ### Links

@@ -134,7 +134,7 @@ A reload is a render that replaces the page while the preview stays open, such a
 - SwRS-MDOKFSTUDIO-REVIEW-013: Save, Reply and the answer of the host.
 - SwRS-MDOKFSTUDIO-REVIEW-038: Escape, a press outside and the Discard question.
 - SwRS-MDOKFSTUDIO-REVIEW-084: how the host tells a conflict.
-- SwRS-MDOKFSTUDIO-REVIEW-091: the comment on an element of a flowchart.
+- SwRS-MDOKFSTUDIO-REVIEW-091: the comment on an element of a diagram.
 
 <!-- okf:links:start -->
 ### Links

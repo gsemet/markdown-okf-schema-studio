@@ -1,8 +1,8 @@
 import { DEFAULT_PREVIEW_CONTENT_WIDTH } from "../../configuration/previewConfiguration";
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-089
-/** The highlights of the elements of a flowchart, a part of the stylesheet below. */
-const DIAGRAM_ELEMENT_CSS = `/* The highlights of the elements of a flowchart, in a layer of their own: a box or a subgraph has
+/** The highlights of the elements of a diagram, a part of the stylesheet below. */
+const DIAGRAM_ELEMENT_CSS = `/* The highlights of the elements of a diagram, in a layer of their own: a box or a subgraph has
    the border of a frame, an arrow a wide stroke along its line, and its label. */
 [data-okf-comment-elements] {
   position: absolute;
@@ -75,7 +75,7 @@ const DIAGRAM_ELEMENT_CSS = `/* The highlights of the elements of a flowchart, i
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-091
 /** The outline of the element under the pointer or picked, a part of the stylesheet below. */
-const DIAGRAM_PICK_CSS = `/* The outline of an element of a flowchart under the pointer, or picked: it takes no press, so the
+const DIAGRAM_PICK_CSS = `/* The outline of an element of a diagram under the pointer, or picked: it takes no press, so the
    click goes to the drawing or to the highlight under it. */
 [data-okf-comment-pick] {
   position: absolute;

@@ -140,7 +140,7 @@ Save makes no search by the text of the element elsewhere.
 - SwRS-MDOKFSTUDIO-REVIEW-048: the write of the document, planned again when the text moves.
 - SwRS-MDOKFSTUDIO-REVIEW-085: what the page does with a conflict.
 - SwRS-MDOKFSTUDIO-REVIEW-051: the time budgets of a comment save.
-- SwRS-MDOKFSTUDIO-REVIEW-091: the comment on an element of a flowchart.
+- SwRS-MDOKFSTUDIO-REVIEW-091: the comment on an element of a diagram.
 
 <!-- okf:links:start -->
 ### Links

@@ -112,7 +112,7 @@ When the host refuses a comment change, it answers the page ok false with the re
 | The passage of a new comment changed, is in doubt, or the document changes at every attempt to write | a conflict with its alert (SwRS-MDOKFSTUDIO-REVIEW-084, S3) |
 | The file is read-only in VS Code | "This file is read-only in VS Code." |
 | The passage of a code target is not at its positions in the named code block | a conflict, "The document changed and this passage can no longer be found for sure. Your text is kept." |
-| The element of a diagram target is not at its positions in a flowchart of the block | a conflict, "The document changed and this passage can no longer be found for sure. Your text is kept." |
+| The element of a diagram target is not at its positions in a diagram of the block | a conflict, "The document changed and this passage can no longer be found for sure. Your text is kept." |
 | No place keeps the page as it was with the markers | "The comment cannot be placed here.", as a conflict |
 | A change of the comments file while it is open in an editor with unsaved changes | "{name} has unsaved changes in an editor; save or close it first." |
 | A change that makes the serialized comments file larger than 2 MiB (the UTF-8 length above MAX_SIDECAR_BYTES) | "the comments file would become too large." |
@@ -211,7 +211,7 @@ When the host refuses a comment change, it answers the page ok false with the re
 - SwRS-MDOKFSTUDIO-REVIEW-050: the setting off refuses every change.
 - SwRS-MDOKFSTUDIO-REVIEW-084: the passage is followed when the document changed.
 - SwRS-MDOKFSTUDIO-REVIEW-063: the validation of a retarget message.
-- SwRS-MDOKFSTUDIO-REVIEW-091: the comment on an element of a flowchart.
+- SwRS-MDOKFSTUDIO-REVIEW-091: the comment on an element of a diagram.
 
 <!-- okf:links:start -->
 ### Links

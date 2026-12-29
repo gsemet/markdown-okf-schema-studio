@@ -1,5 +1,17 @@
 # Update Log
 
+## 2026-12-29
+
+### Comments on an element of Mermaid sequence, class, state and ER diagrams
+
+Reason: CR-731. A comment could name an element of a Mermaid flowchart only; a reader of the four other box-and-arrow types had nothing to click.
+
+- StRS-MDOKFSTUDIO-REVIEW-002 (approved): two texts change, as the owner approved them: the "Selections in diagrams" line of the constraints and the REVIEW-091 option of path S1, step 1, now say "a group of a Mermaid box-and-arrow diagram" for "a subgraph of a Mermaid flowchart". `approved_by` and `approved_at` are set again.
+- SwRS-MDOKFSTUDIO-REVIEW-088 (proposed): the types whose elements are listed and what is an element in each (S7), the label test by type (S4), a type whose elements are not listed (S5) and the limit of 500 arrows for every type (S6).
+- SwRS-MDOKFSTUDIO-REVIEW-089, 090, 091, 092 (proposed): the four new types; a sequence participant drawn twice is one element.
+- SwRS-MDOKFSTUDIO-REVIEW-010, 012, 014, 015, 027, 062, 064, 076, 084, 085 (proposed): "flowchart" reads "diagram" where the rule now holds for every listed type.
+- Verification: test/core/comments/elementSources.test.ts and elementSourcesCost.test.ts, test/page/diagramTypesInChromium.test.ts, test/session/diagramCreate.test.ts and test/integration/realInput/diagramPick.ts.
+
 ## 2026-12-28
 
 ### Placing the blank-line blocks does not search every block for each run: SwRS-MDOKFSTUDIO-EDIT-049 S9

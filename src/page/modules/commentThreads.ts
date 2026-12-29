@@ -226,7 +226,7 @@ export function installCommentThreads(
     retarget.clearGrips();
     textGrips.clearGrips();
     placeShown();
-    openTarget = placements.holders().find((holder) => idOf(holder) === openId) ?? openTarget;
+    if (!openTarget?.isConnected || idOf(openTarget) !== openId) openTarget = placements.holders().find((holder) => idOf(holder) === openId) ?? openTarget;
     retarget.paintGrips();
     textGrips.paintGrips();
   };
@@ -411,7 +411,7 @@ export function installCommentThreads(
     syncReply();
     const reopen = hidden() ? undefined : openId;
     const host = openHost;
-    const asking = confirming;
+    const asking = confirming, held = openTarget;
     const discardAsked = discarding;
     retarget.cancelDrag();
     image.cancelDrag();
@@ -421,7 +421,7 @@ export function installCommentThreads(
     const moved = placeShown(change);
     if (reopen === undefined || host === undefined) return moved;
     const thread = threads.find((candidate) => (candidate.hostId ?? candidate.id) === host);
-    const holder = thread && placements.holders().find((candidate) => idOf(candidate) === thread.id);
+    const holder = thread && placements.holders().filter((one) => idOf(one) === thread.id).reduce<Element | undefined>((first, one) => (one === held ? one : first ?? one), undefined);
     const draft = drafts.replyTo(host);
     const typed = draft !== undefined && hasText(draft);
     if (thread && (holder || typed)) {

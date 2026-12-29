@@ -1,21 +1,21 @@
 /**
- * Picking a box, an arrow or a subgraph of a drawn Mermaid flowchart to comment it (CR 698). The
+ * Picking a box, an arrow or a group of a drawn Mermaid diagram to comment it (CR 698, CR 731). The
  * drawing is an image: the element under the pointer comes from diagramHit.ts, and the outline and
  * the buttons are drawn after the content, so the picture, a Markdown copy and an HTML export carry
- * none of them. In reading mode this module decides every click on a flowchart, on a highlight too:
+ * none of them. In reading mode this module decides every click on such a diagram, on a highlight too:
  * the element under the pointer opens its thread, or is picked and shows "Comment" (and "Set target"
  * when the thread of the popover can take it). Its listeners come before the ones of the comment box
  * and of the threads: install it first.
  */
 
 import { type DiagramTarget, diagramTargetOf } from "../../core/comments/diagramTarget";
-import type { FlowElementKind } from "../../core/comments/flowchartSource";
+import type { ElementKind } from "../../core/comments/diagramSource";
 import type { PictureDraft } from "./commentCompose";
 import { BOX } from "./commentBoxView";
 import { linesRect, type Rect } from "./commentEditorParts";
 import { MARK } from "./commentPlan";
 import type { PageCommentThread } from "./commentThreadData";
-import { diagramsBetween, diagramsIn } from "./diagramElements";
+import { diagramsBetween, diagramsIn, sidesOf } from "./diagramElements";
 import { createDiagramHits, elementQuote, type Spot, spotRect } from "./diagramHit";
 import { placeOverElement } from "./diagramOverlay";
 import { createElementSetTarget, ELEMENT_RETARGET } from "./diagramSetTarget";
@@ -41,6 +41,8 @@ interface Picked {
   diagram?: Element;
   /** Where it stands now; none while its diagram is not drawn. */
   spot?: Spot | undefined;
+  /** Picked on the second drawing of the element: the button and the box stay beside it. */
+  lower?: boolean | undefined;
   revision?: number;
 }
 
@@ -64,7 +66,7 @@ export function installDiagramPick(
     revision(): number;
     compose(): { openPicture(draft: PictureDraft<DiagramTarget>): boolean; isOpen(): boolean; reposition(): void } | undefined;
     threads(): {
-      threadOn(diagram: Element, element: FlowElementKind, name: string): string | undefined;
+      threadOn(diagram: Element, element: ElementKind, name: string): string | undefined;
       /** The thread of that key; without one, the thread of the open popover. */
       threadFor(key?: string): PageCommentThread | undefined;
       openThread(id: string): boolean;
@@ -119,7 +121,7 @@ export function installDiagramPick(
     const near = entry.diagram?.isConnected ? [entry.diagram] : (root ? diagramsIn(root) : [])
       .filter((diagram) => lineOf(diagram) >= entry.line && lineOf(diagram) <= entry.endLine);
     for (const diagram of near) {
-      const spot = hits.named(diagram, entry.target);
+      const spot = hits.named(diagram, entry.target, entry.lower);
       if (!spot) continue;
       entry.diagram = diagram;
       return spot;
@@ -134,22 +136,27 @@ export function installDiagramPick(
     return rectOf(entry, entry.spot);
   };
 
+  /** Outlines the element of the spot, on both drawings of a participant. */
   const outline = (state: string, spot: Spot | undefined): void => {
-    let box = outlines.get(state);
-    if (box && (!spot || box.getAttribute(OUTLINE) !== spot.element.element)) {
-      box.remove();
-      outlines.delete(state);
-      box = undefined;
+    const sides = spot ? sidesOf(spot.found) : [];
+    for (const [side, key] of [state, `${state} twin`].entries()) {
+      let box = outlines.get(key);
+      const found = sides[side];
+      if (box && (!found || box.getAttribute(OUTLINE) !== spot!.element.element)) {
+        box.remove();
+        outlines.delete(key);
+        box = undefined;
+      }
+      if (!spot || !found || !layer) continue;
+      if (!box) {
+        box = document.createElement("div");
+        box.setAttribute(OUTLINE, spot.element.element);
+        box.setAttribute(STATE, state);
+        layer.appendChild(box);
+        outlines.set(key, box);
+      }
+      placeOverElement(document, layer, box, spot.drawing, found, spot.fit);
     }
-    if (!spot || !layer) return;
-    if (!box) {
-      box = document.createElement("div");
-      box.setAttribute(OUTLINE, spot.element.element);
-      box.setAttribute(STATE, state);
-      layer.appendChild(box);
-      outlines.set(state, box);
-    }
-    placeOverElement(document, layer, box, spot.drawing, spot.found, spot.fit);
   };
 
   /** Where the Comment button of an element standing at `rect` sits. */
@@ -225,7 +232,10 @@ export function installDiagramPick(
         setTarget.drop();
       }
     }
-    if (hover) hover = offered() && hover.diagram.isConnected ? hits.named(hover.diagram, diagramTargetOf(hover.element, 1)) : undefined;
+    if (hover) {
+      hover = offered() && hover.diagram.isConnected
+        ? hits.named(hover.diagram, diagramTargetOf(hover.element, 1), hover.lower) : undefined;
+    }
     if (boxed) boxed.spot = locate(boxed);
     paint();
     if (boxed) hooks.compose()?.reposition();
@@ -307,7 +317,7 @@ export function installDiagramPick(
     const line = lineOf(diagram);
     const endLine = Math.max(line, Number(block.getAttribute("data-end-line")) || line);
     pick = {
-      line, endLine, diagram, spot, revision: hooks.revision(), quote: elementQuote(spot.element),
+      line, endLine, diagram, spot, lower: spot.lower, revision: hooks.revision(), quote: elementQuote(spot.element),
       target: diagramTargetOf(spot.element, diagramsIn(top).indexOf(diagram) + 1),
     };
     offerTarget(pick, diagram, before?.thread);

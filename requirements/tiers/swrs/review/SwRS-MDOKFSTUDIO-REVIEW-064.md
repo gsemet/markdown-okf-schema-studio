@@ -154,7 +154,7 @@ Each refusal answers the page ok false with the reason and changes nothing.
 - SwRS-MDOKFSTUDIO-REVIEW-061 and SwRS-MDOKFSTUDIO-REVIEW-062: what sends a retarget.
 - SwRS-MDOKFSTUDIO-REVIEW-063: the message.
 - SwRS-MDOKFSTUDIO-REVIEW-083: a retarget that names a text target moves the two markers instead, and its thread has markers inside a line.
-- SwRS-MDOKFSTUDIO-REVIEW-092: Set target on an element of a flowchart.
+- SwRS-MDOKFSTUDIO-REVIEW-092: Set target on an element of a diagram.
 
 <!-- okf:links:start -->
 ### Links

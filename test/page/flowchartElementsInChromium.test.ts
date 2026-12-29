@@ -33,7 +33,7 @@ const SAMPLES: readonly string[] = [
 
 /** Sources the lister gives no element for: not a flowchart, or not readable. */
 const NONE: readonly string[] = [
-  "sequenceDiagram\n  A->>B: Hello",
+  "pie\n  \"a\" : 1",
   "flowchart LR\n  A[never closed --> B",
   "flowchart LR\n  A --> --> B",
   "flowchart LR\n  subgraph open",

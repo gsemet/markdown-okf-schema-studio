@@ -1,14 +1,15 @@
 /**
- * The element of a drawn flowchart under a point of the window (CR 698). The source panel of the
- * diagram is read as the host reads the document (core/comments/flowchartSource.ts), so that the
- * element the page names is the one the host finds; a drawing is laid out only for a diagram the
- * pointer entered. A box wins over an arrow, an arrow over a subgraph, the innermost subgraph first.
+ * The element of a drawn Mermaid diagram under a point of the window (CR 698, CR 731). The source
+ * panel of the diagram is read as the host reads the document (core/comments/readDiagram.ts), so that
+ * the element the page names is the one the host finds; a drawing is laid out only for a diagram the
+ * pointer entered. A box wins over an arrow, an arrow over a group, the innermost group first.
  */
 
 import type { DiagramTarget } from "../../core/comments/diagramTarget";
 import { isTargetElement } from "../../core/comments/diagramTarget";
-import { type FlowElement, readFlowchart } from "../../core/comments/flowchartSource";
-import { createDrawings, type Drawing, type DrawingPoint, type DrawnElement } from "./diagramElements";
+import type { DiagramElement } from "../../core/comments/diagramSource";
+import { readDiagram } from "../../core/comments/readDiagram";
+import { createDrawings, type Drawing, type DrawingPoint, type DrawnElement, sidesOf } from "./diagramElements";
 import { type Fit, fitDrawing } from "./diagramOverlay";
 
 /** How far from the line of an arrow the pointer still names it, in CSS pixels. */
@@ -22,10 +23,12 @@ export interface Spot {
   /** The address of the drawing the spot was read on. */
   drawn: string;
   image: Element;
-  element: FlowElement;
+  element: DiagramElement;
   drawing: Drawing;
   found: DrawnElement;
   fit: Fit;
+  /** The spot is the second drawing of the element: the one below the lifeline of a participant. */
+  lower?: boolean;
 }
 
 export interface Rect {
@@ -44,7 +47,9 @@ export function spotRect({ drawing, found, fit }: Spot): Rect {
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-091
 /** The element as its source writes it, which the comment box quotes. */
-export function elementQuote({ element, id, from, to, text }: FlowElement): string {
+export function elementQuote({ element, id, from, to, text, quote }: DiagramElement): string {
+  // The listers of the other types say what to quote; a flowchart is quoted from the fields.
+  if (quote !== undefined) return quote;
   if (element === "arrow") return `${from} ${text} ${to}`;
   if (element === "box") return `${id ?? ""}${text === id ? "" : text}`;
   return `subgraph ${id !== undefined && text !== id ? `${id} ` : ""}${text}`;
@@ -66,12 +71,12 @@ export interface DiagramHits {
   /** The element of the diagram at that point of the window. */
   at(diagram: Element, x: number, y: number): Spot | undefined;
   /** The element a target of the diagram names, when the diagram is drawn and holds it. */
-  named(diagram: Element, target: DiagramTarget): Spot | undefined;
+  named(diagram: Element, target: DiagramTarget, lower?: boolean): Spot | undefined;
 }
 
 export function createDiagramHits(document: Document, window: Window & typeof globalThis): DiagramHits {
   const drawings = createDrawings(document, window);
-  const sources = new Map<string, readonly FlowElement[]>();
+  const sources = new Map<string, readonly DiagramElement[]>();
 
   /** The source of the diagram, as the panel that follows it shows it. */
   const sourceOf = (diagram: Element): string | undefined => {
@@ -85,10 +90,10 @@ export function createDiagramHits(document: Document, window: Window & typeof gl
   };
 
   // A name the drawing gives two elements of the source ties to none.
-  const elementsOf = (source: string): readonly FlowElement[] => {
+  const elementsOf = (source: string): readonly DiagramElement[] => {
     const kept = sources.get(source);
     if (kept) return kept;
-    const all = readFlowchart(source)?.elements ?? [];
+    const all = readDiagram(source)?.elements ?? [];
     const names = new Map<string, number>();
     for (const element of all) {
       const key = `${element.element}\n${element.name}`;
@@ -124,33 +129,36 @@ export function createDiagramHits(document: Document, window: Window & typeof gl
       }
       const { drawing, fit } = shown;
       const point = { x: drawing.viewBox.x + (x - fit.left) / fit.scale, y: drawing.viewBox.y + (y - fit.top) / fit.scale };
-      const best: Partial<Record<FlowElement["element"], { rank: number; element: FlowElement; found: DrawnElement }>> = {};
+      type Best = { rank: number; element: DiagramElement; found: DrawnElement; lower: boolean };
+      const best: Partial<Record<DiagramElement["element"], Best>> = {};
       for (const element of shown.elements) {
-        const found = drawing.find(element.element, element.name);
-        if (!found) continue;
-        // The smaller area wins between two boxes or subgraphs, the nearer line between two arrows.
-        let rank = found.area.width * found.area.height;
-        if (found.line) {
-          const { points, label } = found.line;
-          const near = Math.min(...points.slice(1).map((to, index) => distance(point, points[index]!, to))) * fit.scale;
-          const onLabel = label !== undefined && inside(label, point);
-          if (!onLabel && near > REACH) continue;
-          rank = onLabel ? 0 : near;
-        } else if (!inside(found.area, point)) continue;
-        const held = best[element.element];
-        if (!held || rank < held.rank) best[element.element] = { rank, element, found };
+        const drawn = drawing.find(element.element, element.name);
+        for (const [side, found] of drawn ? sidesOf(drawn).entries() : []) {
+          // The smaller area wins between two boxes or subgraphs, the nearer line between two arrows.
+          let rank = found.area.width * found.area.height;
+          if (found.line) {
+            const { points, label } = found.line;
+            const near = Math.min(...points.slice(1).map((to, index) => distance(point, points[index]!, to))) * fit.scale;
+            const onLabel = label !== undefined && inside(label, point);
+            if (!onLabel && near > REACH) continue;
+            rank = onLabel ? 0 : near;
+          } else if (!inside(found.area, point)) continue;
+          const held = best[element.element];
+          if (!held || rank < held.rank) best[element.element] = { rank, element, found, lower: side === 1 };
+        }
       }
       const hit = best.box ?? best.arrow ?? best.subgraph;
-      return hit ? { ...shown, element: hit.element, found: hit.found } : undefined;
+      return hit ? { ...shown, element: hit.element, found: hit.found, lower: hit.lower } : undefined;
     },
-    named(diagram, target) {
+    named(diagram, target, lower = false) {
       const shown = read(diagram);
       if (!shown) return undefined;
       const same = shown.elements.filter((element) => element.element === target.element && element.id === target.id
         && element.from === target.from && element.to === target.to && element.text === target.text);
       const element = same.find((candidate) => isTargetElement(candidate, target)) ?? (same.length === 1 ? same[0] : undefined);
-      const found = element && shown.drawing.find(element.element, element.name);
-      return element && found ? { ...shown, element, found } : undefined;
+      const drawn = element && shown.drawing.find(element.element, element.name);
+      const found = drawn && (lower ? sidesOf(drawn)[1] ?? drawn : drawn);
+      return element && found ? { ...shown, element, found, lower } : undefined;
     },
   };
 }
