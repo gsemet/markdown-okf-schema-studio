@@ -59,7 +59,7 @@ implemented_in_files:
 - src/core/comments/targetPlans.ts
 - src/core/protocol/commentMessages.ts
 - src/core/protocol/pageToHost.ts
-- src/host-vscode/vscodeHost.ts
+- src/host-vscode/vscodeFileSystem.ts
 - src/session/features/comments.ts
 tested_in_files:
 - test/core/comments/commentEditing.test.ts

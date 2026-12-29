@@ -9,7 +9,7 @@ import * as path from "node:path";
 import * as vscode from "vscode";
 
 import { isFileNotFound } from "../../src/host-api/fileSystem";
-import { createVscodeHost } from "../../src/host-vscode/vscodeHost";
+import { createVscodeFileSystem } from "../../src/host-vscode/vscodeFileSystem";
 
 type Answer = { value: unknown } | { notFound: true } | { failed: true };
 
@@ -39,7 +39,7 @@ function link(target: string, at: string, type: "file" | "dir"): boolean {
 
 export async function run(): Promise<void> {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "studio-file-reads-"));
-  const port = createVscodeHost();
+  const files = createVscodeFileSystem();
   try {
     const file = path.join(directory, "file.md");
     fs.writeFileSync(file, "# Hello\n", "utf8");
@@ -68,21 +68,20 @@ export async function run(): Promise<void> {
       const uri = vscode.Uri.file(target);
       const name = path.relative(directory, target) || ".";
       await compare(`stat ${name}`, async () => {
-        const stat = await port.files.stat(target);
+        const stat = await files.stat(target);
         // The size of a directory or of a link itself is not the same figure in both APIs.
         return { kind: stat.kind, size: stat.kind === "file" ? stat.size : undefined };
       }, async () => {
         const stat = await vscode.workspace.fs.stat(uri);
         return { kind: kindOf(stat.type), size: kindOf(stat.type) === "file" ? stat.size : undefined };
       });
-      await compare(`readFile ${name}`, async () => Buffer.from(await port.files.readFile(target)).toString("base64"),
+      await compare(`readFile ${name}`, async () => Buffer.from(await files.readFile(target)).toString("base64"),
         async () => Buffer.from(await vscode.workspace.fs.readFile(uri)).toString("base64"));
-      await compare(`readDirectory ${name}`, async () => byName(await port.files.readDirectory(target)),
+      await compare(`readDirectory ${name}`, async () => byName(await files.readDirectory(target)),
         async () => byName((await vscode.workspace.fs.readDirectory(uri)).map(([entry, type]) => [entry, kindOf(type)] as const)));
     }
     assert.deepEqual(differences, [], differences.join("\n"));
   } finally {
-    port.previewRenderer?.dispose();
     fs.rmSync(directory, { recursive: true, force: true });
   }
 }
