@@ -371,6 +371,9 @@ export function installBlockMoves(rt: PageRuntime): BlockMoves {
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-023
   function addMoveButtons(point: HTMLElement, move: InsertMove): void {
     rt.insertPoints.moves.set(point, move);
+    // A rule takes the clicks around its line, so the buttons stop above that zone.
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-134
+    if (move.next?.tagName === "HR") point.setAttribute("data-sphinx-before-rule", "true");
     MOVE_BUTTON_SPECS.forEach((spec) => {
       const neighbour = spec.direction === "up" ? move.previous : move.next;
       const button = document.createElement("button");

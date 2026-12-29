@@ -11,6 +11,19 @@ Reason: the first preview of a small Markdown file in a large workspace waited f
 - Verification: test/node-services/renderWorker.test.ts, test/host/workerStart.test.ts, test/host/firstRender.test.ts, test/build/bundleSplit.test.ts, test/core/render/highlight.test.ts, test/core/myst/confLocator.test.ts, test/host/openCompletes.test.ts, test/node-services/paths.test.ts and test/page/modules/diagramRuntime.test.ts.
 - File reads: test/host-vscode/fileReads.test.ts and, in a real VS Code window, test/integration/fileReads.test.ts compare the host file port with what it must answer. No scenario describes that port, so these tests carry no marker, except the resource refusals over it (SwRS-MDOKFSTUDIO-TRUST-008 S3).
 
+### A sample block goes after the paragraph, and the buttons before a rule leave its click zone free: SwRS-MDOKFSTUDIO-EDIT-134 S1, TABLE-015 S3
+
+Reason: CR-746. A palette action that inserts a sample block split the paragraph that held the caret, and in front of a horizontal rule a move arrow or Delete block took the click that opens the rule. No approved requirement changes.
+
+- StRS-MDOKFSTUDIO-TABLE-008 (proposed): the new table goes after the paragraph that holds the caret, where it said after the selection (description, normative behavior, constraints and path S1).
+- SwRS-MDOKFSTUDIO-TABLE-015 (proposed): the normative sentence; S3 asserted that the paragraph is split and now says that it stays whole; S5 puts the table after the paragraph of the caret or the selection.
+- SwRS-MDOKFSTUDIO-TABLE-017 S3, TABLE-018 (normative and S5) (proposed): after the paragraph, which stays whole.
+- SwRS-MDOKFSTUDIO-EDIT-094 (proposed): the GIVEN of S1 is a caret anywhere in a paragraph; a detail line says where a sample goes and where it stays at the caret.
+- SwRS-MDOKFSTUDIO-EDIT-096, 097, 098, 104, 125, 126, 131 and DIAG-005 (proposed): with nothing selected the block goes after the paragraph that holds the caret; the titles of EDIT-125 and 126 say so.
+- SwRS-MDOKFSTUDIO-EDIT-134 (proposed): S1 covers the whole width of the column, its left edge included, where the buttons of the insert point sit.
+- Sources: src/page/modules/editActionHelpers.ts, src/core/syntax/markdownSyntax.ts, src/core/syntax/blockQuoteRange.ts, src/page/features/blockMoves.ts, src/core/preview/styles/editModeStyles.ts.
+- Verification: test/page/modules/sampleInsertion.test.ts, test/page/modules/slashMenu.test.ts, test/page/modules/editActions.test.ts and test/page/blockEditorInChromium.test.ts.
+
 ### A test suite with a pattern that matches no file is refused: SwRS-MDOKFSTUDIO-DELIV-054; the contract step is removed: DELIV-024, DELIV-048
 
 Reason: CR-747. `just contracts` had run no test since its only test file was deleted with the code it tested, and it passed.

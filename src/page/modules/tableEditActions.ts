@@ -35,8 +35,8 @@ export function createTableEditActions(tableTools: MarkdownTableTools | undefine
     const header = row((column) => "Column " + (column + 1));
     const lines = [header, row(() => "---")];
     for (let index = 1; index < rows; index += 1) lines.push(row(() => ""));
-    // The table goes after the selection (after the table that holds the caret), which stays
-    // untouched.
+    // The table goes after the paragraph of the selection (after the table that holds the caret), which
+    // stays untouched.
     return insertBlockAfterSelection(afterTable(ctx), lines.join("\n"), "Column 1");
   }
 
@@ -86,7 +86,7 @@ export function createTableEditActions(tableTools: MarkdownTableTools | undefine
   // @implements_req SwRS-MDOKFSTUDIO-TABLE-018
   /**
    * With the caret in a pipe table, replaces that table's lines with an HTML `<table>`; anywhere
-   * else (or without table tools) inserts a new 2 x 2 HTML table after the selection.
+   * else (or without table tools) inserts a new 2 x 2 HTML table after the paragraph of the selection.
    */
   function htmlTable(ctx: EditActionContext): TextEdit | undefined {
     if (!validSelection(ctx)) return undefined;

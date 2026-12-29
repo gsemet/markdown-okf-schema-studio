@@ -42,6 +42,7 @@ tested_in_files:
 - test/core/edits/blocksDelete.test.ts
 - test/core/preview/blockReq.requirements.test.ts
 - test/integration/emptyBlocks.test.ts
+- test/page/blockEditorInChromium.test.ts
 - test/page/runtimeBlankLines.test.ts
 - test/page/runtimeBlockDelete.test.ts
 - test/session/blankRunHost.test.ts

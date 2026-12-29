@@ -30,6 +30,27 @@ export function advanceFence(
   return closes ? undefined : fence;
 }
 
+/** A `$$` line: it opens a display math block where no paragraph is open, as it cannot interrupt one. */
+export const DOLLAR_MATH_OPEN = /^ {0,3}\$\$/u;
+
+/** True when `line` ends a `$$` block: `$$` or `$$ (label)`; on the opening line, `opener`, after some math. */
+export function closesDollarMath(line: string, opener = false): boolean {
+  const text = line.trim();
+  return (!opener || text.length > 3) && (text.endsWith("$$") || /\$\$\s*\([^)$]+\)$/u.test(text));
+}
+
+/** The environments that open a math block with no `$$` around them; such a block interrupts a paragraph. */
+const AMS_MATH_OPEN = /^ {0,3}\\begin\{((?:equation|multline|gather|align|alignat|flalign|[pbBvV]?matrix|eqnarray)\*?)\}/u;
+
+/**
+ * The offset of the `\end` of the math block that `line`, at `start` in `source`, opens with
+ * `\begin`; -1 when it opens none, an unclosed environment included.
+ */
+export function amsMathEnd(source: string, start: number, line: string): number {
+  const name = AMS_MATH_OPEN.exec(line)?.[1];
+  return name === undefined ? -1 : source.indexOf(`\\end{${name}}`, start);
+}
+
 const FRONTMATTER_OPEN = /^---[ \t]*$/u;
 const FRONTMATTER_CLOSE = /^(?:---|\.\.\.)[ \t]*$/u;
 

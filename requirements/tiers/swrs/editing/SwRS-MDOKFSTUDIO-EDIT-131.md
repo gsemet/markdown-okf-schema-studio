@@ -4,8 +4,7 @@ id: SwRS-MDOKFSTUDIO-EDIT-131
 uuid: 11d93c17-d768-484a-aade-916c06f5365e
 title: "Starter blocks insert a chart, a diagram or content tabs"
 description: "When the writer picks Vega-Lite chart, Vega chart, Content tabs or PlantUML
-  diagram in the palette or the slash menu, Markdown OKF Studio SHALL insert the starter
-  block of that action after the selection, set apart from the text around it, with
+  diagram in the palette or the slash menu, Markdown OKF Studio SHALL insert the starter block of that action after the paragraph that holds the caret, set apart from the text around it, with
   its first editable words selected."
 project: markdown-okf-schema-studio
 scope: editing
@@ -34,6 +33,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/render/mystPaletteRendering.test.ts
 - test/page/modules/chartActions.test.ts
+- test/page/modules/sampleInsertion.test.ts
 - test/page/modules/slashMenu.test.ts
 - test/page/modules/slashSyntaxCoverage.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -43,13 +43,13 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer picks Vega-Lite chart, Vega chart, Content tabs or PlantUML diagram in the palette or the slash menu, Markdown OKF Studio SHALL insert the starter block of that action after the selection, set apart from the text around it, with its first editable words selected.
+When the writer picks Vega-Lite chart, Vega chart, Content tabs or PlantUML diagram in the palette or the slash menu, Markdown OKF Studio SHALL insert the starter block of that action after the paragraph that holds the caret, set apart from the text around it, with its first editable words selected.
 
 ### Scenario S1 (nominal): The chart commands insert a starter chart
 
 - GIVEN a paragraph and the caret at its end, in the Full palette mode
 - WHEN the writer picks Vega-Lite chart or Vega chart
-- THEN a blank line and a fenced block (vega-lite or vega) with a three-bar chart with inline data are inserted after the selection, set apart from the text around it, with the words Chart title selected, and the block renders as a chart
+- THEN a blank line and a fenced block (vega-lite or vega) with a three-bar chart with inline data are inserted after the paragraph, set apart from the text around it, with the words Chart title selected, and the block renders as a chart
 
 - GIVEN the edition palette in the Full mode on a block selection
 - WHEN the palette is shown and the writer types /chart or /vega in the slash menu
@@ -59,13 +59,13 @@ When the writer picks Vega-Lite chart, Vega chart, Content tabs or PlantUML diag
 
 - GIVEN a paragraph and the caret at its end, in the MyST or Full palette mode
 - WHEN the writer picks Content tabs in the palette or types /tab-set in the slash menu
-- THEN a blank line and a `::::{tab-set}` container holding two `:::{tab-item}` tabs (Tab 1 and Tab 2, each with the body Content) are inserted after the selection, set apart from the text around it, with the words Tab 1 selected, and the block renders as a tab set
+- THEN a blank line and a `::::{tab-set}` container holding two `:::{tab-item}` tabs (Tab 1 and Tab 2, each with the body Content) are inserted after the paragraph, set apart from the text around it, with the words Tab 1 selected, and the block renders as a tab set
 
 ### Scenario S3 (nominal): PlantUML diagram inserts a sequence diagram
 
 - GIVEN a paragraph and the caret at its end, in the Full palette mode
 - WHEN the writer picks PlantUML diagram in the palette or types /plantuml or /uml in the slash menu
-- THEN a blank line and a fenced `plantuml` block with a two-actor sequence diagram (`@startuml` to `@enduml`) are inserted after the selection, set apart from the text around it, with the word Hello selected, and the block renders as a diagram
+- THEN a blank line and a fenced `plantuml` block with a two-actor sequence diagram (`@startuml` to `@enduml`) are inserted after the paragraph, set apart from the text around it, with the word Hello selected, and the block renders as a diagram
 
 ### Scenario S4 (refusal): A mode that does not list the action offers no command
 
@@ -79,6 +79,7 @@ When the writer picks Vega-Lite chart, Vega chart, Content tabs or PlantUML diag
 - Method: test/page/modules/chartActions.test.ts (the inserted starter charts, set apart, title selected)
 - Method: test/page/modules/slashSyntaxCoverage.test.ts (the inserted tab set and PlantUML text and selection; the mode filter of the slash entry); test/page/modules/slashMenu.test.ts (/vega and /vega-lite find the commands in Full, none in MyST; a mode that does not list a starter block offers neither its button nor its slash command)
 - Method: test/page/modules/editPalette.test.ts (Full adds the two chart buttons after MyST, no other mode lists them)
+- Method: test/page/modules/sampleInsertion.test.ts (the four starter blocks with the caret in the middle of a paragraph, and with a selection).
 - Criteria: Each action inserts a starter block that renders, set apart from the text, with its first words selected, and is listed only in the modes of its row of SwRS-MDOKFSTUDIO-EDIT-072.
 - Details: the slash queries are /chart, /vega, /tab-set, /tabs, /plantuml and /uml; the starter blocks are a fenced vega-lite or vega block with a three-bar chart, a MyST tab-set of two tab-item tabs, and a fenced plantuml sequence diagram; which modes list each action is specified in SwRS-MDOKFSTUDIO-EDIT-072.
 

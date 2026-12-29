@@ -127,7 +127,7 @@ labels at 9 px whatever the page text size.
 
 The **Full** palette mode adds two commands, in the edition palette and in the slash menu:
 **Vega-Lite chart** (`/chart`, `/vega-lite`) and **Vega chart** (`/vega`). Each inserts a small
-bar-chart template after the selection, with the title selected. Choose Full in the select at the
+bar-chart template after the paragraph that holds the caret, with the title selected. Choose Full in the select at the
 start of the palette (or set `editing.defaultPaletteMode` to `full`). Full is MyST plus the
 extensions of Studio itself; the charts are its first one. Only the two commands belong to Full:
 the charts of a document are drawn in Strict, GFM and MyST too.

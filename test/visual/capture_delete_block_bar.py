@@ -6,7 +6,8 @@ from playwright.sync_api import Page
 
 from capture_support import Failure, save_step
 
-# The paragraphs of the fixture `91-delete-block-bar`: the bar of the middle one is the subject.
+# The paragraphs of the fixtures `91-delete-block-bar` and `110-delete-block-bar-rule`: the bar of the second one is
+# the subject.
 MIDDLE = "#sphinx-myst-preview-content p:nth-of-type(2)"
 
 # The buttons of the bar that follows the middle paragraph, in DOM order, with their boxes.

@@ -5,7 +5,7 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Page } from "playwright-core";
+import type { Browser, Page } from "playwright-core";
 
 import type { FrontmatterResult } from "../../src/core/frontmatter/okfFrontmatter";
 
@@ -471,4 +471,104 @@ test("a horizontal rule takes a click 10 px off its line and keeps the spacing o
       .filter((message) => message.type === "previewEditOpen").map((message) => message.line)), [13],
     `a click ${offset} px off the line opens the rule's block`);
   }
+});
+
+/** A rule under each kind of block, the labelled rule last; enough lines first to clear the floating toolbar. */
+const RULES_BODY = `${"A line.\n\n".repeat(5)}Before the rule.\n\n---\n\n- An item\n\n---\n\n\`\`\`text\ncode\n\`\`\`\n\n---\n\n`
+  + "## A heading\n\n---\n\nBefore the labelled rule.\n\n(my-rule)=\n\n---\n\nAfter the rules.\n";
+
+/** A tab on the page of `RULES_BODY`, edit mode on. */
+async function openRules(browser: Browser, pagePath: string): Promise<Page> {
+  const page = await openPage(browser, pagePath);
+  await page.evaluate(() => { document.documentElement.style.setProperty("--vscode-editor-font-size", "14px"); });
+  await page.click("[data-sphinx-preview-edit-toggle]");
+  await hintOver(page);
+  await drawn(page);
+  return page;
+}
+
+/** For each rule: the block above it, the top of its box, and the buttons of the insert point before it. */
+const rulesAndButtons = (page: Page) => page.evaluate(() =>
+  [...document.querySelectorAll("#sphinx-myst-preview-content hr")].map((rule) => {
+    let point = rule.previousElementSibling!;
+    while (!point.classList.contains("sphinx-preview-insert-point")) point = point.previousElementSibling!;
+    const box = (selector: string) => {
+      const { left, right, top, bottom } = point.querySelector(selector)!.getBoundingClientRect();
+      return { left, right, top, bottom };
+    };
+    return {
+      ruleTop: rule.getBoundingClientRect().top,
+      up: box('[data-sphinx-move="up"]'),
+      down: box('[data-sphinx-move="down"]'),
+      remove: box(".sphinx-preview-delete"),
+    };
+  }));
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-134#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S2
+test("the buttons of the insert point in front of a horizontal rule end above the zone of the rule", { timeout: 180_000 }, async (t) => {
+  const pagePath = await buildPage(RULES_BODY);
+  const browser = await launch(t);
+  if (!browser) return;
+  t.after(() => browser.close());
+  const page = await openRules(browser, pagePath);
+  for (const zoom of [100, 70, 200]) {
+    await page.evaluate((value) => {
+      document.documentElement.style.setProperty("--sphinx-preview-zoom", String(value / 100));
+      document.documentElement.setAttribute("data-sphinx-preview-zoom", String(value));
+    }, zoom);
+    await drawn(page);
+    const rules = await rulesAndButtons(page);
+    assert.equal(rules.length, 5);
+    rules.forEach(({ ruleTop, up, down, remove }, index) => {
+      for (const [name, button] of Object.entries({ up, down, remove })) {
+        assert.ok(button.bottom <= ruleTop + 0.01, `rule ${index} at ${zoom} %: ${name} ends ${button.bottom - ruleTop} px into the rule`);
+        assert.ok(button.bottom - button.top > 5, `rule ${index} at ${zoom} %: ${name} stays a button`);
+      }
+      assert.ok(Math.abs(remove.left - down.right) < 0.5, `rule ${index} at ${zoom} %: Delete block touches the down arrow`);
+    });
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-134#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S2
+test("a click 10 px above a rule opens it at the x of each button, and Delete block still deletes the block above", { timeout: 180_000 }, async (t) => {
+  const pagePath = await buildPage(RULES_BODY);
+  const browser = await launch(t);
+  if (!browser) return;
+  t.after(() => browser.close());
+  const lines = RULES_BODY.split("\n");
+  type Posted = { type: string; line?: number; ranges?: unknown };
+  const posted = (page: Page) => page.evaluate(() => (window as unknown as { __posted: Posted[] }).__posted
+    .filter((message) => /previewEditOpen|Delete|Move/u.test(message.type)));
+
+  for (const target of ["left edge", "up", "down", "remove"] as const) {
+    const page = await openRules(browser, pagePath);
+    const [rule] = await rulesAndButtons(page);
+    const box = (await page.locator("#sphinx-myst-preview-content hr").first().boundingBox())!;
+    const x = target === "left edge" ? box.x + 0.5 : (rule![target].left + rule![target].right) / 2;
+    await page.mouse.click(x, box.y + box.height / 2 - 10);
+    await drawn(page);
+    assert.deepEqual((await posted(page)).map(({ type, line }) => ({ type, line })),
+      [{ type: "previewEditOpen", line: lines.indexOf("---") + 1 }], `a click at the x of ${target}`);
+  }
+
+  const page = await openRules(browser, pagePath);
+  const [rule] = await rulesAndButtons(page);
+  await page.mouse.click((rule!.remove.left + rule!.remove.right) / 2, (rule!.remove.top + rule!.remove.bottom) / 2);
+  await drawn(page);
+  const messages = await posted(page);
+  assert.deepEqual(messages.map((message) => message.type), ["previewBlocksDelete"]);
+  assert.match(JSON.stringify(messages[0]), new RegExp(`\\b${lines.indexOf("Before the rule.") + 1}\\b`, "u"));
+  // In front of any other block the buttons keep their round box.
+  const heights = await page.evaluate(() => {
+    const points = [...document.querySelectorAll("#sphinx-myst-preview-content .sphinx-preview-insert-point")]
+      .filter((point) => point.querySelector(".sphinx-preview-delete") && point.nextElementSibling?.tagName === "P");
+    return points.map((point) => {
+      const { width, height } = point.querySelector(".sphinx-preview-delete")!.getBoundingClientRect();
+      return width - height;
+    });
+  });
+  assert.ok(heights.length > 0);
+  assert.deepEqual(heights.filter((difference) => Math.abs(difference) > 0.5), []);
 });

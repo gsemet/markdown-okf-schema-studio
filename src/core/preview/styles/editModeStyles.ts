@@ -231,6 +231,7 @@ html[data-sphinx-preview-block-editing="true"] .sphinx-preview-insert-point .sph
 `;
 
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-048
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-134
 /**
  * The Delete block button of an insert point (`createDeleteBlockButton`), right of the down arrow
  * and touching it. The move status sits right of it (`left` above), so the two never overlap.
@@ -242,6 +243,12 @@ const DELETE_BLOCK_BUTTON_CSS = `/* The delete button: the down arrow ends at 2.
 
 html[data-sphinx-preview-block-editing="true"] .sphinx-preview-insert-point .sphinx-preview-delete {
   display: none;
+}
+
+/* In front of a horizontal rule, the buttons end above the zone where the rule takes clicks. */
+.sphinx-preview-insert-point[data-sphinx-before-rule] button.sphinx-preview-move,
+.sphinx-preview-insert-point[data-sphinx-before-rule] button.sphinx-preview-delete {
+  height: 0.8em;
 }
 
 `;

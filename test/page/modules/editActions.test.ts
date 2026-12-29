@@ -470,10 +470,10 @@ test("the table caret selects the placeholder of the first header cell", () => {
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-015#S3
-test("a table in the middle of a paragraph splits it onto its own lines", () => {
+test("a table asked in the middle of a paragraph goes after it, on its own lines", () => {
   assert.equal(
     rawTable("one two", [3, 3], "1x2")?.result,
-    "one\n\n| Column 1 | Column 2 |\n| --- | --- |\n\n two",
+    "one two\n\n| Column 1 | Column 2 |\n| --- | --- |",
   );
 });
 
@@ -482,12 +482,12 @@ test("a table after a line break or a blank line adds only the missing blank lin
   assert.equal(rawTable("a\n", [2, 2], "1x1")?.result, "a\n\n| Column 1 |\n| --- |");
   assert.equal(rawTable("a\n\n", [3, 3], "1x1")?.result, "a\n\n| Column 1 |\n| --- |");
   assert.equal(rawTable("a\n\nb", [3, 3], "1x1")?.result, "a\n\n| Column 1 |\n| --- |\n\nb");
-  assert.equal(rawTable("a\nb", [2, 2], "1x1")?.result, "a\n\n| Column 1 |\n| --- |\n\nb");
+  assert.equal(rawTable("a\n- b", [2, 2], "1x1")?.result, "a\n\n| Column 1 |\n| --- |\n\n- b");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-015#S5
-test("a table keeps a selection and goes after it", () => {
-  assert.equal(rawTable("say foo now", [4, 7], "1x1")?.result, "say foo\n\n| Column 1 |\n| --- |\n\n now");
+test("a table keeps a selection and goes after its paragraph", () => {
+  assert.equal(rawTable("say foo now", [4, 7], "1x1")?.result, "say foo now\n\n| Column 1 |\n| --- |");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-015#S6
@@ -717,8 +717,8 @@ test("T25: htmlTable keeps the other tables and lines untouched", () => {
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S5
 test("T25: htmlTable outside a pipe table inserts a new 2 x 2 table set apart by blank lines", () => {
   const out = applyTo("htmlTable", "one two", [3, 3])!;
-  assert.equal(out.value.startsWith("one\n\n<table>"), true);
-  assert.equal(out.value.endsWith("</table>\n\n two"), true);
+  assert.equal(out.value.startsWith("one two\n\n<table>"), true);
+  assert.equal(out.value.endsWith("</table>"), true);
   const rows = out.value.match(/<tr>/gu) ?? [];
   assert.equal(rows.length, 2, "a header row and one body row");
   assert.deepEqual(out.value.match(/<th>[^<]*<\/th>/gu), ["<th>Column 1</th>", "<th>Column 2</th>"]);
@@ -729,7 +729,7 @@ test("T25: htmlTable outside a pipe table inserts a new 2 x 2 table set apart by
 
 test("T25: htmlTable with a paragraph that only contains a pipe inserts instead of converting", () => {
   const out = applyTo("htmlTable", "a | b\nplain", [5, 5])!;
-  assert.equal(out.value.startsWith("a | b\n\n<table>"), true);
+  assert.equal(out.value.startsWith("a | b\nplain\n\n<table>"), true);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S8

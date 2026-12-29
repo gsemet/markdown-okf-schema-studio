@@ -5,7 +5,7 @@ uuid: 70130425-9704-45c8-92b9-e57c3bec543e
 title: "The Figure button writes a figure for a picked image"
 description: "When the writer presses Figure outside a figure and picks an image,
   Markdown OKF Studio SHALL write a figure directive with the picked path, the file
-  name as alt text, and the touched lines, or an empty line, as the caption."
+  name as alt text, and the touched lines, or an empty line, as the caption, after the paragraph that holds the caret when nothing is selected."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -43,6 +43,7 @@ tested_in_files:
 - test/integration/realWindowGaps.ts
 - test/page/modules/editActions.test.ts
 - test/page/modules/figureDirective.test.ts
+- test/page/modules/sampleInsertion.test.ts
 - test/page/runtimePaletteActions.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -51,11 +52,11 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer presses Figure outside a figure and picks an image, Markdown OKF Studio SHALL write a figure directive with the picked path, the file name as alt text, and the touched lines, or an empty line, as the caption.
+When the writer presses Figure outside a figure and picks an image, Markdown OKF Studio SHALL write a figure directive with the picked path, the file name as alt text, and the touched lines, or an empty line, as the caption, after the paragraph that holds the caret when nothing is selected.
 
 ### Scenario S1 (nominal): Picked image
 
-- GIVEN the path pics/cat.png picked and the caret after Intro
+- GIVEN the path pics/cat.png picked and the caret in the paragraph Intro
 - WHEN the action runs
 - THEN a directive `:::{figure} pics/cat.png` with `:alt: cat` and an empty caption line is inserted after a blank line, with the caret on the caption line
 
@@ -111,6 +112,7 @@ When the writer presses Figure outside a figure and picks an image, Markdown OKF
 - Method: test/page/runtimePaletteActions.test.ts (T32: the Figure button with the caret inside a figure opens the form, not the file dialog; the Figure button outside any figure still picks an image; Browse asks the host for an image, keeps the editor open, and fills Source; checks the where-Figure-opens and Browse scenarios)
 - Method: test/page/runtimePaletteActions.test.ts (CR117: inserting a figure from a picked image opens the figure form on its caption; Escape keeps the inserted figure; checks the form-opens-after-the-pick scenario)
 - Method: test/integration/realWindowGaps.ts (real window, image dialog stubbed: the form opens on the caption after the pick, a caption typed and applied is saved)
+- Method: test/page/modules/sampleInsertion.test.ts (the figure with the caret in the middle of a paragraph).
 - Criteria: The path is written as picked, with no angle brackets; the outer fence is never shorter than three colons.
 - Details: the host answers a path to the page; the alt text is the option :alt:.
 

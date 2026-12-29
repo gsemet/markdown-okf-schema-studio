@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- fix: in edit mode, in front of a horizontal rule, the Delete block and move buttons of the insert bar now end above the zone of the rule, so a click just above its line opens the rule instead of moving or deleting the block above (CR-746 fix-three-editing-gaps-rule-button-sampl)
+- fix: a palette or slash menu action that inserts a sample block, such as Collapsible, Table or Mermaid diagram, with the caret in the middle of a paragraph now puts the block after the paragraph instead of splitting it (CR-746 fix-three-editing-gaps-rule-button-sampl)
 - fix: two crafted documents no longer stall or crash the preview (case 1: fences; case 2: emphasis), and two further crashes of the preview are fixed too (CR-744 two-crafted-documents-still-stall-or-cra)
 - feat: a comment can name a box, an arrow or a group of a Mermaid diagram kept in a `.mmd` file, as on a diagram written in the document: a click on an element comments it, a click beside every element or with Ctrl or Cmd opens the file as before, and the file is never written; a diagram file now counts in the rank of the diagrams between the markers of a comment (CR-732 comment-an-element-of-a-mermaid-diagram)
 - fix: a file dropped on the preview and refused now says why in a short notice by the insertion bar, not only to screen readers (CR-743 refused-drop-notice)
