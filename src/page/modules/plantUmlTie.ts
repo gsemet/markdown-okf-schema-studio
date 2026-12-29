@@ -236,7 +236,9 @@ function tieGraph(drawn: PlantUmlDrawn, shape: PlantUmlShape, from: PlantUmlDraw
 function labelOf({ label, cards }: PlantUmlLink, { texts }: DrawnLink): { area: DrawingArea | undefined } | null {
   const rest = [...texts];
   for (const card of cards) {
-    const at = rest.findIndex((text) => letters(text.text) === written(card));
+    // Cleaned once: the source may be long, and so may the texts beside the link.
+    const wanted = written(card);
+    const at = rest.findIndex((text) => letters(text.text) === wanted);
     if (at >= 0) rest.splice(at, 1);
   }
   if (label !== undefined && shown(rest) !== written(label)) return null;

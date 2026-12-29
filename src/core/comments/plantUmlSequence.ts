@@ -92,8 +92,11 @@ function boxRest(cursor: Cursor): { title: string; written?: { text: string; at:
   cursor.blanks();
   let at = cursor.at;
   const quoted = cursor.take(QUOTED);
-  const title = quoted === undefined ? cursor.take(BOX_TITLE)!.trim() : quoted.slice(1, -1);
-  let written = title === "" ? undefined : quoted ?? title;
+  const bare = quoted === undefined ? cursor.take(BOX_TITLE)! : "";
+  // `trim` also takes what `blanks` leaves, an ideographic space or a form feed: the title starts after it.
+  at += bare.length - bare.trimStart().length;
+  const title = quoted === undefined ? bare.trim() : quoted.slice(1, -1);
+  let written =title === "" ? undefined : quoted ?? title;
   // Each part is read once: a pattern of the whole rest would go back over its blanks.
   for (cursor.blanks(); cursor.take(BOX_STEREOTYPE) !== undefined; cursor.blanks());
   const colourAt = cursor.at;
