@@ -36,6 +36,8 @@ test("Open Preview to Side completes once the page shows the rendered document, 
   const html = await pageWhenSettled(t, () => studio.runCommand(COMMAND_ID), studio);
   assert.doesNotMatch(html, /data-sphinx-preview-status-page/u, "the page is not the status page");
   assert.match(html, /admonition/u, "the page shows the admonition of the source");
+  const panel = fake.controls.panels.at(-1)!;
+  assert.equal(panel.htmlAssignments.length, 2, "only the initial pending page and the rendered page are assigned");
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-WORK-003#S4

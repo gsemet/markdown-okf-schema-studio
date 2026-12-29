@@ -239,8 +239,9 @@ export class StudioActivation {
     this.started = true;
     const { host, manager } = this;
     try {
-      preloadMystEngine();
+      // First: the first render waits for the worker, so its start runs beside the rest.
       host.previewRenderer?.warm();
+      preloadMystEngine();
       for (const folder of host.workspace.folders()) {
         manager.events.watchStemRoot(folder.path);
       }
@@ -442,13 +443,17 @@ export class StudioActivation {
       },
     );
     const preview = manager.createSession(this.wrapPanel(panel), document, workspaceFolder);
-    await manager.lockNewGroup(preview);
+    const lockPromise = manager.lockNewGroup(preview);
+    // Awaited after the render: a lock that fails before then is reported there, not as unhandled.
+    lockPromise.catch(() => undefined);
     try {
       await manager.requestDocument(preview, document);
     } catch (error) {
       if (manager.has(preview) && !preview.disposed) {
         manager.rendering.setStatus(preview, "error", error instanceof Error ? error.message : String(error));
       }
+    } finally {
+      await lockPromise;
     }
   }
 

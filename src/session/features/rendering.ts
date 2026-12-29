@@ -452,6 +452,12 @@ export class RenderingController extends PageDocumentController {
         this.armPendingOverlay(preview);
         return;
       }
+      if (preview.status === "pending") {
+        // The webview already shows a pending status page (from session creation or an earlier
+        // phase of this first build): avoid replacing `webview.html` repeatedly before the first
+        // render finishes.
+        return;
+      }
       this.setStatus(preview, "pending", pendingMessage);
       return;
     }

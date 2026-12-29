@@ -19,6 +19,7 @@ const SINGLE_LAUNCH_STEPS: readonly string[] = [
   "incoming-changes", "update-glow", "review-comments", "comment-write", "consecutive-comments",
   "stale-record-after-thread-change", "comment-contrast", "comment-title", "comment-draft",
   "readme-html", "toc", "myst-blocks", "comment-anchors", "generic-markdown", "dirty-snapshots",
+  "file-reads",
   "source-mapping", "diff-preview", "diff-preview-scroll", "side-preview-jump", "lifecycle", "myst-diagnostics",
   "restricted-settings", "serializer", "workspace-disposal",
 ];
@@ -27,8 +28,8 @@ const OPENING_STEPS: readonly string[] = ["setup", "preview-smoke"];
 const OWN_WINDOW_STEPS: readonly string[] = ["real-input", "preview-editing"];
 
 test("CR-509: parts 1 and 2 together hold every step of the single trusted launch exactly once, in order", () => {
-  assert.equal(SINGLE_LAUNCH_STEPS.length, 61);
-  assert.equal(new Set(SINGLE_LAUNCH_STEPS).size, 61);
+  assert.equal(SINGLE_LAUNCH_STEPS.length, 62);
+  assert.equal(new Set(SINGLE_LAUNCH_STEPS).size, 62);
   assert.deepEqual([...TRUSTED_PART_STEPS["1"]], SINGLE_LAUNCH_STEPS.filter((name) => !OWN_WINDOW_STEPS.includes(name)));
   assert.deepEqual([...TRUSTED_PART_STEPS["2"]], [...OPENING_STEPS, ...OWN_WINDOW_STEPS]);
   const run: readonly string[] = [...TRUSTED_PART_STEPS["1"], ...TRUSTED_PART_STEPS["2"]];

@@ -13,7 +13,7 @@ import { createHeadBaseline, type GitExtensionLike } from "./headBaseline";
 import type { AssetResolver } from "../host-api/assetResolver";
 import type { DiagnosticEntry, DiagnosticSeverity, Diagnostics } from "../host-api/diagnostics";
 import type { TextRange } from "../host-api/documentStore";
-import type { FileKind, FileSystem } from "../host-api/fileSystem";
+import { isFileNotFound, type FileKind, type FileSystem } from "../host-api/fileSystem";
 import type { HostUi } from "../host-api/hostUi";
 import { describeError, fireAndForget, type Logger } from "../host-api/logger";
 import type { HostServices } from "../host-api/index";
@@ -62,9 +62,39 @@ function kindOf(type: vscode.FileType): FileKind {
   return type & vscode.FileType.File ? "file" : "other";
 }
 
+/** A folder of the window that only a file system provider of VS Code can serve. */
+function virtualWorkspace(): boolean {
+  return (vscode.workspace.workspaceFolders ?? []).some((folder) => folder.uri.scheme !== "file");
+}
+
 /**
- * Files through `workspace.fs`, which honours VS Code's file system providers. `realpath` has no
- * VS Code API: the extension host runs in Node, so it is Node's; so is a replacing `rename` (see it).
+ * A read by Node, with `workspace.fs` for what Node cannot read. "Not found" is final, unless the
+ * window has a virtual folder (or `askAnyway` says so): asking twice for each missing file would
+ * lose what reading through Node gains. When both fail, a missing file stays "not found" and any
+ * other failure does not.
+ */
+async function nodeFirst<T>(
+  fromNode: () => Promise<T>,
+  fromVscode: () => Promise<T>,
+  askAnyway: () => Promise<boolean> = async () => false,
+): Promise<T> {
+  try {
+    return await fromNode();
+  } catch (nodeError) {
+    if (isFileNotFound(nodeError) && !virtualWorkspace() && !await askAnyway()) throw nodeError;
+    try {
+      return await fromVscode();
+    } catch (vscodeError) {
+      throw isFileNotFound(nodeError) ? vscodeError : nodeError;
+    }
+  }
+}
+
+/**
+ * Files read by Node: the extension host runs on the machine of the files, and a read through
+ * `workspace.fs` is one request to the window each. `workspace.fs`, which honours VS Code's file
+ * system providers, reads what Node cannot, and writes and deletes. `realpath` has no VS Code API,
+ * so it is Node's; so is a replacing `rename` (see it).
  */
 function createVscodeFileSystem(): FileSystem {
   const node = createNodeFileSystem();
@@ -75,13 +105,19 @@ function createVscodeFileSystem(): FileSystem {
     get caseInsensitivePaths() {
       return node.caseInsensitivePaths;
     },
-    async stat(path) {
-      const stat = await vscode.workspace.fs.stat(vscode.Uri.file(path));
-      return { kind: kindOf(stat.type), size: stat.size, mtimeMs: stat.mtime };
-    },
-    async readFile(path) {
-      return vscode.workspace.fs.readFile(vscode.Uri.file(path));
-    },
+    stat: (path) => nodeFirst(
+      () => node.stat(path),
+      async () => {
+        const stat = await vscode.workspace.fs.stat(vscode.Uri.file(path));
+        return { kind: kindOf(stat.type), size: stat.size, mtimeMs: stat.mtime };
+      },
+      // Node follows a link, so a broken one is "not found"; `workspace.fs` gives the link itself.
+      () => node.isSymbolicLink(path).catch(() => false),
+    ),
+    readFile: (path) => nodeFirst(
+      () => node.readFile(path),
+      async () => vscode.workspace.fs.readFile(vscode.Uri.file(path)),
+    ),
     // `workspace.fs` has no ranged read; the extension host runs on the machine of the files, so the
     // prefix is read by Node, which opens the file and reads only the range. A path Node cannot open
     // (a virtual file system) is read whole through `workspace.fs` and cut to `maxBytes`.
@@ -100,10 +136,18 @@ function createVscodeFileSystem(): FileSystem {
     async writeFile(path, data) {
       await vscode.workspace.fs.writeFile(vscode.Uri.file(path), data);
     },
-    async readDirectory(path) {
-      const entries = await vscode.workspace.fs.readDirectory(vscode.Uri.file(path));
-      return entries.map(([name, type]): [string, FileKind] => [name, kindOf(type)]);
-    },
+    readDirectory: (path) => nodeFirst(
+      async () => {
+        const entries = await node.readDirectory(path);
+        // macOS can store a name decomposed; `workspace.fs` gives it composed, and so does this.
+        if (process.platform !== "darwin") return entries;
+        return entries.map(([name, kind]): [string, FileKind] => [name.normalize("NFC"), kind]);
+      },
+      async () => {
+        const entries = await vscode.workspace.fs.readDirectory(vscode.Uri.file(path));
+        return entries.map(([name, type]): [string, FileKind] => [name, kindOf(type)]);
+      },
+    ),
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
     /**
      * A replacing rename goes through Node: VS Code's `workspace.fs.rename` with `overwrite` deletes

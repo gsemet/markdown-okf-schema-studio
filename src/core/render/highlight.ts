@@ -318,7 +318,7 @@ function wrapCodeLines(
  * its line wrapper, so it is numbered like the others); it is never mangled or turned into an error.
  */
 export function highlightCodeBlocks(html: string): string {
-  if (!html.includes("<code")) {
+  if (!html.includes("<pre") || !html.includes("<code")) {
     return html;
   }
   return html.replace(CODE_BLOCK, (match, preAttributes: string, codeAttributes: string, body: string) => {

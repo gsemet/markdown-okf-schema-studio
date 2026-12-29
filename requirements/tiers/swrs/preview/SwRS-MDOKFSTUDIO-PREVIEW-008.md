@@ -35,6 +35,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/render/renderPipeline.test.ts
 - test/host/coreReq.requirements.test.ts
+- test/host/firstRender.test.ts
 - test/node-services/build/buildQueue.test.ts
 default_owner_email: gaetan@xeberon.net
 supersedes: []

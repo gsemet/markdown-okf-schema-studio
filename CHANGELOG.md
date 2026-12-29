@@ -79,6 +79,7 @@
 - fix: rich text pasted as Markdown keeps the blank lines inside its code blocks (CR-709 strs-scenarios-editing)
 - fix: Inline code beside a lone backtick no longer writes a broken run of backticks; it now makes no edit (CR-709 strs-scenarios-editing)
 - fix: a copy of a selection inside, from or to the current side of a side-by-side card now puts its Markdown on the clipboard, as for any block, instead of the shown text or of a Markdown without that block (CR-709 strs-scenarios-editing)
+- perf: the first preview of a window opens with less waiting, mostly in a large workspace: the render thread is started before anything else, a document with inline code and no code block no longer loads the code highlighter, files are read straight from disk, and the first render no longer waits for the typing delay or for the preview column to be locked; every render still runs in the background thread (CR-742 faster-first-preview-in-a-large-workspac)
 
 ## 1.18.0 - 2026-12-18
 

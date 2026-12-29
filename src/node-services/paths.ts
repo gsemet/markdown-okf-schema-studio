@@ -29,9 +29,12 @@ export function sourceExists(filePath: string): boolean {
   }
 }
 
+let cachedOsUserName: string | undefined;
+
 /** The name of the user of the operating system (the last fallback of a comment author). */
 export function osUserName(): string {
-  return os.userInfo().username;
+  cachedOsUserName ??= os.userInfo().username;
+  return cachedOsUserName;
 }
 
 /** The synchronous path facts of a Node host, as the `HostPaths` port. */

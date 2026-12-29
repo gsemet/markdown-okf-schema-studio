@@ -2,6 +2,8 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { clearHighlightCache, highlightCodeBlocks, highlightLanguageNames } from "../../../src/core/render/highlight";
+import { loadEngine } from "../../../src/core/render/mystEngine";
+import { renderSinglePass } from "../../../src/core/render/mystRenderer";
 
 const renderedText = (html: string): string => html.replace(/<[^>]*>/gu, "");
 const unescaped = (html: string): string =>
@@ -231,4 +233,21 @@ test("a Markdown or Haml line is coloured up to 1,000 characters, under every la
   // A Markdown block inside a Markdown block has the length of the block that holds it.
   const nested = `# ${"x".repeat(999)}`;
   assert.equal(threeLines("markdown", "```md", nested, "```")[1], nested);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-GFM-007#S1
+test("a render highlights every code block, in a list or a panel too, whatever stands before it", async () => {
+  const engine = await loadEngine();
+  const block = (indent: string): string => [`${indent}\`\`\`python`, `${indent}x = 1`, `${indent}\`\`\``].join("\n");
+  const plain = (await renderSinglePass("Only `x = 1` inline.\n", undefined, engine)).html;
+  assert.doesNotMatch(plain, /<pre/u);
+  for (const text of [
+    block(""),
+    `Some \`inline\` first.\n\n- item\n\n${block("  ")}\n`,
+    `:::{note}\n${block("")}\n:::\n`,
+    "```{code-block} python\n---\nlinenos: true\ncaption: Code\n---\nx = 1\n```\n",
+  ]) {
+    const { html } = await renderSinglePass(text, undefined, engine);
+    assert.match(html, /<pre[^>]*><code class="shiki[^>]*>[\s\S]*<span/u, text);
+  }
 });

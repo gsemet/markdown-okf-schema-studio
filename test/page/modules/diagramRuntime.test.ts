@@ -388,3 +388,31 @@ test("an inline svg in a floating figure takes the width on the figure, as a dra
   assert.equal(holder.styles.get("width"), "40%", "the figure takes the width");
   assert.equal(svg.styles.get("width"), undefined, "the inline svg fills the figure, it is not sized itself");
 });
+
+test("a theme change on a page with no diagrams does not read computed body styles", async () => {
+  const { window, run } = setup();
+  let computedStyleCalls = 0;
+  window.getComputedStyle = () => {
+    computedStyleCalls += 1;
+    return { backgroundColor: window.background };
+  };
+  run();
+  window.background = "rgb(0, 0, 0)";
+  window.observers.forEach((observer) => observer());
+  await settle();
+  assert.equal(computedStyleCalls, 0, "no forced style recalculation when the page has no diagrams");
+});
+
+test("a diagram added after a theme change on a page without one is drawn in the current theme", async () => {
+  const { document, window, run, figure } = setup();
+  run();
+  const draws: Array<{ source: string; options: DiagramDrawOptions }> = [];
+  window.studioDiagramDrawers!.push(drawer(draws));
+  window.background = "rgb(0, 0, 0)";
+  window.observers.forEach((observer) => observer());
+  await settle();
+  figure("sketch", "a");
+  document.fire("studio:content-replaced");
+  await settle();
+  assert.deepEqual(draws.map((draw) => draw.options.dark), [true]);
+});

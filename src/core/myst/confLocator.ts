@@ -72,11 +72,9 @@ export function createConfLocator(options: ConfLocatorOptions): ConfLocator {
 
   /** Common Sphinx source folders under the workspace root; exactly one candidate counts. */
   async function findFallback(root: string): Promise<string | null> {
-    const found: string[] = [];
-    for (const relative of FALLBACK_CANDIDATES) {
-      const candidate = path.join(root, ...relative.split("/"));
-      if (await statFile(candidate)) found.push(candidate);
-    }
+    const candidates = FALLBACK_CANDIDATES.map((relative) => path.join(root, ...relative.split("/")));
+    const stats = await Promise.all(candidates.map((candidate) => statFile(candidate)));
+    const found = candidates.filter((_, index) => stats[index] !== undefined);
     return found.length === 1 ? found[0] : null;
   }
 

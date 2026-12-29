@@ -215,6 +215,7 @@ export function installDiagramRuntime(
   document.addEventListener("studio:content-replaced", queueAll);
   if (typeof window.MutationObserver !== "undefined") {
     watchPreviewTheme(window.MutationObserver, document, () => {
+      if (!document.querySelector(".myst-diagram")) return;
       const dark = readDark();
       if (!drewOtherLightness && dark === queuedDark) return;
       queuedDark = dark;

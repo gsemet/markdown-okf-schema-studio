@@ -22,6 +22,7 @@ export const TRUSTED_PART_STEPS = {
     "incoming-changes", "update-glow", "review-comments", "comment-write", "consecutive-comments",
     "stale-record-after-thread-change", "comment-contrast", "comment-title", "comment-draft",
     "readme-html", "toc", "myst-blocks", "comment-anchors", "generic-markdown", "dirty-snapshots",
+    "file-reads",
     "source-mapping", "diff-preview", "diff-preview-scroll", "side-preview-jump", "lifecycle",
     "myst-diagnostics", "restricted-settings", "serializer", "workspace-disposal",
   ],
