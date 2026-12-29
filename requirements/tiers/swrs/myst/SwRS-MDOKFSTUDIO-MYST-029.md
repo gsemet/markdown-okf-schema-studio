@@ -22,13 +22,17 @@ scenarios:
 - id: S2
   title: A fence that is closed, or unclosed with no heading after it, is left
     alone
+- id: S3
+  title: Many fences left open
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/render/mystOpenRegion.ts
 - src/core/render/mystUnclosedFences.ts
 tested_in_files:
 - test/core/render/alertSourceLines.test.ts
+- test/core/render/mystUnclosedFences.test.ts
 - test/core/render/renderReq.syntaxErrors.requirements.test.ts
 - test/visual/scenarioDefinitions1.ts
 default_owner_email: gaetan@xeberon.net
@@ -52,8 +56,18 @@ Markdown runs an unclosed fence to the end of the file; the preview departs from
 - WHEN the preview renders
 - THEN both are unchanged and no unclosed-fence warning is reported: a plain code block runs to the end of the file, and a directive without body is shown as the code block of its lines
 
+### Scenario S3 (boundary): Many fences left open
+
+- GIVEN a document with several opening fences that have no closing fence, at top level or inside a closed directive, and a heading after them
+- WHEN the preview renders
+- THEN each opening line is shown as in S1 and the headings and the text after it render
+- AND the text given to the parser grows in proportion to the document, and the call stack does not grow with the number of open fences
+- AND the reading again has fixed limits: past them, a fence stays as the parser reads it
+- AND a reference written before an open directive still finds a definition written inside it, up to a fixed amount of lines read whole; past it, such a reference may stay as written
+
 ### Verification notes
 
+- Method: test/core/render/mystUnclosedFences.test.ts counts, without a clock, the characters given to the parser and the depth of the call stack at two numbers of open fences, also with lines the parser does not take as closing lines; checks that the reading stays bounded whatever the parser returns; and checks the warnings and the page of open fences of mixed kinds at top level, inside a closed directive, after front matter and after a GitHub alert, and that closing lines, directive options and definitions read as in the whole document (S3).
 - Method: test/core/render/renderReq.syntaxErrors.requirements.test.ts (the unclosed-fence tests: backtick, colon, plain and nested fences in the middle of a document, two open fences, closed fence, frontmatter and CRLF lines); the visual scenarios myst/v39 and myst/v40 render test/visual/fixtures/65-unclosed-fence-mid-document.md.
 - Method: test/core/render/alertSourceLines.test.ts (an unclosed fence after a GitHub alert: the warning and the opening line shown as code carry the fence's own line).
 - Criteria: the opening line is one code block, the warning carries the code unclosed-fence on that line, the lines after it render as ordinary content, and the source is never changed.

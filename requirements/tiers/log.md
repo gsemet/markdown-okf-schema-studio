@@ -41,6 +41,19 @@ Reason: CR-748. Seven containment checks took a relative path that starts with t
 - Sources: src/core/path/isWithin.ts, the one containment test, used by the seven checks, isPathWithin and isInsideFolder.
 - Verification: test/security/resource-policy.test.ts, test/security/readOnlyRoot.requirements.test.ts, test/session/previewNavigator.test.ts, test/core/frontmatter/fileLinks.test.ts, test/core/frontmatter/stemIndex.test.ts, test/core/myst/confLocator.test.ts and test/host/lifeReq.requirements.test.ts.
 
+### Two documents no longer stall or crash the preview: SwRS-MDOKFSTUDIO-MYST-029 S3, TRUST-009 S7, PREVIEW-011 S6
+
+Reason: CR-744. Two documents (cases 1 and 2), and a third one of the same family as case 2 (case 3), held the preview or made it fail. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-MYST-029 (proposed): new scenario S3, the fences left open are read in a loop, with work that grows with the document.
+- SwRS-MDOKFSTUDIO-TRUST-009 (proposed): one row of S7 for a tree deeper than the renderer keeps.
+- SwRS-MDOKFSTUDIO-PREVIEW-011 (proposed): the depth of the parsed tree is bounded by a new source patch, of myst-parser 1.8.1; new scenario S6.
+- A fourth crash found on the way (case 4) is fixed with a test linked to SwRS-MDOKFSTUDIO-PREVIEW-004; the behaviour it states does not change.
+- One difference from the previous render: when a block break already stands before the open fences, a block break written after several of them is now shown as text, as SwRS-MDOKFSTUDIO-MYST-030 states.
+- The reading of the fences left open has fixed limits, on the lines read again, on how deep they are read again and on the lines read whole for definitions and directive options: past the first two, a fence stays as the parser reads it; past the third, a reference to a definition written inside a later open directive may stay as written, and a later directive with options may be read differently (SwRS-MDOKFSTUDIO-MYST-029 S3).
+- Sources: src/core/render/mystUnclosedFences.ts, src/core/render/mystOpenRegion.ts, src/core/render/mystInlineTransforms.ts, scripts/myst-patches.mjs.
+- Verification: test/core/render/mystUnclosedFences.test.ts, test/core/render/mystTreeBound.test.ts, test/build/mystSourcePatches.test.ts and test/core/render/renderReq.coreRows.requirements.test.ts.
+
 ### Comments on an element of Mermaid sequence, class, state and ER diagrams
 
 Reason: CR-731. A comment could name an element of a Mermaid flowchart only; a reader of the four other box-and-arrow types had nothing to click.

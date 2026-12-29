@@ -138,8 +138,9 @@ export function resolveAnchorIds(html: string, labels: ReadonlySet<string>): str
  * Turns `[[target]]` and `[[target|text]]` in text into links (not in code, math, links or HTML).
  */
 export function expandWikiLinks(node: MystNode): void {
-  if (["link", "image", "code", "inlineCode", "math", "inlineMath", "html"].includes(node.type)) return;
-  node.children = node.children?.flatMap((child): MystNode[] => {
+  // A node without children stays without a `children` key: the HTML writer needs a list under that key.
+  if (!node.children || ["link", "image", "code", "inlineCode", "math", "inlineMath", "html"].includes(node.type)) return;
+  node.children = node.children.flatMap((child): MystNode[] => {
     if (child.type !== "text" || !child.value) {
       expandWikiLinks(child);
       return [child];

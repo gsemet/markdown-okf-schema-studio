@@ -210,7 +210,7 @@ const CONSTRUCTS = [
   "<kbd>Ctrl</kbd> ![image](a.png)\n\n<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>",
 ].join("\n\n");
 
-/** The `:::{note}` case holds no heading: it waits for a follow-up of the unclosed-fence pass. */
+/** What follows the chains that take a heading. */
 const HEADED = ["# Heading [[note]]", CONSTRUCTS, "## Last heading"].join("\n\n");
 
 // @tests_req SwRS-MDOKFSTUDIO-TRUST-009#S7

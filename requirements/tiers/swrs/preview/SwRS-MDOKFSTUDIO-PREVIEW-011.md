@@ -26,6 +26,8 @@ scenarios:
   title: A long line read by the citations rule
 - id: S5
   title: A document with many footnotes
+- id: S6
+  title: A document nested deeper than the renderer keeps
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -34,6 +36,7 @@ implemented_in_files:
 tested_in_files:
 - test/build/mystSourcePatches.test.ts
 - test/core/render/footnoteCost.test.ts
+- test/core/render/mystTreeBound.test.ts
 - test/core/render/scanEquivalence.test.ts
 - test/core/render/wikiCitationCost.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -47,6 +50,9 @@ When a document is parsed, Markdown OKF Studio SHALL take a time for its directi
 grow with their number times the size of the document, for its footnotes a time that grows in
 proportion to their number, and for its citations a time that grows in proportion to the length of a
 long line, with the blank lines around each directive, the footnotes and the citations unchanged.
+
+Before the parser reads the tree it built, the depth of that tree is bounded to the depth the renderer
+keeps (SwRS-MDOKFSTUDIO-TRUST-009), so a deeply nested document is parsed without error.
 
 ### Scenario S1 (nominal): The parse time does not grow with the directives
 
@@ -63,7 +69,7 @@ long line, with the blank lines around each directive, the footnotes and the cit
 
 ### Scenario S3 (refusal): An unknown package version
 
-- GIVEN a version of a patched package other than the reviewed one (markdown-it-myst 1.1.0, markdown-it-footnote 4.0.0), or a file that does not match the expected code
+- GIVEN a version of a patched package other than the reviewed one (markdown-it-myst 1.1.0, markdown-it-footnote 4.0.0, myst-parser 1.8.1), or a file that does not match the expected code
 - WHEN the bundle is built or the package is loaded
 - THEN it fails with a message asking for a review of the patch, instead of patching blindly
 
@@ -81,8 +87,15 @@ long line, with the blank lines around each directive, the footnotes and the cit
 - THEN the number of tokens copied for each note does not grow with the number of notes
 - AND the tokens are those of the unpatched package
 
+### Scenario S6 (boundary): A document nested deeper than the renderer keeps
+
+- GIVEN a document whose tree is deeper than the renderer keeps
+- WHEN it is parsed with myst-parser patched in memory
+- THEN the parse returns a tree no deeper than the renderer keeps, without recursion on the depth of the document
+
 ### Verification notes
 
+- Method: test/core/render/mystTreeBound.test.ts gives the patched parser tokens built in code and checks the depth of the tree against the constant of the renderer; test/build/mystSourcePatches.test.ts covers the bound in the bundle and the load hook, and the refusal of another version or content of myst-parser (S6).
 - Method: Unit tests in test/build/mystSourcePatches.test.ts build a scratch install under os.tmpdir() with pristine copies of the patched packages, bundle a probe with the esbuild plugin and run it with the Node load hook, then count the line splits of a parse; a changed version or content must fail the build.
 - Method: Unit tests in test/core/render/wikiCitationCost.test.ts count, without a clock, the characters that the address check and the citation expression read, at two sizes of line, and the count for each character stays the same when the line doubles; a comparison test in test/core/render/scanEquivalence.test.ts gives the tokens of the unpatched package file on generated texts (S4).
 - Method: test/core/render/footnoteCost.test.ts counts the tokens copied for each note at two numbers of notes and gives the tokens of the unpatched package file on generated texts; test/build/mystSourcePatches.test.ts covers the patch in the bundle and the load hook, and the refusal of another version or content (S5).

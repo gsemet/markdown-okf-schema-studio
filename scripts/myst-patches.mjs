@@ -1,4 +1,4 @@
-// In-memory source patches of five MyST dependencies. Nothing is written to node_modules: the
+// In-memory source patches of six MyST dependencies. Nothing is written to node_modules: the
 // esbuild bundle applies them through `mystPatchPlugin`, and Node-run code (unit tests, the visual
 // and site scripts) through the load hook registered by scripts/register-myst-patches.mjs. A package
 // whose version or content is not the reviewed one fails loudly instead of being patched blindly.
@@ -234,6 +234,32 @@ const CITATIONS_PATCHED_ADDRESS = [
 const FOOTNOTE_COPY = "if (tokens) state.tokens = state.tokens.concat(tokens)";
 const FOOTNOTE_APPEND = "if (tokens) for (const token of tokens) state.tokens.push(token)";
 
+// myst-parser 1.8.1 builds the tree of a document and then reads it with recursive walks, before the
+// renderer can cut it. The patch bounds the depth of the tree,
+// without recursion, before the first walk: the rule and the number of levels of capTreeDepth and
+// MAX_TREE_DEPTH (src/core/render/mystNode.ts); test/core/render/mystTreeBound.test.ts keeps them equal.
+const DEPTH_MARKER = "// Patched by scripts/myst-patches.mjs: the depth of the tree is bounded before any walk.";
+const DEPTH_BUILD = [
+  "        tree = state.closeNode();",
+  "    } while (state.stack.length);",
+  "",
+].join("\n");
+const DEPTH_WALK = [
+  "    // Remove all redundant nodes marked for removal",
+  "    remove(tree, '_remove');",
+  "",
+].join("\n");
+const DEPTH_PATCHED_WALK = [
+  `    ${DEPTH_MARKER}`,
+  "    for (const pending = [[tree, 0]]; pending.length;) {",
+  "        const [node, depth] = pending.pop();",
+  "        if (!node.children) continue;",
+  "        if (depth > 600) node.children = [];",
+  "        else for (const child of node.children) pending.push([child, depth + 1]);",
+  "    }",
+  DEPTH_WALK,
+].join("\n");
+
 /** @type {readonly { name: string; version: string; file: string; apply: (source: string) => string | undefined }[]} */
 export const MYST_PATCHES = [
   { name: "markdown-it-dollarmath", version: "0.5.0", file: "dist/index.js", apply: patchImport },
@@ -242,6 +268,7 @@ export const MYST_PATCHES = [
   { name: "markdown-it-myst", version: "1.1.0", file: "dist/citations.js", apply: patchCitations },
   { name: "markdown-it", version: "14.3.3", file: "lib/rules_inline/strikethrough.mjs", apply: patchStrikethrough },
   { name: "markdown-it-footnote", version: "4.0.0", file: "index.mjs", apply: patchFootnotes },
+  { name: "myst-parser", version: "1.8.1", file: "dist/tokensToMyst.js", apply: patchTreeDepth },
 ];
 
 /** @returns {string | undefined} the patched source, or undefined when the content is unknown */
@@ -284,7 +311,15 @@ function patchFootnotes(source) {
   return source.includes(FOOTNOTE_APPEND) ? source : undefined;
 }
 
-const TARGET = /(?:^|[\\/])node_modules[\\/](markdown-it-dollarmath|myst-to-html|markdown-it-myst|markdown-it-footnote|markdown-it)[\\/](dist[\\/][^\\/]+\.js|lib[\\/]rules_inline[\\/]strikethrough\.mjs|index\.mjs)$/;
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-009
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-011
+function patchTreeDepth(source) {
+  if (source.includes(DEPTH_MARKER)) return source;
+  const original = DEPTH_BUILD + DEPTH_WALK;
+  return source.includes(original) ? source.replace(original, () => DEPTH_BUILD + DEPTH_PATCHED_WALK) : undefined;
+}
+
+const TARGET = /(?:^|[\\/])node_modules[\\/](markdown-it-dollarmath|myst-to-html|myst-parser|markdown-it-myst|markdown-it-footnote|markdown-it)[\\/](dist[\\/][^\\/]+\.js|lib[\\/]rules_inline[\\/]strikethrough\.mjs|index\.mjs)$/;
 
 /**
  * The patched source of a file, or undefined when the file is not one of the patched ones. Throws
@@ -310,11 +345,11 @@ export function patchMystSource(filePath, source) {
   return patched;
 }
 
-/** esbuild plugin: bundles the five packages with the patches applied in memory. */
+/** esbuild plugin: bundles the six packages with the patches applied in memory. */
 export const mystPatchPlugin = {
   name: "myst-source-patches",
   setup(build) {
-    build.onLoad({ filter: /[\\/]node_modules[\\/](?:(?:markdown-it-dollarmath|myst-to-html|markdown-it-myst)[\\/]dist[\\/][^\\/]+\.js|markdown-it[\\/]lib[\\/]rules_inline[\\/]strikethrough\.mjs|markdown-it-footnote[\\/]index\.mjs)$/ }, (args) => {
+    build.onLoad({ filter: /[\\/]node_modules[\\/](?:(?:markdown-it-dollarmath|myst-to-html|myst-parser|markdown-it-myst)[\\/]dist[\\/][^\\/]+\.js|markdown-it[\\/]lib[\\/]rules_inline[\\/]strikethrough\.mjs|markdown-it-footnote[\\/]index\.mjs)$/ }, (args) => {
       const patched = patchMystSource(args.path, readFileSync(args.path, "utf8"));
       return patched === undefined ? undefined : { contents: patched, loader: "js" };
     });

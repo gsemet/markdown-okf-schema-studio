@@ -8,6 +8,8 @@ import * as assert from "node:assert/strict";
 import * as path from "node:path";
 import { test } from "node:test";
 
+import { expandWikiLinks } from "../../../src/core/render/mystInlineTransforms";
+import type { MystNode } from "../../../src/core/render/mystNode";
 import { INCLUDE_BUDGET_MAX_CHARS, renderMyst, type MystRenderContext } from "../../../src/core/render/mystRenderer";
 import { renderPreviewDocument } from "../../../src/core/render/renderPipeline";
 import { attribute, findElement, findElements, parseHtml, textContent } from "./dom";
@@ -67,6 +69,16 @@ test("a wikilink in the text between two inline HTML tags is converted like any 
   // "Raw HTML" is the block or the tag itself; the text between two inline tags is plain text.
   const inline = await render("Before <span>[[InRawInline]]</span> after.\n");
   assert.match(inline.html, /href="wiki:InRawInline"/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-004#S1
+test("turning wikilinks into links gives no node a list of children it did not have", () => {
+  const leaf: MystNode = { type: "leaf" };
+  const tree: MystNode = { type: "root", children: [leaf] };
+
+  expandWikiLinks(tree);
+
+  assert.ok(!("children" in leaf));
 });
 
 const root = "/virtual";
