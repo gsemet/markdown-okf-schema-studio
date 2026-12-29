@@ -49,6 +49,13 @@ Reason: CR-726. After a keystroke in a document rendered by chunks, the whole HT
 - Two product bugs found while verifying, fixed: the content patch kept the old block when a file was added or removed under an unchanged chunk (WORK-015 S11, a row added), and a page built from chunks reported a refusal twice (TRUST-022 S2, a row added).
 - Verification: test/session/webview.keystrokeCost.test.ts, test/session/webview.chunkedContent.test.ts, test/session/baselineDiff.test.ts, test/node-services/renderWorker.test.ts and test/host-memory/browserRenderWorker.test.ts.
 
+### The unit tests load no stale web host: SwRS-MDOKFSTUDIO-DELIV-024 S8 added
+
+Reason: CR-738. After a rebase, `just check` ran new tests against a web host built from older sources, so it could fail or pass wrongly. No behaviour of the product changes, and no approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-DELIV-024 (proposed): new scenario S8, `just unit` rebuilds a web host that was built earlier before the first unit test, and a failed build fails it with no test run.
+- Verification: test/build/test_check_runner.py.
+
 ## 2026-12-28
 
 ### Placing the blank-line blocks does not search every block for each run: SwRS-MDOKFSTUDIO-EDIT-049 S9

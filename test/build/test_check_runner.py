@@ -1,5 +1,5 @@
 """Check `scripts/run-steps.sh`, the runner of `just check`, on a scratch justfile of stub steps, and
-the `check` and `release-tests` recipes of the justfile."""
+the `check`, `release-tests` and `unit` recipes of the justfile."""
 
 from __future__ import annotations
 
@@ -599,3 +599,59 @@ def test_the_exclusion_of_check_secrets_covers_the_one_of_the_committed_baseline
         assert pattern.search(name) and all(re.search(own, name) for own in excluded)
     assert pattern.search(".secrets.baseline") and not pattern.search("test/.secrets.baseline.ts")
     assert not pattern.search("src/vendor/drawio.ts") and not pattern.search("scripts/a.py")
+
+
+# --- `unit` and the web host its Chromium tests load, on the real recipe with a stand-in for npm ----
+
+
+def _unit(folder: Path, *, web_host: bool, fail: str = "") -> "tuple[subprocess.CompletedProcess[str], list[str]]":
+    """`just unit` of the real justfile, run in `folder`, with or without a web host built earlier there.
+    npm is a script that logs its arguments to calls.txt and fails on the call `fail`."""
+    if web_host:
+        (folder / "out/embed/host").mkdir(parents=True)
+    (folder / "fake-npm.sh").write_text(
+        'echo "$*" >> calls.txt\n[ "$*" != "$STUB_FAIL" ]\n', encoding="utf-8", newline="\n"
+    )
+    result = subprocess.run(
+        ["just", "--justfile", str(ROOT / "justfile"), "--working-directory", str(folder), "unit"],
+        env={
+            **os.environ,
+            "STUDIO_NPM": "bash fake-npm.sh",
+            "STUB_FAIL": fail,
+            "PATH": str(Path(_bash()).parent) + os.pathsep + os.environ["PATH"],
+        },
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        stdin=subprocess.DEVNULL,
+        timeout=SUBPROCESS_TIMEOUT_S,
+    )
+    calls = folder / "calls.txt"
+    return result, (calls.read_text(encoding="utf-8").splitlines() if calls.exists() else [])
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S8
+def test_unit_rebuilds_a_web_host_built_earlier_before_the_unit_tests(tmp_path: Path) -> None:
+    result, calls = _unit(tmp_path, web_host=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    # the web host is built from the page bundle that `bundle` writes
+    assert calls == ["run bundle", "run bundle:web-host", "run test:unit"]
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S8
+def test_unit_builds_nothing_without_a_web_host(tmp_path: Path) -> None:
+    result, calls = _unit(tmp_path, web_host=False)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert calls == ["run test:unit"]
+    assert not (tmp_path / "out").exists()
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S8
+@pytest.mark.parametrize(
+    ("failing", "expected"),
+    [("run bundle", ["run bundle"]), ("run bundle:web-host", ["run bundle", "run bundle:web-host"])],
+)
+def test_a_failed_build_ends_unit_before_any_unit_test(tmp_path: Path, failing: str, expected: list[str]) -> None:
+    result, calls = _unit(tmp_path, web_host=True, fail=failing)
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert calls == expected

@@ -105,6 +105,10 @@ Node tests of the TypeScript code and of the repository's own tooling, in `test/
 `test/host-vscode`, `test/host-web` (the web host over fakes: a fake frame plays the page), `test/node-services`, `test/page`, `test/session` and `test/site`.
 
 - Command: `just compile`, then `just unit`. `just check` runs both.
+- Web host tests: the unit tests that open the embedded Studio in Chromium load `out/embed/host/`, and are skipped
+  without it. To run them locally, build the web host once (`npm run bundle`, then `npm run bundle:web-host`); from
+  then on `just unit`, and so `just check`, rebuilds both before the tests, so that they test the current sources.
+  `npm run test:unit` alone builds nothing.
 - CI job: `static-unit` (Linux, `just ci-static unit`) and `static-windows-unit` (Windows,
   `just ci-static windows-unit`), on every pull request. They run `unit` and what it needs, and
   nothing else: the other steps of `just check` run in `static` and `static-windows`.

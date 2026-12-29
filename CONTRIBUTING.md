@@ -554,6 +554,13 @@ release-tests` together, and `unit`, `contracts` and `security` as soon as `comp
 mixed on the console. The console shows one `check: <step> passed (<s> s)` line per finished step, then a
 summary with the time of each step and the total, then `check: passed`.
 
+The unit tests that open the embedded Studio in Chromium load the web host from `out/embed/host/`. When that folder
+exists, `unit` (in `just check`, or `just unit` alone) first runs `npm run bundle` and `npm run bundle:web-host`,
+so those tests never load a page older than the sources; a failed build fails `unit` and no test runs. This adds the
+time of the two builds, which write every output again on each run: about 6 seconds to 2 minutes on Windows,
+depending on the machine and its load. Without that folder nothing is built, nothing is added, and those tests are
+skipped and left to CI.
+
 To read a failure, look at the line `check: <step> FAILED (<s> s), log: out/reports/check/<step>.log`:
 the whole log of that step follows it, between `check: ---- begin <step> log ----` and `check: ---- end
 <step> log ----`. The other steps still run to their end, so one run lists every failure, and a step that
