@@ -46,6 +46,7 @@ Reason: CR-726. After a keystroke in a document rendered by chunks, the whole HT
 
 - SwRS-MDOKFSTUDIO-WORK-015 (proposed): S21 new, with its memory rule and verification notes.
 - SwRS-MDOKFSTUDIO-TRUST-022 (proposed): S2 gains the file added or removed under an unchanged chunk; the criteria say what is kept by chunk.
+- Two product bugs found while verifying, fixed: the content patch kept the old block when a file was added or removed under an unchanged chunk (WORK-015 S11, a row added), and a page built from chunks reported a refusal twice (TRUST-022 S2, a row added).
 - Verification: test/session/webview.keystrokeCost.test.ts, test/session/webview.chunkedContent.test.ts, test/session/baselineDiff.test.ts, test/node-services/renderWorker.test.ts and test/host-memory/browserRenderWorker.test.ts.
 
 ## 2026-12-28

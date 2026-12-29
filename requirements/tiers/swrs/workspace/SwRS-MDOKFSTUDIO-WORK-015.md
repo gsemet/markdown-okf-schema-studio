@@ -212,6 +212,7 @@ the new content as a content patch that the page applies in place, instead of a 
 | --- | --- |
 | A document of 16384 characters or more is rendered in chunks, one paragraph changes, and the chunk boundaries of the two renders agree | The host posts previewContentPatch with an empty contentHtml and a delta (the range of changed blocks and their new HTML); the page applies it, keeps every block of the changed chunks whose HTML did not change (same node, new line numbers written onto it) and builds only the changed ones, and shows the same content as a full patch and as a freshly loaded page |
 | A line is inserted above, so that the chunk boundaries move | The host cannot plan a delta and posts the whole content as a full patch |
+| A file that a chunk shows is added or removed, the text of the chunk unchanged | The delta carries that chunk, and the page shows what a freshly loaded page shows |
 
 ### Scenario S12 (refusal): A refused chunk delta loads the whole document
 
@@ -313,7 +314,7 @@ the new content as a content patch that the page applies in place, instead of a 
 - Method (S19): test/core/render/cacheBound.test.ts (the second render and the second sanitize pass of more than 256 chunks, more than 400 code blocks, a code block over the cost bound, a one-word edit in the first, a middle and the last chunk) and test/core/render/cacheBoundMemory.test.ts (what is kept besides the last render, failing, falling back and overlapping renders, the same page with warm and empty caches).
 - Criteria (S19): the number of chunks rendered and sanitized again and the number of grammar runs are counted, not timed.
 - Memory rule (S21): the list of requests read off a chunk (by base directory and chunk key, 256 chunks and about 2 million characters) and the answer of the tag check (by chunk key, 256 chunks) follow the rule of S19. What is kept is a list of requests and an answer about the text of the chunk, never a decision of the resource policy.
-- Method (S21): test/session/webview.keystrokeCost.test.ts (the characters given to the search and to the tag check after a one-word edit, at two sizes), test/session/webview.chunkedContent.test.ts (the requests by chunk equal those of the whole HTML, a file added and removed, a shared render, a preview session, the whole-page fallback and the PlantUML JAR), test/session/baselineDiff.test.ts (the baseline), test/node-services/renderWorker.test.ts and test/host-memory/browserRenderWorker.test.ts (the three renderer paths).
+- Method (S21): test/session/webview.keystrokeCost.test.ts (the characters given to the search and to the tag check after a one-word edit, at two sizes), test/session/webview.chunkedContent.test.ts (the requests by chunk equal those of the whole HTML, a file added and removed, the delta that carries its chunk (S11), a shared render, a preview session, the whole-page fallback and the PlantUML JAR), test/session/baselineDiff.test.ts (the baseline), test/node-services/renderWorker.test.ts and test/host-memory/browserRenderWorker.test.ts (the three renderer paths).
 - Criteria (S21): characters given and joins of the whole HTML are counted, not timed.
 
 ### Known issues
