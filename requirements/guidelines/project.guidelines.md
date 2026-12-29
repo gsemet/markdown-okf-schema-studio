@@ -437,7 +437,7 @@ this project: okfreq counts markers by their verb and knows no bench.
   `npm run test:walks` runs them, in the visual job `visual-3`.
   - A walk acts only as the user does: it opens a document, clicks, presses a key or types in the text
     editor beside the preview. It posts no page message, calls no controller and fakes no answer of the
-    host.
+    host, except for the simulated render failure below.
   - The bench stands for VS Code's webview and workbench only: the save key, the keys VS Code binds
     while a text box is edited (undo and redo among them), the undo history of the document, the user
     settings, the file dialog, a preview opened again and a shown document that becomes the active
@@ -473,7 +473,10 @@ this project: okfreq counts markers by their verb and knows no bench.
   plays the agent the same way. No other path is walked so.
 - One test may also carry both markers when the product is the built VSIX: path S1 of TRUST-006 is walked
   once, in `test/security`, with `@tests_req` and `@accepts_req`.
-- The one exception to the rule of the walks is path S2 of StRS-MDOKFSTUDIO-TRUST-005: the test that
+- Path S1 of StRS-MDOKFSTUDIO-PREVIEW-003, on the walk bench and in its acceptance, simulates the
+  render failure with `setRenderOverrideForTests`: no committed text is kept as one that fails to
+  render, since a renderer fix would make it render.
+- One exception to the rule of the walks is path S2 of StRS-MDOKFSTUDIO-TRUST-005: the test that
   marks it `@tests_req` sits in `test/security` and reads the built VSIX as the Extensions view does;
   its acceptance walks the real view. The exception holds for that path only.
 - Path S1 of StRS-MDOKFSTUDIO-WORK-007 (the settings of the extension) has no walk on a bench: VS Code
@@ -496,10 +499,10 @@ this project: okfreq counts markers by their verb and knows no bench.
   `@tests_req` or no `@accepts_req`, unless the StRS is waived (`acceptance_exemption: true` with its
   reason), a StRS that declares no path, and a declared scenario of a SwRS with no `@tests_req`, unless the
   SwRS is exempt (`annotation_exemption: true` with its reason). It has no list of exceptions.
-- A walk in real VS Code makes the acts and states of its path for real. The one exception is the
-  acceptance of path S2 of StRS-MDOKFSTUDIO-PREVIEW-007: Playwright's `emulateMedia` sets the
-  system's reduced-motion preference, a state set before the walk, and the page of the real window
-  reacts to it itself.
+- A walk in real VS Code makes the acts and states of its path for real. The exceptions are the
+  simulated render failure above and the acceptance of path S2 of StRS-MDOKFSTUDIO-PREVIEW-007:
+  Playwright's `emulateMedia` sets the system's reduced-motion preference, a state set before the
+  walk, and the page of the real window reacts to it itself.
 - For the full picture of the test levels and what each one proves, see
   [How we test](../../docs/how-we-test.md).
 

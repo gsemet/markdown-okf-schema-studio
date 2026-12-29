@@ -89,7 +89,7 @@ The rules of the markers, which `just check-markers` holds:
   disk the remote, for DELIV-002; copying the plugin's files stands for the install, and a stand-in
   replaces Copilot's SDK, for DELIV-001 and DELIV-005 to 007.
 - Where the product is the built VSIX, one test may also carry both markers: path `S1` of TRUST-006, walked
-  in `test/security`. Path `S2` of TRUST-005 is the one exception to the rule of the walks: its
+  in `test/security`. Path `S2` of TRUST-005 is one exception to the rule of the walks: its
   `@tests_req` sits on a test of `test/security` that reads the built VSIX.
 - `@accepts_req` never targets a SwRS. No new `@tests_req <StRS-ID>` goes under
   `test/integration/`.

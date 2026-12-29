@@ -14,9 +14,10 @@ import * as vscode from "vscode";
 
 import type { WindowKind } from "../../shared/acceptanceCampaign";
 import {
-  SCRIPT_PAIRS, textRoom, UNRENDERABLE, UNRENDERABLE_REASON, updatedBlocks, watchUpdatedBlocks,
+  FAILING_PARAGRAPH, failingRender, RENDER_FAILURE_REASON, SCRIPT_PAIRS, textRoom, updatedBlocks, watchUpdatedBlocks,
 } from "../../shared/previewPageFacts";
 import { completeExamples, installWritingSkill, readPageState, type SkillExample } from "../../shared/writingSkillExamples";
+import { setRenderOverrideForTests } from "../extensionApi";
 import { closeAllEditors, createFixture, MOD, openSidePreview, waitFor, withCurrentFrame } from "../realInput/harness";
 import {
   CONTENT, contentOf, inPreview, inShownPreview, runPaths, showsText, statusOf, typeAt, untilPreview,
@@ -127,23 +128,26 @@ async function keepsTheLastGoodPage(page: Page): Promise<void> {
   await withFixturePreview(GROUP, ["preview-failure.md"], async (document) => {
     const clipboard = await vscode.env.clipboard.readText();
     try {
-      // The writer pastes a text the renderer cannot take.
-      await vscode.env.clipboard.writeText(UNRENDERABLE);
+      // The writer pastes a paragraph whose render fails. The failure is simulated (see `failingRender`).
+      await vscode.env.clipboard.writeText(`\n${FAILING_PARAGRAPH}\n`);
       await typeAt(page, document, 1);
       await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowDown" : "Control+End");
+      setRenderOverrideForTests(failingRender);
       await page.keyboard.press(`${MOD}+v`);
       await waitForState("Preview is stale", () => inShownPreview(page, statusOf),
         (status) => status === "Preview is stale", 30_000);
     } finally {
+      setRenderOverrideForTests(undefined);
       await vscode.env.clipboard.writeText(clipboard);
     }
+    assert.ok(document.getText().includes(FAILING_PARAGRAPH), "the paragraph is pasted");
     assert.equal(await inShownPreview(page, (frame) =>
-      frame.locator("[data-sphinx-preview-status-message]").first().innerText()), UNRENDERABLE_REASON);
+      frame.locator("[data-sphinx-preview-status-message]").first().innerText()), RENDER_FAILURE_REASON);
     assert.ok(await inShownPreview(page, (frame) => frame.getByText("This paragraph is on the last good page.").isVisible()),
       "the last good page stays");
 
     await page.keyboard.press(`${MOD}+z`);
-    await waitFor("the pasted text to be undone", () => !document.getText().includes("*a"));
+    await waitFor("the pasted text to be undone", () => !document.getText().includes(FAILING_PARAGRAPH));
     await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowDown" : "Control+End");
     await page.keyboard.type("\nA good paragraph again.\n");
     await showsText(page, "A good paragraph again.");
