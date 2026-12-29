@@ -261,20 +261,24 @@ for (const [name, value] of Object.entries(CASES)) {
   });
 }
 
+/** Opens a comment box on a passage of `text`, edits the document, then asks where the passage is. */
+async function placeBox(host: Fixture, text: string) {
+  const selection = selected(text, "Alpha beta gamma delta.", "beta");
+  await host.request("previewCommentBoxOpen", { boxId: "box-1" });
+  await host.store.applyEdits(host.document, [{ start: 0, end: 0, text: "New words.\n\n" }]);
+  Object.assign(host.preview.stage!, { sourceText: host.document.getText(), activeDocumentRevision: host.document.revision });
+  await host.request("previewCommentBoxLocate", { boxId: "box-1", selection });
+  const answer = host.posted.find((message) => message.type === "previewCommentBoxLocateResult")!;
+  assert.equal(answer.conflict, undefined);
+  return answer;
+}
+
 // @tests_req SwRS-MDOKFSTUDIO-WORK-004#S4
 test("CR-728: a comment box asks where its passage is after the document changed: the same answer", async () => {
   const answers: string[] = [];
   for (const [previewRenderer, mark] of [[renderer, "W"], [undefined, "H"]] as const) {
     const text = `${onText}\nRun ${mark}.\n`;
-    const host = hosted({ text }, previewRenderer);
-    const selection = selected(text, "Alpha beta gamma delta.", "beta");
-    await host.request("previewCommentBoxOpen", { boxId: "box-1" });
-    await host.store.applyEdits(host.document, [{ start: 0, end: 0, text: "New words.\n\n" }]);
-    Object.assign(host.preview.stage!, { sourceText: host.document.getText(), activeDocumentRevision: host.document.revision });
-    await host.request("previewCommentBoxLocate", { boxId: "box-1", selection });
-    const answer = host.posted.find((message) => message.type === "previewCommentBoxLocateResult")!;
-    assert.equal(answer.conflict, undefined);
-    answers.push(named(JSON.stringify(answer), mark));
+    answers.push(named(JSON.stringify(await placeBox(hosted({ text }, previewRenderer), text)), mark));
   }
   assert.equal(answers[0], answers[1]);
 });
@@ -305,6 +309,12 @@ test("CR-728: with the worker no comment action parses or renders on the host th
     await listed(host);
     assert.equal(count() - before, 0, name);
   }
+  const boxText = `${onText}\nCounted: a comment box.\n`;
+  const boxHost = hosted({ text: boxText }, renderer);
+  const beforeBox = count();
+  assert.ok((await placeBox(boxHost, boxText)).place, "the passage is placed");
+  await idle(boxHost);
+  assert.equal(count() - beforeBox, 0, "placing the comment box");
   // The count does see the work when the host does it.
   const host = hosted({ text: `${onText}\nCounted in the host.\n` }, undefined);
   const before = count();
