@@ -7,8 +7,9 @@
     {
       "name": "markdown-okf-schema-studio",
       "source": {
-        "source": "local",
-        "path": "./"
+        "source": "url",
+        "url": "https://github.com/gsemet/markdown-okf-schema-studio.git",
+        "ref": "v1.18.0"
       },
       "policy": {
         "installation": "AVAILABLE",

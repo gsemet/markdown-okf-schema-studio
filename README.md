@@ -212,7 +212,8 @@ In any of them you can also search for it in the Extensions view and select **In
 The repository also ships an agent skill, `writing-for-markdown-okf-schema-studio`, that teaches
 an AI agent which Markdown Studio renders well (cards, tabs, admonitions, charts, diagrams). The
 repository root is a plugin, so every host below reads the same `skills/` folder. Install the plugin
-with your host; copying the skill folder is only a last resort.
+with your host; copying the skill folder is only a last resort. Installs with Claude Code and with
+Codex serve the last release, not the latest commit of the repository.
 
 The Copilot App plugin also includes an experimental [Studio canvas](docs/copilot-canvas.md) for
 macOS, Windows and Linux: ask the agent to open a workspace Markdown file to edit and annotate it

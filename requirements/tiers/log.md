@@ -58,6 +58,15 @@ Reason: CR-738. After a rebase, `just check` ran new tests against a web host bu
 
 ## 2026-12-28
 
+### Plugin installs serve the last release, and the JAR check sees more of the forms that read a file: SwRS-MDOKFSTUDIO-DELIV-003 and DELIV-004, SwRS-MDOKFSTUDIO-DIAG-048 S2
+
+Reason: CR-724. Claude Code and Codex installed the plugin from the latest commit of `main`, and the check before the PlantUML JAR missed `!includeurl`, directives with no space, image tags with a space or `src=`, and `sprite` paths. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-DELIV-003 (proposed): the three catalogs name a tag; the Claude Code and Codex ones name the release tag of the package version.
+- SwRS-MDOKFSTUDIO-DELIV-004 (proposed): the version commit sets that tag in the two catalogs, and the repository check fails when it differs.
+- SwRS-MDOKFSTUDIO-DIAG-048 (proposed): S2 gains rows for the new forms; only the URLs PlantUML loads are passed through, any other `scheme:` name is checked as a path, an `<img` inside a tag is checked, and an image path is read with the characters `~` hides. The `~/` row says that every include but `!import` starting with `~/` is refused, whatever the workspace holds; a `::` name is checked from the workspace folder. The notes state the limit: deeper preprocessor forms are not covered. The forms are read from the PlantUML source and are not proved against a JAR by the tests.
+- Verification: test/build/test_plugin_manifests.py, test/build/test_release.py and test/core/render/plantUmlJarIncludes.test.ts.
+
 ### Placing the blank-line blocks does not search every block for each run: SwRS-MDOKFSTUDIO-EDIT-049 S9
 
 Reason: CR-730. On a large document with many runs of blank lines, turning edit mode on, or editing next to a run, froze the preview for seconds: the page went through every top-level block for each run. Where the blocks go does not change. No approved requirement changes.

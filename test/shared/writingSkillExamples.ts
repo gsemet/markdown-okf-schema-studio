@@ -60,17 +60,20 @@ const WRITING_SKILL = "writing-for-markdown-okf-schema-studio";
 
 /**
  * Installs the plugin's skills as an agent host does: reads the marketplace of the repository,
- * follows the `source` of the plugin to its root and copies its `skills/` below `folder`. Returns the
- * installed writing skill: a walk reads nothing else of the plugin afterwards.
+ * checks that the `source` of the plugin names this repository and copies its `skills/` below
+ * `folder`. Returns the installed writing skill: a walk reads nothing else of the plugin afterwards.
  */
 export function installWritingSkill(repository: string, folder: string): string {
   const marketplace = JSON.parse(
     fs.readFileSync(path.join(repository, ".claude-plugin", "marketplace.json"), "utf8"),
-  ) as { plugins: Array<{ name: string; source: string }> };
+  ) as { plugins: Array<{ name: string; source: { repo: string } }> };
   const plugin = marketplace.plugins.find((entry) => entry.name === PLUGIN);
   assert.ok(plugin, `the marketplace lists no plugin ${PLUGIN}`);
+  // A real install downloads the release tag of this repository. The skills under test are those of
+  // the checkout, so they are copied from it.
+  assert.equal(plugin.source.repo, "gsemet/markdown-okf-schema-studio");
   const installed = path.join(folder, "skills");
-  fs.cpSync(path.join(repository, plugin.source, "skills"), installed, { recursive: true });
+  fs.cpSync(path.join(repository, "skills"), installed, { recursive: true });
   return path.join(installed, WRITING_SKILL);
 }
 

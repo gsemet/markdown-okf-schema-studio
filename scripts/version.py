@@ -19,11 +19,14 @@ from commitizen.providers.npm_provider import NpmProvider
 PLUGIN_MANIFESTS = ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json")
 # Marketplace catalogs whose explicit plugin versions are updated alongside package.json.
 PLUGIN_CATALOGS = (".github/plugin/marketplace.json",)
+# Catalogs whose plugin sources name the release tag of the version (Claude Code, Codex).
+RELEASE_CATALOGS = (".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json")
 VERSIONED_PATHS = (
     "package.json",
     "package-lock.json",
     *PLUGIN_MANIFESTS,
     *PLUGIN_CATALOGS,
+    *RELEASE_CATALOGS,
 )
 
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
@@ -52,6 +55,16 @@ def set_catalog_version(path: Path, version: str) -> None:
         if "version" in entry:
             entry["version"] = version
     path.write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n")
+
+
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-003
+# @implements_req SwRS-MDOKFSTUDIO-DELIV-004
+def set_release_ref(path: Path, version: str) -> None:
+    """Point every plugin source of a catalog at the release tag of the version."""
+    catalog = json.loads(path.read_text(encoding="utf-8"))
+    for entry in catalog["plugins"]:
+        entry["source"]["ref"] = f"v{version}"
+    path.write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def use_lf(path: Path) -> None:
@@ -191,6 +204,8 @@ def main() -> int:
             set_manifest_version(Path(name), next_version)
         for name in PLUGIN_CATALOGS:
             set_catalog_version(Path(name), next_version)
+        for name in RELEASE_CATALOGS:
+            set_release_ref(Path(name), next_version)
         for name in VERSIONED_PATHS:
             use_lf(Path(name))
         print(f"Updated npm and plugin versions: {current} -> {next_version}")

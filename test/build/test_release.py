@@ -17,11 +17,25 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 PLUGIN_MANIFESTS = ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json")
 PLUGIN_CATALOGS = (".github/plugin/marketplace.json",)
+# The catalogs whose plugin source names the release tag, with that source before the tag.
+RELEASE_CATALOGS = {
+    ".claude-plugin/marketplace.json": {"source": "github", "repo": "gsemet/markdown-okf-schema-studio"},
+    ".agents/plugins/marketplace.json": {
+        "source": "url",
+        "url": "https://github.com/gsemet/markdown-okf-schema-studio.git",
+    },
+}
 
 
 def catalog_versions(path: Path) -> list[str]:
     """The version of every plugin entry of a marketplace catalog."""
     return [entry["version"] for entry in json.loads(path.read_text())["plugins"]]
+
+
+def release_catalog(source: dict, ref: str) -> dict:
+    """A catalog with one plugin served from the tag `ref`."""
+    return {"name": "demo", "plugins": [{"name": "demo", "source": {**source, "ref": ref}, "category": "x"}]}
+
 
 spec = importlib.util.spec_from_file_location(
     "release_notes", ROOT / "scripts/release_notes.py"
@@ -226,6 +240,9 @@ def repository(tmp_path: Path) -> Path:
                 }
             )
         )
+    for name, source in RELEASE_CATALOGS.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(json.dumps(release_catalog(source, "v0.2.0"), indent=2) + "\n")
     for arguments in (
         ["init", "--quiet"],
         ["config", "user.email", "test@example.com"],
@@ -290,12 +307,15 @@ def assert_version(repository: Path, arguments: list[str], expected: str) -> Non
         text=True,
     ).splitlines()
     assert changed == sorted(
-        ["package-lock.json", "package.json", *PLUGIN_MANIFESTS, *PLUGIN_CATALOGS]
+        ["package-lock.json", "package.json", *PLUGIN_MANIFESTS, *PLUGIN_CATALOGS, *RELEASE_CATALOGS]
     )
     for name in PLUGIN_MANIFESTS:
         assert json.loads((repository / name).read_text())["version"] == expected, name
     for name in PLUGIN_CATALOGS:
         assert catalog_versions(repository / name) == [expected], name
+    for name, source in RELEASE_CATALOGS.items():
+        # The tag moves; no other key of the catalog changes.
+        assert json.loads((repository / name).read_text()) == release_catalog(source, f"v{expected}"), name
     for name in changed:
         assert b"\r\n" not in (repository / name).read_bytes(), name
     assert subprocess.check_output(["git", "tag"], cwd=repository).strip() == b"v0.2.0"
@@ -373,7 +393,7 @@ def test_version_rejects_existing_manifest_edits(
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-004#S2
-@pytest.mark.parametrize("name", [*PLUGIN_MANIFESTS, *PLUGIN_CATALOGS])
+@pytest.mark.parametrize("name", [*PLUGIN_MANIFESTS, *PLUGIN_CATALOGS, *RELEASE_CATALOGS])
 def test_version_rejects_existing_plugin_manifest_edits(
     repository: Path, name: str
 ) -> None:
