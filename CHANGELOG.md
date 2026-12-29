@@ -59,6 +59,14 @@
 - fix: closing the preview while the save dialog of **Export to HTML** is open no longer shows a false "Could not export the page" error after the file is written (CR-708 walks-preview)
 - fix: after the properties table has been updated in place, as when you edit the frontmatter, the preview no longer reloads the whole page to show the next change of the document (CR-712 walks-frontmatter)
 - fix: a frontmatter link that has the keyboard keeps it, with its tooltip, when the preview updates the properties table, and the tooltip of a link out of view no longer closes as the page scrolls to it (CR-712 walks-frontmatter)
+- fix: in edit mode, Alt+ArrowUp or Alt+ArrowDown pressed in a table cell editor is no longer passed on to VS Code; it moves nothing (CR-709 strs-scenarios-editing)
+- fix: in edit mode, a block move that got no answer no longer leaves its insert bar marked as pending (CR-709 strs-scenarios-editing)
+- fix: in edit mode, keyboard navigation no longer enters an included block held by an admonition or another container; it passes over it, as at the top level (CR-709 strs-scenarios-editing)
+- fix: a GitHub alert in a document with lone CR line endings is now rendered as an alert (CR-709 strs-scenarios-editing)
+- fix: in edit mode, blank lines inside a code or math directive are no longer shown as blank-line blocks (CR-709 strs-scenarios-editing)
+- fix: rich text pasted as Markdown keeps the blank lines inside its code blocks (CR-709 strs-scenarios-editing)
+- fix: Inline code beside a lone backtick no longer writes a broken run of backticks; it now makes no edit (CR-709 strs-scenarios-editing)
+- fix: a copy of a selection inside, from or to the current side of a side-by-side card now puts its Markdown on the clipboard, as for any block, instead of the shown text or of a Markdown without that block (CR-709 strs-scenarios-editing)
 
 ## 1.18.0 - 2026-12-18
 
