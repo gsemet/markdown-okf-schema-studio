@@ -1,4 +1,5 @@
 import * as path from "../path/hostPath";
+import { isWithin } from "../path/isWithin";
 import type { LinkFiles } from "./linkFiles";
 
 const EXCLUDED_DIRECTORY_NAMES = new Set([
@@ -28,11 +29,6 @@ async function canonicalRoot(files: LinkFiles, candidate: string): Promise<strin
 
 async function canonicalRoots(files: LinkFiles, roots: readonly string[]): Promise<string[]> {
   return [...new Set(await Promise.all(roots.map((root) => canonicalRoot(files, root))))];
-}
-
-function isWithin(root: string, candidate: string): boolean {
-  const relative = path.relative(root, candidate);
-  return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
 }
 
 /** The number of folder steps between two folders (0 for the same folder). */

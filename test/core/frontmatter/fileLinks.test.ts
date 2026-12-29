@@ -316,3 +316,45 @@ test("a linked file is read up to 64 KiB, and fields past the cap are unavailabl
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-013#S1
+test("links, configured roots and default roots accept a name that starts with two dots", async () => {
+  const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "okf-link-two-dots-")));
+  const workspace = path.join(parent, "workspace");
+  const drafts = path.join(workspace, "..drafts");
+  const source = path.join(workspace, "active.md");
+  fs.mkdirSync(path.join(drafts, ".git"), { recursive: true });
+  for (const file of [source, path.join(workspace, "index.md"), path.join(drafts, "note.md"), path.join(parent, "outside.md")]) {
+    fs.writeFileSync(file, "# A\n", "utf8");
+  }
+  const inspect = async (target: string, resolution: string, settings: Record<string, string> = {}) => (await inspectFrontmatterLinks(
+    { target },
+    { properties: { target: { "x-okf-link": { resolution, syntax: "plain" } } } },
+    { files, filePath: source, workspaceRoots: [workspace], ...settings },
+  ))[0]!;
+  try {
+    const roots = { bundleRoot: workspace, projectRoot: workspace };
+    for (const resolution of ["document-relative", "bundle-relative", "project-relative"]) {
+      const inside = await inspect("..drafts/note.md", resolution, roots);
+      assert.equal(inside.status, "valid", resolution);
+      assert.equal(inside.resolvedPath, path.join(drafts, "note.md"), resolution);
+      assert.equal((await inspect("../outside.md", resolution, roots)).code, "E10", resolution);
+    }
+    const configured = await resolveFrontmatterLinkRoots({
+      files, filePath: source, workspaceRoots: [workspace],
+      bundleRoot: "..drafts", bundleRootSource: "workspace",
+      projectRoot: "..drafts", projectRootSource: "workspace",
+    });
+    assert.equal(configured.bundleRoot, drafts);
+    assert.equal(configured.projectRoot, drafts);
+    assert.deepEqual(configured.ignoredRoots, []);
+    const detected = await resolveFrontmatterLinkRoots({
+      files, filePath: path.join(drafts, "note.md"), workspaceRoots: [workspace],
+      schemaDirectory: path.join(workspace, "_schema"),
+    });
+    assert.equal(detected.bundleRoot, workspace);
+    assert.equal(detected.projectRoot, drafts);
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+});

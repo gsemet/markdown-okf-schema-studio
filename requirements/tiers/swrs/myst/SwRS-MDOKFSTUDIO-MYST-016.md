@@ -63,6 +63,9 @@ When a document is checked, Markdown OKF Studio SHALL take its enabled MyST exte
 - GIVEN a conf.py above the workspace root, or a document outside the workspace
 - WHEN a document is checked
 - THEN the root-outside file is not used and the outside document gets no fallback, only its own folder is looked at
+- GIVEN a document below a folder ..drafts of the workspace root, whose name starts with two dots
+- WHEN it is checked
+- THEN it is inside the workspace: the conf.py of the root governs it, or the single common-folder conf.py when the root has none
 
 ### Scenario S3 (boundary): A single common-folder conf.py is the fallback
 Applies when no conf.py is found above the document. The common folders at the workspace root are docs/, doc/, sphinx/, source/ and docs/source/.
@@ -115,6 +118,7 @@ Certainty is all or nothing.
 
 ### Verification notes
 - Method: test/core/myst/confLocator.test.ts ("the nearest conf.py wins and the enabled set comes from it": nearest, workspace root; "D29: a single conf.py in a common folder of the root is the fallback": common folder; "no conf.py, no myst_parser or an uncertain conf.py give no set": read as text, nothing reported, uncertain)
+- Method: test/core/myst/confLocator.test.ts ("a document below a folder whose name starts with two dots gets the conf.py of the workspace root, or the fallback": the folder ..drafts, with the outside document getting neither)
 - Method: test/core/myst/confParser.test.ts ("comments, tuples, single quotes, trailing commas and string joins are understood": list literal forms; "+=, append, extend and later assignments are applied in order": mutations; "anything that is not a plain string list is uncertain": uncertain; "triple quotes, u and r prefixes, continuations and CRLF line ends give the same elements": string forms)
 - Criteria: Standalone and untrusted previews use the same lookup. The file is never executed.
 

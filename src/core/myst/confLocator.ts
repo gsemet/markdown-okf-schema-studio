@@ -1,4 +1,5 @@
 import * as path from "../path/hostPath";
+import { isWithin } from "../path/isWithin";
 
 import { readTextFile, type FileSystem } from "../files/fileSystem";
 import { parseConf, type ParsedConf } from "./confParser";
@@ -44,11 +45,6 @@ async function statRegularFile(
   }
 }
 
-function isInside(root: string, directory: string): boolean {
-  const relative = path.relative(root, directory);
-  return relative === "" || !relative.startsWith("..") && !path.isAbsolute(relative);
-}
-
 export interface ConfLocator {
   /**
    * The MyST extensions the nearest `conf.py` enables, or undefined when nothing can be said:
@@ -87,7 +83,7 @@ export function createConfLocator(options: ConfLocatorOptions): ConfLocator {
     const started = generation;
     let confPath: string | null = null;
     // A document outside the workspace folder only looks at its own folder.
-    const limit = isInside(root, directory) ? root : directory;
+    const limit = isWithin(root, directory) ? root : directory;
     for (let current = directory; ; current = path.dirname(current)) {
       const candidate = path.join(current, "conf.py");
       if (await statFile(candidate)) {
@@ -98,7 +94,7 @@ export function createConfLocator(options: ConfLocatorOptions): ConfLocator {
         break;
       }
     }
-    if (confPath === null && isInside(root, directory)) {
+    if (confPath === null && isWithin(root, directory)) {
       confPath = await findFallback(root);
     }
     if (started === generation) directories.set(directory, { confPath, checkedAt: now() });

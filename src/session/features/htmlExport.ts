@@ -7,6 +7,7 @@
  */
 
 import * as path from "../../core/path/hostPath";
+import { isWithin } from "../../core/path/isWithin";
 import { encodeBase64 } from "../../core/files/base64";
 
 import { buildHtmlExport, collectImageSources, snapshotHasMath, type HtmlExportInputs } from "../../core/export/htmlExport";
@@ -115,7 +116,7 @@ export class HtmlExportController {
       const fonts = new Map<string, string>();
       await Promise.all(katexFontUrls(css).map(async (url) => {
         const file = path.join(directory, url);
-        if (path.relative(directory, file).startsWith("..")) return;
+        if (!isWithin(directory, file)) return;
         try {
           fonts.set(url, dataUri("font/woff2", await files.readFile(file)));
         } catch {

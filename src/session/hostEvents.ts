@@ -7,6 +7,7 @@
  */
 
 import * as path from "../core/path/hostPath";
+import { isWithin } from "../core/path/isWithin";
 
 import { FRONTMATTER_CONFIGURATION_SECTION } from "../core/configuration/frontmatterConfiguration";
 import { PLANTUML_CONFIGURATION_SECTION } from "../core/configuration/plantUmlConfiguration";
@@ -60,7 +61,7 @@ const IGNORED_WATCH_SEGMENTS = new Set([
  */
 function isIgnoredWatchPath(filePath: string, root: string): boolean {
   const relative = path.relative(root, filePath);
-  const inside = relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative);
+  const inside = relative !== "" && isWithin(root, filePath);
   return (inside ? relative : filePath).split(path.sep).some((segment) => IGNORED_WATCH_SEGMENTS.has(segment));
 }
 

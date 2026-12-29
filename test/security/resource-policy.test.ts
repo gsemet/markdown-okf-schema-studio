@@ -5,6 +5,8 @@ import * as path from "node:path";
 import { afterEach, test } from "node:test";
 
 import {
+  createPreviewResourcePolicy,
+  readBoundedText,
   ResourcePolicy,
   rewriteSrcset,
 } from "../../src/core/security/resource-policy";
@@ -154,4 +156,30 @@ test("still blocks references escaping the workspace root", async () => {
     undefined,
   );
   assert.ok(policy.diagnostics.some((diagnostic) => diagnostic.code === "resource-outside-root"));
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-008#S1
+test("an image and an include below a folder whose name starts with two dots are read, and leaving the root is not", async () => {
+  const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "liveview-two-dots-")));
+  temporaryDirectories.push(directory);
+  const workspace = path.join(directory, "workspace");
+  const documentDirectory = path.join(workspace, "docs");
+  const drafts = path.join(workspace, "..drafts");
+  const outside = path.join(directory, "outside");
+  for (const folder of [documentDirectory, drafts, outside]) fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(drafts, "pic.png"), "png");
+  fs.writeFileSync(path.join(drafts, "note.md"), "note");
+  fs.writeFileSync(path.join(outside, "secret.txt"), "secret");
+  // A junction needs no privilege on Windows; elsewhere the type is ignored.
+  fs.symlinkSync(outside, path.join(drafts, "linked"), "junction");
+  const policy = createPreviewResourcePolicy(createNodeFileSystem(), documentDirectory, workspace);
+
+  assert.deepEqual(await policy.resolveResourceDetailed("../..drafts/pic.png", documentDirectory, { image: true }),
+    { path: path.join(drafts, "pic.png") });
+  assert.deepEqual(await readBoundedText(policy, "../..drafts/note.md", documentDirectory),
+    { ok: true, path: path.join(drafts, "note.md"), source: "note" });
+  assert.deepEqual(await policy.resolveResourceDetailed("../../outside/secret.txt", documentDirectory),
+    { refusal: "resource-outside-root" });
+  const linked = await policy.resolveResourceDetailed("../..drafts/linked/secret.txt", documentDirectory);
+  assert.equal("refusal" in linked ? linked.refusal : undefined, "symlink-escape");
 });

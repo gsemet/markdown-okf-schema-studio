@@ -158,3 +158,25 @@ test("on Windows USERPROFILE wins over HOME, elsewhere HOME wins", async () => {
   assert.equal(await isBroadRestrictedRoot(createNodeFileSystem(), home), windows);
   assert.equal(await isBroadRestrictedRoot(createNodeFileSystem(), other), !windows);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-002#S3
+test("a restricted-reads preview refuses a name that starts with two dots as a hidden path", async () => {
+  const project = path.join(home, "project");
+  const docs = path.join(project, "docs");
+  fs.mkdirSync(docs);
+  fs.mkdirSync(path.join(project, "..drafts"));
+  fs.writeFileSync(path.join(project, "..drafts", "pic.png"), "png");
+  const restricted = createPreviewResourcePolicy(createNodeFileSystem(), docs, project, true);
+  assert.deepEqual(await restricted.resolveResourceDetailed("../..drafts/pic.png", docs, { image: true }),
+    { refusal: "hidden-path" });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-002#S4
+test("the folder that contains a home folder whose name starts with two dots is a broad root", async () => {
+  const dotted = path.join(sandbox, "..home");
+  fs.mkdirSync(dotted);
+  process.env.HOME = dotted;
+  process.env.USERPROFILE = dotted;
+  assert.equal(await isBroadRestrictedRoot(createNodeFileSystem(), sandbox), true);
+  assert.equal(await isBroadRestrictedRoot(createNodeFileSystem(), path.join(home, "project")), false);
+});

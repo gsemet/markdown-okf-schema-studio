@@ -128,3 +128,19 @@ test("a cached match whose file was deleted rebuilds the index before resolving"
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-FM-014#S5
+test("a file whose name starts with two dots is found by its stem, and a folder of such a name is skipped", async () => {
+  const root = makeRoot();
+  try {
+    writeFile(root, "..top.md");
+    writeFile(root, "..drafts/draft-only.md");
+    const found = await inspect(root, "..top");
+    assert.equal(found.status, "valid");
+    assert.equal(found.resolvedPath, fs.realpathSync(path.join(root, "..top.md")));
+    assert.equal((await inspect(root, "draft-only")).code, "E10");
+  } finally {
+    invalidateStemIndex(root);
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

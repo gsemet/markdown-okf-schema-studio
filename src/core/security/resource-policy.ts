@@ -1,6 +1,7 @@
 import * as path from "../path/hostPath";
 
 import type { FileSystem } from "../files/fileSystem";
+import { isWithin } from "../path/isWithin";
 
 /** What tells whether a folder is too broad: real paths, and the home folder and case rule of the files. */
 type BroadRootFiles = Pick<FileSystem, "realpath" | "homeFolder" | "caseInsensitivePaths">;
@@ -97,11 +98,6 @@ export function resourcePathPart(value: string): string {
 
 export function resourceReferenceSuffix(value: string): string {
   return splitReference(value.trim()).suffix;
-}
-
-function isWithin(root: string, candidate: string): boolean {
-  const relative = path.relative(root, candidate);
-  return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
 }
 
 function decodePath(value: string): string | undefined {

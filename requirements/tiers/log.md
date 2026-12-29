@@ -33,6 +33,14 @@ Reason: CR-732. A comment could name an element of a diagram written in the docu
 - StRS-MDOKFSTUDIO-REVIEW-002 (approved): no authored text change.
 - Verification: test/session/diagramFileComments.test.ts, test/session/commentWorkerHosts.test.ts and test/page/diagramPickInChromium.test.ts.
 
+### A name that starts with two dots is below the folder that holds it: SwRS-MDOKFSTUDIO-TRUST-008 S1, TRUST-002 S3 and S4, PREVIEW-057 S1, FM-013 S1, FM-014 S5, MYST-016 S2, WORK-011 S3
+
+Reason: CR-748. Seven containment checks took a relative path that starts with two dots, such as `..drafts/note.md`, as leaving its root. Only `..` itself, `..` followed by the separator, or another drive leaves it now. A preview with restricted reads keeps refusing such a name, as a hidden path. No statement changes; no use case changes.
+
+- SwRS (all proposed): each of the seven gains a row or a triple for such a name, and its verification notes name the new test.
+- Sources: src/core/path/isWithin.ts, the one containment test, used by the seven checks, isPathWithin and isInsideFolder.
+- Verification: test/security/resource-policy.test.ts, test/security/readOnlyRoot.requirements.test.ts, test/session/previewNavigator.test.ts, test/core/frontmatter/fileLinks.test.ts, test/core/frontmatter/stemIndex.test.ts, test/core/myst/confLocator.test.ts and test/host/lifeReq.requirements.test.ts.
+
 ### Comments on an element of Mermaid sequence, class, state and ER diagrams
 
 Reason: CR-731. A comment could name an element of a Mermaid flowchart only; a reader of the four other box-and-arrow types had nothing to click.
