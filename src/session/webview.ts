@@ -17,16 +17,16 @@ import {
   rewriteSphinxHtml,
   ResolvedResource,
 } from "../core/security/html-sanitizer";
+import { joinChunkedContent, wholeRenderedHtml } from "../core/render/chunkedContent";
 import {
-  joinChunkedContent,
   rewriteSphinxHtmlChunks,
   type SanitizedChunkSummary,
 } from "../core/security/incrementalSanitize";
 import type { RenderedHtmlChunk } from "../core/render/incrementalRender";
+import { likelyChunkResourceRequests, likelyResourceRequests } from "../core/security/likelyResourceRequests";
 import {
   createPreviewResourcePolicy,
   type PolicyFiles,
-  type ResourceRequest,
   resourceReferenceSuffix,
   SecurityDiagnostic,
 } from "../core/security/resource-policy";
@@ -187,38 +187,6 @@ function injectHeadAssets(html: string, assets: string): string {
 /** The most extra passes of the sanitizer after its first one (see {@link buildPreviewWebviewHtml}). */
 const MAX_PRIMING_PASSES = 3;
 
-function decodeHtmlAttribute(value: string): string {
-  return value
-    .replace(/&#x([\da-f]+);/giu, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)))
-    .replace(/&#(\d+);/gu, (_, decimal: string) => String.fromCodePoint(Number(decimal)))
-    .replace(/&quot;/gu, '"').replace(/&apos;/gu, "'").replace(/&lt;/gu, "<").replace(/&gt;/gu, ">")
-    .replace(/&amp;/gu, "&");
-}
-
-/**
- * The resource requests the sanitizer is likely to resolve (`src`, `srcset`, `poster`, `data` and the
- * `href` of a `<link>`), read off the HTML text (the quotes of the regular expressions are written as hexadecimal escapes) so the policy can ask the file system for them
- * before the synchronous sanitizer runs. A guess only: a request it misses is found by the
- * sanitizer itself and primed before a second pass.
- */
-function likelyResourceRequests(html: string, baseDirectory: string): ResourceRequest[] {
-  const requests: string[] = [];
-  for (const match of html.matchAll(/\b(src|srcset|poster|data)\s*=\s*(?:\x22([^\x22]*)\x22|\x27([^\x27]*)\x27)/giu)) {
-    const value = decodeHtmlAttribute(match[2] ?? match[3] ?? "");
-    if (match[1].toLowerCase() === "srcset") {
-      for (const candidate of value.split(",")) requests.push(candidate.trim().split(/\s+/u)[0]);
-    } else {
-      requests.push(value);
-    }
-  }
-  for (const match of html.matchAll(/<link\b[^>]*?\bhref\s*=\s*(?:\x22([^\x22]*)\x22|\x27([^\x27]*)\x27)/giu)) {
-    requests.push(decodeHtmlAttribute(match[1] ?? match[2] ?? ""));
-  }
-  return [...new Set(requests)]
-    .filter((request) => request !== "" && !request.startsWith("#"))
-    .map((request) => ({ request, baseDirectory, options: { image: true } }));
-}
-
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-001
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-006
 // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-017
@@ -226,7 +194,8 @@ function likelyResourceRequests(html: string, baseDirectory: string): ResourceRe
 // @implements_req SwRS-MDOKFSTUDIO-TRUST-002
 export async function buildPreviewWebviewHtml(
   files: PolicyFiles,
-  sphinxHtml: string,
+  /** The whole page HTML; undefined with `renderedChunks`, joined here only if it is needed. */
+  sphinxHtml: string | undefined,
   outputDirectory: string,
   /** Where the page loads workspace files and the extension bundle from (see AssetResolver). */
   assets: AssetResolver,
@@ -245,6 +214,11 @@ export async function buildPreviewWebviewHtml(
   const policy = createPreviewResourcePolicy(files, outputDirectory, workspaceRoot, restrictedReads);
   const nonce = createNonce();
   const inline = assets.inlineBundles;
+  let joinedHtml = sphinxHtml;
+  const wholeHtml = (): string => joinedHtml ??= wholeRenderedHtml({
+    htmlChunks: renderedChunks?.chunks,
+    blankRunsHtml: renderedChunks?.blankRunsHtml,
+  });
   const katexStylesheet = inline
     ? { element: assetPlaceholder("katex", nonce, "data-studio-math-stylesheet") }
     : assets.bundleUri("katex", "katex.min.css");
@@ -336,7 +310,7 @@ export async function buildPreviewWebviewHtml(
         typesetting = { styles: chunked.mathStyles };
       }
     } else {
-      rewritten = rewriteSphinxHtml(sphinxHtml, {
+      rewritten = rewriteSphinxHtml(wholeHtml(), {
         ...baseContext,
         ...(katexStylesheet !== undefined ? {
           transformTree: (document, hints) => {
@@ -347,7 +321,9 @@ export async function buildPreviewWebviewHtml(
     }
     return { rewritten, typesetting, stylesheetDiagnostics, resources, sanitizedChunks, contentPieces };
   };
-  await policy.prime(likelyResourceRequests(sphinxHtml, outputDirectory));
+  await policy.prime(renderedChunks
+    ? likelyChunkResourceRequests(renderedChunks.chunks, outputDirectory)
+    : likelyResourceRequests(wholeHtml(), outputDirectory));
   const diagnosticsBefore = policy.diagnostics.length;
   let pass = sanitizePass();
   for (let extra = 0; extra < MAX_PRIMING_PASSES; extra += 1) {

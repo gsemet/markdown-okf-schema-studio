@@ -28,7 +28,7 @@ const openOf = (run: Run) => ({
 });
 
 const render = async (text: string): Promise<string> =>
-  (await renderPreviewSource({ text, documentPath: "/w/doc.md", workspaceRoot: "/w", restrictedReads: false }, createNodeFileSystem())).html;
+  (await renderPreviewSource({ text, documentPath: "/w/doc.md", workspaceRoot: "/w", restrictedReads: false }, createNodeFileSystem())).html!;
 
 /** Saves `typed` in place of `run` of `text` and returns the document afterwards. */
 async function saved(text: string, run: Run, typed: string): Promise<{ text: string; errors: string[] }> {

@@ -24,9 +24,10 @@ const rangeOf = (element: Parameters<typeof attribute>[0]): [number, number] =>
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-049#S5
 test("the source gives the five runs: between items, in an item, in a fence, ending a list and in an admonition", async () => {
-  const { html } = await renderPreviewSource({
+  const output = await renderPreviewSource({
     text: SOURCE, documentPath: "/w/doc.md", workspaceRoot: "/w", restrictedReads: false,
   }, createNodeFileSystem());
+  const html = output.html!;
   assert.equal(/data-okf-blank-runs="([^"]*)"/u.exec(html)?.[1], "5-6 11-12 19-19 23-23 27-27");
   const document = parseHtml(html);
   const [list] = findElements(document, (element) => element.tagName === "ul");

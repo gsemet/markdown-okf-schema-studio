@@ -172,7 +172,7 @@ test("a render lists the include bases it wrote: a {uml} file and the diagrams o
     workspaceRoot,
     restrictedReads: false,
   }, createNodeFileSystem());
-  const found = diagrams(parseHtml(result.html));
+  const found = diagrams(parseHtml(result.html!));
   assert.equal(found.length, 4);
   const written = found.map((diagram) => attribute(diagram, "data-plantuml-base")).filter((base) => base !== undefined);
   assert.deepEqual([...result.plantUmlBases].sort(), [...new Set(written)].sort(), "the list is what the HTML holds");

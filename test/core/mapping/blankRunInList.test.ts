@@ -18,8 +18,10 @@ import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem"
 const EOLS = [["LF", "\n"], ["CRLF", "\r\n"], ["CR", "\r"]] as const;
 const join = (eol: string, entries: string[]): string => entries.join(eol);
 
-const render = (text: string) =>
-  renderPreviewSource({ text, documentPath: "/w/doc.md", workspaceRoot: "/w", restrictedReads: false }, createNodeFileSystem());
+const render = async (text: string) => {
+  const output = await renderPreviewSource({ text, documentPath: "/w/doc.md", workspaceRoot: "/w", restrictedReads: false }, createNodeFileSystem());
+  return { ...output, html: output.html! };
+};
 
 /** The first shown blank line of the text, one line: `endLine === line`. */
 function firstShown(text: string): { line: number; endLine: number } {

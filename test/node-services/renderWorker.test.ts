@@ -7,9 +7,18 @@ import { threadId } from "node:worker_threads";
 
 import { type CommentJob, runCommentJob } from "../../src/core/comments/commentJobs";
 import { markerText, serializeThreadBlock } from "../../src/core/comments/inFileFormat";
-import { RenderCanceledError, renderPreviewSource, type SourceRenderInput } from "../../src/core/render/renderPipeline";
+import { wholeRenderedHtml } from "../../src/core/render/chunkedContent";
+import { loadEngine } from "../../src/core/render/mystEngine";
+import { renderSinglePass } from "../../src/core/render/mystRenderer";
+import {
+  blankRunsMarker,
+  RenderCanceledError,
+  renderPreviewSource,
+  type SourceRenderInput,
+} from "../../src/core/render/renderPipeline";
 import { createWorkerRenderer } from "../../src/node-services/renderWorker";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
+import { documentOf, sections } from "../core/render/incrementalCorpus";
 
 function workspace(context: { after: (fn: () => void) => void }): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "render-worker-"));
@@ -61,7 +70,7 @@ test("renders in a worker thread, with the output of the in-process render", asy
   assert.deepEqual(fromWorker, inProcess);
   assert.equal(typeof workerMs, "number");
   assert.equal(typeof inProcessMs, "number");
-  assert.match(fromWorker.html, /Included/u);
+  assert.match(fromWorker.html!, /Included/u);
   assert.deepEqual(fromWorker.plantUmlBases, [path.join(fs.realpathSync(root), "part.md")],
     "the include bases cross the worker");
   const stats = renderer.stats();
@@ -127,7 +136,7 @@ test("an abort stops the render at once, and the next render gets a fresh worker
   assert.equal(renderer.stats().aborted, 1);
   assert.equal(renderer.stats().workerRenders, 1);
   const next = await renderer.render(input(root, "# After\n"));
-  assert.match(next.html, /After/u);
+  assert.match(next.html!, /After/u);
   assert.equal(renderer.stats().started, 2);
   assert.equal(renderer.stats().workerRenders, 2);
 });
@@ -148,9 +157,9 @@ test("a worker that cannot start falls back to the in-process render", async (co
   const renderer = createWorkerRenderer({ scriptPath: path.join(root, "missing-worker.js") });
   context.after(() => renderer.dispose());
   const result = await renderer.render(input(root, "# Fallback\n"));
-  assert.match(result.html, /Fallback/u);
+  assert.match(result.html!, /Fallback/u);
   const second = await renderer.render(input(root, "# Again\n"));
-  assert.match(second.html, /Again/u);
+  assert.match(second.html!, /Again/u);
   const stats = renderer.stats();
   assert.equal(stats.workerRenders, 0);
   assert.equal(stats.fallbackRenders, 2);
@@ -167,7 +176,7 @@ test("disposing the renderer cancels the render in flight", async (context) => {
   await assert.rejects(render, RenderCanceledError);
   // After disposal, renders run in-process.
   const result = await renderer.render(input(root, "# Late\n"));
-  assert.match(result.html, /Late/u);
+  assert.match(result.html!, /Late/u);
   void context;
 });
 
@@ -195,7 +204,7 @@ test("warming starts one thread that the first render then uses", async (context
   assert.equal(renderer.stats().started, 1);
   const first = await renderer.render(input(root, "# One\n"));
   const second = await renderer.render(input(root, "# Two\n"));
-  assert.match(first.html + second.html, /One[\s\S]*Two/u);
+  assert.match(first.html! + second.html!, /One[\s\S]*Two/u);
   assert.equal(renderer.stats().started, 1);
   assert.equal(renderer.stats().workerRenders, 2);
 });
@@ -455,4 +464,27 @@ test("the idle thread stays while a preview is visible; its idle time starts whe
   assert.equal(renderer.stats().started, 2, "with no visible preview the thread stops after the idle time");
   assert.equal(renderer.stats().workerRenders, 4);
   assert.equal(renderer.stats().fallbackRenders, 0);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S21
+test("CR-726 C5: a chunked output of the worker, and of the in-process fallback, carries the HTML once", async (context) => {
+  const root = workspace(context);
+  const text = documentOf(sections(120));
+  const whole = (await renderSinglePass(text, undefined, await loadEngine())).html + blankRunsMarker(text);
+  const worker = createWorkerRenderer();
+  context.after(() => worker.dispose());
+  const fallback = createWorkerRenderer({ scriptPath: path.join(root, "missing-worker.js") });
+  context.after(() => fallback.dispose());
+  const outputs = [
+    ["worker", await worker.render(input(root, text))],
+    ["fallback", await fallback.render(input(root, text))],
+    ["in-process", await renderPreviewSource(input(root, text), createNodeFileSystem())],
+  ] as const;
+  assert.equal(worker.stats().workerRenders, 1);
+  assert.equal(fallback.stats().fallbackRenders, 1);
+  for (const [name, output] of outputs) {
+    assert.ok(output.htmlChunks && output.htmlChunks.length >= 2, `${name}: rendered in chunks`);
+    assert.equal(output.html, undefined, `${name}: no second copy of the HTML`);
+    assert.equal(wholeRenderedHtml(output), whole, `${name}: the joined chunks are the whole render`);
+  }
 });

@@ -59,7 +59,7 @@ for (const [name, eol] of EOLS) {
     const shown = await renderPreviewSource(
       { text: host.document.getText(), documentPath: "/w/doc.md", workspaceRoot: "/w", restrictedReads: false }, createNodeFileSystem(),
     );
-    assert.match(shown.html, /<p[^>]* data-line="5"[^>]*>X<\/p>/u, "the text shows in place of the blank line");
+    assert.match(shown.html!, /<p[^>]* data-line="5"[^>]*>X<\/p>/u, "the text shows in place of the blank line");
   });
 
   // @tests_req SwRS-MDOKFSTUDIO-EDIT-051#S3

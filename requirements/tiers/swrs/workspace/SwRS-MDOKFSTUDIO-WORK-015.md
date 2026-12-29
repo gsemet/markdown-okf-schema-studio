@@ -56,6 +56,8 @@ scenarios:
   title: A one-word edit in a document larger than the render caches
 - id: S20
   title: A long line does not slow the cut of a large document
+- id: S21
+  title: After a keystroke, the file search and the tag check read only the changed chunk
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -68,8 +70,11 @@ implemented_in_files:
 - src/core/preview/recordAfterThreadChange.ts
 - src/core/protocol/pageToHost.ts
 - src/core/render/boundedCache.ts
+- src/core/render/chunkedContent.ts
 - src/core/render/incrementalRender.ts
+- src/core/render/renderPipeline.ts
 - src/core/security/incrementalSanitize.ts
+- src/core/security/likelyResourceRequests.ts
 - src/page/features/blockLayout.ts
 - src/page/features/contentPatch.ts
 - src/page/features/insertPoints.ts
@@ -95,6 +100,7 @@ tested_in_files:
 - test/core/render/scanCost.test.ts
 - test/core/render/scanEquivalence.test.ts
 - test/core/security/incrementalSanitize.test.ts
+- test/host-memory/browserRenderWorker.test.ts
 - test/host-web/commentThenEditInChromium.test.ts
 - test/host-web/editEqualityInChromium.test.ts
 - test/host/commentEditCost.test.ts
@@ -104,6 +110,7 @@ tested_in_files:
 - test/host/lifeReq.scenarios.requirements.test.ts
 - test/integration/realInput/tableStaleRender.ts
 - test/integration/staleRecordAfterThreadChange.test.ts
+- test/node-services/renderWorker.test.ts
 - test/page/contentPatchDeltaInChromium.test.ts
 - test/page/contentPatchInChromium.test.ts
 - test/page/editCostInChromium.test.ts
@@ -113,7 +120,10 @@ tested_in_files:
 - test/page/modules/openDisclosures.test.ts
 - test/page/runtimeContentPatch.test.ts
 - test/page/runtimeTableCellStale.test.ts
+- test/session/baselineDiff.test.ts
 - test/session/linkEnrichment.test.ts
+- test/session/webview.chunkedContent.test.ts
+- test/session/webview.keystrokeCost.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -266,6 +276,16 @@ the new content as a content patch that the page applies in place, instead of a 
 - WHEN the preview renders
 - THEN the work to cut the document grows in proportion to the length of the line, and the document is cut at the same places
 
+### Scenario S21 (nominal): After a keystroke, the file search and the tag check read only the changed chunk
+
+| Input | Outcome |
+| --- | --- |
+| A one-word edit in a document rendered by chunks, and the same edit in one with ten times more chunks | The search for the files the page asks for and the document-level tag check of the sanitizer are given the text of the changed chunk only (the tag check also reads the blank-runs marker), the same at both sizes |
+| A document rendered by chunks, in the worker thread, in the in-process fallback and in the web worker | The output carries the chunks and the blank runs, and no second copy of the HTML; the joined chunks and the blank runs equal the whole render |
+| That document shown by a preview, shared between consumers, or taken as the baseline of a comparison | The whole HTML is not put together |
+| A file that a chunk asks for is added or removed on disk, the text of the chunk unchanged | The next render shows the new state of the file |
+| The PlantUML JAR diagrams of that document, or a chunk that sends the page to the whole-page sanitizer | The whole HTML is put together once, and the page is the one the whole HTML gives |
+
 ### Verification notes
 
 - Internal scenarios (moved from the scenarios, not observable by the reader): (a) The sanitiser serialises the shell of the page and its content apart, and the host records the page as parts (the shell, the properties table, the chunks and the blank runs) with its description (where the content starts and ends, and the key of the shell); the whole page text is put together only when something reads it (a load of the page, a full patch or an export). The delta is planned first, from the keys of the two shells and the chunks, with no parse and no whole text; each part of the new content (kept chunks, changed chunks, properties table and blank runs) is checked for a nonce attribute and a script element, once per chunk, and the whole content against its size bound. A full plan between two described pages compares the keys and slices the content, with no parse of either page; a page without a valid description (its HTML differs from the one described, or a path that records none) is analysed instead, once. The description stays true through a status change, a nonce reuse and a properties table edit, and is dropped when an edit cannot be checked. A page is parsed once per render when every chunk is parsed (a small document is one chunk); a chunk taken from the cache is not parsed, so a keystroke in a document rendered by chunks parses no page. The host also follows a comment action in its record (SwRS-MDOKFSTUDIO-REVIEW-076, S10), and the page brings its own records of the blocks to the new state after it. (b) What the key of a block holds: blocks whose start tags differ only in the line attributes (`SOURCE_POSITION_ATTRIBUTES` of contentMorph.ts: `data-line`, `data-end-line`, the `data-sphinx-source-*`, `data-okf-*-line` and `data-myst-*-line` numbers and `data-sphinx-preview-block`) have equal keys and the kept node gets the new values written onto it and its descendants, the elements paired by which of them carry such an attribute; text that reads like such an attribute stays part of the key; a patch that moves no block writes no attribute; the key is a hash of the block's HTML (two 32-bit hashes and the length), not the HTML itself; an insertion bar of edit mode after a kept block stays, the bar after a replaced or removed block is dropped; after a patch, a bar whose block and neighbouring blocks are unchanged is kept and only its line number moves.
@@ -292,6 +312,9 @@ the new content as a content patch that the page applies in place, instead of a 
 - Memory rule (S19): the chunk, sanitize and highlight caches evict nothing while a render that uses them runs. When the last such render ends, every entry it read or wrote stays, one over the cost bound included, and the other entries are evicted, least recently used first, until they fit the bounds: 256 chunks and about 8 million characters, 256 sanitized chunks and about 12 million characters, 400 code blocks and about 4 million characters. Renders that overlap count as one; a render that fails or falls back to the whole document ends too; a render that reads and writes no entry evicts nothing. For the highlight cache the render is the whole render of the document. In a document rendered by chunks only the chunks rendered again highlight their code blocks, so the blocks of the other chunks count among the others.
 - Method (S19): test/core/render/cacheBound.test.ts (the second render and the second sanitize pass of more than 256 chunks, more than 400 code blocks, a code block over the cost bound, a one-word edit in the first, a middle and the last chunk) and test/core/render/cacheBoundMemory.test.ts (what is kept besides the last render, failing, falling back and overlapping renders, the same page with warm and empty caches).
 - Criteria (S19): the number of chunks rendered and sanitized again and the number of grammar runs are counted, not timed.
+- Memory rule (S21): the list of requests read off a chunk (by base directory and chunk key, 256 chunks and about 2 million characters) and the answer of the tag check (by chunk key, 256 chunks) follow the rule of S19. What is kept is a list of requests and an answer about the text of the chunk, never a decision of the resource policy.
+- Method (S21): test/session/webview.keystrokeCost.test.ts (the characters given to the search and to the tag check after a one-word edit, at two sizes), test/session/webview.chunkedContent.test.ts (the requests by chunk equal those of the whole HTML, a file added and removed, a shared render, a preview session, the whole-page fallback and the PlantUML JAR), test/session/baselineDiff.test.ts (the baseline), test/node-services/renderWorker.test.ts and test/host-memory/browserRenderWorker.test.ts (the three renderer paths).
+- Criteria (S21): characters given and joins of the whole HTML are counted, not timed.
 
 ### Known issues
 

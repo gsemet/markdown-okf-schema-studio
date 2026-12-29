@@ -21,7 +21,7 @@ const OUT_OF_DATE = "The preview is out of date. Refresh it and try again.";
 /** The top-level lists of a rendered text and its items as `[marker line, own paragraphs]`. */
 async function listsOf(text: string): Promise<{ lists: number; items: Array<[number, string]> }> {
   const { html } = await renderPreviewSource({ text, documentPath: "/w/doc.md", workspaceRoot: "/w", restrictedReads: false }, createNodeFileSystem());
-  const document = parseHtml(html);
+  const document = parseHtml(html!);
   const [body] = findElements(document, (e) => e.tagName === "body");
   const lists = body.childNodes.filter((node) => "tagName" in node && (node.tagName === "ul" || node.tagName === "ol"));
   const items = findElements(document, (e) => e.tagName === "li").map((li): [number, string] => [

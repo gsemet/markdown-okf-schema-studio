@@ -6,7 +6,7 @@
  * render ends when the last copy is disposed. Host-neutral.
  */
 
-import { RenderCanceledError, type RenderResult } from "../core/render/renderPipeline";
+import { RenderCanceledError, type RenderResult, withStage } from "../core/render/renderPipeline";
 
 /** How long a finished render stays joinable (ms). */
 export const SHARED_RENDER_WINDOW_MS = 250;
@@ -105,7 +105,7 @@ export class SharedRenders {
       }
       signal.removeEventListener("abort", onAbort);
       const stage = { ...base.stage, requestId, dispose: release };
-      return { ...base, stage };
+      return withStage(base, stage);
     }, (error: unknown) => {
       release();
       throw error;
