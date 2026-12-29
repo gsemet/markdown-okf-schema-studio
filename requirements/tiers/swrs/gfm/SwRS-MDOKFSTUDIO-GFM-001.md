@@ -41,6 +41,7 @@ tested_in_files:
 - test/core/preview/previewStyles.test.ts
 - test/core/render/renderReq.renderingCore.requirements.test.ts
 - test/page/gfmLayoutInChromium.test.ts
+- test/page/listDirectionInChromium.test.ts
 - test/visual/capture_page_checks.py
 - test/visual/scenarioDefinitions1.ts
 default_owner_email: gaetan@xeberon.net
@@ -73,7 +74,7 @@ When the preview shows body text, headings, lists or block quotes, Markdown OKF 
 - GIVEN a loose list
 - WHEN it is shown
 - THEN paragraph margins inside items are reduced
-- AND a nested list indents each level by 2em
+- AND a nested list indents each level by 2em, on the side where its items start: an item of the other direction than its list has the 2em indent on its own starting side
 
 ### Scenario S4 (nominal): Block quote tint
 - GIVEN a block quote in the Cream theme, in another forced theme or in the host theme
@@ -97,6 +98,7 @@ When the preview shows body text, headings, lists or block quotes, Markdown OKF 
 - Method: test/core/preview/previewStyles.test.ts, tests "typography is driven by VS Code markdown preview variables" (body text), "the top heading keeps the stock preview rule underneath it" (headings), "overflowing content tables keep short cells whole and show scroll shadows" and the absence of a YAML rule on the code element (the Dark+ token colours apply)
 - Method: test/core/preview/previewStyles.test.ts, test "a block quote is tinted with the theme block quote background" (block quote tint)
 - Method: test/core/render/renderReq.renderingCore.requirements.test.ts, test "the content stylesheet tightens list paragraphs and indents every list level by 2em" (list spacing)
+- Method: test/page/listDirectionInChromium.test.ts, test "each item of bulleted, numbered, task, radio and nested lists has its marker on the side where its text starts" (side of the indent of a list)
 - Method: test/core/preview/creamTheme.test.ts, test "cream mirrors the white-mode code colouring" (no YAML override)
 - Method: visual scenarios theme-zoom/v04, v05 and v07 in test/visual/capture_page_checks.py (check_frontmatter_rendering, check_forced_cream_theme) (no link colour on code blocks in the forced themes)
 - Method: visual scenario handbook-dark-bottom in test/visual/scenarioDefinitions1.ts (reach the end of the document)

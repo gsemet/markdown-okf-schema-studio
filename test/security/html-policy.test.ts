@@ -542,6 +542,64 @@ test("emits dir=auto on block elements and keeps only ltr, rtl and auto", () => 
   assert.ok(result.diagnostics.some((entry) => entry.code === "blocked-dir"));
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-GFM-003#S2
+// @tests_req SwRS-MDOKFSTUDIO-GFM-003#S3
+test("the first paragraph or heading of a list item gets no dir, so the item takes its direction", () => {
+  const output = fs.mkdtempSync(path.join(os.tmpdir(), "liveview-html-test-"));
+  temporaryDirectories.push(output);
+  const policy = new ResourcePolicy(createNodeFileSystem(), [{ label: "output", directory: output }]);
+  const result = rewriteSphinxHtml(
+    "<html><body><main><ul><li>\n<p>a</p><p>b</p></li><li><h2>c</h2></li><li><p dir=\"rtl\">d</p></li>"
+    + "<li><script>x()</script><p>e</p></li><li><blockquote><p>f</p></blockquote></li></ul></main></body></html>",
+    {
+      outputRoot: output,
+      policy,
+      nonce: "n",
+      resolveResource: () => undefined,
+      resolveNavigation: () => ({ kind: "blocked" }),
+    },
+  );
+  assert.match(result.html, /<li dir="auto">\n<p>a<\/p><p dir="auto">b<\/p><\/li>/u);
+  assert.match(result.html, /<li dir="auto"><h2>c<\/h2><\/li>/u);
+  assert.match(result.html, /<li dir="auto"><p dir="rtl">d<\/p><\/li>/u);
+  assert.match(result.html, /<li dir="auto"><p>e<\/p><\/li>/u);
+  // Only a paragraph or a heading leaves its direction to the item.
+  assert.match(result.html, /<li dir="auto"><blockquote dir="auto"><p dir="auto">f<\/p><\/blockquote><\/li>/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-GFM-003#S2
+// @tests_req SwRS-MDOKFSTUDIO-GFM-003#S3
+// @tests_req SwRS-MDOKFSTUDIO-GFM-003#S5
+test("the other blocks of a list item that takes the direction of its text do not turn with it", () => {
+  const output = fs.mkdtempSync(path.join(os.tmpdir(), "liveview-html-test-"));
+  temporaryDirectories.push(output);
+  const policy = new ResourcePolicy(createNodeFileSystem(), [{ label: "output", directory: output }]);
+  const body = (html: string): string => rewriteSphinxHtml(`<html><body><main>${html}</main></body></html>`, {
+    outputRoot: output,
+    policy,
+    nonce: "n",
+    resolveResource: () => undefined,
+    resolveNavigation: () => ({ kind: "blocked" }),
+  }).html.replace(/^[\s\S]*<main[^>]*>|<\/main>[\s\S]*$/gu, "");
+
+  assert.equal(
+    body("<ul><li><p>a</p><pre><code>b</code></pre><table></table><div class=\"c\">d</div><div>e</div>"
+      + "<div dir=\"rtl\">f</div> <em>g</em><ul></ul></li></ul>"),
+    "<ul><li dir=\"auto\"><p>a</p><pre dir=\"ltr\"><code>b</code></pre><table dir=\"ltr\"></table>"
+      + "<div class=\"c\" dir=\"ltr\">d</div><div dir=\"auto\">e</div><div dir=\"rtl\">f</div> <em>g</em><ul></ul></li></ul>",
+  );
+  // Text before the first element: that paragraph is not the text of the item, and nothing turns.
+  assert.equal(
+    body("<ul><li>English text<p>a</p><pre>b</pre></li><li> <!-- c --><p>d</p></li></ul>"),
+    "<ul><li dir=\"auto\">English text<p dir=\"auto\">a</p><pre>b</pre></li><li dir=\"auto\"> <!-- c --><p>d</p></li></ul>",
+  );
+  // An item that takes no direction from a first paragraph is left as it was.
+  assert.equal(
+    body("<ul><li><p dir=\"rtl\">a</p><pre>b</pre></li><li><pre>c</pre></li></ul>"),
+    "<ul><li dir=\"auto\"><p dir=\"rtl\">a</p><pre>b</pre></li><li dir=\"auto\"><pre>c</pre></li></ul>",
+  );
+});
+
 test("a blocked link has no href and names the reason in its title", () => {
   const output = fs.mkdtempSync(path.join(os.tmpdir(), "liveview-html-test-"));
   temporaryDirectories.push(output);

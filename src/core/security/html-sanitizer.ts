@@ -6,6 +6,7 @@ import { createNonce } from "./csp";
 import { isSafeOkfColor, SAFE_COLOR_NAME_PATTERN } from "./spanColors";
 import { END_OF_CHUNK_SENTINEL, MAX_FRAGMENT_DEPTH, fragmentDepth } from "./fragmentDepth";
 import { isSafeSvgPresentationValue, MAX_SANITIZER_DEPTH, SVG_ATTRIBUTE_NAMES } from "./svgSanitizer";
+import { addedDirection, SAFE_DIR_VALUES } from "./textDirection";
 
 import {
   ResourcePolicy,
@@ -146,13 +147,6 @@ const SAFE_LINEAR_GRADIENT = new RegExp(
   `^(?:-webkit-)?linear-gradient\\(\\s*(?:(?:-?\\d+(?:\\.\\d+)?(?:deg|grad|rad|turn)|to (?:top|bottom|left|right)(?: (?:top|bottom|left|right))?)\\s*,\\s*)?${SAFE_GRADIENT_STOP}(?:\\s*,\\s*${SAFE_GRADIENT_STOP})+\\s*\\)$`,
   "iu",
 );
-
-/** Block elements that get `dir="auto"` so right-to-left text aligns to the right like GitHub. */
-const AUTO_DIRECTION_ELEMENTS = new Set([
-  "p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "blockquote", "td", "th",
-]);
-/** The only values the `dir` attribute may keep. */
-const SAFE_DIR_VALUES = new Set(["ltr", "rtl", "auto"]);
 
 const NATURALLY_FOCUSABLE_ELEMENTS = new Set(["a", "button", "input", "select", "textarea", "summary"]);
 
@@ -542,8 +536,9 @@ function rewriteNode(
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-GFM-003
-  if (AUTO_DIRECTION_ELEMENTS.has(tagName) && !hasDir) {
-    setAttr(node, "dir", "auto");
+  const direction = hasDir ? undefined : addedDirection(tagName, node, frame);
+  if (direction) {
+    setAttr(node, "dir", direction);
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-MDEXT-005

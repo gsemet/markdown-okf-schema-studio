@@ -84,6 +84,9 @@ export function installCheckboxes(document: Document, router: HostMessageRouter,
     }
     const note = document.createElement("span");
     note.className = "myst-checkbox-refusal";
+    // @implements_req SwRS-MDOKFSTUDIO-GFM-003
+    // With its own dir, the note does not decide the direction of the item it stands in.
+    note.setAttribute("dir", "auto");
     note.setAttribute("role", "status");
     note.textContent = reason;
     control.insertAdjacentElement("afterend", note);
