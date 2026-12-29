@@ -24,6 +24,15 @@ Figures of the home of the requirements site before and after the switch: use ca
 - Sources: scripts/check_scenario_coverage.py, justfile, test/site/requirementsSite/frame.ts.
 - Verification: test/build/test_check_scenario_coverage.py, test/site/requirementsSite/frame.test.ts, test/site/requirementsSite/okfreqChunks.test.ts and test/site/requirementsSite/chunks.test.ts.
 
+### A right-to-left list item has its bullet on the right: SwRS-MDOKFSTUDIO-GFM-003 S2 and S4, SwRS-MDOKFSTUDIO-GFM-001 S3
+
+Reason: CR-737. An Arabic or Hebrew list item kept its bullet or number on the left, because the item never became right-to-left and the indent of a list was on the left only. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-GFM-003 (proposed): the normative sentence says that a list item leaves room for its bullet where its text starts; S2 says that the first paragraph or heading of an item takes the direction of the item; S4 is new, for the bullet, number and box of a right-to-left item.
+- SwRS-MDOKFSTUDIO-GFM-001 (proposed): S3 puts the 2em indent on the side where an item starts.
+- SwRS-MDOKFSTUDIO-GFM-003 S5 (new): the code, tables and other blocks of a right-to-left item stay left-to-right; inline code, formulas and code blocks read left to right in any right-to-left text. S2 limits "a div gets no dir" to a div outside a list item.
+- Verification: test/page/listDirectionInChromium.test.ts and test/security/html-policy.test.ts.
+
 ### A code cell shows no +++ paragraph: SwRS-MDOKFSTUDIO-MYST-030 S1
 
 Reason: CR-735. The preview showed a `+++` paragraph above the code of every `{code-cell}`, which the parser returns as a `block`, the node type of a `+++` line. No approved requirement changes.

@@ -580,6 +580,29 @@ ${TOOLBAR_FLOAT_CSS}
   padding-inline-start: 2em;
 }
 
+/* The indent of a list is on its own starting side. An item of the other direction (an Arabic item
+   in an English list) has its bullet on the other side, so it gets the indent there too. The lists of
+   the properties table draw their own dash inside the item. */
+#sphinx-myst-preview-content :is(ul, ol):not(.okf-list-preview):dir(ltr) > li:dir(rtl),
+#sphinx-myst-preview-content :is(ul, ol):not(.okf-list-preview):dir(rtl) > li:dir(ltr) {
+  margin-inline-start: 2em;
+}
+
+/* A block that stays left-to-right in a right-to-left item (code, a table) stays on the left too. */
+#sphinx-myst-preview-content li:dir(rtl) > [dir="ltr"] {
+  margin-right: auto;
+}
+
+#sphinx-myst-preview-content li:dir(rtl) > img[dir="ltr"] {
+  display: block;
+}
+
+/* Code and formulas read left to right in right-to-left text too, else their punctuation moves. */
+#sphinx-myst-preview-content :is(pre, code, .math, .math-inline, .math-display):dir(rtl) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
 #sphinx-myst-preview-content li {
   margin: 0.2em 0;
 }
@@ -597,7 +620,8 @@ ${TOOLBAR_FLOAT_CSS}
 #sphinx-myst-preview-content input.myst-checkbox {
   width: 1em;
   height: 1em;
-  margin: 0 0.35em 0 0;
+  margin: 0;
+  margin-inline-end: 0.35em;
   vertical-align: -0.125em;
   accent-color: var(--studio-focusBorder, #007fd4);
   cursor: pointer;
@@ -624,7 +648,8 @@ ${TOOLBAR_FLOAT_CSS}
   box-sizing: border-box;
   width: 1em;
   height: 1em;
-  margin: 0 0.35em 0 0;
+  margin: 0;
+  margin-inline-end: 0.35em;
   vertical-align: -0.125em;
   border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
   border-radius: 50%;

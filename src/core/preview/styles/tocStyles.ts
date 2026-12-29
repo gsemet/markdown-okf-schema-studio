@@ -1,4 +1,5 @@
 // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-013
+// @implements_req SwRS-MDOKFSTUDIO-GFM-003 — an entry of the other direction than its list
 /**
  * The `[TOC]` / `[[_TOC_]]` / `{contents}` table of contents (`mystToc.ts`): a plain nested list in read mode, and in edit
  * mode an admonition-like box titled with the literal marker that hides the generated list.
@@ -11,6 +12,9 @@ export const TOC_CSS = `
 /* Read mode: the nested list of links; a document without headings shows nothing. */
 ${CONTENT} nav.okf-toc { margin: 0.6em 0; }
 ${CONTENT} nav.okf-toc ul { margin: 0.2em 0; padding-inline-start: 1.4em; }
+/* An entry of the other direction than its list has its bullet on the other side. */
+${CONTENT} nav.okf-toc ul:dir(ltr) > li:dir(rtl),
+${CONTENT} nav.okf-toc ul:dir(rtl) > li:dir(ltr) { margin-inline-start: 1.4em; }
 ${CONTENT} nav.okf-toc.okf-toc--empty { display: none; }
 
 /* Edit mode shows the block like an admonition, titled with its literal marker; the list is not

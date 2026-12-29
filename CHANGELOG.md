@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: in a list, an Arabic or Hebrew item now has its bullet, number or box on the right, beside its text, in the preview and in an exported HTML file; the code, tables and other blocks of such an item stay left-to-right, and in any Arabic or Hebrew text inline code, formulas and code blocks are no longer painted with their punctuation moved; export again a file exported before (CR-737 right-to-left-list-bullet)
 - fix: a `{code-cell}` no longer shows a `+++` line above its code (CR-735 a-code-cell-shows-no-stray-line)
 - feat: a comment can name a box, an arrow or a group of a Mermaid sequence, class, state or ER diagram too, as on a flowchart: a participant, a message, a class, a relation, a state, a transition, an entity or a relationship is picked in the drawing, highlighted and found again when the diagram changes; version 0.2 of CFM defines these targets (CR-731 comment-an-element-of-the-other-diagram)
 - perf: on a long document with many comment threads, listing the threads and adding a comment no longer freeze VS Code; the reading of the document now runs in the background (2 MB document with 400 threads written in it, longest time the extension was busy without answering: listing 3.2 s → 0.02 s, a new comment 4.4 s → 0.03 s; medians of 3 in Node, on one loaded machine) (CR-728 comment-threads-off-the-host-thread)
