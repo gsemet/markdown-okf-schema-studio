@@ -89,6 +89,15 @@ test("CR 733 C2: a sequence diagram lists participants, messages and titled or c
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-088#S9
+test("CR 733: a box title after an ideographic space or a form feed is stored whole, where it stands", () => {
+  for (const blank of ["\u3000", "\f"]) {
+    const source = uml(`box ${blank}Fleet #pink`, "participant A", "end box");
+    assert.deepEqual(readDiagram(source, "plantuml")?.elements.map(shown),
+      ["subgraph - \"Fleet\" 2:6-2:10", "box A \"A\" 3:13-3:13"], JSON.stringify(blank));
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-088#S9
 test("CR 733 C22: messages from and to the outside keep its sign, and a self message and a return", () => {
   const source = uml("[-> A : in", "A ->] : out", "?-> A", "A -> A : self", "[o-> A : o", "A ->o] : p", "return r");
   assert.deepEqual(named(source), [
