@@ -317,9 +317,18 @@ function nextDoubleDollar(source: string, start: number): number {
   return -1;
 }
 
+/**
+ * Whether only up to three spaces stand between the start of the line and `index`. At most four
+ * characters are read, so a long line is not read again at each of its backticks.
+ */
+function opensLine(source: string, index: number): boolean {
+  let cursor = index - 1;
+  while (cursor >= 0 && index - cursor <= 3 && source.charCodeAt(cursor) === 32) cursor -= 1;
+  return cursor < 0 || source.charCodeAt(cursor) === 10;
+}
+
 function closingFence(source: string, index: number): number | undefined {
-  const lineStart = source.lastIndexOf("\n", index - 1) + 1;
-  if (!/^ {0,3}$/u.test(source.slice(lineStart, index))) return undefined;
+  if (!opensLine(source, index)) return undefined;
   const marker = source[index];
   if (marker !== "`" && marker !== "~") return undefined;
   let markerEnd = index;
@@ -343,23 +352,48 @@ function closingFence(source: string, index: number): number | undefined {
   return source.length;
 }
 
-function protectedRegionEnd(source: string, index: number): number | undefined {
+/** By the end of each run of backticks, the length of the longest run after it. */
+function longestRunsAfter(source: string): Map<number, number> {
+  const after = new Map<number, number>();
+  let longest = 0;
+  for (let end = source.lastIndexOf("`") + 1; end > 0; ) {
+    let start = end - 1;
+    while (source.charCodeAt(start - 1) === 96) start -= 1;
+    after.set(end, longest);
+    longest = Math.max(longest, end - start);
+    end = start > 0 ? source.lastIndexOf("`", start - 1) + 1 : 0;
+  }
+  return after;
+}
+
+/** What one reading of a source knows of the text ahead, so that no search reads it twice. */
+interface Ahead {
+  /** The last `>` of the source: past it, no search for one is made. */
+  readonly lastClose: number;
+  /** {@link longestRunsAfter} of the source, built at the first run of backticks that stays open. */
+  runsAfter?: ReadonlyMap<number, number>;
+}
+
+function protectedRegionEnd(source: string, index: number, ahead: Ahead): number | undefined {
   if (source[index] === "`" && !isEscapedDollar(source, index)) {
     const fenceEnd = closingFence(source, index);
     if (fenceEnd !== undefined) return fenceEnd;
     let markerEnd = index;
-    while (source[markerEnd] === "`") markerEnd += 1;
+    while (source.charCodeAt(markerEnd) === 96) markerEnd += 1;
     const marker = source.slice(index, markerEnd);
-    const end = source.indexOf(marker, markerEnd);
+    const later = ahead.runsAfter?.get(markerEnd);
+    const end = later !== undefined && later < marker.length ? -1 : source.indexOf(marker, markerEnd);
     if (end >= 0) return end + marker.length;
+    // No later run is as long as this one: its next positions that cannot close either are skipped.
+    ahead.runsAfter ??= longestRunsAfter(source);
+    return markerEnd - ahead.runsAfter.get(markerEnd)!;
   }
   if (source.startsWith("<!--", index)) {
     const end = source.indexOf("-->", index + 4);
     return end < 0 ? source.length : end + 3;
   }
-  if (source[index] === "<" && /[A-Za-z/!?]/u.test(source[index + 1] ?? "")) {
-    const end = source.indexOf(">", index + 1);
-    if (end >= 0) return end + 1;
+  if (source[index] === "<" && index < ahead.lastClose && /[A-Za-z/!?]/u.test(source[index + 1] ?? "")) {
+    return source.indexOf(">", index + 1) + 1;
   }
   return undefined;
 }
@@ -370,6 +404,7 @@ export function prepareDollarAmounts(source: string): string {
   if (!source.includes("$")) return source;
   let prepared = "";
   let copied = 0;
+  const ahead: Ahead = { lastClose: source.lastIndexOf(">") };
   for (let index = 0; index < source.length; ) {
     const ch = source.charCodeAt(index);
     // Fast skip over ordinary characters: only `` ` ``, `<`, and `$` can open a protected region or math.
@@ -377,7 +412,7 @@ export function prepareDollarAmounts(source: string): string {
       index += 1;
       continue;
     }
-    const protectedEnd = protectedRegionEnd(source, index);
+    const protectedEnd = protectedRegionEnd(source, index, ahead);
     if (protectedEnd !== undefined) {
       index = protectedEnd;
       continue;

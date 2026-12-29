@@ -34,6 +34,7 @@ tested_in_files:
 - test/core/comments/imageTarget.test.ts
 - test/page/imageFramesInChromium.test.ts
 - test/page/imageFramesShownInChromium.test.ts
+- test/security/renderDepth.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

@@ -169,6 +169,7 @@ function escapeAttr(value: string): string {
   return last === 0 ? value : out + value.slice(last);
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-009
 function serializeHastNode(node: HastNode, parts: string[], rawParent: boolean): void {
   const type = node.type;
   if (type === "text") {
@@ -177,7 +178,14 @@ function serializeHastNode(node: HastNode, parts: string[], rawParent: boolean):
     return;
   }
   if (type === "element") {
-    const tag = node.tagName ?? "div";
+    const named = node.tagName ?? "div";
+    // A tag alone, of a raw HTML element taken out of a tree too deep to walk (`capTreeDepth`).
+    if (named.startsWith("</")) {
+      parts.push(named, ">");
+      return;
+    }
+    const openingOnly = named.startsWith("<");
+    const tag = openingOnly ? named.slice(1) : named;
     parts.push("<", tag);
     const props = node.properties;
     if (props) {
@@ -200,7 +208,7 @@ function serializeHastNode(node: HastNode, parts: string[], rawParent: boolean):
       }
     }
     parts.push(">");
-    if (VOID_ELEMENTS.has(tag)) return;
+    if (openingOnly || VOID_ELEMENTS.has(tag)) return;
     const children = node.children;
     if (children && children.length > 0) {
       const isRaw = tag === "script" || tag === "style";

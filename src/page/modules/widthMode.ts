@@ -156,10 +156,10 @@ export function installWidthMode(
   };
 
   const eligibleWrappers = (content: HTMLElement): Element[] => {
-    const wrappers: Element[] = [];
+    const wrappers = new Set<Element>();
     for (const element of Array.from(content.querySelectorAll("table, figure, img, pre, .myst-mermaid-diagram, .myst-diagram"))) {
       const wrapper = wrapperOf(element, content);
-      if (!wrapper || wrappers.includes(wrapper)) continue;
+      if (!wrapper || wrappers.has(wrapper)) continue;
       // A figure sized in %, em or rem asks for a size relative to the column: it never breaks out,
       // nor does a paragraph whose images all are.
       const sizing = sizedElements(wrapper);
@@ -169,9 +169,9 @@ export function installWidthMode(
         || Array.from(wrapper.querySelectorAll?.("textarea") ?? []).some(
           (field) => !field.closest?.("[data-sphinx-preview-table-cell-editor]"),
         )) continue;
-      wrappers.push(wrapper);
+      wrappers.add(wrapper);
     }
-    return wrappers;
+    return Array.from(wrappers);
   };
 
   // The boxes scrolled sideways: each wrapper, and the table or code block inside a wrapper that
@@ -246,6 +246,24 @@ export function installWidthMode(
     return plan;
   };
 
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-022
+  /**
+   * The width of one character of the body font in the first cell of each plan. The probes are all
+   * added, then all read, then all removed: one layout for the pass, not two for each table.
+   */
+  const characterWidths = (planned: TablePlan[]): number[] => {
+    const probes = planned.map((plan) => {
+      const probe = document.createElement("span");
+      probe.textContent = "0".repeat(proseMinimumCharacters);
+      probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap";
+      plan.grid[0][0].appendChild(probe);
+      return probe;
+    });
+    const measures = probes.map((probe) => probe.getBoundingClientRect().width / proseMinimumCharacters);
+    for (const probe of probes) probe.remove();
+    return measures;
+  };
+
   // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-025
   /**
    * The width a planned table needs at the least, read while it is uncapped: a token column or a
@@ -253,13 +271,7 @@ export function installWidthMode(
    * the body font (calibrated so that the reviewed cases keep their verdicts), or its longest
    * unbroken word when that is longer.
    */
-  const tableMinimum = (plan: TablePlan): number => {
-    const probe = document.createElement("span");
-    probe.textContent = "0".repeat(proseMinimumCharacters);
-    probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap";
-    plan.grid[0][0].appendChild(probe);
-    const characterWidth = probe.getBoundingClientRect().width / proseMinimumCharacters;
-    probe.remove();
+  const tableMinimum = (plan: TablePlan, characterWidth: number): number => {
     let minimum = 0;
     plan.grid[0].forEach((_, column) => {
       const cells = plan.grid.map((cellRow) => cellRow[column]);
@@ -420,9 +432,11 @@ export function installWidthMode(
     }
     // A table whose minimums fit the column stays in it (LAYOUT-044), whatever its natural width.
     const stays = new Set<Element>();
-    for (const [wrapper, plan] of plans) {
-      if (!held.has(wrapper) && tableMinimum(plan) <= column + 1) stays.add(wrapper);
-    }
+    const planned = [...plans].filter(([wrapper]) => !held.has(wrapper));
+    const widthsOfCharacter = characterWidths(planned.map(([, plan]) => plan));
+    planned.forEach(([wrapper, plan], index) => {
+      if (tableMinimum(plan, widthsOfCharacter[index]) <= column + 1) stays.add(wrapper);
+    });
     // The code blocks whose code overflows: a 1 px overflow already shows a whole scroll bar.
     const overflowing = new Set<Element>();
     const widths = measured.map((wrapper) => {
@@ -456,7 +470,8 @@ export function installWidthMode(
       marked.add(wrapper);
     });
     restoreScroll(scrolled);
-    verdicts.remember(wrappers.filter((wrapper) => !hasCellEditor(wrapper)));
+    // Nothing wrote into a held element since `keep` read it: its content is not read again.
+    verdicts.remember(wrappers.filter((wrapper) => !hasCellEditor(wrapper)), held);
   };
 
   // @implements_req SwRS-MDOKFSTUDIO-WORK-015

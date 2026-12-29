@@ -7,6 +7,7 @@
 import { type DefaultTreeAdapterMap, parseFragment } from "parse5";
 
 import { diagramKindOfFence } from "../render/diagramKinds";
+import { walkHtml } from "../render/htmlWalk";
 import { neutralizeDirectiveErrors } from "../render/mystDirectiveErrors";
 import { MYST_PARSE_OPTIONS, type MystEngine } from "../render/mystEngine";
 import { expandVersionAdmonitions } from "../render/mystBlockTransforms";
@@ -79,20 +80,25 @@ function countBeforeMarker(
   outside: readonly string[],
   counts: (element: ShownElement) => boolean,
 ): number {
-  let count = 0;
-  const reachesMarker = (node: DefaultTreeAdapterMap["node"], parent: string, counted: boolean): boolean => {
-    if (!("attrs" in node)) return false;
-    const attributes = new Map(node.attrs.map((attribute) => [attribute.name, attribute.value]));
-    if (attributes.get("data-okf-comment-start") === threadId) return true;
-    const classes = (attributes.get("class") ?? "").split(/\s+/u);
-    const ofDocument = counted && !outside.some((name) => classes.includes(name))
-      && !NOT_DOCUMENT_CODE_ATTRIBUTES.some((name) => attributes.has(name));
-    if (ofDocument && counts({ tag: node.tagName, parent, classes, attributes })) count += 1;
-    return node.childNodes.some((child) => reachesMarker(child, node.tagName, ofDocument));
-  };
   for (const element of parseFragment(html).childNodes) {
-    count = 0;
-    if (reachesMarker(element, "", true)) return count;
+    let count = 0;
+    let reached = false;
+    walkHtml<DefaultTreeAdapterMap["node"], { parent: string; counted: boolean }>(
+      [element],
+      { parent: "", counted: true },
+      (node, { parent, counted }) => {
+        if (reached || !("attrs" in node)) return undefined;
+        const attributes = new Map(node.attrs.map((attribute) => [attribute.name, attribute.value]));
+        reached = attributes.get("data-okf-comment-start") === threadId;
+        if (reached) return undefined;
+        const classes = (attributes.get("class") ?? "").split(/\s+/u);
+        const ofDocument = counted && !outside.some((name) => classes.includes(name))
+          && !NOT_DOCUMENT_CODE_ATTRIBUTES.some((name) => attributes.has(name));
+        if (ofDocument && counts({ tag: node.tagName, parent, classes, attributes })) count += 1;
+        return { parent: node.tagName, counted: ofDocument };
+      },
+    );
+    if (reached) return count;
   }
   return 0;
 }

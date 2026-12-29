@@ -2,6 +2,7 @@ import * as path from "../path/hostPath";
 
 import { parse, serialize } from "parse5";
 
+import { walkHtml } from "./htmlWalk";
 import type { PlantUmlFiles, PlantUmlProcesses } from "./plantUmlHost";
 import type { RenderDiagnostic } from "./mystRenderer";
 import type { PolicyFiles } from "../security/resource-policy";
@@ -194,23 +195,29 @@ function hasClass(node: HtmlNode, className: string): boolean {
   return (attr(node, "class")?.value ?? "").split(/\s+/u).includes(className);
 }
 
-function textContent(node: HtmlNode): string {
-  if (node.value !== undefined) {
-    return node.value;
-  }
-  return (node.childNodes ?? []).map(textContent).join("");
+function textContent(root: HtmlNode): string {
+  let text = "";
+  walkHtml([root], true, (node) => {
+    if (node.value === undefined) return true;
+    text += node.value;
+    return undefined;
+  });
+  return text;
 }
 
-function collectSources(node: HtmlNode, inheritedLine: number | undefined, output: PlantUmlSource[]): void {
-  const lineValue = attr(node, "data-line")?.value;
-  const line = lineValue && /^[1-9]\d*$/u.test(lineValue) ? Number(lineValue) : inheritedLine;
-  if (hasClass(node, "myst-plantuml-diagram")) {
-    output.push({ source: textContent(node).trim(), ...(line === undefined ? {} : { line }) });
-    return;
-  }
-  for (const child of node.childNodes ?? []) {
-    collectSources(child, line, output);
-  }
+/** The diagrams of the page in order, each with the line of the nearest element that has one. */
+function collectSources(document: HtmlNode): PlantUmlSource[] {
+  const sources: PlantUmlSource[] = [];
+  walkHtml<HtmlNode, { line?: number }>([document], {}, (node, inherited) => {
+    const lineValue = attr(node, "data-line")?.value;
+    const line = lineValue && /^[1-9]\d*$/u.test(lineValue) ? Number(lineValue) : inherited.line;
+    if (hasClass(node, "myst-plantuml-diagram")) {
+      sources.push({ source: textContent(node).trim(), ...(line === undefined ? {} : { line }) });
+      return undefined;
+    }
+    return { line };
+  });
+  return sources;
 }
 
 function diagnostic(message: string, line?: number): RenderDiagnostic {
@@ -404,8 +411,7 @@ export async function renderPlantUmlDiagrams(
   html: string,
   options: PlantUmlRenderOptions,
 ): Promise<PlantUmlRenderResult> {
-  const sources: PlantUmlSource[] = [];
-  collectSources(parse(html) as unknown as HtmlNode, undefined, sources);
+  const sources = collectSources(parse(html) as unknown as HtmlNode);
   if (sources.length === 0) {
     return { diagrams: [], diagnostics: [] };
   }

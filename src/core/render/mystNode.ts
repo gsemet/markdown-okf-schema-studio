@@ -63,6 +63,58 @@ export function mergeProperties(node: MystNode, properties: Record<string, unkno
   };
 }
 
+/**
+ * The most levels of nodes below the root that the passes read. The passes and the HTML writer walk the
+ * tree by recursion, which overflows the stack of the main thread near two thousand levels. The page
+ * sanitizer cuts at 256 elements, with a visible marker (SwRS-MDOKFSTUDIO-TRUST-009), and a tree has at
+ * most two levels for one element: what is nested deeper is not shown.
+ */
+export const MAX_TREE_DEPTH = 600;
+
+/** From this depth raw HTML elements leave the tree (see {@link spreadElements}): 100 levels stay for their content. */
+const SPREAD_DEPTH = MAX_TREE_DEPTH - 100;
+
+/**
+ * `nodes` with each raw HTML element replaced by its opening tag, its content and its closing tag, side by
+ * side, at every level and without recursion. The writer writes the same HTML, so the page stays the same:
+ * what the HTML parser closes by itself (`<p>`, `<li>`, `<dt>`, `<dd>`, headings, links) is shown whole,
+ * and what it really nests is cut by the sanitizer. A tag alone is an element named `<li` or `</li`.
+ */
+function spreadElements(nodes: MystNode[]): MystNode[] {
+  const row: MystNode[] = [];
+  const pending = [...nodes].reverse();
+  for (let node = pending.pop(); node; node = pending.pop()) {
+    if (node.type !== "rawHtmlElement" || !node.children?.length) {
+      row.push(node);
+      continue;
+    }
+    const name = String(node.data?.hName);
+    pending.push({ type: node.type, data: { hName: `</${name}` }, children: [] });
+    for (let index = node.children.length - 1; index >= 0; index -= 1) pending.push(node.children[index]!);
+    node.data = { ...node.data, hName: `<${name}` };
+    node.children = [];
+    row.push(node);
+  }
+  return row;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-TRUST-009
+/**
+ * Bounds, in place and without recursion, the depth of a tree: from {@link SPREAD_DEPTH} raw HTML elements
+ * are written as tags side by side, and what is still nested below {@link MAX_TREE_DEPTH} is removed.
+ */
+export function capTreeDepth(root: MystNode): MystNode {
+  const pending: Array<[MystNode, number]> = [[root, 0]];
+  for (let next = pending.pop(); next; next = pending.pop()) {
+    const [node, depth] = next;
+    if (!node.children) continue;
+    if (depth >= SPREAD_DEPTH) node.children = spreadElements(node.children);
+    if (depth > MAX_TREE_DEPTH) node.children = [];
+    else for (const child of node.children) pending.push([child, depth + 1]);
+  }
+  return root;
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-WORK-033
 /**
  * The marker line attributes (`data-okf-marker-line`, `data-okf-marker-end-line`) of a node, from its

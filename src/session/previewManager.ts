@@ -152,6 +152,7 @@ export class PreviewManager {
       adopt: (session) => {
         this.live.add(session);
         this.activeSession = session;
+        this.syncPreviewVisibility();
       },
       releaseGroupLock: (session) => this.releaseGroupLock(session),
     });
@@ -207,6 +208,13 @@ export class PreviewManager {
     const result = this.dispatcher.handle(session, value);
     this.syncEditingContext();
     return result;
+  }
+
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-004
+  /** Tells the renderer whether a preview is visible: its idle thread stays while one is. */
+  public syncPreviewVisibility(): void {
+    const visible = [...this.live].some((candidate) => !candidate.disposed && candidate.panel.visible);
+    this.host.previewRenderer?.setAnyPreviewVisible?.(visible);
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-003
@@ -697,6 +705,7 @@ export class PreviewManager {
       session.panel.dispose();
     }
     this.syncEditingContext();
+    this.syncPreviewVisibility();
   }
 
   /** Disposes every session (their panels too when `disposePanels`). */

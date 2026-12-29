@@ -179,6 +179,7 @@ export class SessionFactory {
           session.lockedColumn = panel.column;
         }
         manager.syncEditingContext();
+        manager.syncPreviewVisibility();
         const becameVisible = panel.visible && !wasVisible;
         wasVisible = panel.visible;
         if (becameVisible) {

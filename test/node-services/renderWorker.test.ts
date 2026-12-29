@@ -429,3 +429,30 @@ test("disposing the renderer cancels the comment jobs, the running one and the w
   await assert.rejects(running, RenderCanceledError);
   await assert.rejects(waiting, RenderCanceledError);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-004#S5
+test("the idle thread stays while a preview is visible; its idle time starts when none is", async (context) => {
+  const root = workspace(context);
+  const pastIdleTime = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 500));
+  const renderer = createWorkerRenderer({ idleMs: 40 });
+  context.after(() => renderer.dispose());
+  renderer.setAnyPreviewVisible?.(true);
+  await renderer.render(input(root, "# One\n"));
+  await pastIdleTime();
+  await renderer.render(input(root, "# Two\n"));
+  assert.equal(renderer.stats().started, 1, "a visible preview keeps the thread past the idle time");
+
+  await pastIdleTime();
+  renderer.setAnyPreviewVisible?.(false);
+  await renderer.render(input(root, "# Three\n"));
+  assert.equal(renderer.stats().started, 1, "the idle time starts when the last preview is hidden, not at the last render");
+
+  renderer.setAnyPreviewVisible?.(true);
+  await pastIdleTime();
+  renderer.setAnyPreviewVisible?.(false);
+  await pastIdleTime();
+  await renderer.render(input(root, "# Four\n"));
+  assert.equal(renderer.stats().started, 2, "with no visible preview the thread stops after the idle time");
+  assert.equal(renderer.stats().workerRenders, 4);
+  assert.equal(renderer.stats().fallbackRenders, 0);
+});

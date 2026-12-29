@@ -8,8 +8,10 @@ import { parseFragment, serialize } from "parse5";
 
 import { sanitizeTableStyle } from "../security/html-sanitizer";
 import { neutraliseDisallowedHtml } from "./disallowedHtml";
+import { walkHtml } from "./htmlWalk";
 import {
   containsRawTable,
+  MAX_TREE_DEPTH,
   markerLineProperties,
   mergeProperties,
   type MystNode,
@@ -63,7 +65,10 @@ function countRawTables(node: RawHtmlNode): number {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-GFM-017
-function rawHtmlChildren(node: RawHtmlNode): unknown[] {
+function rawHtmlChildren(node: RawHtmlNode, depth = 0): unknown[] {
+  // The page sanitizer cuts far higher: what is removed here is never shown.
+  if (depth > MAX_TREE_DEPTH) return [];
+  const nested = (): unknown[] => (node.childNodes ?? []).flatMap((child) => rawHtmlChildren(child, depth + 1));
   if (node.nodeName === "#text") {
     return [{ type: "text", value: node.value ?? "" }];
   }
@@ -73,13 +78,13 @@ function rawHtmlChildren(node: RawHtmlNode): unknown[] {
 
   const tagName = node.tagName?.toLowerCase();
   if (!tagName) {
-    return (node.childNodes ?? []).flatMap(rawHtmlChildren);
+    return nested();
   }
   if (BLOCKED_HTML_TABLE_TAGS.has(tagName)) {
     return [];
   }
 
-  const children = (node.childNodes ?? []).flatMap(rawHtmlChildren);
+  const children = nested();
   if (!SAFE_HTML_TABLE_TAGS.has(tagName)) {
     return children;
   }
@@ -213,13 +218,13 @@ function setHtmlAttribute(node: RawHtmlNode, name: string, value: string): void 
 // @implements_req SwRS-MDOKFSTUDIO-MYST-015
 /** Removes the source lines of everything inside a list-table: a click anywhere edits the table. */
 function stripSourceLines(table: RawHtmlNode): void {
-  for (const child of table.childNodes ?? []) {
-    if (child.attrs) {
-      child.attrs = child.attrs.filter((attribute) =>
+  walkHtml(table.childNodes ?? [], true, (node) => {
+    if (node.attrs) {
+      node.attrs = node.attrs.filter((attribute) =>
         attribute.name !== "data-line" && attribute.name !== "data-end-line");
     }
-    stripSourceLines(child);
-  }
+    return true;
+  });
 }
 
 const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
@@ -260,7 +265,7 @@ function setHeaderRows(table: RawHtmlNode, headerRows: number): void {
 /** `:widths:` as a `<colgroup>`; the sanitizer turns each width into a stylesheet rule. */
 function addColumnWidths(table: RawHtmlNode, widths: number[] | undefined): void {
   if (!widths || widths.length === 0) return;
-  const firstRow = findRawRow(table);
+  const firstRow = rawRows(table)[0];
   const columns = (firstRow?.childNodes ?? []).filter((child) =>
     ["th", "td"].includes(child.tagName?.toLowerCase() ?? "")).length;
   if (columns !== widths.length) return;
@@ -281,13 +286,15 @@ function addColumnWidths(table: RawHtmlNode, widths: number[] | undefined): void
   table.childNodes = [colgroup, ...(table.childNodes ?? [])];
 }
 
-function findRawRow(node: RawHtmlNode): RawHtmlNode | undefined {
-  for (const child of node.childNodes ?? []) {
-    if (child.tagName?.toLowerCase() === "tr") return child;
-    const nested = child.tagName?.toLowerCase() === "table" ? undefined : findRawRow(child);
-    if (nested) return nested;
-  }
-  return undefined;
+/** The rows of a table, in order: those of a table nested in it are not its rows. */
+function rawRows(table: RawHtmlNode): RawHtmlNode[] {
+  const rows: RawHtmlNode[] = [];
+  walkHtml(table.childNodes ?? [], true, (node) => {
+    const tag = node.tagName?.toLowerCase();
+    if (tag === "tr") rows.push(node);
+    return tag === "tr" || tag === "table" ? undefined : true;
+  });
+  return rows;
 }
 
 /**
@@ -361,7 +368,7 @@ export function applyTableAlignments(
   const fragment = parseFragment(html);
   let tableIndex = 0;
 
-  const visit = (node: RawHtmlNode): void => {
+  walkHtml([fragment as unknown as RawHtmlNode], true, (node) => {
     if (node.tagName?.toLowerCase() === "table") {
       const alignment = alignments[tableIndex];
       tableIndex += 1;
@@ -386,17 +393,7 @@ export function applyTableAlignments(
       if (alignment?.headerRows !== undefined) setHeaderRows(node, alignment.headerRows);
       if (alignment?.listTable === true) addColumnWidths(node, alignment.widths);
 
-      const rows: RawHtmlNode[] = [];
-      const collectRows = (parent: RawHtmlNode): void => {
-        for (const child of parent.childNodes ?? []) {
-          if (child.tagName?.toLowerCase() === "tr") {
-            rows.push(child);
-          } else if (child.tagName?.toLowerCase() !== "table") {
-            collectRows(child);
-          }
-        }
-      };
-      collectRows(node);
+      const rows = rawRows(node);
       rows.forEach((row, index) => {
         const rowLine = alignment?.rowLines?.[index];
         if (rowLine !== undefined) setHtmlAttribute(row, "data-okf-marker-line", String(rowLine));
@@ -412,11 +409,7 @@ export function applyTableAlignments(
         });
       }
     }
-    for (const child of node.childNodes ?? []) {
-      visit(child);
-    }
-  };
-
-  visit(fragment as unknown as RawHtmlNode);
+    return true;
+  });
   return serialize(fragment);
 }

@@ -16,6 +16,7 @@ import MarkdownIt from "markdown-it";
 import { type DefaultTreeAdapterMap, parseFragment } from "parse5";
 
 import { diagramKindOfImageUrl } from "../render/diagramKinds";
+import { walkHtml } from "../render/htmlWalk";
 import type { MystNode } from "../render/mystNode";
 import { sanitizeSvg } from "../security/svgSanitizer";
 
@@ -53,15 +54,13 @@ function themeSources(image: Element): string[] {
 function htmlImages(html: string): Written[] {
   if (!/<img/iu.test(html)) return [];
   const found: Written[] = [];
-  const visit = (node: DefaultTreeAdapterMap["node"]): void => {
-    if (!("childNodes" in node)) return;
+  walkHtml<DefaultTreeAdapterMap["node"], true>([parseFragment(html)], true, (node) => {
     if ("tagName" in node && node.tagName === "img") {
       const others = themeSources(node);
       found.push({ url: attributeOf(node, "src") ?? "", ...(others.length > 0 ? { others } : {}) });
     }
-    node.childNodes.forEach(visit);
-  };
-  visit(parseFragment(html));
+    return true;
+  });
   return found;
 }
 

@@ -35,6 +35,8 @@ scenarios:
   title: Placing the blocks reads the page a fixed number of times
 - id: S9
   title: Placing the blocks does not search every block for each run
+- id: S10
+  title: Footnote label lines are found in one read of the document
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -47,6 +49,7 @@ implemented_in_files:
 - src/core/preview/styles/editModeStyles.ts
 - src/core/render/mystBlockTransforms.ts
 - src/core/render/mystBoxLines.ts
+- src/core/render/mystFootnotes.ts
 - src/core/render/mystNormalize.ts
 - src/core/render/mystRenderer.ts
 - src/core/render/renderPipeline.ts
@@ -59,6 +62,7 @@ tested_in_files:
 - test/core/mapping/quoteBlankRuns.test.ts
 - test/core/render/blankRunsInLists.test.ts
 - test/core/render/blankRunsList.test.ts
+- test/core/render/footnoteCost.test.ts
 - test/core/render/lineMarkerCodeLines.test.ts
 - test/page/blankRunSearch.test.ts
 - test/page/runtimeBlankLines.test.ts
@@ -131,6 +135,13 @@ in reading mode or in the export.
 - WHEN the runs are placed, by turning edit mode on on each page and by searching the blocks of each list for each of its runs
 - THEN the large page makes at most 5 times the reads of the attributes of its top-level blocks that the small page makes, and each run of the lists gets the holder and the neighbour blocks that a search through every block finds
 
+### Scenario S10 (boundary): Footnote label lines are found in one read of the document
+
+- GIVEN a document with many footnote definitions
+- WHEN the preview finds the line of each footnote label, to tell which lines are blank
+- THEN each line of the document is read once, whatever the number of definitions
+- AND the lines found are the same as before
+
 ### Verification notes
 
 - Method: test/core/mapping/blankRuns.test.ts (the blank lines of a message in a thread block are no run; shownBlankLines: N-1 blocks, the end of the body, line 1, a body of only blank lines, quote runs, CR LF, lone CR, no-break space; a line of text then six blank lines), test/core/render/blankRunsList.test.ts (the hidden list of shown lines, the issue's case "2-7"), test/core/export (the attributes are dropped), test/core/render/blankRunsList.test.ts (`a code or math directive holds the blank lines of its body, at the top level too`).
@@ -139,6 +150,7 @@ in reading mode or in the export.
 - Method: the list cases of test/page/runtimeBlankLines.test.ts, test/core/render/blankRunsInLists.test.ts (the ranges the page reads), test/visual/capture_blank_lines_block.py (the blocks in their items, none in a fence).
 - Method: test/page/runtimeBlankLinesContainers.test.ts (the block inside each container, the cases that show nothing, the reads of the page on a render and when edit mode is turned on, and the lookups of the front matter section, each at two page sizes).
 - Method: test/page/runtimeBlankLinesContainers.test.ts (the attribute reads of the top-level blocks at two page sizes), test/page/blankRunSearch.test.ts (generated lists of blocks and runs from a fixed seed, against a plain copy of the search that goes through every block).
+- Method: test/core/render/footnoteCost.test.ts counts the lines read for each definition at two sizes, and gives the lines of the former search on generated documents (S10).
 - Criteria: only spaces and tabs are blank; the label is "Blank line" and no block shows a line count; the page never trusts authored data-okf-blank-lines.
 
 <!-- okf:links:start -->

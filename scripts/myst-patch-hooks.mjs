@@ -1,4 +1,4 @@
-// Node module customization hook: applies scripts/myst-patches.mjs to the three MyST packages as
+// Node module customization hook: applies scripts/myst-patches.mjs to the MyST packages as
 // they load, so Node-run code sees the patched source without any write to node_modules.
 import { fileURLToPath } from "node:url";
 

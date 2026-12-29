@@ -166,6 +166,7 @@ export function createWorkerRenderer(options: WorkerRendererOptions = {}): Worke
   let nextId = 1;
   let crashes = 0;
   let disposed = false;
+  let previewVisible = false;
 
   const inProcess = (work: WorkerWork): Promise<unknown> => {
     if (work.type === "comment") {
@@ -199,6 +200,15 @@ export function createWorkerRenderer(options: WorkerRendererOptions = {}): Worke
     for (const waiter of waiters.splice(0)) waiter.start();
   };
 
+  /** (Re)starts the idle time of a free worker; none runs while a preview is visible. */
+  const startIdleTime = (handle: Handle): void => {
+    if (handle.idleTimer) clearTimeout(handle.idleTimer);
+    handle.idleTimer = undefined;
+    if (previewVisible) return;
+    handle.idleTimer = setTimeout(() => stop(handle), idleMs);
+    handle.idleTimer.unref();
+  };
+
   const release = (handle: Handle): void => {
     handle.job = undefined;
     const waiter = takeWaiter();
@@ -206,15 +216,14 @@ export function createWorkerRenderer(options: WorkerRendererOptions = {}): Worke
       waiter.start();
       return;
     }
-    // At most one idle worker stays, and only for `idleMs`.
+    // At most one idle worker stays: as long as a preview is visible, then for `idleMs`.
     const idle = [...handles].filter((other) => other !== handle && !other.job);
     if (idle.length > 0 || disposed || stats.disabledReason) {
       stop(handle);
       return;
     }
     handle.worker.unref();
-    handle.idleTimer = setTimeout(() => stop(handle), idleMs);
-    handle.idleTimer.unref();
+    startIdleTime(handle);
   };
 
   const spawn = (): Handle | undefined => {
@@ -375,6 +384,14 @@ export function createWorkerRenderer(options: WorkerRendererOptions = {}): Worke
       if (disposed || stats.disabledReason || !workersEnabled || handles.size > 0) return;
       const handle = spawn();
       if (handle) release(handle);
+    },
+    // @implements_req SwRS-MDOKFSTUDIO-WORK-004
+    setAnyPreviewVisible: (visible) => {
+      if (visible === previewVisible) return;
+      previewVisible = visible;
+      for (const handle of handles) {
+        if (!handle.job) startIdleTime(handle);
+      }
     },
     stats: () => ({ ...stats }),
     dispose: () => {
