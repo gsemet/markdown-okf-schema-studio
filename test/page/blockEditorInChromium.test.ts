@@ -473,9 +473,21 @@ test("a horizontal rule takes a click 10 px off its line and keeps the spacing o
   }
 });
 
-/** A rule under each kind of block, the labelled rule last; enough lines first to clear the floating toolbar. */
-const RULES_BODY = `${"A line.\n\n".repeat(5)}Before the rule.\n\n---\n\n- An item\n\n---\n\n\`\`\`text\ncode\n\`\`\`\n\n---\n\n`
-  + "## A heading\n\n---\n\nBefore the labelled rule.\n\n(my-rule)=\n\n---\n\nAfter the rules.\n";
+/** What can stand above a horizontal rule, each followed by one in `RULES_BODY`. The paragraph is first. */
+const ABOVE_RULES = [
+  ["paragraph", "Before the rule."],
+  ["list", "- An item"],
+  ["code block", "```text\ncode\n```"],
+  ["heading", "## A heading"],
+  ["table", "| a |\n| - |\n| b |"],
+  ["admonition", ":::{note}\nIn a note.\n:::"],
+  ["figure", ":::{figure} missing.png\nA caption.\n:::"],
+  ["card", ":::{card} A card\nIts body.\n:::"],
+  ["quote", "> A quote"],
+  ["labelled rule", "Before the labelled rule.\n\n(my-rule)="],
+] as const;
+/** A rule under each kind of block; enough lines first to clear the floating toolbar. */
+const RULES_BODY = `${"A line.\n\n".repeat(5)}${ABOVE_RULES.map(([, block]) => `${block}\n\n---\n\n`).join("")}After the rules.\n`;
 
 /** A tab on the page of `RULES_BODY`, edit mode on. */
 async function openRules(browser: Browser, pagePath: string): Promise<Page> {
@@ -504,6 +516,43 @@ const rulesAndButtons = (page: Page) => page.evaluate(() =>
     };
   }));
 
+/**
+ * What takes the pointer around the top of each rule's zone, at the left edge of the column and at the centre of each
+ * button: `stolen` lists where something else than the rule does, between the top of the zone and the line; `missed`
+ * the buttons that do not take the pointer at their own centre.
+ */
+const pointerAtRules = (page: Page) => page.evaluate(() => {
+  const stolen: string[] = [];
+  const missed: string[] = [];
+  [...document.querySelectorAll("#sphinx-myst-preview-content hr")].forEach((rule, index) => {
+    rule.scrollIntoView({ block: "center" });
+    let point = rule.previousElementSibling!;
+    while (!point.classList.contains("sphinx-preview-insert-point")) point = point.previousElementSibling!;
+    const zone = rule.getBoundingClientRect();
+    const columns = [{ name: "left edge", x: zone.left + 0.5 }];
+    for (const button of point.querySelectorAll("button.sphinx-preview-move, button.sphinx-preview-delete")) {
+      const { left, right, top, bottom } = button.getBoundingClientRect();
+      const name = button.getAttribute("aria-label")!;
+      const x = (left + right) / 2;
+      if (document.elementFromPoint(x, (top + bottom) / 2) !== button) missed.push(`rule ${index}: ${name}`);
+      columns.push({ name, x });
+    }
+    for (const { name, x } of columns) {
+      let deepest: number | undefined;
+      let taker = "";
+      for (let y = 0.25; y <= 12; y += 0.25) {
+        const hit = document.elementFromPoint(x, zone.top + y);
+        if (hit === rule) continue;
+        deepest = y;
+        taker = hit?.getAttribute("aria-label") ?? hit?.tagName ?? "nothing";
+      }
+      if (deepest !== undefined) stolen.push(`rule ${index}, at the x of ${name}: ${taker} down to ${deepest} px`);
+    }
+  });
+  window.scrollTo(0, 0);
+  return { stolen, missed };
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-134#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-048#S2
 test("the buttons of the insert point in front of a horizontal rule end above the zone of the rule", { timeout: 180_000 }, async (t) => {
@@ -519,7 +568,7 @@ test("the buttons of the insert point in front of a horizontal rule end above th
     }, zoom);
     await drawn(page);
     const rules = await rulesAndButtons(page);
-    assert.equal(rules.length, 5);
+    assert.equal(rules.length, ABOVE_RULES.length);
     rules.forEach(({ ruleTop, up, down, remove }, index) => {
       for (const [name, button] of Object.entries({ up, down, remove })) {
         assert.ok(button.bottom <= ruleTop + 0.01, `rule ${index} at ${zoom} %: ${name} ends ${button.bottom - ruleTop} px into the rule`);
@@ -527,6 +576,11 @@ test("the buttons of the insert point in front of a horizontal rule end above th
       }
       assert.ok(Math.abs(remove.left - down.right) < 0.5, `rule ${index} at ${zoom} %: Delete block touches the down arrow`);
     });
+    // The box is not all that takes the pointer: a glyph larger than its button would too.
+    const { stolen, missed } = await pointerAtRules(page);
+    const under = (text: string) => text.replace(/^rule (\d+)/u, (_, index) => `the rule under the ${ABOVE_RULES[Number(index)]![0]}`);
+    assert.deepEqual(stolen.map(under), [], `at ${zoom} %, the pointer in the zone of a rule reaches the rule`);
+    assert.deepEqual(missed.map(under), [], `at ${zoom} %, each button takes the pointer at its centre`);
   }
 });
 
