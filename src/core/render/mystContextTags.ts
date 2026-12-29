@@ -80,30 +80,38 @@ function literalizeContextTag(node: MystNode): MystNode {
   };
 }
 
-function findContextTagClose(
-  children: MystNode[],
-  openingIndex: number,
-  name: string,
-): number | undefined {
-  const stack = [name];
-  for (let index = openingIndex + 1; index < children.length; index += 1) {
-    const boundary = contextTagBoundary(children[index]);
-    if (!boundary || boundary.kind === "unsupported" || !boundary.name) {
-      continue;
-    }
-    if (boundary.kind === "open") {
-      stack.push(boundary.name);
-      continue;
-    }
-    if (stack.at(-1) !== boundary.name) {
-      return undefined;
-    }
-    stack.pop();
-    if (stack.length === 0) {
-      return index;
-    }
+/**
+ * The closing tag of each opening tag that has one, by index, in one reading: an opening tag has one
+ * when every tag between the two is paired.
+ */
+function pairContextTags(boundaries: ReadonlyArray<ContextTagBoundary | undefined>): Map<number, number> {
+  const closes = new Map<number, number>();
+  let opened: number[] = [];
+  for (const [index, boundary] of boundaries.entries()) {
+    if (boundary?.kind === "open") opened.push(index);
+    if (boundary?.kind !== "close") continue;
+    const last = opened.pop();
+    if (last !== undefined && boundaries[last]!.name === boundary.name) closes.set(last, index);
+    else opened = [];
   }
-  return undefined;
+  return closes;
+}
+
+const endsLine = (node: MystNode | undefined): boolean =>
+  node === undefined || node.type === "break" || (node.type === "text" && /\n[ \t]*$/u.test(node.value ?? ""));
+const startsLine = (node: MystNode | undefined): boolean =>
+  node === undefined || node.type === "break" || (node.type === "text" && /^[ \t]*\n/u.test(node.value ?? ""));
+
+/** The context tags that stand alone on a line of a paragraph, where the page shows nothing of them. */
+function paragraphTags(node: MystNode): ContextTagBoundary[] {
+  // A thread marker shows nothing: a tag with one on its line is still alone on it.
+  const inline = node.type === "paragraph"
+    ? (node.children ?? []).filter((child) => child.type !== "okfComment")
+    : [];
+  return inline.flatMap((child, index) => {
+    const boundary = child.type === "html" ? contextTagBoundary(child) : undefined;
+    return boundary && endsLine(inline[index - 1]) && startsLine(inline[index + 1]) ? [boundary] : [];
+  });
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-MYST-005
@@ -133,29 +141,40 @@ function createContextAdmonition(
 }
 
 // Pairs of sibling tags nest one level per pair: past the depth the tree keeps, they stay text.
-function groupContextTagChildren(children: MystNode[], depth = 0): MystNode[] {
-  const grouped: MystNode[] = [];
-  for (let index = 0; index < children.length; index += 1) {
-    const boundary = contextTagBoundary(children[index]);
-    if (boundary?.kind === "open" && boundary.name && depth < MAX_TREE_DEPTH) {
-      const closingIndex = findContextTagClose(children, index, boundary.name);
-      if (closingIndex !== undefined) {
-        grouped.push(createContextAdmonition(
-          children[index],
-          children[closingIndex],
-          groupContextTagChildren(children.slice(index + 1, closingIndex), depth + 1),
-        ));
-        index = closingIndex;
-        continue;
+// @implements_req SwRS-MDOKFSTUDIO-MYST-005
+function groupContextTagChildren(children: readonly MystNode[]): MystNode[] {
+  const boundaries = children.map(contextTagBoundary);
+  const closes = pairContextTags(boundaries);
+  const group = (start: number, end: number, depth: number): MystNode[] => {
+    const grouped: MystNode[] = [];
+    /** For each name, how many tags that paragraphs above opened no closing tag has taken. */
+    const open = new Map<string, number>();
+    /** Counts a tag; true for a closing tag that takes one of these. */
+    const count = ({ kind, name = "" }: ContextTagBoundary): boolean => {
+      const before = open.get(name) ?? 0;
+      if (kind === "open") open.set(name, before + 1);
+      if (kind !== "close" || before === 0) return false;
+      open.set(name, before - 1);
+      return true;
+    };
+    for (let index = start; index < end; index += 1) {
+      const child = children[index]!;
+      const boundary = boundaries[index];
+      const close = depth < MAX_TREE_DEPTH ? closes.get(index) : undefined;
+      if (close !== undefined) {
+        grouped.push(createContextAdmonition(child, children[close]!, group(index + 1, close, depth + 1)));
+        index = close;
+      } else if (!boundary) {
+        paragraphTags(child).forEach(count);
+        grouped.push(child);
+      } else if (child.type !== "html" || boundary.kind !== "close" || !count(boundary)) {
+        // A counted closing tag goes, and only its own node: its opening tag shows nothing either.
+        grouped.push(literalizeContextTag(child));
       }
     }
-    grouped.push(
-      boundary?.kind === "close" || boundary?.kind === "unsupported"
-        ? literalizeContextTag(children[index])
-        : boundary?.kind === "open" ? literalizeContextTag(children[index]) : children[index],
-    );
-  }
-  return grouped;
+    return grouped;
+  };
+  return group(0, children.length, 0);
 }
 
 /**

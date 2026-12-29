@@ -2,8 +2,8 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { loadEngine } from "../../../src/core/render/mystEngine";
-import { repairGroupedContextTagHtml } from "../../../src/core/render/mystContextTags";
-import type { MystNode } from "../../../src/core/render/mystNode";
+import { normalizeContextTagContainers, repairGroupedContextTagHtml } from "../../../src/core/render/mystContextTags";
+import { MAX_TREE_DEPTH, type MystNode } from "../../../src/core/render/mystNode";
 import { renderPreviewDocument } from "../../../src/core/render/renderPipeline";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
 import { findElements, hasClass, parseHtml } from "./dom";
@@ -74,4 +74,23 @@ test("Markdown below the 256th context tag level is no longer parsed (outline, l
   const result = await render(nested(300, content));
   assert.ok(!result.diagnostics.some((entry) => /deep-missing|no-such-directive/u.test(entry.message)), "no warning below level 256");
   assert.ok(!result.stage.dependencies.some((entry) => entry.includes("deep-missing")), "the include is not read");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S3
+test("tag pairs that are siblings in the tree make panels down to the depth the tree keeps", () => {
+  const tags = MAX_TREE_DEPTH + 10;
+  const html = (value: string): MystNode => ({ type: "html", value });
+  const root: MystNode = { type: "root", children: [
+    ...Array.from({ length: tags }, () => html("<ctx-x>")),
+    ...Array.from({ length: tags }, () => html("</ctx-x>")),
+  ] };
+  normalizeContextTagContainers(root);
+  let node = root.children![0]!;
+  let panels = 0;
+  while (node.type === "admonition") {
+    panels += 1;
+    node = node.children![1]!;
+  }
+  assert.equal(panels, MAX_TREE_DEPTH);
+  assert.equal(node.type, "paragraph", "the pairs below stay text");
 });
