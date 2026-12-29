@@ -548,6 +548,7 @@
     "ajv": "^8.20.0",
     "dependency-cruiser": "^18.9.1",
     "esbuild": "^0.28.2",
+    "npm-check-updates": "^23.1.1",
     "playwright-core": "1.66.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
