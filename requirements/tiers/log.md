@@ -24,6 +24,13 @@ Figures of the home of the requirements site before and after the switch: use ca
 - Sources: scripts/check_scenario_coverage.py, justfile, test/site/requirementsSite/frame.ts.
 - Verification: test/build/test_check_scenario_coverage.py, test/site/requirementsSite/frame.test.ts, test/site/requirementsSite/okfreqChunks.test.ts and test/site/requirementsSite/chunks.test.ts.
 
+### A code cell shows no +++ paragraph: SwRS-MDOKFSTUDIO-MYST-030 S1
+
+Reason: CR-735. The preview showed a `+++` paragraph above the code of every `{code-cell}`, which the parser returns as a `block`, the node type of a `+++` line. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-MYST-030 (proposed): S1 gains a row for a `{code-cell}`, which shows its code and its output note with no `+++` paragraph, and the verification notes follow. The normative sentence is unchanged.
+- Verification: test/core/render/blockBreakInContainer.test.ts and test/core/render/mystScenarios.test.ts.
+
 ## 2026-12-28
 
 ### Placing the blank-line blocks does not search every block for each run: SwRS-MDOKFSTUDIO-EDIT-049 S9
