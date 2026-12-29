@@ -245,10 +245,15 @@ html[data-sphinx-preview-block-editing="true"] .sphinx-preview-insert-point .sph
   display: none;
 }
 
-/* In front of a horizontal rule, the buttons end above the zone where the rule takes clicks. */
+/* In front of a horizontal rule, the buttons end above the zone where the rule takes clicks. A glyph's text box is
+   taller than such a button and takes the pointer too, so it is cut at the outer edge of the border (1px past the
+   padding box); the bottom padding lifts the glyph, which would else reach that edge. */
 .sphinx-preview-insert-point[data-sphinx-before-rule] button.sphinx-preview-move,
 .sphinx-preview-insert-point[data-sphinx-before-rule] button.sphinx-preview-delete {
   height: 0.8em;
+  padding-bottom: 0.14em;
+  overflow: clip;
+  overflow-clip-margin: 1px;
 }
 
 `;
