@@ -22,10 +22,10 @@ RUNNER = ROOT / "scripts" / "run-steps.sh"
 # stubbed `just ci-static` took 261 s; without it, the longest whole test of this file took 15 s.
 SUBPROCESS_TIMEOUT_S = 600
 
-# The steps of `check` before it ran in parallel (its `check:` dependency line), and `check-browser`.
+# The steps of `check`.
 STEPS_OF_CHECK = {
     "format", "compile", "check-min-vscode", "check-boundaries", "check-limits", "check-exports",
-    "check-markers", "check-settings", "clip-kit-test", "unit", "contracts", "security",
+    "check-markers", "check-settings", "clip-kit-test", "unit", "security",
     "release-tests", "release-notes-check", "requirements-lint", "check-browser", "embed-api-check",
     "check-secrets",
 }  # fmt: skip
@@ -324,7 +324,7 @@ def _check_steps() -> list[tuple[str, list[str]]]:
 def test_the_check_recipe_runs_the_steps_it_always_ran_with_format_alone_first() -> None:
     steps = _check_steps()
     names = [name for name, _ in steps]
-    assert len(names) == len(set(names)) == 18
+    assert len(names) == len(set(names)) == 17
     assert set(names) == STEPS_OF_CHECK
     assert names[0] == "format" and steps[0][1] == []
     for name, after in steps[1:]:
@@ -333,13 +333,13 @@ def test_the_check_recipe_runs_the_steps_it_always_ran_with_format_alone_first()
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S5
-def test_unit_contracts_and_security_start_only_after_compile() -> None:
+def test_unit_and_security_start_only_after_compile() -> None:
     steps = dict(_check_steps())
-    for name in ("unit", "contracts", "security"):
+    for name in ("unit", "security"):
         assert steps[name] == ["compile"], name
     assert steps["compile"] == ["format"]
     # nothing else reads out/src and out/test: no other step waits for `compile`
-    assert [name for name, after in steps.items() if "compile" in after] == ["unit", "contracts", "security"]
+    assert [name for name, after in steps.items() if "compile" in after] == ["unit", "security"]
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-024#S5

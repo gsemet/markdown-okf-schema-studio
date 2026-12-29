@@ -201,7 +201,7 @@ for `myst-to-html` and `markdown-it-dollarmath` with Markdown-It 14, the single 
 `markdown-it-myst`, the citations rule of `markdown-it-myst`, the strikethrough rule of
 `markdown-it`, which strikes one or two matching tildes as GFM does, except a single tilde glued
 between two letters or digits, which stays text, and the footnotes of `markdown-it-footnote`) are
-applied in memory by `scripts/myst-patches.mjs`. The esbuild bundle uses it as a plugin; Node-run code (unit, contract and security tests, `visual:render`, `site`) loads it
+applied in memory by `scripts/myst-patches.mjs`. The esbuild bundle uses it as a plugin; Node-run code (unit and security tests, `visual:render`, `site`) loads it
 with `node --import ./scripts/register-myst-patches.mjs`. A package version or file content that
 differs from the reviewed one fails the build or the run with a message asking for a review.
 
@@ -552,7 +552,7 @@ just package
 rewrites the justfile, then the type checks, the browser build, `compile`, the layout, marker, settings and requirements
 checks, `check-secrets` (detect-secrets on the working tree, the untracked files that git does not ignore
 included, judged against `.secrets.baseline`; `ci-static` leaves it to the `security` job) and `just
-release-tests` together, and `unit`, `contracts` and `security` as soon as `compile` has passed. Each step writes its output to `out/reports/check/<step>.log`, so nothing from two steps is
+release-tests` together, and `unit` and `security` as soon as `compile` has passed. Each step writes its output to `out/reports/check/<step>.log`, so nothing from two steps is
 mixed on the console. The console shows one `check: <step> passed (<s> s)` line per finished step, then a
 summary with the time of each step and the total, then `check: passed`.
 
@@ -566,10 +566,10 @@ skipped and left to CI.
 To read a failure, look at the line `check: <step> FAILED (<s> s), log: out/reports/check/<step>.log`:
 the whole log of that step follows it, between `check: ---- begin <step> log ----` and `check: ---- end
 <step> log ----`. The other steps still run to their end, so one run lists every failure, and a step that
-needed a failed one (`unit`, `contracts` and `security` after a failed `compile`) is reported `not run
+needed a failed one (`unit` and `security` after a failed `compile`) is reported `not run
 (compile failed)`. The last line is `check: FAILED (<steps>)` and the exit status is 1. To run one step
 alone, run it as a target: `just unit`. `just release-tests` needs pytest-xdist, which `just dev`
-installs. `Ctrl+C` stops the process tree of every running step. In `unit`, `contracts`, `security`
+installs. `Ctrl+C` stops the process tree of every running step. In `unit`, `security`
 and `clip-kit-test`, a test file still running after 30 minutes is stopped with every process it
 started and named in the log; the other files run to their end.
 

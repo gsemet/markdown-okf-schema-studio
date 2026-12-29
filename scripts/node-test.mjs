@@ -3,6 +3,9 @@
 // first. Node expands the patterns itself, so no shell is involved: npm runs scripts with cmd.exe
 // on Windows and with sh elsewhere.
 //
+// A pattern that matches no file is refused before any test starts: Node would run nothing for it and
+// pass. An argument that starts with `-` is an option of Node, not a pattern: give its value with `=`.
+//
 // The suites that `just check` runs (LIMITED_SUITES) limit the time of each test file: a file still
 // running after FILE_LIMIT_MS is stopped with every process it started and named, the other files run
 // to their end, and the run fails. node-test-watch.mjs, loaded into each test file process, records
@@ -22,7 +25,7 @@ import * as path from "node:path";
 /** Leaves room for the slowest sound file: the edit equality test of the web host took 994 s. */
 const FILE_LIMIT_MS = 30 * 60_000;
 /** The other suites allow some of their tests several minutes: they have no limit per file. */
-const LIMITED_SUITES = new Set(["unit", "contract", "security", "clip-kit"]);
+const LIMITED_SUITES = new Set(["unit", "security", "clip-kit"]);
 const CHECK_EVERY_MS = 1000;
 
 const [suite, ...patterns] = process.argv.slice(2);
@@ -30,6 +33,20 @@ if (!suite || patterns.length === 0) {
   console.error("usage: node scripts/node-test.mjs <suite> <pattern>...");
   process.exit(2);
 }
+
+/** True when the pattern names at least one file, expanded as Node's test runner expands it. */
+function matchesAFile(pattern) {
+  return fs.globSync(pattern, { exclude: (name) => name === "node_modules" })
+    .some((match) => fs.statSync(match, { throwIfNoEntry: false })?.isFile());
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-054
+const unmatched = patterns.filter((pattern) => !pattern.startsWith("-") && !matchesAFile(pattern));
+if (unmatched.length > 0) {
+  for (const pattern of unmatched) console.error(`node-test: no test file matches "${pattern}" (suite ${suite})`);
+  process.exit(1);
+}
+
 const reports = path.join("out", "reports", suite);
 fs.mkdirSync(reports, { recursive: true });
 

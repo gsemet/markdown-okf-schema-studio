@@ -12,6 +12,8 @@ The revised campaign has 25 unit files plus one real-Sphinx contract file.
 | `npm run test:contracts` | Sphinx HTML and source-diagnostic contract | Sphinx through `uv` |
 | `npm test` | Compile, unit tests, Sphinx contracts | Sphinx through `uv` |
 
+`test:contracts` was removed on 2026-12-29: it matched no test file since its only one was deleted with the code it tested. `just sphinx-check` runs the Sphinx contract.
+
 Run package commands through `fnm exec --` after compiling.
 The standard extension check and release gate retain both non-browser campaigns.
 The unit command does not require a trusted VS Code workspace or a configured PlantUML executable.

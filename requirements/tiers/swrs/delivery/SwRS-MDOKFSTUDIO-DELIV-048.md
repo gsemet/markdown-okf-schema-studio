@@ -3,7 +3,7 @@ type: SwRS
 id: SwRS-MDOKFSTUDIO-DELIV-048
 uuid: 156f8ce1-0f56-40f9-94c1-88586956649d
 title: A test file that does not end is stopped with its processes and named
-description: When a test file of the unit, contract, security or clip-kit suite
+description: When a test file of the unit, security or clip-kit suite
   is still running after 30 minutes, Markdown OKF Studio SHALL stop it with
   every process it started, name the file and the running test when known, let
   the other files run to their end and exit non-zero.
@@ -40,7 +40,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a test file of the unit, contract, security or clip-kit suite is still running after 30 minutes, Markdown OKF Studio SHALL stop it with every process it started, name the file and the running test when known, let the other files run to their end and exit non-zero.
+When a test file of the unit, security or clip-kit suite is still running after 30 minutes, Markdown OKF Studio SHALL stop it with every process it started, name the file and the running test when known, let the other files run to their end and exit non-zero.
 
 ### Scenario S1 (failure): A test that never ends
 

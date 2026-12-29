@@ -66,7 +66,7 @@ step, end with a summary and the total time, and exit non-zero on a failure or a
 
 - GIVEN `compile` fails
 - WHEN `just check` runs
-- THEN `unit`, `contracts` and `security`, which run the compiled files, do not start and the summary reports each as `not run (compile failed)`; the steps that do not need `compile` run to their end; the exit status is 1
+- THEN `unit` and `security`, which run the compiled files, do not start and the summary reports each as `not run (compile failed)`; the steps that do not need `compile` run to their end; the exit status is 1
 
 ### Scenario S4 (boundary): The run is interrupted
 
@@ -78,7 +78,7 @@ step, end with a summary and the total time, and exit non-zero on a failure or a
 
 - GIVEN the `check` recipe of the justfile
 - WHEN a maintainer reads it
-- THEN it holds the fifteen steps from before the parallel run and `check-browser`, `format` runs alone first because it rewrites the justfile that other steps read, `unit`, `contracts` and `security` start only after `compile`, and every step runs as `just <step>`
+- THEN it holds seventeen steps (`format`, `compile`, `check-min-vscode`, `check-browser`, `check-boundaries`, `check-limits`, `check-exports`, `check-markers`, `check-settings`, `embed-api-check`, `check-secrets`, `clip-kit-test`, `release-notes-check`, `requirements-lint`, `release-tests`, `unit` and `security`), `format` runs alone first because it rewrites the justfile that other steps read, `unit` and `security` start only after `compile`, and every step runs as `just <step>`
 
 ### Scenario S6 (refusal): pytest runs in parallel and needs pytest-xdist
 

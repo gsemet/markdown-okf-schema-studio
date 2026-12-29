@@ -11,6 +11,15 @@ Reason: the first preview of a small Markdown file in a large workspace waited f
 - Verification: test/node-services/renderWorker.test.ts, test/host/workerStart.test.ts, test/host/firstRender.test.ts, test/build/bundleSplit.test.ts, test/core/render/highlight.test.ts, test/core/myst/confLocator.test.ts, test/host/openCompletes.test.ts, test/node-services/paths.test.ts and test/page/modules/diagramRuntime.test.ts.
 - File reads: test/host-vscode/fileReads.test.ts and, in a real VS Code window, test/integration/fileReads.test.ts compare the host file port with what it must answer. No scenario describes that port, so these tests carry no marker, except the resource refusals over it (SwRS-MDOKFSTUDIO-TRUST-008 S3).
 
+### A test suite with a pattern that matches no file is refused: SwRS-MDOKFSTUDIO-DELIV-054; the contract step is removed: DELIV-024, DELIV-048
+
+Reason: CR-747. `just contracts` had run no test since its only test file was deleted with the code it tested, and it passed.
+
+- SwRS-MDOKFSTUDIO-DELIV-054 (new, proposed): the runner of the Node suites starts no test and exits 1 when a pattern matches no file, and names each such pattern and the suite.
+- SwRS-MDOKFSTUDIO-DELIV-024 (proposed), S3 and S5: `contracts` is no longer a step of `just check`; S5 lists the seventeen steps.
+- SwRS-MDOKFSTUDIO-DELIV-048 (proposed): the statement no longer names a contract suite.
+- Verification: test/build/testSuitePatterns.test.ts and test/build/test_check_runner.py.
+
 ### Comments on an element of Mermaid sequence, class, state and ER diagrams
 
 Reason: CR-731. A comment could name an element of a Mermaid flowchart only; a reader of the four other box-and-arrow types had nothing to click.
