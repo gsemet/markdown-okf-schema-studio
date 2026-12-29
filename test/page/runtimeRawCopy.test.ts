@@ -87,7 +87,6 @@ function fakeElement(tagName: string, attributes: Record<string, string>, childr
   return element;
 }
 
-/** Copies, with `balanceEdges` set or not in the boot context, the selection from `offset` in "world" to the end of " again". */
 /**
  * Copies from the `r` of `world` to the end of the line; with `inside` from its `o` to its `l`, with
  * `reversed` from the end of the line back to the `r`.
@@ -223,6 +222,25 @@ function withClosest(element: FakeNode): void {
   for (const child of element.childNodes) if (child.nodeType === 1) withClosest(child);
 }
 
+/** The markup the fake selection holds. */
+const CLONED = "<b>cloned</b>";
+
+/**
+ * The fake element keeps no markup of what is appended to it: the holder the page fills takes the cloned
+ * contents' own, so a test sees whether the page put any HTML on the clipboard.
+ */
+function keepClonedMarkup(harness: RuntimeHarness): void {
+  const create = harness.document.createElement as (tag: string) => RuntimeElement;
+  harness.document.createElement = (tag: string): RuntimeElement => {
+    const element = create(tag);
+    element.appendChild = (child) => {
+      element.innerHTML = child.innerHTML;
+      return child;
+    };
+    return element;
+  };
+}
+
 /** Copies the whole of `selected`, a text under the fake content `blocks`: what was put on the clipboard, and whether the page took the copy. */
 function copyText(blocks: FakeNode[], selected: FakeNode, intersects = true): { data: Record<string, string>; prevented: boolean } {
   const harness = createRuntimeHarness({ emptyBody: true });
@@ -242,8 +260,9 @@ function copyText(blocks: FakeNode[], selected: FakeNode, intersects = true): { 
     startContainer: selected, startOffset: 0, endContainer: selected, endOffset: selected.data!.length,
     commonAncestorContainer: selected,
     intersectsNode: () => intersects,
-    cloneContents: () => createElement(harness, "div"),
+    cloneContents: () => Object.assign(createElement(harness, "div"), { innerHTML: CLONED }),
   };
+  keepClonedMarkup(harness);
   harness.window.getSelection = () => ({
     rangeCount: 1, isCollapsed: false, anchorNode: selected, focusNode: selected, getRangeAt: () => range, toString: () => SHOWN,
   });
@@ -266,6 +285,7 @@ function card(sideName: "base" | "current"): { blocks: FakeNode[]; text: FakeNod
   return { blocks: [fakeElement("div", { "data-okf-sbs-card": "" }, [side]), original], text };
 }
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S2
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-055#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-059#S2
@@ -280,7 +300,8 @@ test("a selection outside the content stays the browser's copy; one only in inte
   assert.deepEqual(copyText([chrome], label), { prevented: true, data: { "text/plain": SHOWN } }, "only the label of a button");
 
   const current = card("current");
-  assert.equal(copyText(current.blocks, current.text).prevented, true, "the current side of a card is the page block");
+  assert.deepEqual(copyText(current.blocks, current.text), { prevented: true, data: { "text/plain": "Hello\n", "text/html": CLONED } },
+    "the current side of a card is the page block: its Markdown, here the whole document");
   const base = card("base");
   assert.deepEqual(copyText(base.blocks, base.text), { prevented: true, data: { "text/plain": SHOWN } }, "an edge in the old side");
 });

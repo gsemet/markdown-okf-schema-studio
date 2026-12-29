@@ -38,6 +38,13 @@ export function isPageChrome(probe: ChromeProbe): boolean {
       || name === "data-okf-sbs-replaced" || name === "data-okf-comment-popover");
 }
 
+/**
+ * Chrome when an edge is placed in the source. The page block a card stands for is not: it is hidden
+ * from view, but it is the block itself, and a point of the card's current side is moved to it.
+ */
+const isPlacementChrome = (probe: ChromeProbe): boolean =>
+  !probe.attributeNames().includes("data-okf-sbs-replaced") && isPageChrome(probe);
+
 const isElement = (node: Node): node is Element => node.nodeType === 1;
 
 /**
@@ -69,42 +76,23 @@ export interface RawCopyDeps {
   blockSelectionActive(): boolean;
 }
 
-/** The index path of a node under an ancestor. */
-function pathBetween(ancestor: Node, node: Node): number[] | undefined {
-  const path: number[] = [];
-  for (let current: Node | null = node; current && current !== ancestor; current = current.parentNode) {
-    const parent: Node | null = current.parentNode;
-    if (!parent) return undefined;
-    path.unshift(Array.prototype.indexOf.call(parent.childNodes, current) as number);
-  }
-  return path;
-}
-
 /**
  * A point in the current side of a side-by-side card, moved to the page block the card copies (the
  * hidden original), or `undefined` when it cannot be resolved so (an old side, a removed card).
  */
-function pointInPageBlock(point: RawCopyPoint<Node>): RawCopyPoint<Node> | undefined {
+function pointInPageBlock(tree: RawCopyTree<Node>, point: RawCopyPoint<Node>, side: "start" | "end"): RawCopyPoint<Node> | undefined {
   const element = point.node.nodeType === 1 ? point.node as Element : point.node.parentElement;
   const card = element?.closest(CARD);
   if (!card) return point;
-  const side = element?.closest("[data-okf-sbs-side]");
+  const current = element?.closest("[data-okf-sbs-side=\"current\"]");
+  const copy = current?.firstElementChild;
   const original = card.nextElementSibling;
-  const copy = side?.firstElementChild;
-  if (side?.getAttribute("data-okf-sbs-side") !== "current" || !copy || !original?.hasAttribute("data-okf-sbs-replaced")) {
-    return undefined;
-  }
-  const path = pathBetween(copy, point.node);
-  if (!path) return undefined;
-  let node: Node = original;
-  for (const index of path) {
-    const child = node.childNodes[index];
-    if (!child) return undefined;
-    node = child;
-  }
-  return node.nodeType === point.node.nodeType && node.childNodes.length === point.node.childNodes.length
-    ? { node, offset: point.offset }
-    : undefined;
+  if (!copy || !original?.hasAttribute("data-okf-sbs-replaced")) return undefined;
+  // A point of the side itself stands before or after the block the side holds.
+  const inCopy = point.node === current
+    ? { node: copy, offset: point.offset === 0 ? 0 : copy.childNodes.length }
+    : point;
+  return tree.counterpart(inCopy, side, copy, original);
 }
 
 /** A boundary point of the range, moved to the content container's edge when it lies outside it. */
@@ -204,10 +192,10 @@ export function installRawCopy(
   };
 
   const markdownOf = (text: string, range: Range, content: HTMLElement): string | undefined => {
-    const start = pointInPageBlock(contentPoint(content, range.startContainer, range.startOffset, "start"));
-    const end = pointInPageBlock(contentPoint(content, range.endContainer, range.endOffset, "end"));
+    const tree = new RawCopyTree(domTree, content, isPlacementChrome);
+    const start = pointInPageBlock(tree, contentPoint(content, range.startContainer, range.startOffset, "start"), "start");
+    const end = pointInPageBlock(tree, contentPoint(content, range.endContainer, range.endOffset, "end"), "end");
     if (!start || !end) return undefined;
-    const tree = new RawCopyTree(domTree, content, isPageChrome);
     return rawMarkdownForSelection(text, tree.edge(start, "start"), tree.edge(end, "end"), { balanceEdges });
   };
 
