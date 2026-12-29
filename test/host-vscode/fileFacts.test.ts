@@ -1,5 +1,5 @@
 /**
- * The VS Code file system port (`src/host-vscode/vscodeHost.ts`) gives the home folder and the case
+ * The VS Code file system port (`src/host-vscode/vscodeFileSystem.ts`) gives the home folder and the case
  * rule of the local disk, which the broad-root refusal of restricted reads asks the port for.
  */
 

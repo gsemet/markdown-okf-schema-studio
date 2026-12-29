@@ -1,5 +1,5 @@
 /**
- * The VS Code file system port (`src/host-vscode/vscodeHost.ts`) reads with Node and asks
+ * The VS Code file system port (`src/host-vscode/vscodeFileSystem.ts`) reads with Node and asks
  * `workspace.fs` only for what Node cannot read; the file checks hold over it.
  */
 import * as assert from "node:assert/strict";

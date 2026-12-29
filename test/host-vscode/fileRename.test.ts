@@ -1,5 +1,5 @@
 /**
- * The VS Code file system port (`src/host-vscode/vscodeHost.ts`): a rename that replaces its target
+ * The VS Code file system port (`src/host-vscode/vscodeFileSystem.ts`): a rename that replaces its target
  * does it in one step. VS Code's `workspace.fs.rename` with `overwrite` deletes the target first and
  * renames after, so a reader of a review comments file could find it missing while it is rewritten.
  */
