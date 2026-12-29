@@ -33,7 +33,7 @@ const CHART = [
 ];
 const ALONE = ["```mermaid", "flowchart LR", "  subgraph Only words", "    f --> g", "  end", "```"];
 const WIDE = ["```{mermaid}", ":width: 320px", "", "flowchart TD", "  one[One] --> two[Two]", "```"];
-const SEQUENCE = ["```mermaid", "sequenceDiagram", "  Alice->>Bob: Hello", "```"];
+const PIE = ["```mermaid", "pie", "  \"Reviewed\" : 1", "```"];
 const BROKEN = ["```mermaid", "flowchart LR", "  A[Request] --> B[Review]", "  linkStyle 7 stroke:red", "```"];
 
 const thread = (id: string, target?: Parameters<typeof serializeThreadBlock>[4]): string => serializeThreadBlock(id, false,
@@ -42,7 +42,7 @@ const around = (id: string, chart: readonly string[], block: string): string[] =
   [`<!-- COMMENT:${id}:start -->`, "", ...chart, "", `<!-- COMMENT:${id}:end -->`, "", block];
 
 const PLAIN = ["# Review", "", "Plain words above.", "", "## One", "", ...CHART, "", "## Two", "", ...ALONE, "",
-  "## Three", "", ...WIDE, "", "## Four", "", ...SEQUENCE, "", "A closing paragraph.", ""].join("\n");
+  "## Three", "", ...WIDE, "", "## Four", "", ...PIE, "", "A closing paragraph.", ""].join("\n");
 
 const OUTLINE = "[data-okf-comment-pick-outline]";
 const HOVER = "[data-okf-comment-pick-outline][data-okf-comment-pick-state=\"hover\"]";
@@ -319,13 +319,13 @@ test("the element under the pointer is outlined where it is drawn, at three zoom
     await frame.evaluate(() => document.querySelectorAll(".myst-diagram img")[3]!.scrollIntoView({ block: "center" }));
     await settle(frame);
     const other = await rectOf(frame, ".myst-diagram img[src]:not([data-none])");
-    const sequence = await frame.evaluate(() => {
+    const pie = await frame.evaluate(() => {
       const rect = document.querySelectorAll(".myst-diagram img")[3]!.getBoundingClientRect();
       return { x: rect.left + 30, y: rect.top + 15 };
     });
     assert.ok(other);
-    await click(page, frame, sequence);
-    assert.equal(await count(frame, `${OUTLINE}, ${COMMENT}`), 0, "a sequence diagram offers nothing");
+    await click(page, frame, pie);
+    assert.equal(await count(frame, `${OUTLINE}, ${COMMENT}`), 0, "a pie chart offers nothing");
   }));
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S2
@@ -515,7 +515,7 @@ test("Set target moves the thread of the popover to the picked element, or says 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-085#S5
 test("a box on an element keeps its text when the element is gone, and nothing is offered outside reading",
   { timeout: 8 * TIMEOUT_MS }, async (t) => inHost(t, async (page) => {
-    const broken = PLAIN.replace(SEQUENCE.join("\n"), BROKEN.join("\n"));
+    const broken = PLAIN.replace(PIE.join("\n"), BROKEN.join("\n"));
     const frame = await studio(page, broken, 3);
     await click(page, frame, (await drawn(frame, 0, "box", "B")).middle);
     await frame.click(COMMENT);

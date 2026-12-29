@@ -218,7 +218,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
     popoverOpen: () => commentThreads.isOpen(),
     busy: commentingBusy,
   }) : undefined;
-  // Installed before the threads: the element under the pointer decides a click on a flowchart.
+  // Installed before the threads: the element under the pointer decides a click on a diagram.
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-091
   const diagramPick: DiagramPick | undefined = commentsEnabled ? installDiagramPick(document, window, {
     editing: () => state.editMode,

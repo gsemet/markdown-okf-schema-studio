@@ -13,10 +13,10 @@ scope: review
 req_lifecycle: approved
 status: stable
 approved_by: gaetan@xeberon.net
-approved_at: '2026-12-27T07:49:00+01:00'
+approved_at: '2026-12-29T02:48:49+01:00'
 verified:
   by: human:gaetan@xeberon.net
-  at: '2026-12-27T07:49:00+01:00'
+  at: '2026-12-29T02:48:49+01:00'
 origin: native
 tier: StRS
 derives_from: []
@@ -111,7 +111,7 @@ was saved at the same moment, so that a review conversation never costs a commen
 
 - The Studio never saves the document for a comment action and never creates a comments file.
 - A thread of a comments file moves into the document on its first reply, resolve or reopen; a delete removes it from the comments file only.
-- Selections in diagrams, math, the properties table and open editors offer no comment; picking a box, an arrow or a subgraph of a Mermaid flowchart comments on that element, and a selection inside one code block comments on that exact passage, the source left unchanged in both cases.
+- Selections in diagrams, math, the properties table and open editors offer no comment; picking a box, an arrow or a group of a Mermaid box-and-arrow diagram comments on that element, and a selection inside one code block comments on that exact passage, the source left unchanged in both cases.
 - A comment on an image can point at one or several frames of it, the image left unchanged.
 - A thread of a comments file takes no target.
 - Deleting asks for confirmation inside the thread.
@@ -155,7 +155,7 @@ sequenceDiagram
    - SwRS-MDOKFSTUDIO-REVIEW-012: a Comment button appears near the selection
    - Option SwRS-MDOKFSTUDIO-REVIEW-012 (refusal): no button for a collapsed selection
    - Option SwRS-MDOKFSTUDIO-REVIEW-069 (nominal): the reader draws frames on an image, and the comment box opens
-   - Option SwRS-MDOKFSTUDIO-REVIEW-091 (nominal): the reader clicks a box, an arrow or a subgraph of a Mermaid flowchart, and a Comment button appears beside it
+   - Option SwRS-MDOKFSTUDIO-REVIEW-091 (nominal): the reader clicks a box, an arrow or a group of a Mermaid box-and-arrow diagram, and a Comment button appears beside it
 2. The Comment button is shown
    - SwRS-MDOKFSTUDIO-REVIEW-037: the comment box opens next to its text, inside the window
 3. The comment box is open
@@ -249,6 +249,6 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-REVIEW-088](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-088.md): A commented element of a diagram is found again
   - [SwRS-MDOKFSTUDIO-REVIEW-089](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-089.md): A commented element of a diagram is highlighted and opens its thread
   - [SwRS-MDOKFSTUDIO-REVIEW-090](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-090.md): A commented element that is not there is told, not lost
-  - [SwRS-MDOKFSTUDIO-REVIEW-091](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-091.md): A reader picks an element of a flowchart and comments it
-  - [SwRS-MDOKFSTUDIO-REVIEW-092](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-092.md): Set target gives a thread the picked element of a flowchart
+  - [SwRS-MDOKFSTUDIO-REVIEW-091](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-091.md): A reader picks an element of a diagram and comments it
+  - [SwRS-MDOKFSTUDIO-REVIEW-092](../../swrs/review/SwRS-MDOKFSTUDIO-REVIEW-092.md): Set target gives a thread the picked element of a diagram
 <!-- okf:links:end -->

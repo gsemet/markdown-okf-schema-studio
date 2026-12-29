@@ -135,8 +135,8 @@ SVG, and its rank `image` among the pictures between the markers) and each frame
 height` in the picture's own pixels from its top-left corner (for an inline SVG, that of its
 `viewBox`). You may open the picture, if the rule above allows it, to know what the writer means.
 
-On a Mermaid flowchart, a line `<target kind="diagram" …>` opens one that names a `box`, `arrow`
-(its ends in `from` and `to`) or `subgraph`, the rank `diagram` of the diagram between the
+On a Mermaid diagram, a line `<target kind="diagram" …>` opens one that names a `box`, `arrow`
+(its ends in `from` and `to`) or `subgraph` (any group), the rank `diagram` of the diagram between the
 markers, and the place (`start`, `end`) and text of the element in the diagram's source.
 
 Each message is a `<comment>` element; `&`, `<` and `>` are escaped in its body. A header ending

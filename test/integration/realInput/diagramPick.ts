@@ -101,3 +101,60 @@ export async function scenarioCommentDiagramPick(page: Page): Promise<void> {
       && await count(BADGE) === 0);
   });
 }
+
+const SEQUENCE = ["```mermaid", "sequenceDiagram", "  A->>B: Hello", "```"].join("\n");
+const MESSAGE = ["# Message", "", SEQUENCE, ""].join("\n");
+const ARROW_OUTLINE = '[data-okf-comment-pick-outline="arrow"]';
+
+/**
+ * A message of a sequence diagram picked and commented with the mouse: its target names the message,
+ * its arrow is highlighted, the diagram is untouched and one undo removes all of it.
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S3
+ */
+export async function scenarioCommentSequenceMessage(page: Page): Promise<void> {
+  await withDocument("realinput-comment-sequence-message", MESSAGE, async (document) => {
+    const text = (): string => bufferText(document).replace(/\r\n/gu, "\n");
+    const count = (selector: string) => withCurrentFrame(page, (frame) => frame.locator(selector).count());
+    const boxOf = (selector: string) => withCurrentFrame(page, async (frame) => {
+      const box = await frame.locator(selector).first().boundingBox();
+      assert.ok(box, selector);
+      return box;
+    });
+    const clickOn = async (selector: string): Promise<void> => {
+      await waitFor(selector, async () => await count(selector) === 1);
+      const box = await boxOf(selector);
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    };
+
+    await openSidePreview(document);
+    await waitForRender(document);
+    await waitFor("the drawing", () => withCurrentFrame(page, (frame) => frame.evaluate(() => {
+      const image = window.document.querySelector<HTMLImageElement>(".myst-diagram img");
+      return !!image && image.complete && image.naturalWidth > 0;
+    })));
+
+    // The message runs between the two lifelines: down the middle of the drawing until its line is met.
+    const image = await boxOf(".myst-diagram img");
+    let met = false;
+    for (let step = 20; step <= 80 && !met; step += 2) {
+      await page.mouse.move(image.x + image.width / 2, image.y + (image.height * step) / 100);
+      await page.waitForTimeout(100);
+      met = await count(ARROW_OUTLINE) === 1;
+    }
+    assert.ok(met, "the message is outlined under the pointer");
+    await page.mouse.down();
+    await page.mouse.up();
+    await clickOn(CREATE);
+    await waitFor("the comment box with the focus", () => withCurrentFrame(page, (frame) => frame.evaluate(() =>
+      window.document.activeElement?.matches("[data-okf-comment-compose-input]") === true)));
+    await page.keyboard.type("Why hello?");
+    await clickOn("[data-okf-comment-compose-save]");
+    await waitFor("the thread in the document", () => text().includes('element="arrow" from="A" to="B"'));
+    assert.ok(text().includes(SEQUENCE), "the source of the diagram is unchanged");
+    await waitFor("the highlight of the message", async () => await count(HIGHLIGHT) === 1);
+
+    await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+    await vscode.commands.executeCommand("undo");
+    await waitFor("one undo to remove the whole thread", () => text() === MESSAGE);
+  });
+}

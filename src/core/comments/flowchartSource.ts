@@ -9,67 +9,25 @@
  * Pure module with no host API, no DOM and no parser.
  */
 
-import type { CodePosition } from "./codeTarget";
+import {
+  MAX_ARROWS,
+  SourceReader,
+  UNREADABLE,
+  listing,
+  masked,
+  type DiagramListing,
+  type Found,
+  type Kept,
+  type Span,
+} from "./diagramSource";
 
-export type FlowElementKind = "box" | "arrow" | "subgraph";
+export { SourceReader };
+export type { DiagramElement as FlowElement } from "./diagramSource";
 
-export interface FlowElement {
-  element: FlowElementKind;
-  /** The id the source writes: every box has one, a subgraph and an arrow only when it is written. */
-  id?: string;
-  /** The ids an arrow goes from and to. */
-  from?: string;
-  to?: string;
-  /** The name Mermaid draws the element with (the `data-id` of the drawing). */
-  name: string;
-  /** The source text of the element, without what the other fields say. */
-  text: string;
-  /** Of its first and last character: 1-based lines and code point columns. */
-  start: CodePosition;
-  end: CodePosition;
-  /** The code points of the source before its first character. */
-  offset: number;
-}
-
-export interface Flowchart {
-  elements: readonly FlowElement[];
-  /** The code points of the source before `position`; past the end for a position outside it. */
-  offsetOf(position: CodePosition): number;
-}
-
-/** Reads a source at a position: every character the lister looks at goes through here. */
-export class SourceReader {
-  constructor(readonly text: string) {}
-
-  /** What the sticky `pattern` matches at `at`. */
-  match(pattern: RegExp, at: number): string | undefined {
-    pattern.lastIndex = at;
-    return pattern.exec(this.text)?.[0];
-  }
-
-  /** The first match of the global `pattern` at or after `at`. */
-  search(pattern: RegExp, at: number): { index: number; found: string } | undefined {
-    pattern.lastIndex = at;
-    const match = pattern.exec(this.text);
-    return match ? { index: match.index, found: match[0] } : undefined;
-  }
-
-  /** The offset after what the sticky `pattern` matches at `at`, or `at`. */
-  after(pattern: RegExp, at: number): number {
-    return at + (this.match(pattern, at)?.length ?? 0);
-  }
-
-  private stop = { from: 1, at: 0 };
-  private sign = { from: 1, at: 0 };
-
-  /** Where the first match of `pattern` at or after `at` stands, kept for the positions before it. */
-  private next(kept: { from: number; at: number }, pattern: RegExp, at: number): number {
-    if (at < kept.from || at > kept.at) {
-      kept.from = at;
-      kept.at = this.search(pattern, at)?.index ?? this.text.length;
-    }
-    return kept.at;
-  }
+/** A reader that takes the link ids of a flowchart too. */
+class LinkReader extends SourceReader {
+  private stop: Kept = { from: 1, at: 0 };
+  private sign: Kept = { from: 1, at: 0 };
 
   /**
    * The link id the lexer of Mermaid takes at `at`, its `@` included. The run is matched only when
@@ -81,22 +39,13 @@ export class SourceReader {
   }
 }
 
-/**
- * The most links of a flowchart whose elements are listed. Mermaid draws up to 5,000 (its
- * `maxEdges`), but the elements of that many are too slow to find in the drawing: the page freezes.
- */
-const MAX_LINKS = 500;
-
-/** Thrown where the source cannot be read. */
-const UNREADABLE = new Error("unreadable flowchart");
-
 const SPACES = /[^\S\n]*/y;
 const ANY_SPACE = /\s*/y;
 const BLANK_STATEMENTS = /[\s;]*/y;
 const STATEMENT_END = /[\n;]|$/y;
 const HEADER = /(?:flowchart-elk|flowchart|graph)(?=[\s;]|$)/y;
 const DIRECTION_WORD = /\s*(?:(?:LR|RL|TB|BT|TD|BR|v)(?!\w)|[<>^])/y;
-const DIRECTION_STATEMENT = /direction[^\S\n]+(?:TB|BT|RL|LR|TD)/g;
+const DIRECTION_STATEMENT = /direction\s+(?:TB|BT|RL|LR|TD)/g;
 const END = /end(?=[\s;]|$)/y;
 const SUBGRAPH = /subgraph(?=[\s;]|$)/y;
 const STYLING = /(?:style|linkStyle|classDef|class|click)(?=\s)/y;
@@ -138,12 +87,6 @@ const SHAPES: ReadonlyArray<readonly [string, readonly string[], RegExp]> = [
   ["{", ["}"], PLAIN_TEXT],
   [">", ["]"], PLAIN_TEXT],
 ];
-
-/** A part of the source: offsets, `to` excluded. */
-type Span = readonly [from: number, to: number];
-
-/** An element before its positions are counted. */
-type Found = Omit<FlowElement, "text" | "start" | "end" | "offset"> & { span: Span };
 
 /** A link between two groups of boxes. */
 interface Link {
@@ -216,7 +159,7 @@ function annotationEnd(reader: SourceReader, at: number): number {
  * white space before them: after some (`spaced`), what opens a link is never read as a link id, so
  * `--e@f-->` is a link with the text `e@f`.
  */
-function readLink(reader: SourceReader, at: number, spaced: boolean): Link | undefined {
+function readLink(reader: LinkReader, at: number, spaced: boolean): Link | undefined {
   let from = at;
   const opens = spaced && (reader.match(FULL_LINK, from) ?? reader.match(LINK_OPENING, from)) !== undefined;
   const named = opens ? undefined : reader.linkId(from);
@@ -252,40 +195,13 @@ function readLink(reader: SourceReader, at: number, spaced: boolean): Link | und
 }
 
 /** Whether `text`, the source of a link, carries a label: a bare link names no arrow. */
-export function linkHasLabel(text: string): boolean {
+function linkHasLabel(text: string): boolean {
   try {
-    const link = readLink(new SourceReader(text), 0, true);
+    const link = readLink(new LinkReader(text), 0, true);
     return link !== undefined && link.labelled && link.span[1] === text.length;
   } catch {
     return false;
   }
-}
-
-/** The source with its front matter, directives and comment lines blanked, every offset kept. */
-function masked(source: string): string {
-  // One space per UTF-16 unit, so that a pair keeps both its offsets.
-  const blank = (part: string): string => part.replace(/[^\n]/g, " ");
-  let text = source;
-  const lead = /^\s*/u.exec(text)![0];
-  const fence = /---[^\S\n]*\n/y;
-  fence.lastIndex = lead.length;
-  if (fence.test(text)) {
-    // The closing line has the indent of the opening one: spaces and tabs, so no escape is needed.
-    const indent = lead.slice(lead.lastIndexOf("\n") + 1);
-    const closing = new RegExp(`\\n${indent}---[^\\S\\n]*(?=\\n|$)`, "gu");
-    closing.lastIndex = fence.lastIndex - 1;
-    if (closing.test(text)) text = blank(text.slice(0, closing.lastIndex)) + text.slice(closing.lastIndex);
-  }
-  const parts: string[] = [];
-  let at = 0;
-  for (let open = text.indexOf("%%{"); open >= 0; open = text.indexOf("%%{", at)) {
-    const close = text.indexOf("}%%", open + 3);
-    if (close < 0) break;
-    parts.push(text.slice(at, open), blank(text.slice(open, close + 3)));
-    at = close + 3;
-  }
-  parts.push(text.slice(at));
-  return parts.join("").replace(/^[^\S\n]*%%(?!\{)[^\n]+/gmu, blank);
 }
 
 /** The elements of a flowchart, gathered while its statements are read. */
@@ -302,7 +218,7 @@ class Lister {
   /** Where the next `direction` statement stands; a line that holds one is one. */
   private direction = -1;
 
-  constructor(private readonly reader: SourceReader) {}
+  constructor(private readonly reader: LinkReader) {}
 
   /** Reads every statement from `at` on. */
   read(at: number): Found[] {
@@ -323,7 +239,11 @@ class Lister {
     if (subgraph !== undefined) return this.subgraph(at + subgraph.length);
     if (this.direction < at) this.direction = reader.search(DIRECTION_STATEMENT, at)?.index ?? reader.text.length;
     const newline = this.lineEnd(at);
-    if (this.direction < newline) return newline;
+    // Mermaid takes that line whole, through the line the value stands on, which may be a later one.
+    if (this.direction < newline) {
+      const { index, found } = reader.search(DIRECTION_STATEMENT, this.direction)!;
+      return this.lineEnd(index + found.length);
+    }
     if (reader.match(STYLING, at) !== undefined) return this.skipStyling(at);
     const acc = reader.match(ACC_BLOCK, at) ?? reader.match(ACC_LINE, at);
     if (acc !== undefined) return at + acc.length;
@@ -414,7 +334,7 @@ class Lister {
   private arrow(from: string, to: string, link: Link, takesId: boolean): void {
     // `a & b --> c & d` links every pair: the count also bounds that work.
     this.linked += 1;
-    if (this.linked > MAX_LINKS) throw UNREADABLE;
+    if (this.linked > MAX_ARROWS) throw UNREADABLE;
     const pair = `${from}\n${to}`;
     const before = this.between.get(pair) ?? 0;
     this.between.set(pair, before + 1);
@@ -488,60 +408,13 @@ function headerEnd(reader: SourceReader): number | undefined {
   return reader.match(STATEMENT_END, end) === undefined ? undefined : end;
 }
 
-/** The positions of a source, counted once for all the offsets asked. */
-function positions(source: string) {
-  const lines = [0];
-  const points = new Int32Array(source.length + 1);
-  for (let index = 0, count = 0; index < source.length; index += 1) {
-    const code = source.charCodeAt(index);
-    // The second half of a pair adds no character.
-    if (!(code >= 0xdc00 && code <= 0xdfff && index > 0 && source.codePointAt(index - 1)! > 0xffff)) count += 1;
-    points[index + 1] = count;
-    if (code === 10) lines.push(index + 1);
-  }
-  const lineOf = (offset: number): number => {
-    let low = 0;
-    let high = lines.length - 1;
-    while (low < high) {
-      const middle = (low + high + 1) >> 1;
-      if (lines[middle]! <= offset) low = middle;
-      else high = middle - 1;
-    }
-    return low;
-  };
-  return {
-    points,
-    at: (offset: number): CodePosition => {
-      const line = lineOf(offset);
-      return { line: line + 1, column: points[offset]! - points[lines[line]!]! + 1 };
-    },
-    offsetOf: ({ line, column }: CodePosition): number => {
-      const start = lines[line - 1];
-      return start === undefined ? points[source.length]! + column : points[start]! + column - 1;
-    },
-  };
-}
-
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-088
 /**
  * The flowchart `source` writes (its lines separated by LF): `undefined` when it is another kind of
  * diagram, or when it cannot be read.
  */
-export function readFlowchart(source: string): Flowchart | undefined {
-  const reader = new SourceReader(masked(source));
+export function readFlowchart(source: string): DiagramListing | undefined {
+  const reader = new LinkReader(masked(source));
   const first = headerEnd(reader);
-  if (first === undefined) return undefined;
-  let found: Found[];
-  try {
-    found = new Lister(reader).read(first);
-  } catch (error) {
-    if (error === UNREADABLE) return undefined;
-    throw error;
-  }
-  const { points, at, offsetOf } = positions(source);
-  const elements = found.map(({ span: [from, to], ...element }): FlowElement => {
-    const last = to - (to - from > 1 && source.codePointAt(to - 2)! > 0xffff ? 2 : 1);
-    return { ...element, text: source.slice(from, to), start: at(from), end: at(last), offset: points[from]! };
-  });
-  return { elements, offsetOf };
+  return first === undefined ? undefined : listing(source, () => new Lister(reader).read(first), linkHasLabel);
 }

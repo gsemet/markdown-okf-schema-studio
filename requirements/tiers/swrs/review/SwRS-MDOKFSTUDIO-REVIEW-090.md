@@ -62,7 +62,7 @@ When the element of a diagram thread is not found or not drawn, the page SHALL k
 
 ### Scenario S3 (boundary): The drawing does not hold the element
 
-- GIVEN a drawing that holds no element, or two elements, of the name of the commented one
+- GIVEN a drawing that holds no element, or two elements, of the name of the commented one; the two drawings of a sequence participant are one element
 - WHEN the page shows the thread
 - THEN there is no highlight, and the thread has a badge below the diagram whose popover shows the line
 

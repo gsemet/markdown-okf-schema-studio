@@ -1,11 +1,11 @@
 /**
  * The diagrams of the shown page a thread can name an element of, and where the boxes, arrows and
- * subgraphs of a drawn flowchart stand, in the units of its `viewBox` (CR 696). A drawing is an
+ * groups of a drawn diagram stand, in the units of its `viewBox` (CR 696, CR 731). A drawing is an
  * `<img>` whose SVG nothing can reach: it is laid out once more, hidden, only for a diagram that a
  * thread targets, and what is read is kept with the drawing.
  */
 
-import type { FlowElementKind } from "../../core/comments/flowchartSource";
+import type { ElementKind } from "../../core/comments/diagramSource";
 import { NOT_DOCUMENT_CODE_ATTRIBUTES, NOT_DOCUMENT_CODE_CLASSES } from "../../core/comments/codeTarget";
 
 /** A diagram drawn from a source written in the document: a diagram of a file has none. */
@@ -50,6 +50,8 @@ export interface DrawingArea {
 export interface DrawnElement {
   /** The area of the element; of an arrow, its line and its label. */
   area: DrawingArea;
+  /** The area of the second drawing of the element: a participant is drawn above and below its lifeline. */
+  twin?: DrawingArea;
   /**
    * Of an arrow: its line, how it is moved into the drawing, how long it is, the area of its label and
    * points along it, in the units of the drawing.
@@ -65,8 +67,12 @@ export interface DrawingPoint {
 export interface Drawing {
   viewBox: DrawingArea;
   /** The element of that name, or `undefined` when the drawing does not hold exactly one. */
-  find(kind: FlowElementKind, name: string): DrawnElement | undefined;
+  find(kind: ElementKind, name: string): DrawnElement | undefined;
 }
+
+/** The element where it is drawn: once, or twice as a participant is. */
+export const sidesOf = (found: DrawnElement): DrawnElement[] =>
+  found.twin ? [found, { ...found, area: found.twin, twin: found.area }] : [found];
 
 /** The element of each name; a name that two elements carry ties to none. */
 function byName(elements: Iterable<Element>, nameOf: (element: Element) => string | undefined): Map<string, Element | null> {
@@ -113,28 +119,43 @@ function readElements(svg: SVGSVGElement): Map<string, DrawnElement> {
     const y = Math.min(...corners.map((point) => point.y));
     return { x, y, width: Math.max(...corners.map((point) => point.x)) - x, height: Math.max(...corners.map((point) => point.y)) - y };
   };
-  // As Mermaid 13 names them: a box, a subgraph, an arrow and its label by `data-id`. The line of an
-  // arrow is the path that is not a marker; an invisible link (`~~~`) has none, and is no arrow.
+  // As Mermaid 13 names them, by `data-id`: a box (a sequence participant is its two drawings), a
+  // group, an arrow and its label. The line of an arrow is what is not a marker (of a message, its
+  // message line); an invisible link (`~~~`) has none, and is no arrow.
   const idOf = (element: Element): string | undefined => element.getAttribute("data-id") ?? undefined;
-  const lineOf = (edge: Element): Element | null => edge.querySelector(":scope > path:not(.marker)");
-  const boxes = byName(svg.querySelectorAll("g.node[data-id]"), idOf);
-  const subgraphs = byName(svg.querySelectorAll("g.cluster[data-id]"), idOf);
-  const arrows = byName(Array.from(svg.querySelectorAll("g.edge[data-id]")).filter(lineOf), idOf);
-  const labels = byName(svg.querySelectorAll("g.edgeLabel[data-id]"), idOf);
+  const named = (selector: string) => byName(svg.querySelectorAll(selector), idOf);
+  const lineOf = (edge: Element): Element | null =>
+    edge.querySelector(":scope > path:not(.marker), :scope > line.messageLine0, :scope > line.messageLine1");
+  const boxes = named("g.node[data-id], g.participant > g.actor-top[data-id]");
+  const lower = named("g.participant > g.actor-bottom[data-id]");
+  const subgraphs = named(
+    "g.cluster[data-id], g.statediagram-cluster[data-id]:not(.statediagram-region), g.box[data-id]:not(.node)");
+  const arrows = byName(Array.from(svg.querySelectorAll(
+    "g.edge[data-id], g.transition[data-id]:not(.node), g.message[data-id]:not(.node)")).filter(lineOf), idOf);
+  const labels = named("g.edgeLabel[data-id]");
+  /** The label of an arrow: a message holds its own, one line of text each. */
+  const labelAreaOf = (edge: Element, name: string): DrawingArea | undefined => {
+    const written = edge.classList.contains("message")
+      ? Array.from(edge.querySelectorAll(":scope > text.messageText"))
+      : [labels.get(name)].filter((label) => !!label);
+    const measured = written.map((label) => areaOf(label!))
+      .filter((area): area is DrawingArea => !!area && area.width > 0 && area.height > 0);
+    return measured.length === 0 ? undefined : measured.reduce(union);
+  };
   for (const [kind, elements] of [["box", boxes], ["subgraph", subgraphs]] as const) {
     for (const [name, element] of elements) {
       const area = element ? areaOf(element) : undefined;
-      if (area) found.set(`${kind}\n${name}`, { area });
+      const second = kind === "box" ? lower.get(name) : undefined;
+      const twin = second ? areaOf(second) : undefined;
+      if (area) found.set(`${kind}\n${name}`, { area, ...(twin ? { twin } : {}) });
     }
   }
   for (const [name, element] of arrows) {
-    const path = element ? (lineOf(element) as SVGPathElement) : null;
+    const path = element ? (lineOf(element) as SVGGeometryElement) : null;
     const matrix = path ? matrixOf(path) : undefined;
     const area = path ? areaOf(path) : undefined;
-    if (!path || !matrix || !area) continue;
-    const written = labels.get(name);
-    const measured = written ? areaOf(written) : undefined;
-    const label = measured && measured.width > 0 && measured.height > 0 ? measured : undefined;
+    if (!element || !path || !matrix || !area) continue;
+    const label = labelAreaOf(element, name);
     const length = path.getTotalLength();
     const steps = Math.max(1, Math.min(MOST_POINTS, Math.ceil(length / POINT_STEP)));
     const points = Array.from({ length: steps + 1 }, (_unused, step) => {
@@ -144,7 +165,10 @@ function readElements(svg: SVGSVGElement): Map<string, DrawnElement> {
     found.set(`arrow\n${name}`, {
       area: label ? union(area, label) : area,
       line: {
-        path: path.getAttribute("d") ?? "",
+        // A message that goes to another participant is a `<line>`, with no path data.
+        path: path.localName === "line"
+          ? `M${path.getAttribute("x1")} ${path.getAttribute("y1")}L${path.getAttribute("x2")} ${path.getAttribute("y2")}`
+          : path.getAttribute("d") ?? "",
         transform: `matrix(${matrix.a},${matrix.b},${matrix.c},${matrix.d},${matrix.e},${matrix.f})`,
         length,
         points,

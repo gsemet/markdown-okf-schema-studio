@@ -104,7 +104,7 @@ within 30 seconds of the post, render the current text as before.
 
 ### Scenario S2 (nominal): A create, a move or a retarget
 
-- GIVEN the same preview, and a selection of words, a heading, a table cell, an admonition line, a footnote, a block, a code block, a formula, a diagram or an element of a flowchart, a figure or a picture whose placement check found the place
+- GIVEN the same preview, and a selection of words, a heading, a table cell, an admonition line, a footnote, a block, a code block, a formula, a diagram or an element of a diagram, a figure or a picture whose placement check found the place
 - WHEN the reviewer saves a new thread on it, moves a thread of the comments file into the document, or retargets a thread to a code passage, a picture frame or an element of a diagram, or drags the start or the end of a thread on text to another character of its block
 - THEN the thread is written, no render is queued and no content patch or page HTML is assigned, the page gets one `previewThreadChange` message whose update adds the thread's two marker elements (named by thread id, side and element, with the block and the offset or the place before or after the block) and moves the lines below (for the edges of a thread on text: the two marker elements of the thread go to their new places, with the highlight following), and the same page as a render of the new text is shown
 
@@ -206,7 +206,7 @@ within 30 seconds of the post, render the current text as before.
 - SwRS-MDOKFSTUDIO-REVIEW-046: the marker elements the page of a thread carries, and the context of the placement check.
 - SwRS-MDOKFSTUDIO-MYST-018: the extension warnings of the stage move with the text for these actions, in the status region and in the Problems panel.
 - SwRS-MDOKFSTUDIO-TRUST-013: the `own-id` gate of the two answers of the page.
-- SwRS-MDOKFSTUDIO-REVIEW-091 and SwRS-MDOKFSTUDIO-REVIEW-092: the create and the retarget on an element of a flowchart.
+- SwRS-MDOKFSTUDIO-REVIEW-091 and SwRS-MDOKFSTUDIO-REVIEW-092: the create and the retarget on an element of a diagram.
 
 <!-- okf:links:start -->
 ### Links

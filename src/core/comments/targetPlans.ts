@@ -36,7 +36,7 @@ export async function placedTargetBlock(
   return code !== undefined && findCodeTarget(code, target)?.exact ? block : undefined;
 }
 
-/** Whether the thread `threadId` of `written` names the element of `target`, at its positions, in a flowchart. */
+/** Whether the thread `threadId` of `written` names the element of `target`, at its positions, in a diagram. */
 export async function standsOnElement(written: string, threadId: string, target: DiagramTarget): Promise<boolean> {
   const thread = (await readThreadSource(written)).threads.find((candidate) => candidate.id === threadId);
   return isTargetElement(thread?.element, target);

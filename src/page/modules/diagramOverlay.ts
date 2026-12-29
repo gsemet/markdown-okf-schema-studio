@@ -1,5 +1,5 @@
 /**
- * The highlights of the threads that name an element of a flowchart (CR 696), drawn over the drawing
+ * The highlights of the threads that name an element of a diagram (CR 696, CR 731), drawn over the drawing
  * in a layer after the content, as the frames of a picture are: the drawing, a copy and an export are
  * untouched. A highlight carries the attribute of a text highlight, so a press, Enter and the popover
  * work on it as on one. A thread whose element the drawing does not give (the drawing failed, or
@@ -7,9 +7,9 @@
  * element that already has a highlight.
  */
 
-import type { FlowElementKind } from "../../core/comments/flowchartSource";
+import type { ElementKind } from "../../core/comments/diagramSource";
 import { BADGE, EDITING, MARK } from "./commentPlan";
-import { createDrawings, type Drawing, type DrawnElement } from "./diagramElements";
+import { createDrawings, type Drawing, type DrawnElement, sidesOf } from "./diagramElements";
 import { type Area, drawnArea, inSight, intersect, isShown, overlayLayer, placeIn, watchPictures } from "./imagePictures";
 
 const LAYER = "data-okf-comment-elements";
@@ -27,7 +27,7 @@ export interface DiagramThread {
   comments: number;
   /** The diagram element of the page. */
   diagram: Element;
-  element: FlowElementKind;
+  element: ElementKind;
   /** The name Mermaid draws the element under. */
   name: string;
 }
@@ -140,7 +140,7 @@ export function createDiagramOverlay(
   /** Whether the drawing of the thread's diagram gives no element for it. */
   lost(id: string): boolean;
   /** The thread shown on that element of the diagram, when one is. */
-  threadOn(diagram: Element, element: FlowElementKind, name: string): string | undefined;
+  threadOn(diagram: Element, element: ElementKind, name: string): string | undefined;
 } {
   let shown: readonly DiagramThread[] = [];
   let layer: HTMLElement | undefined;
@@ -161,13 +161,9 @@ export function createDiagramOverlay(
   };
 
   const drawBoxes = (wanted: readonly Wanted[]): void => {
-    const kept = new Set(wanted.map((entry) => entry.thread.id));
-    for (const [id, box] of boxes) {
-      if (kept.has(id)) continue;
-      box.remove();
-      boxes.delete(id);
-    }
     if (wanted.length === 0) {
+      for (const box of boxes.values()) box.remove();
+      boxes.clear();
       layer?.remove();
       layer = undefined;
       return;
@@ -179,9 +175,17 @@ export function createDiagramOverlay(
     }
     // The smaller of two elements that overlap is on top, so a press there opens its thread.
     const rank = new Map([...wanted].sort((a, b) => b.size - a.size).map((entry, index) => [entry.thread.id, index + 1]));
-    for (const entry of wanted) {
+    // A participant is highlighted on both its drawings, and each opens the thread.
+    const sides = wanted.flatMap((entry) => sidesOf(entry.found).map((found, side) => (
+      { ...entry, found, key: side === 0 ? entry.thread.id : `${entry.thread.id}\n` })));
+    for (const [key, box] of boxes) {
+      if (sides.some((side) => side.key === key)) continue;
+      box.remove();
+      boxes.delete(key);
+    }
+    for (const entry of sides) {
       const { id, element, resolved, comments } = entry.thread;
-      let box = boxes.get(id);
+      let box = boxes.get(entry.key);
       if (box && box.getAttribute(ELEMENT) !== element) {
         box.remove();
         box = undefined;
@@ -191,7 +195,7 @@ export function createDiagramOverlay(
         box.setAttribute(ELEMENT, element);
         box.setAttribute(MARK, id);
         layer.appendChild(box);
-        boxes.set(id, box);
+        boxes.set(entry.key, box);
       }
       paintResolved(box, resolved);
       setAttribute(box, "aria-label", labelOf(comments));

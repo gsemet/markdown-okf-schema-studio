@@ -34,7 +34,7 @@ scenarios:
 - id: S8
   title: A page that holds a MyST comment line
 - id: S9
-  title: An element of a flowchart
+  title: An element of a diagram
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -114,9 +114,9 @@ of the end in it, and the lines of the blocks where it cannot read an end this w
 - WHEN a comment is saved on a selection
 - THEN the two ends are sent as on the same page without that line, but for the source line numbers
 
-### Scenario S9 (nominal): An element of a flowchart
+### Scenario S9 (nominal): An element of a diagram
 
-- GIVEN a picked element of a flowchart
+- GIVEN a picked element of a diagram
 - WHEN its comment is saved
 - THEN the page sends the lines of the block that holds the diagram and a target of kind diagram: the rank of the diagram among those of that block of the page, the element (box, arrow or subgraph), its id or its two ends, its positions and its source text
 
@@ -139,7 +139,7 @@ of the end in it, and the lines of the blocks where it cannot read an end this w
 - SwRS-MDOKFSTUDIO-REVIEW-015: the accepted shape of the create message.
 - SwRS-MDOKFSTUDIO-REVIEW-046: where the host writes the markers for this selection.
 - SwRS-MDOKFSTUDIO-REVIEW-067: the native pixels of the frames.
-- SwRS-MDOKFSTUDIO-REVIEW-091: picking an element of a flowchart.
+- SwRS-MDOKFSTUDIO-REVIEW-091: picking an element of a diagram.
 
 <!-- okf:links:start -->
 ### Links

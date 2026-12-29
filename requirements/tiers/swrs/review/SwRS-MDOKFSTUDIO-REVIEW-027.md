@@ -128,7 +128,7 @@ is not in the Tab order, and ignore a message that names another document, revis
 | Highlight of an open thread | no highlight colour, no rounded paint, no pointer cursor; the quoted text stays as plain text | the highlight colour is back |
 | Highlight of a resolved thread | no dotted underline; the quoted text stays as plain text | the dotted underline is back |
 | Outline of a code block that its thread highlights whole | no outline, no pointer cursor; the block keeps its own tab stop and focus ring, and a click opens nothing | the outline is back |
-| Highlight of an element of a flowchart (SwRS-MDOKFSTUDIO-REVIEW-089) | not displayed | displayed |
+| Highlight of an element of a diagram (SwRS-MDOKFSTUDIO-REVIEW-089) | not displayed | displayed |
 | Thread badge | not displayed | displayed |
 | Orphaned comments box | not displayed | displayed |
 | Grips and Set target of a code target | none | offered again where they apply |

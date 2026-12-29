@@ -35,7 +35,7 @@ interface ExpectedThread {
   reason?: string;
   code?: { block: number; start: string; end: string; text: string };
   image?: { src?: string; picture?: string; frames: number };
-  diagram?: { diagram: number; element: string; id?: string; start: string; end: string; text: string };
+  diagram?: { diagram: number; element: string; id?: string; from?: string; to?: string; start: string; end: string; text: string };
   /** For the display test only: the tag of the element that carries the highlight itself, when it is no text (`pre`, a code block framed whole). */
   on?: string;
 }
@@ -199,7 +199,10 @@ async function checkThreads(example: CfmExample, text: string, html: HtmlNode, e
       if (target?.kind !== "diagram") assert.fail(describeFailure(example, "the thread has no diagram target"));
       const at = ({ line, column }: { line: number; column: number }): string => `${line}:${column}`;
       assert.deepEqual(
-        { diagram: target.diagram, element: target.element, id: target.id, start: at(target.start), end: at(target.end), text: target.text.trim() },
+        {
+          diagram: target.diagram, element: target.element, ...(target.id === undefined ? {} : { id: target.id }),
+          ...(target.from === undefined ? {} : { from: target.from, to: target.to }), start: at(target.start), end: at(target.end), text: target.text.trim(),
+        },
         want.diagram,
         describeFailure(example, "the diagram target differs"),
       );

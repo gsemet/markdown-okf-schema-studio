@@ -36,7 +36,7 @@ scenarios:
 - id: S8
   title: A selection in the code of an open thread
 - id: S9
-  title: A click on a flowchart goes to the element under the pointer
+  title: A click on a diagram goes to the element under the pointer
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -69,7 +69,7 @@ popover of that thread, which lists every comment as plain text and stays inside
 | a highlighted quote | the reader clicks it | the popover opens, and the click edits no block and follows no link |
 | a highlighted passage inside a code block (SwRS-MDOKFSTUDIO-REVIEW-059) | the reader clicks it | the popover opens |
 | a whole code block highlighted by its thread (SwRS-MDOKFSTUDIO-REVIEW-047) | the reader clicks it, or presses Enter or Space on it | the popover opens |
-| a highlight over an element of a flowchart (SwRS-MDOKFSTUDIO-REVIEW-089) | the reader clicks it, or presses Enter or Space on it | the popover opens |
+| a highlight over an element of a diagram (SwRS-MDOKFSTUDIO-REVIEW-089) | the reader clicks it, or presses Enter or Space on it | the popover opens |
 | a frame of a thread on a picture, or the outline of a picture that shows no frame (SwRS-MDOKFSTUDIO-REVIEW-070) | the reader clicks it | the popover opens |
 | the popover is open | the reader clicks the same highlight again | the popover closes, or asks Discard or Keep editing when the reply box holds text; a click on a frame, a grip or a picture of the open thread that takes frames keeps it open (SwRS-MDOKFSTUDIO-REVIEW-072, SwRS-MDOKFSTUDIO-REVIEW-074) |
 | a popover open for one thread | the reader clicks the highlight of another thread | the popover of the second thread replaces the first |
@@ -134,9 +134,9 @@ popover of that thread, which lists every comment as plain text and stays inside
 | the popover of a thread on a whole code block is open | the reader drags a selection in the code, and the click that ends it reaches the block | the popover stays open and Set target is offered (SwRS-MDOKFSTUDIO-REVIEW-062) |
 | the popover of that thread is open, nothing is selected in the block | the reader clicks the block | the popover closes |
 
-### Scenario S9 (boundary): A click on a flowchart goes to the element under the pointer
+### Scenario S9 (boundary): A click on a diagram goes to the element under the pointer
 
-In reading mode, the element under the pointer (SwRS-MDOKFSTUDIO-REVIEW-091) decides a click on a drawn flowchart, on a highlight too.
+In reading mode, the element under the pointer (SwRS-MDOKFSTUDIO-REVIEW-091) decides a click on a drawn diagram, on a highlight too.
 
 | Under the pointer | Outcome of the click |
 | --- | --- |
@@ -160,7 +160,7 @@ In edit mode, and where nothing can be picked, a click on a highlight opens its 
 
 ### Related requirements
 
-- SwRS-MDOKFSTUDIO-REVIEW-091: picking an element of a flowchart.
+- SwRS-MDOKFSTUDIO-REVIEW-091: picking an element of a diagram.
 
 <!-- okf:links:start -->
 ### Links

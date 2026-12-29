@@ -9,7 +9,7 @@
 import { sourceLines, type SourceLines, type TextEdit } from "../edits/textEdit";
 import type { CodeRange, CodeTarget } from "./codeTarget";
 import type { DiagramTarget } from "./diagramTarget";
-import type { FlowElement } from "./flowchartSource";
+import type { DiagramElement } from "./diagramSource";
 import type { ImageTarget } from "./imageTarget";
 import { MAX_COMMENTS_PER_THREAD, MAX_THREADS } from "./commentModel";
 import { readThreadBlocks } from "./inFileBlockRead";
@@ -65,7 +65,7 @@ export interface DocumentThread {
    */
   target?: CodeTarget | ImageTarget | DiagramTarget;
   /** The element a diagram target names, for an anchored thread; absent: not found. */
-  element?: FlowElement;
+  element?: DiagramElement;
   /** Where the code target is found in its block, for an anchored thread; absent: not found. */
   found?: CodeRange & { exact: boolean };
   /** The contents of the code blocks between its markers, for a thread with a code target. */

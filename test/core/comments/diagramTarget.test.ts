@@ -240,7 +240,7 @@ test("CR 696 C4: a deleted element, a diagram of another kind and another diagra
   const before = flow("A[Request] --> B[Review]");
   const box: Pick = { element: "box", id: "B" };
   assert.equal(await after(before, box, flow("A[Request]")), undefined);
-  assert.equal(await after(before, box, "sequenceDiagram\n  A->>B: [Review]"), undefined);
+  assert.equal(await after(before, box, "mindmap\n  B[Review]"), undefined);
   // The same element stands in the second diagram: the first one is the only one looked at.
   const blocks = `${fence(flow("A[Request]"))}\n\n${fence(before)}`;
   assert.equal((await only(document(blocks, targetOf(before, box)))).element, undefined);

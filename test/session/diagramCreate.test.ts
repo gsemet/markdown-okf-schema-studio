@@ -1,6 +1,7 @@
 /**
- * A new comment on one element of a flowchart, and Set target on one, on the host side (CR 698):
- * what each writes, what it refuses, and how the element is followed while the box is open.
+ * A new comment on one element of a flowchart, and Set target on one, on the host side (CR 698), and
+ * of a sequence, class, state or ER diagram (CR 731): what each writes, what it refuses, and how the
+ * element is followed while the box is open.
  */
 
 import * as assert from "node:assert/strict";
@@ -8,10 +9,10 @@ import { test } from "node:test";
 
 import { codeTargetAt } from "../../src/core/comments/codeTarget";
 import { type DiagramTarget, diagramTargetOf } from "../../src/core/comments/diagramTarget";
-import { readFlowchart } from "../../src/core/comments/flowchartSource";
 import type { ImageTarget } from "../../src/core/comments/imageTarget";
 import { markerText, serializeThreadBlock } from "../../src/core/comments/inFileFormat";
 import { readThreadSource } from "../../src/core/comments/inFileSource";
+import { readDiagram } from "../../src/core/comments/readDiagram";
 import {
   COMMENT_PASSAGE_CHANGED_ALERT as CHANGED,
   COMMENT_PASSAGE_UNSURE_ALERT as UNSURE,
@@ -26,7 +27,7 @@ const SOURCE = `# Title\n\n${fence()}\n\nAfter.\n`;
 
 /** The target of the element of `body` whose source text is `text`, as the page sends it. */
 function element(text: string, body = FLOW, diagram = 1): DiagramTarget {
-  const found = readFlowchart(body)!.elements.find((one) => one.text === text);
+  const found = readDiagram(body)!.elements.find((one) => one.text === text);
   assert.ok(found, text);
   return diagramTargetOf(found, diagram);
 }
@@ -97,8 +98,8 @@ test("an element that is not at its positions, or that cannot be written, change
     assert.equal(refused.document.getText(), SOURCE, name);
   }
   // Another diagram type holds no element.
-  const sequence = fence("sequenceDiagram\n  A->>B: hi");
-  await conflicts(await openBox(`# Title\n\n${sequence}\n`, picking(box, sequence)), UNSURE);
+  const mindmap = fence("mindmap\n  B[Review]");
+  await conflicts(await openBox(`# Title\n\n${mindmap}\n`, picking(box, mindmap)), UNSURE);
   const editing = await openBox(SOURCE, picking(box));
   editing.preview.edits.active = true;
   await editing.s.send("previewCommentCreate", createMessage(editing), editing.preview);
@@ -207,5 +208,101 @@ test("Set target on an element is refused, and writes nothing, for a thread or a
     const { s, document } = await move(source, target);
     assert.deepEqual(results(s), [[false, AGAIN]], name);
     assert.equal(document.getText(), source, name);
+  }
+});
+
+/**
+ * For each type: a diagram, the source texts of a box, an arrow and a group of it, a statement that
+ * moves them down, and a change of the text and of the id or an end of one of them.
+ */
+const TYPES = [
+  { type: "sequence", body: "sequenceDiagram\n  box Team\n    participant A as Alice\n    participant B\n  end\n  A->>B: Hello",
+    texts: ["as Alice", ": Hello", "Team"], above: "  participant Z",
+    changes: [[": Hello", ": Hello", ": Howdy"], ["as Alice", "participant A as", "participant Y as"], [": Hello", "A->>B", "A->>C"]] },
+  { type: "class", body: "classDiagram\n  namespace Shapes {\n    class Square[\"A square\"]\n    class Circle\n  }\n  Square --> Circle : turns into",
+    texts: ["[\"A square\"]", ": turns into", "Shapes"], above: "  class Zed",
+    changes: [[": turns into", ": turns into", ": becomes"], ["[\"A square\"]", "class Square[", "class Cube["], [": turns into", "> Circle", "> Disc"]] },
+  { type: "state", body: "stateDiagram-v2\n  W : Waiting\n  state Comp {\n    a --> b : go\n  }",
+    texts: [": Waiting", ": go", "Comp"], above: "  y --> z",
+    changes: [[": go", ": go", ": stop"], [": Waiting", "W :", "V :"], [": go", "--> b", "--> c"]] },
+  { type: "ER", body: "erDiagram\n  subgraph g1 [Sales]\n    p[Person]\n  end\n  p ||--o{ ORDER : places",
+    texts: ["[Person]", ": places", "[Sales]"], above: "  X ||--|| Y : owns",
+    changes: [[": places", ": places", ": sends"], ["[Person]", "p[", "q["], [": places", "o{ ORDER", "o{ INVOICE"]] },
+] as const;
+
+const typed = (body: string): string => `# Title\n\n${fence(body)}\n\nAfter.\n`;
+/** `source` with `statement` written right under the first line of its diagram. */
+const lower = (source: string, statement: string): string =>
+  source.replace(/(```mermaid\n[^\n]*\n)/u, `$1${statement}\n`);
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S3
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S7
+test("CR 731 C6: a comment on a box, an arrow and a group of each type writes only markers and a thread, or nothing", async () => {
+  for (const { type, body, texts } of TYPES) {
+    const source = typed(body);
+    for (const [index, kind] of (["box", "arrow", "subgraph"] as const).entries()) {
+      const aim = element(texts[index]!, body);
+      const box = await openBox(source, picking(aim, fence(body)));
+      await saves(box, fence(body));
+      const thread = await threadOf(box);
+      assert.deepEqual([thread.target, thread.element?.element], [aim, kind], `${type} ${kind}`);
+      assert.ok(box.document.getText().includes(fence(body)), `${type}: the diagram is unchanged`);
+      render(box);
+      await postNow(box.s, box.preview);
+      assert.equal(lastThreads(box.s)[0]!.targetNotFound, undefined, `${type} ${kind}`);
+
+      const refused = await openBox(source, picking({ ...aim, text: `${aim.text}x` }, fence(body)));
+      await conflicts(refused, UNSURE);
+      assert.equal(refused.document.getText(), source, `${type} ${kind}`);
+    }
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-092#S2
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-092#S4
+test("CR 731 C6: Set target on an element of each type writes the target alone, or nothing", async () => {
+  for (const { type, body, texts } of TYPES) {
+    for (const [index, kind] of (["box", "arrow", "subgraph"] as const).entries()) {
+      const aim = element(texts[index]!, body);
+      const source = wrapped(fence(body), { ...aim, text: "[Gone]", id: "Gone" });
+      const { s, document, preview } = await move(source, aim);
+      assert.deepEqual(results(s), [[true, undefined]], `${type} ${kind}`);
+      assert.deepEqual((await readThreadSource(document.getText())).threads[0]!.target, aim, `${type} ${kind}`);
+      const without = (text: string) => text.replace(/<target [\s\S]*?<\/target>\n/u, "");
+      assert.equal(without(document.getText()), without(source), "only the target changed");
+      assert.equal(s.store.applied.length, 1);
+      s.controller.clear(preview);
+
+      const refused = await move(source, { ...aim, text: `${aim.text}x` });
+      assert.deepEqual(results(refused.s), [[false, AGAIN]], `${type} ${kind}`);
+      assert.equal(refused.document.getText(), source, `${type} ${kind}`);
+    }
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-084#S5
+test("CR 731 C18: the diagram of each type changed while the box is open: a moved element is followed, a changed one refused", async () => {
+  for (const { type, body, texts, above, changes } of TYPES) {
+    const source = typed(body);
+    for (const text of texts) {
+      const box = await openBox(source, picking(element(text, body), fence(body)));
+      const changed = lower(source, above);
+      await change(box, changed);
+      render(box);
+      await box.s.send("previewCommentCreate", createMessage(box), box.preview);
+      assert.deepEqual(answers(box.s).map(({ ok, reason }) => [ok, reason]), [[true, undefined]], `${type} ${text}`);
+      const thread = await threadOf(box);
+      const now = element(text, changed.split("```mermaid\n")[1]!.split("\n```")[0]!);
+      assert.deepEqual(thread.target, now, `${type} ${text}: saved at its new place`);
+    }
+    for (const [text, from, to] of changes) {
+      const box = await openBox(source, picking(element(text, body), fence(body)));
+      const edited = source.replace(from, to);
+      assert.notEqual(edited, source, `${type} ${text}`);
+      await change(box, edited);
+      render(box);
+      await conflicts(box, CHANGED);
+      assert.equal(box.document.getText(), edited, `${type} ${text}`);
+    }
   }
 });

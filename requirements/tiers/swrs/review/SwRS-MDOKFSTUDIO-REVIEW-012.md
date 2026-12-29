@@ -44,7 +44,7 @@ scenarios:
 - id: S11
   title: A passage inside one code block
 - id: S12
-  title: A picked element of a flowchart shows the button without a selection
+  title: A picked element of a diagram shows the button without a selection
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -167,7 +167,7 @@ A change of the page is a change of the content, or a switch of the page that sh
 | more than 10 000 characters of the passage | no button is shown |
 | in a diagram figure, math, included content, a footnote, an open editor or a code block written as raw HTML | no passage is offered: as before this requirement |
 
-### Scenario S12 (boundary): A picked element of a flowchart shows the button without a selection
+### Scenario S12 (boundary): A picked element of a diagram shows the button without a selection
 
 | Given | When | Then |
 | --- | --- | --- |
@@ -194,7 +194,7 @@ A change of the page is a change of the content, or a switch of the page that sh
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-REVIEW-050: the setting off turns review threads off.
-- SwRS-MDOKFSTUDIO-REVIEW-091: picking an element of a flowchart.
+- SwRS-MDOKFSTUDIO-REVIEW-091: picking an element of a diagram.
 
 <!-- okf:links:start -->
 ### Links

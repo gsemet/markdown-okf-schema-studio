@@ -1,7 +1,9 @@
 /**
  * Picking an element of a Mermaid flowchart (CR 698), on the flowchart at the end of `45-review-threads`:
  * the dotted outline of the box under the pointer, a clicked box with its "Comment" button, and "Set target"
- * beside it for a click made with the popover of the thread of the flowchart open, in light and dark.
+ * beside it for a click made with the popover of the thread of the flowchart open, in light and dark. And
+ * of a sequence, class, state and ER diagram (CR 731), on `109-diagram-elements`: a box highlighted for
+ * its thread and an arrow picked, in one picture.
  */
 
 import { MAIN, POPOVER, WIDE } from "./scenarioAssertions";
@@ -90,3 +92,57 @@ export const DIAGRAM_PICK_SCENARIOS: ScenarioDefinition[] = (["light", "dark"] a
     ],
     "A box clicked with the popover of the thread of its flowchart open offers Set target beside Comment"),
 ]);
+
+/**
+ * The diagrams of `109-diagram-elements`: the lines of each, the box its thread is
+ * on and the drawings that box has (a participant has one above and one below its lifeline).
+ */
+const TYPED = [
+  { type: "sequence", line: 7, endLine: 13, box: "Reader", drawings: 2 },
+  { type: "class", line: 21, endLine: 24, box: "Document", drawings: 1 },
+  { type: "state", line: 32, endLine: 35, box: "Open", drawings: 1 },
+  { type: "er", line: 43, endLine: 46, box: "THREAD", drawings: 1 },
+] as const;
+
+const TYPED_THREADS_MESSAGE = {
+  data: {
+    type: "previewComments",
+    threads: TYPED.map(({ type, line, endLine, box }) => ({
+      id: `t_visual_${type}`,
+      source: "document",
+      orphaned: false,
+      anchor: { line, endLine, quote: "", prefix: "", suffix: "" },
+      resolved: false,
+      createdAt: "2 days ago",
+      comments: [{ id: `c_visual_${type}`, author: "Marie Dubois", createdAt: "2 days ago", body: "Is this one still needed?" }],
+      target: { kind: "diagram", diagram: 1, element: "box", name: box },
+    })),
+  },
+};
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S2
+const TYPED_SCENARIOS: ScenarioDefinition[] = TYPED.flatMap(({ type, line, box, drawings }, index) =>
+  (["light", "dark"] as const).map((theme, at): ScenarioDefinition => {
+    const diagram = `${MAIN} figure[data-sphinx-source-line="${line}"] .myst-mermaid-diagram`;
+    const picked = `${OUTLINE}[data-okf-comment-pick-state="picked"]`;
+    return {
+      id: `review-annotations/v${59 + 2 * index + at}-${type}-element-${theme}-900`,
+      fixture: "109-diagram-elements",
+      theme,
+      ...WIDE,
+      scroll: { kind: "selector" as const, value: diagram, offset: 120 },
+      render: { commentsEnabled: true as const, hostMessages: [TYPED_THREADS_MESSAGE] },
+      pageActions: [{ click: `${diagram} img`, waitMs: 500 }],
+      contentAssertions: [
+        { message: `the box ${box} is highlighted where it is drawn`, count: drawings, visible: true,
+          selector: `[data-okf-comment-element][data-okf-comment-thread="t_visual_${type}"]` },
+        { message: "the arrow in the middle of the diagram is picked", count: 1, visible: true,
+          selector: `${picked}[data-okf-comment-pick-outline="arrow"]` },
+        { message: "the Comment button is shown", selector: COMMENT, count: 1, visible: true, text: "Comment" },
+      ],
+      description: `A ${type} diagram shows the highlight of a box with a thread and a picked arrow with its Comment button, ${theme} theme.`,
+    };
+  }));
+
+DIAGRAM_PICK_SCENARIOS.push(...TYPED_SCENARIOS);

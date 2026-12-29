@@ -16,7 +16,8 @@ import { diagramKindOfDirective, diagramKindOfFence } from "../render/diagramKin
 import { splitDiagramDirective } from "../render/diagramDirective";
 import { findCodeTarget, lfText } from "./codeTarget";
 import { findDiagramTarget } from "./diagramTarget";
-import { type Flowchart, readFlowchart } from "./flowchartSource";
+import { readDiagram } from "./readDiagram";
+import type { DiagramListing } from "./diagramSource";
 import { findThreadComments, readThreads, type DocumentThread, type SeenComment, type SourceComment } from "./inFileThreads";
 import { commentsByStart, holds, ownLine, resolveStart, textRegionAt, type ScannedSource } from "./inFileStart";
 import { outermostComments } from "./overlappingComments";
@@ -307,20 +308,20 @@ function findTargets(threads: DocumentThread[], codes: string[], codesBefore: Re
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-088
 /**
  * Finds the element of each anchored thread with a diagram target in the diagram of its rank between
- * the markers, when that diagram is a flowchart. The elements of one diagram are listed once.
+ * the markers, when the elements of that diagram are listed. The elements of one diagram are listed once.
  */
 function findElements(
   threads: DocumentThread[],
   diagrams: readonly WrittenDiagram[],
   diagramsBefore: ReadonlyMap<number, number>,
 ): void {
-  const charts = new Map<number, Flowchart | undefined>();
+  const charts = new Map<number, DiagramListing | undefined>();
   for (const thread of threads) {
     const target = thread.target;
     if (target?.kind !== "diagram" || thread.reason) continue;
     const index = diagramsBefore.get(thread.starts[0]!.start)! + target.diagram - 1;
     if (index >= diagramsBefore.get(thread.ends[0]!.start)! || diagrams[index]?.kind !== "mermaid") continue;
-    if (!charts.has(index)) charts.set(index, readFlowchart(diagrams[index]!.source));
+    if (!charts.has(index)) charts.set(index, readDiagram(diagrams[index]!.source));
     const chart = charts.get(index);
     const element = chart && findDiagramTarget(chart, target);
     if (element) thread.element = element;
