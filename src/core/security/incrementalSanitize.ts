@@ -26,7 +26,7 @@ import type { SecurityDiagnostic } from "./resource-policy";
 
 /** Chunk-level metadata exposed to the content-patch planner for surgical DOM updates. */
 export interface SanitizedChunkSummary {
-  /** Stable key of the chunk's unshifted sanitized HTML (changes iff this chunk's content changed). */
+  /** Stable key of the chunk's unshifted sanitized HTML: its rendered HTML and the files it shows. */
   readonly key: string;
   /** Number of top-level element children this chunk contributes inside `<main>`. */
   readonly topElementCount: number;
@@ -199,6 +199,7 @@ function sanitizeEachChunk(
     const cacheKey = keyPrefix + chunk.key;
     let entry = sanitizeCache.get(cacheKey);
     if (entry !== undefined) {
+      const recorded = context.policy.diagnostics.length;
       for (const check of entry.resources) {
         const current = context.resolveResource(check.request, context.outputRoot);
         if (!current || current.path !== check.path || current.uri !== check.uri) {
@@ -212,6 +213,8 @@ function sanitizeEachChunk(
           break;
         }
       }
+      // The chunk is sanitized again and records its refusals then: those of the check would count twice.
+      if (entry === undefined) context.policy.diagnostics.length = recorded;
     }
 
     const parsedThisChunk = entry === undefined;
@@ -300,7 +303,8 @@ function sanitizeEachChunk(
     }
     sanitizedParts.push(html);
     sanitizedChunks.push({
-      key: chunk.key,
+      // A patch keeps a block of the page by this key, so a file added or removed changes it.
+      key: [chunk.key, ...entry.resources.map((check) => `${check.request}\0${check.uri}`)].join("\0"),
       topElementCount: entry.topElementCount,
       blockCount: entry.blockCount,
       startLine: chunk.startLine,

@@ -10,6 +10,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
 
+import { planContentPatchDelta } from "../../src/core/preview/contentPatchDelta";
 import { pageText } from "../../src/core/preview/pageParts";
 import { joinedRenderCount, wholeRenderedHtml } from "../../src/core/render/chunkedContent";
 import { loadEngine } from "../../src/core/render/mystEngine";
@@ -102,6 +103,55 @@ test("CR-726 C4: a file added or removed on disk is seen at the next render, its
   assert.equal(await shown(), false, "the file was removed");
   files.addFile(picture, "image");
   assert.equal(await shown(), true, "the file is back");
+});
+
+/** A chunked document with a picture in its middle, and the page built from its chunks at each call. */
+async function pictureDocument() {
+  const files = createPlatformMemoryFileSystem();
+  files.addDirectory(workspace);
+  const output = await sourceRender(embed("![picture](pic.png)", "middle", "picture"));
+  const chunks = output.htmlChunks!;
+  const blankRunsHtml = output.blankRunsHtml ?? "";
+  const build = (rendered = chunks) => buildPreviewWebviewHtml(files, undefined, workspace, assets, undefined, workspace,
+    undefined, undefined, [], "host", false, { chunks: rendered, blankRunsHtml });
+  return { files, chunks, blankRunsHtml, build, picture: path.join(workspace, "pic.png") };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-015#S11
+test("CR-726: the delta carries a chunk whose text is unchanged when its file is added or removed", async () => {
+  const { files, build, picture } = await pictureDocument();
+  const shown = `src="webview://${picture}"`;
+  const without = await build();
+  files.addFile(picture, "image");
+  const withFile = await build();
+  assert.ok(planContentPatchDelta(without, withFile)?.replaceHtml.includes(shown), "the added picture is in the patch");
+  assert.equal(planContentPatchDelta(withFile, await build())?.replaceHtml, "", "nothing changed, nothing is sent");
+  await files.delete(picture);
+  const removed = planContentPatchDelta(withFile, await build());
+  assert.ok(removed && removed.replaceHtml !== "", "the block of the removed picture is in the patch");
+  assert.ok(!removed.replaceHtml.includes(shown), "without the picture");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TRUST-022#S2
+test("CR-726: a refusal is reported once by a page built from chunks, as by the whole page", async () => {
+  const { files, chunks, blankRunsHtml, build, picture } = await pictureDocument();
+  const reported = (built: { readonly diagnostics: ReadonlyArray<{ readonly code: string }> }): string[] =>
+    built.diagnostics.map((entry) => entry.code).sort();
+  const whole = async (rendered = chunks) => reported(await buildPreviewWebviewHtml(files,
+    wholeRenderedHtml({ htmlChunks: rendered, blankRunsHtml }), workspace, assets, undefined, workspace));
+
+  files.addFile(picture, "image");
+  await build();
+  await files.delete(picture);
+  assert.ok((await whole()).includes("missing-resource"));
+  assert.deepEqual(reported(await build()), await whole(), "the file of a kept chunk was removed");
+  assert.deepEqual(reported(await build()), await whole(), "and at the render after");
+
+  // A later chunk that is not self-contained sends the page to the whole-page sanitizer midway.
+  const open = injectIntoChunk(chunks, chunks.length - 1, "<div>");
+  const fallback = await build(open);
+  assert.equal(fallback.sanitizedChunks, undefined, "the page was not built from the chunks");
+  assert.deepEqual(reported(fallback), await whole(open), "a page that gave up on its chunks");
 });
 
 /** A page without what differs at each build. */

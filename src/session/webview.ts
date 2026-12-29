@@ -225,6 +225,7 @@ export async function buildPreviewWebviewHtml(
   // The sanitizer is synchronous and asks the policy about each local resource; the policy answers
   // from the file facts `prime` gathered. The likely requests are primed first; a request the guess
   // missed is refused in the pass, listed by the policy, primed, and the page sanitized again.
+  // @implements_req SwRS-MDOKFSTUDIO-TRUST-022
   const sanitizePass = (): {
     rewritten: ReturnType<typeof rewriteSphinxHtml>;
     typesetting: MathTypesetting | undefined;
@@ -293,6 +294,7 @@ export async function buildPreviewWebviewHtml(
       processStylesheet,
       skipCombinedHtml: plantUmlDiagrams.length === 0,
     };
+    const recorded = policy.diagnostics.length;
     const chunked = renderedChunks && plantUmlDiagrams.length === 0
       ? rewriteSphinxHtmlChunks(
         renderedChunks.chunks,
@@ -310,6 +312,8 @@ export async function buildPreviewWebviewHtml(
         typesetting = { styles: chunked.mathStyles };
       }
     } else {
+      // A pass that gave up on the chunks midway recorded refusals that this one records again.
+      policy.diagnostics.length = recorded;
       rewritten = rewriteSphinxHtml(wholeHtml(), {
         ...baseContext,
         ...(katexStylesheet !== undefined ? {
