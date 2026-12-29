@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: a comment can name a box, an arrow or a group of a Mermaid diagram kept in a `.mmd` file, as on a diagram written in the document: a click on an element comments it, a click beside every element or with Ctrl or Cmd opens the file as before, and the file is never written; a diagram file now counts in the rank of the diagrams between the markers of a comment (CR-732 comment-an-element-of-a-mermaid-diagram)
 - fix: a file dropped on the preview and refused now says why in a short notice by the insertion bar, not only to screen readers (CR-743 refused-drop-notice)
 - fix: with your own PlantUML JAR or command, a diagram that reads a file outside the workspace folder through `!includeurl`, an include written with no space, an image tag with a space or `src=`, or `sprite` is now refused before PlantUML starts, as `!include` and the image tag with a colon already were; so are scheme-like names that PlantUML opens as files, an image tag written inside another, an image path that hides a character with `~`, and an include that starts at the home folder (CR-724 tool-chain-minor-points)
 - fix: installing the agent plugin with Claude Code or Codex now takes the skills of the last release, not those of the latest commit of the repository (CR-724 tool-chain-minor-points)

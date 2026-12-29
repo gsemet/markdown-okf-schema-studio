@@ -14,6 +14,7 @@ import type { MystNode } from "../render/mystNode";
 import { prepareRawSvg } from "../render/svgPictures";
 import { diagramKindOfDirective, diagramKindOfFence } from "../render/diagramKinds";
 import { splitDiagramDirective } from "../render/diagramDirective";
+import { diagramFileRequest } from "../render/diagramSites";
 import { findCodeTarget, lfText } from "./codeTarget";
 import { findDiagramTarget } from "./diagramTarget";
 import { readDiagram } from "./readDiagram";
@@ -60,10 +61,14 @@ function marked(source: string, candidates: readonly SourceComment[]): string {
   return out + source.slice(copied);
 }
 
-/** A diagram whose source stands in the document: its kind and that source, lines separated by LF. */
+/**
+ * A diagram of the document: its kind and the source it writes, lines separated by LF. A diagram
+ * read from a file writes none: it has the path of the file, as written (`file`).
+ */
 interface WrittenDiagram {
   kind: string;
   source: string;
+  file?: string;
   /** The 0-based lines, in the file, of the top-level block that holds it and of where its node starts. */
   block: number;
   line: number;
@@ -132,8 +137,13 @@ function commentsApart(node: MystNode): MystNode[] {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-087
-/** The diagram `node` draws from text of the document: a fence, or a directive with a source; a file is none. */
-function writtenDiagram(node: MystNode): Pick<WrittenDiagram, "kind" | "source"> | undefined {
+/**
+ * The diagram `node`, a child of `parent`, draws: a fence, a directive with a source, or what names a
+ * diagram file (a directive with a path, a drawn image link), whether or not the file can be read.
+ */
+function diagramOf(node: MystNode, parent: MystNode): Pick<WrittenDiagram, "kind" | "source" | "file"> | undefined {
+  const file = diagramFileRequest(node, parent);
+  if (file) return { kind: file.kind.id, source: "", file: file.request };
   if (node.type === "code") {
     const kind = diagramKindOfFence(node.lang);
     return kind && { kind: kind.id, source: lfText(node.value ?? "") };
@@ -143,10 +153,28 @@ function writtenDiagram(node: MystNode): Pick<WrittenDiagram, "kind" | "source">
   return kind && source ? { kind: kind.id, source } : undefined;
 }
 
+const shownChildren = (node: MystNode): MystNode[] =>
+  (node.children ?? []).filter((child) => child.type !== "break" && (child.type !== "text" || child.value?.trim()));
+
+/** The diagrams `node` holds, a file's among them: the pictures of a figure or an image directive. */
+const diagramsOf = (node: MystNode, parent: MystNode): number =>
+  diagramOf(node, parent) ? 1 : (node.children ?? []).reduce((sum, child) => sum + diagramsOf(child, node), 0);
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-092
+/** Whether `node` shows one diagram and nothing else. */
+function isLoneDiagram(node: MystNode, parent: MystNode): boolean {
+  if (diagramOf(node, parent)) return true;
+  if (node.type === "paragraph") {
+    const children = shownChildren(node);
+    return children.length === 1 && diagramOf(children[0]!, node)?.file !== undefined;
+  }
+  return node.type === "mystDirective" && (node.name === "image" || node.name === "figure") && diagramsOf(node, parent) === 1;
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-064
-/** Notes, for each code block, lone picture and diagram of `siblings`, the comments that surround it and nothing else. */
-function noteWrapped(siblings: readonly MystNode[], around: Walk["around"], top: boolean): void {
-  const nodes = siblings.flatMap(commentsApart);
+/** Notes, for each code block, lone picture and diagram among the children of `parent`, the comments that surround it and nothing else. */
+function noteWrapped(parent: MystNode, around: Walk["around"], top: boolean): void {
+  const nodes = (parent.children ?? []).flatMap(commentsApart);
   const comments = nodes.map(commentsOnly);
   const closes = detailsCloses(nodes);
   // Where the last `<details>` opened so far ends: what stands before is held by it.
@@ -168,7 +196,7 @@ function noteWrapped(siblings: readonly MystNode[], around: Walk["around"], top:
     }
     const picture = lonePicture(node);
     if (picture) around.push({ before, after, top: false, picture });
-    else if (writtenDiagram(node)) around.push({ before, after, top: false, diagram: true });
+    else if (isLoneDiagram(node, parent)) around.push({ before, after, top: false, diagram: true });
   });
 }
 
@@ -178,7 +206,7 @@ function notePictures(node: MystNode, { pictures, line, directive }: Walk): void
   for (const picture of nodePictures(node)) pictures.push({ ...picture, line, ...(directive ? { directive: true } : {}) });
 }
 
-function walk(node: MystNode, outer: Walk, depth: number, top: boolean): void {
+function walk(node: MystNode, parent: MystNode, outer: Walk, depth: number, top: boolean): void {
   const start = node.position?.start?.line;
   const context = !outer.fixed && (top || outer.footnote) && start !== undefined
     ? { ...outer, line: start - 1 + outer.lineOffset } : outer;
@@ -195,14 +223,14 @@ function walk(node: MystNode, outer: Walk, depth: number, top: boolean): void {
         found(Number(match[1]), top && alone, () => {
           const ahead: ShownPicture[] = [];
           const before = { ...node, value: value.slice(0, match.index) };
-          walk(before, { ...context, codes: undefined, diagrams: undefined, found: () => undefined, pictures: ahead, fixed: true, picturesOnly: true }, depth, false);
+          walk(before, parent, { ...context, codes: undefined, diagrams: undefined, found: () => undefined, pictures: ahead, fixed: true, picturesOnly: true }, depth, false);
           return ahead.length;
         });
       }
     }
     const details = (codes || pictures) && depth < 8 ? rawDetailsBody(value) : undefined;
     // The body of a `<details>` is read as Markdown, its `<img>` tags with it.
-    if (details) walk(parse(details), { ...context, around: [], found: () => undefined, fixed: true }, depth + 1, false);
+    if (details) walk(parse(details), node, { ...context, around: [], found: () => undefined, fixed: true }, depth + 1, false);
     else notePictures(node, context);
     return;
   }
@@ -210,27 +238,27 @@ function walk(node: MystNode, outer: Walk, depth: number, top: boolean): void {
   const code = codes ? shownCode(node) : undefined;
   // A comment written inside a code block was probed too: the content is the file's own.
   if (code !== undefined) codes!.push(code.replace(PROBED, "<!--"));
-  const diagram = diagrams ? writtenDiagram(node) : undefined;
+  const diagram = diagrams ? diagramOf(node, parent) : undefined;
   if (diagram) {
     // Re-parsed text gives its own line numbers: the block's line stands for them.
     const at = !context.fixed && start !== undefined ? start - 1 + context.lineOffset : line;
-    diagrams!.push({ kind: diagram.kind, source: diagram.source.replace(PROBED, "<!--"), block: line, line: Math.max(line, at) });
+    diagrams!.push({ ...diagram, source: diagram.source.replace(PROBED, "<!--"), block: line, line: Math.max(line, at) });
   }
   const raw = node.type === "mystDirective" && !node.children?.length
     && !RAW_DIRECTIVES.has(node.name ?? "") && node.value?.includes(PROBE);
   // A directive the parser keeps as text may hold Markdown; one the renderer does not expand shows no code block.
-  if (raw && depth < 8) walk(parse(node.value!), { engine, found, around, line, lineOffset, fixed: true }, depth + 1, false);
+  if (raw && depth < 8) walk(parse(node.value!), node, { engine, found, around, line, lineOffset, fixed: true }, depth + 1, false);
   // The title of a card or a tab is the argument of its directive, not a child: a marker in it is read there.
   const titled = node.type === "mystDirective" && node.args?.includes(PROBE) && !node.children?.some((child) => child.type === "admonitionTitle");
-  if (titled && depth < 8) walk(parse(node.args!), { engine, found, around: [], line, lineOffset, fixed: true }, depth + 1, false);
+  if (titled && depth < 8) walk(parse(node.args!), node, { engine, found, around: [], line, lineOffset, fixed: true }, depth + 1, false);
   const directive = node.type === "mystDirective" && (node.name === "image" || node.name === "figure");
   // The page moves footnotes to its end and offers no comment on their code.
   const inner: Walk = node.type === "footnoteDefinition"
     ? { engine, found, around: [], pictures, line, lineOffset, footnote: true }
     : directive ? { ...context, directive } : context;
   // The `+++` wrapper of a section holds no code in the sense of a note, a list or a quote.
-  noteWrapped(node.children ?? [], inner.around, top && node.type === "block");
-  for (const child of node.children ?? []) walk(child, inner, depth, top && node.type === "block");
+  noteWrapped(node, inner.around, top && node.type === "block");
+  for (const child of node.children ?? []) walk(child, node, inner, depth, top && node.type === "block");
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-045
@@ -321,6 +349,11 @@ function findElements(
     if (target?.kind !== "diagram" || thread.reason) continue;
     const index = diagramsBefore.get(thread.starts[0]!.start)! + target.diagram - 1;
     if (index >= diagramsBefore.get(thread.ends[0]!.start)! || diagrams[index]?.kind !== "mermaid") continue;
+    // The elements of a diagram file are found in a render, which reads the file.
+    if (diagrams[index]!.file !== undefined) {
+      thread.fileDiagram = true;
+      continue;
+    }
     if (!charts.has(index)) charts.set(index, readDiagram(diagrams[index]!.source));
     const chart = charts.get(index);
     const element = chart && findDiagramTarget(chart, target);
@@ -456,8 +489,8 @@ async function parseThreadSource(source: string): Promise<ThreadSource> {
     picturesBefore.set(candidates[index]!.start, (pictures?.length ?? 0) + (pictures && ahead ? ahead() : 0));
   };
   const around: Walk["around"] = [];
-  noteWrapped(root.children ?? [], around, true);
-  for (const child of root.children ?? []) walk(child, { engine, found, codes, diagrams, around, pictures, line: 0, lineOffset }, 0, true);
+  noteWrapped(root, around, true);
+  for (const child of root.children ?? []) walk(child, root, { engine, found, codes, diagrams, around, pictures, line: 0, lineOffset }, 0, true);
   const seen = [...hits]
     .sort((left, right) => left[0] - right[0])
     .map(([index, topLevel]) => ({ ...candidates[index]!, topLevel }));
@@ -481,19 +514,24 @@ export async function readShownPictures(source: string): Promise<ShownPicture[]>
   expandAsShown(root, engine, svg);
   const pictures: ShownPicture[] = [];
   const context: Walk = { engine, found: () => undefined, around: [], pictures, line: 0, lineOffset };
-  for (const child of root.children ?? []) walk(child, context, 0, true);
+  for (const child of root.children ?? []) walk(child, root, context, 0, true);
   return pictures;
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-084
-/** The diagrams written in the text of `source`, in page order, with the lines of their block and node. */
-export async function readWrittenDiagrams(source: string): Promise<WrittenDiagram[]> {
+/**
+ * The diagrams of `source`, in page order, with the lines of their block and node. `asShown` adds
+ * those of the cards, grids and tab sets, which the parser keeps as text: their line is the block's.
+ */
+export async function readWrittenDiagrams(source: string, asShown = false): Promise<WrittenDiagram[]> {
   const engine = await loadEngine();
   const { text, lineOffset } = parserText(source);
-  const root = engine.mystParse(text, MYST_PARSE_OPTIONS);
+  const svg = asShown ? prepareRawSvg(text) : undefined;
+  const root = engine.mystParse(svg?.text ?? text, MYST_PARSE_OPTIONS);
+  if (svg) expandAsShown(root, engine, svg);
   const diagrams: WrittenDiagram[] = [];
   const context: Walk = { engine, found: () => undefined, around: [], diagrams, line: 0, lineOffset };
-  for (const child of root.children ?? []) walk(child, context, 0, true);
+  for (const child of root.children ?? []) walk(child, root, context, 0, true);
   return diagrams;
 }
 

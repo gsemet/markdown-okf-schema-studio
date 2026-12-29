@@ -6,7 +6,7 @@
  */
 
 import { type CodeTarget, findCodeTarget } from "./codeTarget";
-import { followDiagramPassage } from "./diagramPassage";
+import { followDiagramPassage, followFileDiagram } from "./diagramPassage";
 import type { DiagramTarget } from "./diagramTarget";
 import { followCodeTarget, type FollowFailure, followLines, followRange, followSelection } from "./followPassage";
 import type { CommentSelection, ThreadComment } from "./inFileFormat";
@@ -19,8 +19,9 @@ import {
   COMMENT_PASSAGE_UNSURE_ALERT,
   type CommentBoxPlace,
 } from "../protocol/commentMessages";
-import type { MystRenderContext } from "../render/mystRenderer";
+import { type MystRenderContext, renderMyst } from "../render/mystRenderer";
 import { DOCUMENT_CHANGED, type PlannedComment } from "./plannedComment";
+import { drawnDiagramFiles } from "./shownCode";
 import { placedDiagramRank, placedTargetBlock, standsOnElement } from "./targetPlans";
 import { planImageThread, type ShownAddresses, type WrittenPicture, writtenPictures } from "./imageComments";
 
@@ -49,6 +50,8 @@ export interface NewComment {
 /** The text the passage was selected on, when the host holds it. */
 export interface HeldPassageText {
   text?: string;
+  /** The diagram files that render drew, by their path as written. */
+  files?: Readonly<Record<string, string>>;
   /** Without that text: the page read the passage on another text, which today's rule must allow. */
   stale: boolean;
 }
@@ -186,7 +189,25 @@ async function planElementThread(
     if (!("edits" in placed)) return placed;
   }
   const written = applyTextEdits(source, placed.edits);
-  return await standsOnElement(written, comment.id, { ...target, diagram }) ? placed : { refused: DOCUMENT_CHANGED };
+  return await standsOnElement(written, comment.id, { ...target, diagram }, context) ? placed : { refused: DOCUMENT_CHANGED };
+}
+
+/** Where the passage of an element of a diagram file is, when the file or the document changed. */
+async function followFile(
+  env: PlanEnvironment,
+  held: HeldPassageText,
+  source: string,
+  { selection, target }: PagePassage,
+): Promise<Passage | FollowFailure | undefined> {
+  if (held.text === undefined || target?.kind !== "diagram" || selection.kind !== "block") return undefined;
+  return followFileDiagram(held.text, source, selection, target, {
+    ...(held.files ? { held: held.files } : {}),
+    // Taken from a render of the document: its folders, size and include budget, and no other way.
+    read: async (path) => {
+      const context = await env.context();
+      return context ? drawnDiagramFiles((await renderMyst(source, context)).html).get(path) : undefined;
+    },
+  });
 }
 
 /**
@@ -232,8 +253,8 @@ function refusal(reason: string): PassagePlan {
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-084
 /**
  * The edits of a new thread on the passage the page selected, as it stands in `source` today. The
- * texts are compared only when the document changed since the passage was selected. Refused, the
- * answer says why: the passage changed, or its place is in doubt.
+ * texts are compared only when the document, or the diagram file of the element, changed since the
+ * passage was selected. Refused, the answer says why: the passage changed, or its place is in doubt.
  */
 export async function planPassage(
   env: PlanEnvironment,
@@ -244,10 +265,11 @@ export async function planPassage(
 ): Promise<PassagePlan> {
   const answer = (planned: PlannedComment, at: Passage): PassagePlan =>
     "refused" in planned ? refusal(planned.refused) : { planned, passage: at };
-  if (held.text === undefined || held.text === source) {
+  const ofFile = await followFile(env, held, source, passage);
+  if (held.text === undefined || (ofFile === undefined && held.text === source)) {
     return answer(await planAt(env, source, passage, comment, held.text === undefined && held.stale), passage);
   }
-  const followed = await follow(held.text, source, passage);
+  const followed = ofFile ?? await follow(held.text, source, passage);
   let first: PlannedComment | undefined;
   if (typeof followed !== "string") {
     first = await planAt(env, source, followed, comment, false);

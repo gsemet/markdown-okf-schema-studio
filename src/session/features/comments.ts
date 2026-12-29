@@ -58,6 +58,7 @@ import {
   locateComment,
   planComment,
   readThreads,
+  toldThreads,
 } from "./commentWork";
 import {
   type ActionOutcome,
@@ -155,7 +156,7 @@ export class CommentsController {
     router.on("previewCommentResolve", (message, preview) => this.handleResolve(preview, message));
     router.on("previewCommentDelete", (message, preview) => this.handleDelete(preview, message));
     router.on("previewCommentRetarget", (message, preview) => this.handleRetarget(preview, message));
-    registerCommentBoxes(router, (preview, source, held, passage) => locateComment(this.manager, preview, source, held, passage),
+    registerCommentBoxes(router, (preview, source, box, passage) => locateComment(this.manager, preview, source, box, passage),
       this.manager.host.logger);
   }
 
@@ -265,7 +266,7 @@ export class CommentsController {
    */
   public threadsFor(preview: PreviewSession, stage: RenderStage, shown: string, stillCurrent: () => boolean): Promise<PostedCommentThread[] | undefined> {
     return this.collect(preview, stage, () => !preview.disposed && stillCurrent(),
-      (text) => readThreads(this.manager, preview, text), shown, true);
+      (text) => toldThreads(this.manager, preview, text), shown, true);
   }
 
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-076
@@ -670,7 +671,11 @@ export class CommentsController {
           source,
           passage: { selection, ...(target ? { target } : {}) },
           thread: { id: newId("t_"), resolved: false, comments: [comment] },
-          held: { ...(box?.text !== undefined ? { text: box.text } : {}), stale: box !== undefined || message.revision !== revision },
+          held: {
+            ...(box?.text !== undefined ? { text: box.text } : {}),
+            ...(box?.files ? { files: box.files } : {}),
+            stale: box !== undefined || message.revision !== revision,
+          },
         });
       });
       // The document changed at every attempt: the passage cannot be told for sure.

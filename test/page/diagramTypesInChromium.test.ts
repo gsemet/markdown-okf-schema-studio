@@ -421,10 +421,10 @@ test("CR 731 C5: a message inside alt and the link of an interface circle are pi
   }));
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S4
-test("CR 731 C11: another diagram type, and a sequence diagram kept in a file, offer nothing",
+test("CR 731 C11: another diagram type, written or kept in a file, offers nothing",
   { timeout: 8 * TIMEOUT_MS }, async (t) => {
     const text = lines("# Review", "", fenced("mindmap\n  root\n    B[Review]"), "", "```{mermaid} flow.mmd", "```", "");
-    await inHost(t, text, { "flow.mmd": `${SEQUENCE}\n` }, 2, async (page, frame) => {
+    await inHost(t, text, { "flow.mmd": "mindmap\n  root\n    A[Request]\n" }, 2, async (page, frame) => {
       assert.equal(await count(frame, ".myst-diagram[data-diagram-file]"), 1, "the second diagram comes from a file");
       for (const rank of [0, 1]) {
         await frame.evaluate((at) => document.querySelectorAll(".myst-diagram img")[at]!.scrollIntoView({ block: "center" }), rank);

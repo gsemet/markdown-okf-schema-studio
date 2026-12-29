@@ -536,7 +536,18 @@ async function opensWhatADiagramComesFrom(page: Page): Promise<void> {
   await withFixturePreview(GROUP, ["diagram-click.md", "flow.mmd"], async () => {
     await drawn(page, MERMAID, 1);
     assert.ok(!openTabs().includes("flow.mmd"), "the diagram file is open before the click");
-    await inFrame(page, (frame) => frame.locator(`${CONTENT} ${MERMAID} img`).click());
+    // On an element, here the arrow at the centre: it offers a comment, and the file stays closed.
+    await inFrame(page, async (frame) => {
+      const picture = frame.locator(`${CONTENT} ${MERMAID} img`);
+      await picture.hover();
+      await frame.locator("[data-okf-comment-pick-outline]").first().waitFor();
+      await picture.click();
+      await frame.locator("button[data-okf-comment-create=\"element\"]").waitFor();
+    });
+    assert.ok(!openTabs().includes("flow.mmd"), "a click on an element opened the file");
+
+    // Beside every element: the corner of the drawing is its margin.
+    await inFrame(page, (frame) => frame.locator(`${CONTENT} ${MERMAID} img`).click({ position: { x: 3, y: 3 } }));
     await waitForState("the diagram file to open", openTabs, (tabs) => tabs.includes("flow.mmd"));
     const tabs = openTabs();
 

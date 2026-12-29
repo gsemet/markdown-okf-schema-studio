@@ -78,9 +78,10 @@ export function createDiagramHits(document: Document, window: Window & typeof gl
   const drawings = createDrawings(document, window);
   const sources = new Map<string, readonly DiagramElement[]>();
 
-  /** The source of the diagram, as the panel that follows it shows it. */
+  /** The source of the diagram, as the panel that follows it shows it: of a file, after the link to it. */
   const sourceOf = (diagram: Element): string | undefined => {
-    for (let next = diagram.nextElementSibling; next; next = next.nextElementSibling) {
+    const framed = diagram.parentElement?.matches("a.myst-diagram-file") ? diagram.parentElement : diagram;
+    for (let next = framed.nextElementSibling; next; next = next.nextElementSibling) {
       if (next.classList.contains("myst-diagram-source")) {
         return next.querySelector("code")?.textContent?.replace(/\r\n?/gu, "\n");
       }

@@ -72,7 +72,11 @@ sequenceDiagram
     W->>F: changes the file
     P-->>W: the figure is drawn again
     W->>P: clicks the diagram
-    P-->>W: the file opens
+    alt on an element of a Mermaid file that takes a comment, in reading mode
+        P-->>W: offers the comment, or opens the thread of the element
+    else beside every element, or with Ctrl or Cmd
+        P-->>W: the file opens
+    end
 ```
 
 ### Main paths
@@ -96,6 +100,7 @@ sequenceDiagram
 
 1. The writer clicks the diagram
    - SwRS-MDOKFSTUDIO-DIAG-036: the file opens; in edit mode a plain click opens the source editor
+   - Option SwRS-MDOKFSTUDIO-DIAG-036 (a box, an arrow or a group of a Mermaid file that takes a comment): in reading mode a click comments it or opens its thread; a click beside every element, or with Ctrl or Cmd, opens the file
 
 <!-- okf:links:start -->
 ### Links

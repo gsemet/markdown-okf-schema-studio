@@ -56,6 +56,7 @@ tested_in_files:
 - test/page/runtimeCommentKeptText.test.ts
 - test/session/commentBoxes.test.ts
 - test/session/concurrentComments.test.ts
+- test/session/diagramFileComments.test.ts
 - test/session/modeGate.test.ts
 default_owner_email: gaetan@xeberon.net
 ---

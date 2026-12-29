@@ -34,8 +34,8 @@ export const MARKER_ATTRIBUTES = [["start", "data-okf-comment-start"], ["end", "
 export const MARKER_ELEMENTS = MARKER_ATTRIBUTES.map(([, attribute]) => `[${attribute}]`).join(", ");
 
 export const SKIP = "pre, code, script, style, textarea, svg, .katex, .math, .math-inline, .math-display, "
-  + ".myst-mermaid-figure, .myst-plantuml-figure, .myst-vega-figure, .myst-diagram-figure, [data-okf-properties], "
-  + ".okf-comment, .okf-chip, [data-sphinx-preview-block-editor], [data-sphinx-preview-editing], "
+  + ".myst-mermaid-figure, .myst-plantuml-figure, .myst-vega-figure, .myst-diagram-figure, [data-diagram-refused], "
+  + "[data-okf-properties], .okf-comment, .okf-chip, [data-sphinx-preview-block-editor], [data-sphinx-preview-editing], "
   // The bars of edit mode between blocks: their buttons are no text of the document.
   + "[data-sphinx-preview-included], .sphinx-preview-insert-point, "
   // A title the source does not write (an untitled admonition or alert) is never highlighted.

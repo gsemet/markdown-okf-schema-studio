@@ -66,6 +66,8 @@ export interface DocumentThread {
   target?: CodeTarget | ImageTarget | DiagramTarget;
   /** The element a diagram target names, for an anchored thread; absent: not found. */
   element?: DiagramElement;
+  /** A diagram target on a diagram file: its element is found where the file is read, never here. */
+  fileDiagram?: true;
   /** Where the code target is found in its block, for an anchored thread; absent: not found. */
   found?: CodeRange & { exact: boolean };
   /** The contents of the code blocks between its markers, for a thread with a code target. */

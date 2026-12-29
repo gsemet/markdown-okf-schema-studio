@@ -74,7 +74,7 @@ import { scenarioColumnMoveKeepsBlockIdAtRowEnd, scenarioTailedTableMovesAndOpen
 import { scenarioUndoRestoresCommentMark } from "./tableCommentUndo";
 import { scenarioCommentRetarget, scenarioCommentTextRetarget } from "./codeRetarget";
 import { scenarioCommentFrames, scenarioCommentFramesChange } from "./imageFrames";
-import { scenarioCommentDiagramPick, scenarioCommentSequenceMessage } from "./diagramPick";
+import { scenarioCommentDiagramFile, scenarioCommentDiagramPick, scenarioCommentSequenceMessage } from "./diagramPick";
 import { scenarioWideTableTab } from "./wideTableTab";
 import { scenarioRevertAfterExternalWriteRendersCell, scenarioUndoUnderCellEditorRendersTable } from "./tableStaleRender";
 import { scenarioFlushBeforeBack, scenarioFlushBeforeLink, scenarioFlushBeforeTabSwitch, scenarioFlushCellAndFrontmatter, scenarioFlushFrontmatterKeptAsTyped } from "./flushBeforeNavigate";
@@ -273,6 +273,7 @@ export async function run(): Promise<void> {
       "comment-frames-change": () => scenarioCommentFramesChange(page),
       "comment-diagram-pick": () => scenarioCommentDiagramPick(page),
       "comment-sequence-message": () => scenarioCommentSequenceMessage(page),
+      "comment-diagram-file": () => scenarioCommentDiagramFile(page),
       "find-after-click": () => scenarioFindRightAfterClick(page),
       "find-wide-table": () => scenarioFindWideTable(page),
       "live-chart": () => scenarioLiveChart(page, evidence),
@@ -366,6 +367,8 @@ export async function run(): Promise<void> {
       ["comment-diagram-pick", () => scenarioCommentDiagramPick(page)],
       // CR-731: a message of a sequence diagram picked and commented, by real mouse.
       ["comment-sequence-message", () => scenarioCommentSequenceMessage(page)],
+      // CR-732: a box of a flowchart kept in a file commented, by real mouse.
+      ["comment-diagram-file", () => scenarioCommentDiagramFile(page)],
       ["table-structure", () => scenarioTableStructure(page)],
       ["table-moves", () => scenarioTableMoves(page)],
       ["list-item-moves", () => scenarioListItemMoves(page)],

@@ -628,14 +628,15 @@ for (const turned of [false, true]) {
 const UNTIED = ["```mermaid", "flowchart LR", "  subgraph S", "    first", "  end", "  subgraph S", "    second", "  end", "```"];
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S4
-test("a failed diagram, a diagram file, included content and an element of no source offer nothing",
+test("a failed diagram, a diagram file of another type, included content and an element of no source offer nothing",
   { timeout: 8 * TIMEOUT_MS }, async (t) => inHost(t, async (page) => {
     const text = ["# Review", "", ...BROKEN, "", "```{mermaid} flow.mmd", "```", "", "```{include} part.md", "```", "",
       ...UNTIED, "", ...CHART, ""].join("\n");
     const frame = await studio(page, text, 4, {
-      "flow.mmd": "flowchart LR\n  A[Request] --> B[Review]\n", "part.md": [...CHART, ""].join("\n"),
+      "flow.mmd": "pie\n  \"Reviewed\" : 1\n", "part.md": ["```{mermaid} other.mmd", "```", ""].join("\n"),
+      "other.mmd": "flowchart LR\n  A[Request] --> B[Review]\n",
     });
-    assert.equal(await count(frame, ".myst-diagram[data-diagram-file]"), 1, "the second diagram comes from a file");
+    assert.equal(await count(frame, ".myst-diagram[data-diagram-file]"), 2, "one file is the document's, one the included content's");
     assert.equal(await count(frame, "[data-sphinx-preview-included] .myst-diagram img, .myst-diagram[data-sphinx-preview-included] img"), 1);
 
     const failed = await frame.evaluate(() => {
@@ -651,8 +652,9 @@ test("a failed diagram, a diagram file, included content and an element of no so
       await offersNothing(page, frame, { x: failed.left + failed.width * across, y: failed.top + failed.height * down }, "failed diagram");
     }
 
-    await offersNothing(page, frame, (await drawn(frame, 0, "box", "B")).middle, "diagram file");
-    await offersNothing(page, frame, (await drawn(frame, 1, "box", "B")).middle, "included content");
+    const pie = await rectOf(frame, ".myst-diagram[data-diagram-file] img");
+    await offersNothing(page, frame, { x: pie.left + pie.width / 2, y: pie.top + pie.height / 2 }, "diagram file of another type");
+    await offersNothing(page, frame, (await drawn(frame, 1, "box", "B")).middle, "a file named by included content");
     await offersNothing(page, frame, (await drawn(frame, 2, "subgraph", "S")).middle, "element of no source");
 
     // The same page does offer: the box of one of those subgraphs, and a box of a fence of the document.
@@ -764,6 +766,227 @@ test("the old side of a comparison card offers nothing", { timeout: 8 * TIMEOUT_
   await click(page, frame, (await drawn(frame, 0, "box", "B")).middle);
   assert.equal(await count(frame, COMMENT), 1, "without the card the diagram is offered");
 }));
+
+const FLOW = "flowchart LR\n  A[Request] --> B[Review]\n  subgraph Two\n    C[Check] --> D[Done]\n  end\n";
+
+/** `flow.mmd` in the document, with a thread on its box B and one on its group. */
+function filed(): string {
+  const rows = [["t_00000021", "[Review]"], ["t_00000022", "Two"]] as const;
+  const blocks = rows.map(([id, words]) => serializeThreadBlock(id, false,
+    [{ id: `c${id.slice(1)}`, author: "Ada", createdAt: "2026-12-25T13:00:00.000Z", body: `About ${words}` }], "\n",
+    diagramTargetOf(readFlowchart(FLOW)!.elements.find((one) => one.text === words)!, 1)));
+  return ["# Review", "", ...rows.map(([id]) => `<!-- COMMENT:${id}:start -->`), "", "```{mermaid} flow.mmd", "```", "",
+    ...rows.map(([id]) => `<!-- COMMENT:${id}:end -->`), "", ...blocks, "", "A closing paragraph.", ""].join("\n");
+}
+
+/** The clicks on the drawing of `filed()`, and how many times each one opened the file. */
+function fileClicks(page: Page, frame: Frame) {
+  const opens = async (): Promise<number> => (await appState(page)).opens.length;
+  const press = async (point: Point, key?: "Control" | "Meta"): Promise<number> => {
+    const before = await opens();
+    if (key) await page.keyboard.down(key);
+    await click(page, frame, point);
+    if (key) await page.keyboard.up(key);
+    await frame.waitForTimeout(200);
+    return await opens() - before;
+  };
+  const at = async (name: string): Promise<Point> => (await drawn(frame, 0, "box", name)).middle;
+  /** A point of the drawing beside every element. */
+  const beside = async (): Promise<Point> => {
+    await at("A");
+    const image = await rectOf(frame, ".myst-diagram img");
+    return { x: image.left + 2, y: image.top + 2 };
+  };
+  const closed = async (): Promise<void> => {
+    await frame.press("body", "Escape");
+    await settle(frame);
+  };
+  const popover = async (words: string, when: string): Promise<void> => {
+    await frame.waitForSelector(POPOVER, { timeout: TIMEOUT_MS });
+    assert.ok((await frame.innerText(POPOVER)).includes(`About ${words}`), `${when}: the thread on ${words} opens`);
+    await closed();
+  };
+  return { press, at, beside, closed, popover };
+}
+
+async function filedStudio(page: Page): Promise<Frame> {
+  const frame = await studio(page, filed(), 1, { "flow.mmd": FLOW });
+  await frame.waitForSelector(HIGHLIGHT, { timeout: TIMEOUT_MS });
+  await settle(frame);
+  return frame;
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S2
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-036#S1
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-036#S3
+test("on the drawing of a .mmd file a click picks or opens a thread and keeps the file closed, Ctrl or Cmd click opens it",
+  { timeout: 8 * TIMEOUT_MS }, async (t) => inHost(t, async (page) => {
+    const frame = await filedStudio(page);
+    const { press, at, beside, closed, popover } = fileClicks(page, frame);
+    assert.equal(await count(frame, `${HIGHLIGHT}[data-okf-comment-element="box"]`), 1);
+    assert.equal(await count(frame, "[data-okf-comment-badge]"), 0);
+
+    await hover(page, frame, await at("A"));
+    assert.equal(await count(frame, HOVER), 1, "the element under the pointer is outlined");
+    await revealed(page);
+    assert.equal(await press(await at("A")), 0, "a pick keeps the file closed");
+    assert.equal(await count(frame, COMMENT), 1);
+    assert.deepEqual(await revealed(page), [6], "and reveals the line of the block");
+    await closed();
+    assert.equal(await press(await at("B")), 0, "an element with a thread");
+    await popover("[Review]", "plain click");
+    assert.equal(await press(await beside()), 1, "beside every element the file opens");
+
+    for (const key of ["Control", "Meta"] as const) {
+      for (const [name, point] of [["no thread", await at("A")], ["highlight", await at("B")], ["beside", await beside()]] as const) {
+        assert.equal(await press(point, key), 1, `${key} click, ${name}: the file opens`);
+        assert.equal(await count(frame, `${POPOVER}, ${COMMENT}`), 0, `${key} click, ${name}: nothing else`);
+      }
+    }
+
+    await hostSays(page, frame, { type: "previewShowComments", showComments: false });
+    for (const [name, point] of [["no thread", await at("A")], ["with a thread", await at("B")], ["beside", await beside()]] as const) {
+      assert.equal(await press(point), 1, `comments off, ${name}: the file opens`);
+    }
+  }));
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S4
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-036#S3
+test("where no comment is offered on a .mmd file, a highlight opens its thread and the rest of the drawing opens the file",
+  { timeout: 8 * TIMEOUT_MS }, async (t) => inHost(t, async (page) => {
+    const frame = await filedStudio(page);
+    const { press, at, beside, popover } = fileClicks(page, frame);
+    const offersNone = async (when: string): Promise<void> => {
+      assert.equal(await press(await at("A")), 1, `${when}: an element without a thread opens the file`);
+      assert.equal(await count(frame, COMMENT), 0, when);
+      assert.equal(await press(await beside()), 1, `${when}: beside every element`);
+      assert.equal(await press(await at("B"), "Control"), 1, `${when}: Ctrl click on a highlight`);
+      assert.equal(await press(await at("B"), "Meta"), 1, `${when}: Cmd click on a highlight`);
+      assert.equal(await count(frame, POPOVER), 0, when);
+      assert.equal(await press(await at("B")), 0, `${when}: a highlight keeps the file closed`);
+      await popover("[Review]", when);
+      // A box without a thread inside the highlighted group is on the highlight of the group.
+      assert.equal(await press(await at("C")), 0, when);
+      await popover("Two", when);
+    };
+    const editor = "[data-sphinx-preview-block-editor]";
+    const editToggle = async (mode: "on" | "off"): Promise<void> => {
+      await frame.dispatchEvent("[data-sphinx-preview-edit-toggle]", "click");
+      await frame.waitForSelector(`[data-sphinx-preview-edit-toggle][data-edit-mode='${mode}']`, { timeout: TIMEOUT_MS });
+      await settle(frame);
+    };
+    const paragraph = frame.locator("p", { hasText: "A closing paragraph." });
+
+    // A comment box open, on a paragraph away from the drawing; it holds a text, so it stays.
+    await paragraph.selectText();
+    await frame.press("body", "Control+Alt+m");
+    await frame.waitForSelector(BOX, { timeout: TIMEOUT_MS });
+    await frame.fill(`${BOX} textarea`, "Not saved yet");
+    await offersNone("a comment box open");
+    await frame.locator(BOX).getByRole("button", { name: "Discard" }).click();
+    await frame.waitForSelector(BOX, { state: "detached", timeout: TIMEOUT_MS });
+
+    await editToggle("on");
+    await paragraph.click();
+    await frame.waitForSelector(editor, { timeout: TIMEOUT_MS });
+    await silent(page, "previewEditSave");
+    await frame.fill(`${editor} textarea`, "A closing paragraph, changed.");
+    await editToggle("off");
+    await offersNone("a save in flight");
+    await silent(page);
+
+    assert.equal(await callStudio(page, "setMode", "readonly"), "done");
+    await settle(frame);
+    await frame.waitForSelector(HIGHLIGHT, { timeout: TIMEOUT_MS });
+    await offersNone("a preview that cannot write");
+
+    assert.equal(await callStudio(page, "setMode", "readwrite"), "done");
+    await settle(frame);
+    await editToggle("on");
+    assert.equal(await press(await at("A"), "Control"), 1, "edit mode: Ctrl click on the drawing opens the file");
+    assert.equal(await press(await at("B"), "Control"), 1, "edit mode: Ctrl click on a highlight opens the file");
+    assert.equal(await press(await at("B")), 0, "edit mode: a highlight opens its thread");
+    await popover("[Review]", "edit mode");
+    assert.equal(await press(await at("A")), 0, "edit mode: a plain click keeps the file closed");
+    await frame.waitForSelector(editor, { timeout: TIMEOUT_MS });
+  }));
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S5
+test("a .mmd file of 501 arrows, a failed one and a file of another kind offer nothing; 500 arrows offer, in no copy or export",
+  { timeout: 12 * TIMEOUT_MS }, async (t) => inHost(t, async (page) => {
+    const names = ["limit.mmd", "over.mmd", "broken.mmd", "flow.puml"];
+    const text = ["# Review", "", ...names.flatMap((name) => [`![One](${name})`, ""]), "A closing paragraph.", ""].join("\n");
+    const frame = await studio(page, text, 3, {
+      // 500 arrows, the most a diagram offers elements for: messages, which are the cheapest to draw.
+      "limit.mmd": `sequenceDiagram\n${"  A->>B: m\n".repeat(500)}`,
+      "over.mmd": `flowchart LR\n  ${many("a", 3)} --> ${many("b", 167)}\n`,
+      "broken.mmd": `${BROKEN.slice(1, -1).join("\n")}\n`,
+      "flow.puml": "@startuml\nAlice -> Bob\n@enduml\n",
+    });
+    // A file link gets its title from the host once it is in view: no overlay is what is compared.
+    const bare = (value: string): string => value.replace(/ title="[^"]*"/gu, "");
+    const before = { copy: bare(await copied(frame)), file: bare(await exported(frame)) };
+    await frame.evaluate(() => window.getSelection()!.removeAllRanges());
+
+    for (const [rank, name] of [[1, "501 arrows"], [2, "another kind"]] as const) {
+      await frame.evaluate((at) => document.querySelectorAll(".myst-diagram img")[at]!.scrollIntoView({ block: "center" }), rank);
+      await settle(frame);
+      const image = await frame.evaluate((at) => {
+        const rect = document.querySelectorAll(".myst-diagram img")[at]!.getBoundingClientRect();
+        return { left: rect.left, top: rect.top, width: rect.width };
+      }, rank);
+      await offersNothing(page, frame, { x: image.left + image.width / 2, y: image.top + 8 }, name);
+    }
+    const failed = await frame.evaluate(() => {
+      const diagram = document.querySelector<HTMLElement>(".myst-diagram[data-diagram-file$=\"broken.mmd\"]")!;
+      diagram.scrollIntoView({ block: "center" });
+      const rect = diagram.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    });
+    await settle(frame);
+    await offersNothing(page, frame, failed, "a file whose diagram fails to draw");
+
+    await frame.evaluate(() => document.querySelector(".myst-diagram img")!.scrollIntoView({ block: "start" }));
+    await settle(frame);
+    const image = await rectOf(frame, ".myst-diagram img");
+    // The box of the first participant stands at the top left of a sequence.
+    const participant = { x: image.left + 125, y: image.top + 42 };
+    await hover(page, frame, participant);
+    assert.equal(await count(frame, HOVER), 2, "500 arrows offer their elements: both drawings of the participant");
+    await click(page, frame, participant);
+    assert.equal(await count(frame, COMMENT), 1);
+    assert.equal(bare(await exported(frame)), before.file);
+    assert.equal(bare(await copied(frame)), before.copy);
+  }));
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-087#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-090#S1
+test("a file that is not read keeps its rank: its thread says so below the message, and the next diagram is the second",
+  { timeout: 8 * TIMEOUT_MS }, async (t) => inHost(t, async (page) => {
+    const aim = diagramTargetOf(readFlowchart(FLOW)!.elements.find((one) => one.text === "[Review]")!, 1);
+    const text = ["# Review", "", "<!-- COMMENT:t_00000031:start -->", "", "- ```{mermaid} gone.mmd", "  ```", "",
+      "  ```mermaid", ...FLOW.trimEnd().split("\n").map((line) => `  ${line}`), "  ```", "",
+      "<!-- COMMENT:t_00000031:end -->", "", thread("t_00000031", aim), ""].join("\n");
+    const frame = await studio(page, text, 1);
+    const badge = "button[data-okf-comment-badge=\"t_00000031\"]";
+    await frame.waitForSelector(badge, { timeout: TIMEOUT_MS });
+    assert.equal(await count(frame, HIGHLIGHT), 0, "the fence is not the diagram of rank 1");
+    assert.ok(await frame.evaluate((selector) => {
+      const refused = document.querySelector("[data-diagram-refused]")!;
+      const mark = document.querySelector(selector)!.getBoundingClientRect();
+      return mark.top >= refused.getBoundingClientRect().top
+        && mark.top < document.querySelector(".myst-diagram img")!.getBoundingClientRect().top;
+    }, badge), "the badge stands below the message");
+    await frame.dispatchEvent(badge, "click");
+    await frame.waitForSelector(POPOVER, { timeout: TIMEOUT_MS });
+    assert.match(await frame.innerText(POPOVER), /Target not found/u);
+
+    await click(page, frame, (await drawn(frame, 0, "box", "C")).middle);
+    await frame.waitForSelector(SET_TARGET, { timeout: TIMEOUT_MS });
+    await frame.locator(SET_TARGET).click();
+    assert.match(await changed(page, frame, 1), /<target kind="diagram" diagram="2" element="box" id="C"/u);
+  }));
 
 /** The boxes of `CHART`. */
 const BOXES = ["E", "D", "C", "B", "A"];

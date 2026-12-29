@@ -83,6 +83,12 @@ A diagram of a file is a link to that file: in the reading mode a click opens it
 Cmd click opens it and a plain click opens the source editor of the block. A diagram written in the document
 opens the source editor in the edit mode.
 
+In the reading mode, a flowchart, sequence, class, state or entity relationship diagram of a `.mmd` file
+takes [comments on its elements](review-comments.md#comments-on-an-element-of-a-diagram). A click on a box,
+an arrow or a group then picks it to comment it, or opens its thread, instead of opening the file. A click
+beside every element opens the file, and so does Ctrl or Cmd click anywhere on the drawing. With comments
+hidden or turned off, a click opens the file.
+
 ## When a diagram cannot be drawn
 
 The message of Mermaid shows in place of the diagram, with the source below it, closed. A file that cannot

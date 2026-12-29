@@ -52,6 +52,8 @@ export interface RenderStage {
   /** Buffer text at render time, reused by frontmatter analysis. */
   sourceText: string;
   dependencies: readonly string[];
+  /** The texts of the diagram files the render drew (see `SourceRenderOutput.diagramFiles`). */
+  diagramFiles?: Readonly<Record<string, string>>;
   /** The PlantUML include bases the render wrote (see `MystRenderResult.plantUmlBases`). */
   plantUmlBases: readonly string[];
   /**
@@ -170,6 +172,8 @@ export interface SourceRenderOutput {
   diagnostics: PreviewDiagnostic[];
   /** The files the render read (includes, diagram files). */
   dependencies: string[];
+  /** The texts of the files the previewed document itself names for a diagram or a chart, by path as written. */
+  diagramFiles?: Readonly<Record<string, string>>;
   /** The PlantUML include bases the render wrote (see `MystRenderResult.plantUmlBases`). */
   plantUmlBases: string[];
   /** How long the MyST render took (ms), without loading the engine or starting a thread. */
@@ -261,10 +265,21 @@ export async function renderPreviewSource(
   files: RenderFiles,
 ): Promise<SourceRenderOutput> {
   const { context, policy: resourcePolicy } = createMystRenderContextWithPolicy(input, files);
+  // What the page is drawn from: an element of a diagram file is followed from it (REVIEW-084).
+  const drawn = new Map<string, string>();
+  const { readDiagramFile } = context;
+  const recording: typeof context = readDiagramFile ? {
+    ...context,
+    readDiagramFile: async (request, sourcePath) => {
+      const read = await readDiagramFile(request, sourcePath);
+      if (read.ok && sourcePath === context.sourcePath) drawn.set(request, read.source);
+      return read;
+    },
+  } : context;
   // The first render loads the engine; that time is not the render's.
   await loadEngine();
   const started = performance.now();
-  const rendered = await renderMyst(input.text, context);
+  const rendered = await renderMyst(input.text, recording);
   const diagnostics: PreviewDiagnostic[] = resourcePolicy.diagnostics.map((securityDiagnostic) => ({
     message: securityDiagnostic.message,
     severity: "warning",
@@ -283,6 +298,7 @@ export async function renderPreviewSource(
       : { html: rendered.html + blankRunsHtml }),
     diagnostics,
     dependencies: rendered.dependencies,
+    ...(drawn.size > 0 ? { diagramFiles: Object.fromEntries(drawn) } : {}),
     plantUmlBases: rendered.plantUmlBases,
     renderMs: performance.now() - started,
   };
@@ -365,6 +381,7 @@ export async function renderPreviewDocument(options: RenderOptions): Promise<Ren
       blankRunsHtml = rendered.blankRunsHtml;
       renderMs = rendered.renderMs;
       stage.dependencies = rendered.dependencies;
+      if (rendered.diagramFiles) stage.diagramFiles = rendered.diagramFiles;
       stage.plantUmlBases = rendered.plantUmlBases;
       diagnostics.push(...rendered.diagnostics);
     }

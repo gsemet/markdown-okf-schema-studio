@@ -39,6 +39,7 @@ tested_in_files:
 - test/integration/realInput/diagramPick.ts
 - test/page/diagramPickInChromium.test.ts
 - test/session/diagramCreate.test.ts
+- test/session/diagramFileComments.test.ts
 - test/visual/diagramPickScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -62,7 +63,7 @@ When a reader picks an element of a diagram that has no thread while a thread po
 | --- | --- |
 | a diagram target whose element is found | the target names the picked element |
 | a diagram target whose element is not found | the target names the picked element |
-| no target, markers around one diagram and nothing else | the thread block gets the target |
+| no target, markers around one diagram, written in the document or a diagram file, and nothing else | the thread block gets the target |
 | a diagram target around a note that also holds code | the target names the picked element, and no code passage is offered |
 
 In each case only the `<target>` element changes, as one undo step.
@@ -85,7 +86,7 @@ The rank written counts the diagrams between the two markers.
 
 | Retarget sent | Outcome |
 | --- | --- |
-| the element does not stand at its positions in a diagram between the markers | nothing is written, "The document changed meanwhile. Try again." |
+| the element does not stand at its positions in a diagram between the markers, written there or read from the file it names | nothing is written, "The document changed meanwhile. Try again." |
 | a thread with a code, picture or text target | nothing is written, the reason of SwRS-MDOKFSTUDIO-REVIEW-064 |
 | any other state SwRS-MDOKFSTUDIO-REVIEW-064 refuses | nothing is written, its reason |
 
@@ -99,7 +100,7 @@ The rank written counts the diagrams between the two markers.
 
 ### Verification notes
 
-- Method: test. `test/page/diagramPickInChromium.test.ts` (S1, S3, S5), `test/session/diagramCreate.test.ts` (S2 to S4),
+- Method: test. `test/page/diagramPickInChromium.test.ts` (S1, S3, S5), `test/session/diagramCreate.test.ts` and `test/session/diagramFileComments.test.ts` (S2 to S4),
   `test/visual/diagramPickScenarios.ts` (S1) and `test/integration/realInput/diagramPick.ts` (S1, in VS Code).
 - Criteria: Each accepted **Set target** changes the `<target>` element alone, and each refused one leaves the
   document byte for byte.

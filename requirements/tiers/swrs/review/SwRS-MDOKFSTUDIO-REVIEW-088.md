@@ -31,17 +31,21 @@ scenarios:
   title: The cost of listing a diagram
 - id: S7
   title: The elements listed are those Mermaid draws
+- id: S8
+  title: A diagram kept in a file
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/comments/classSource.ts
+- src/core/comments/diagramFileElements.ts
 - src/core/comments/diagramTarget.ts
 - src/core/comments/erSource.ts
 - src/core/comments/flowchartSource.ts
 - src/core/comments/inFileSource.ts
 - src/core/comments/readDiagram.ts
 - src/core/comments/sequenceSource.ts
+- src/core/comments/shownCode.ts
 - src/core/comments/stateSource.ts
 tested_in_files:
 - test/core/comments/diagramTarget.test.ts
@@ -49,9 +53,11 @@ tested_in_files:
 - test/core/comments/elementSourcesCost.test.ts
 - test/core/comments/flowchartSourceCost.test.ts
 - test/core/render/writingSkill.test.ts
+- test/integration/realInput/diagramPick.ts
 - test/page/diagramPickInChromium.test.ts
 - test/page/diagramTypesInChromium.test.ts
 - test/page/flowchartElementsInChromium.test.ts
+- test/session/diagramFileComments.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -127,9 +133,16 @@ Whether a link carries a label is said by the type of the diagram: in a sequence
 
 Never an element: notes and the links that tie them; the `alt`, `loop`, `opt` and other blocks of a sequence, activation bars, lifelines and titles; in a state diagram the `[*]`, `<<choice>>`, `<<fork>>` and `<<join>>` points and the regions of a concurrent state; a `box` without colour or title; the interface circle of a class diagram. A name written only as an interface circle gives no box.
 
+### Scenario S8 (boundary): A diagram kept in a file
+
+- GIVEN a thread on an element of a diagram of the stored rank that a `.mmd` file holds (a `{mermaid}` directive with a path, an image link alone in its paragraph, the picture of a figure or an image)
+- WHEN the document is read, or the file changes
+- THEN the element is looked for as above in the text of the file, read under the include rules (SwRS-MDOKFSTUDIO-DIAG-035)
+- AND a file that is missing, outside the folders or too large leaves the element not found, the thread anchored, with no log and no warning, and a file that is back gives the element again
+
 ### Verification notes
 
-- Method: test. `test/core/comments/diagramTarget.test.ts` and `test/core/comments/elementSources.test.ts` (S1 to S5), `test/core/comments/flowchartSourceCost.test.ts` and `test/core/comments/elementSourcesCost.test.ts` (S6), `test/core/comments/elementSources.test.ts`, `test/page/flowchartElementsInChromium.test.ts` and `test/page/diagramTypesInChromium.test.ts` (S7).
+- Method: test. `test/core/comments/diagramTarget.test.ts` and `test/core/comments/elementSources.test.ts` (S1 to S5), `test/core/comments/flowchartSourceCost.test.ts` and `test/core/comments/elementSourcesCost.test.ts` (S6), `test/core/comments/elementSources.test.ts`, `test/page/flowchartElementsInChromium.test.ts` and `test/page/diagramTypesInChromium.test.ts` (S7), `test/session/diagramFileComments.test.ts` (S8).
 - Criteria: The element of each row; no read changes the document.
 - Detail: Elements are listed for the Mermaid types of S7 alone. In a flowchart, the text of a box is what follows its id at the last place that gives the drawn label, or its id alone; of an arrow, the link between its ends without its id; of a subgraph, the title after its id, else what follows `subgraph`. In the other types, the text of a box is what gives its drawn label, without its id (`as Alice`, `: Waiting`), else its id at its first mention; of an arrow, its label with the colon, else the link between its ends, cardinalities included; of a group, its title when written apart from its id, else what follows its keyword.
 

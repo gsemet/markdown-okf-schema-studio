@@ -32,6 +32,7 @@ implemented_in_files:
 - src/session/features/documentComments.ts
 tested_in_files:
 - test/page/diagramElementsInChromium.test.ts
+- test/page/diagramPickInChromium.test.ts
 - test/page/modules/commentDiagramTargets.test.ts
 - test/session/diagramComments.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -50,6 +51,8 @@ When the element of a diagram thread is not found or not drawn, the page SHALL k
 | one of the stored rank | below that diagram |
 | none of the stored rank | below the first one |
 | none | on the block of the thread |
+
+A diagram file that cannot be read keeps its rank: the badge of a thread on one of its elements stands below the message shown in its place.
 
 - AND the popover of the badge shows "Target not found: the commented element is no longer in this diagram." above the comments
 - AND the thread is not listed in the Orphaned comments box
