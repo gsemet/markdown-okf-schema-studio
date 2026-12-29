@@ -23,6 +23,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-WORK-026
 - SwRS-MDOKFSTUDIO-WORK-061
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/security/installAndPackage.test.ts
+accepted_in_files:
+- test/integration/acceptance/lifecycle-sync.acceptance.ts
 ---
 
 ## A reader finds the Studio settings in clear groups

@@ -25,6 +25,10 @@ user_need: A writer needs to annotate a document in the Studio canvas and summon
 default_owner_email: gaetan@xeberon.net
 derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-045
+tested_in_files:
+- test/embed/copilotCanvasWalks.test.ts
+accepted_in_files:
+- test/embed/copilotCanvasWalks.test.ts
 ---
 
 ## A writer discusses saved canvas annotations with Copilot

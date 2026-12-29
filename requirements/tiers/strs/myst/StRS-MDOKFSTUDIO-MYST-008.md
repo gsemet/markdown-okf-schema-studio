@@ -29,6 +29,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-MYST-024
 supersedes: []
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/myst.test.ts
+accepted_in_files:
+- test/integration/acceptance/myst.acceptance.ts
+- test/integration/mystBlocksWindow.ts
 ---
 
 ## A writer lays out grids, cards and tabs in the preview

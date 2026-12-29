@@ -12,6 +12,18 @@ Reason: CR-731. A comment could name an element of a Mermaid flowchart only; a r
 - SwRS-MDOKFSTUDIO-REVIEW-010, 012, 014, 015, 027, 062, 064, 076, 084, 085 (proposed): "flowchart" reads "diagram" where the rule now holds for every listed type.
 - Verification: test/core/comments/elementSources.test.ts and elementSourcesCost.test.ts, test/page/diagramTypesInChromium.test.ts, test/session/diagramCreate.test.ts and test/integration/realInput/diagramPick.ts.
 
+### Every use case path and behaviour scenario has a test, and the requirements lint keeps it so: SwRS-MDOKFSTUDIO-DELIV-053, DELIV-036, DELIV-001 S5
+
+Reason: CR-715. The coverage mode of requirements/config.yml is now `linked-swrs-and-acceptance-paths`, and `just requirements-lint` refuses a use case path with no test or no acceptance and a behaviour scenario with no test. No use case is waived. No statement, description or scenario of a StRS changes: the 108 use cases gain the generated fields `tested_in_files` and `accepted_in_files`, and the approvals keep their `approved_by` and `approved_at`.
+
+Figures of the home of the requirements site before and after the switch: use case paths tested 184/184 and 184/184; paths accepted 184/184 and 184/184; use cases covered 104/108 and 108/108; behaviour scenarios tested 3366/3366 and 3374/3374, the eight new ones included. The check counts 3366 tested scenarios, those of the behaviours that are not exempt.
+
+- SwRS-MDOKFSTUDIO-DELIV-053 (proposed, new): the requirements lint refuses a path or a scenario with no test.
+- SwRS-MDOKFSTUDIO-DELIV-036 (proposed): the acceptance waiver is in place of both the tested and the accepted files of a waived path; the statement, the description, S2 and the verification notes.
+- SwRS-MDOKFSTUDIO-DELIV-001 (proposed): the GIVEN of S5 names the coverage mode of its figures.
+- Sources: scripts/check_scenario_coverage.py, justfile, test/site/requirementsSite/frame.ts.
+- Verification: test/build/test_check_scenario_coverage.py, test/site/requirementsSite/frame.test.ts, test/site/requirementsSite/okfreqChunks.test.ts and test/site/requirementsSite/chunks.test.ts.
+
 ## 2026-12-28
 
 ### Placing the blank-line blocks does not search every block for each run: SwRS-MDOKFSTUDIO-EDIT-049 S9

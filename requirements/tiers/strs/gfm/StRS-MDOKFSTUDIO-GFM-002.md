@@ -24,6 +24,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-GFM-011
 - SwRS-MDOKFSTUDIO-GFM-018
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/trust.test.ts
+accepted_in_files:
+- test/integration/acceptance/trust-security.acceptance.ts
 ---
 
 ## A reader copies the exact code of a block

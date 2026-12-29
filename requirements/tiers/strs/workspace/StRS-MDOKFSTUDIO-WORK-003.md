@@ -35,6 +35,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-WORK-057
 - SwRS-MDOKFSTUDIO-WORK-059
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/workspace.test.ts
+accepted_in_files:
+- test/integration/acceptance/lifecycle-sync.acceptance.ts
 ---
 
 ## A writer sees the preview update in place as the text changes

@@ -89,6 +89,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-091
 - SwRS-MDOKFSTUDIO-REVIEW-092
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/review.test.ts
+accepted_in_files:
+- test/integration/realWindowGaps.ts
 ---
 
 ## A reviewer comments, replies, resolves and deletes, losing no comment

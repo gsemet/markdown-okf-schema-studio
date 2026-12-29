@@ -31,6 +31,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-MYST-012
 default_owner_email: gaetan@xeberon.net
 supersedes: []
+tested_in_files:
+- test/walks/myst.test.ts
+accepted_in_files:
+- test/integration/acceptance/myst.acceptance.ts
 ---
 
 ## A writer sees, links and renames labels safely

@@ -33,6 +33,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-036
 - SwRS-MDOKFSTUDIO-DIAG-042
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/diagrams.test.ts
+accepted_in_files:
+- test/integration/acceptance/diagrams.acceptance.ts
 ---
 
 ## A writer shows a diagram kept in its own file

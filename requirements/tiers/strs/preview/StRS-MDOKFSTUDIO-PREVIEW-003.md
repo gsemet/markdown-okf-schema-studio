@@ -31,6 +31,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-008
 default_owner_email: gaetan@xeberon.net
 supersedes: []
+tested_in_files:
+- test/walks/preview.test.ts
+accepted_in_files:
+- test/integration/acceptance/rendering-core.acceptance.ts
 ---
 
 ## A reader sees what cannot be rendered and keeps a usable preview

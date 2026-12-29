@@ -36,6 +36,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-053
 default_owner_email: gaetan@xeberon.net
 supersedes: []
+tested_in_files:
+- test/walks/frontmatter.test.ts
+accepted_in_files:
+- test/integration/previewEditing.test.ts
+- test/integration/realInput/frontmatterFields.ts
 ---
 
 ## A writer sees link fields resolve, show their status and be followed

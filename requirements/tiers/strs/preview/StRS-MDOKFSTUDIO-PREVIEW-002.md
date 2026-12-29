@@ -21,6 +21,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-005
 - SwRS-MDOKFSTUDIO-PREVIEW-006
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/preview.test.ts
+accepted_in_files:
+- test/integration/projectFeatures.test.ts
 ---
 
 ## A writer composes a document from included files

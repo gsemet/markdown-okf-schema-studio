@@ -25,6 +25,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TABLE-013
 supersedes: []
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/tables.test.ts
+accepted_in_files:
+- test/integration/realInput/blockKeys.ts
 ---
 
 ## A writer formats the text of a table cell

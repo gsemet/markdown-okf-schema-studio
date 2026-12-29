@@ -34,6 +34,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-FM-021
 default_owner_email: gaetan@xeberon.net
 supersedes: []
+tested_in_files:
+- test/walks/frontmatter.test.ts
+accepted_in_files:
+- test/integration/acceptance/frontmatter-schema.acceptance.ts
 ---
 
 ## A writer reads document metadata as a table above the text

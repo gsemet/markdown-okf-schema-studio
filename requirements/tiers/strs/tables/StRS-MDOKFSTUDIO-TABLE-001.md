@@ -39,6 +39,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TABLE-020
 - SwRS-MDOKFSTUDIO-TABLE-021
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/tables.test.ts
+accepted_in_files:
+- test/integration/realInput/blockKeys.ts
+- test/integration/realInput/tableInContainer.ts
 ---
 
 ## A writer edits a table cell in place and never loses the text

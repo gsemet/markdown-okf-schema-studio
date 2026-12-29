@@ -4,8 +4,8 @@ Every behaviour of Markdown OKF-Schema Studio is written as a requirement. A tes
 requirement by naming it with a marker, a comment such as `@tests_req <SwRS-ID>#S<n>`.
 
 okfreq, the requirements tool of the project, counts the markers. The CI jobs prove that the tests
-pass. This page follows one use case from its paths to the tests that prove them, and ends with what
-is not enforced yet.
+pass. This page follows one use case from its paths to the tests that prove them, then says which
+paths and scenarios a check requires a test for, and what a count does not prove.
 
 ## Two levels of requirements
 
@@ -321,7 +321,8 @@ to `S3` of StRS-MDOKFSTUDIO-REVIEW-005 and path `S1` of StRS-MDOKFSTUDIO-REVIEW-
 paths are accepted by real-window suites of `integration`.
 
 Groups with acceptance files: `rendering-core`, `code-blocks`, `gfm`, `myst`, `diagrams`, `frontmatter-schema`, `layout-width`, `theme-zoom`, `toolbar-navigation`, `block-editing`, `palette-slash`, `table-editing`, `review-annotations`, `lifecycle-sync`, `trust-security`.
-The other groups have no acceptance file yet.
+The other groups have no acceptance file: a path of theirs is accepted by a real-window suite of
+`integration`, or by the level the table above names for it.
 
 - Command: `just ci-acceptance [GROUP]`; with no group, it runs every group that has a file.
 - CI job: `acceptance`, one shard per group that has an acceptance file, on every push to `main` and
@@ -423,17 +424,20 @@ order: `rendering-core`, `code-blocks`, `gfm`, `myst`, `diagrams`, `frontmatter-
 marker on every in-force SwRS that is not exempt. It does not check whether a requirement is tested.
 
 `just requirements-update` runs `okfreq update-coverage`, which writes `implemented_in_files` and
-`tested_in_files` into the SwRS files.
+`tested_in_files` into the SwRS files, and `tested_in_files` and `accepted_in_files` into the StRS
+files.
 
-The StRS coverage mode is `linked-swrs-and-validation-test`.
+The StRS coverage mode is `linked-swrs-and-acceptance-paths`.
 
 In this mode, okfreq counts a StRS as **covered** when all of these hold:
 
 - at least one SwRS is linked to it;
-- every linked SwRS has at least one test marker;
-- at least one `@tests_req <StRS-ID>` names the StRS itself.
+- every linked SwRS has a test marker for each scenario it declares, or is exempt from markers;
+- an `@accepts_req <StRS-ID>#S<n>` names each path the StRS declares, or the use case is waived.
 
-Acceptance markers are counted and shown, but they do not change whether a StRS is covered.
+The `@tests_req` markers of the paths are counted and shown, but they do not change whether a StRS is
+covered: `just requirements-lint` requires them. A use case is waived by `acceptance_exemption: true`
+with its reason in `acceptance_exemption_reason`; the owner agrees each waiver.
 
 `just requirements-lint`, part of `just check`, runs these commands (in CI, in the Linux `static`
 job only: the Windows scopes of `just ci-static` leave it out, as the commands give the same result
@@ -454,6 +458,13 @@ on every OS):
   that rule, and warns, without failing, on a title over 70 characters or starting with an
   imperative verb and on a title or description holding inline code, a pixel or a millisecond value
   (project guideline "Statement");
+- `okfreq trace requirements --json` lists the markers that name a scenario, and
+  `scripts/check_scenario_coverage.py` reads that list. It fails on a use case path with no
+  `@tests_req` or no `@accepts_req`, unless the use case is waived, on a use case that declares no
+  path, and on a behaviour scenario with no `@tests_req`, unless the behaviour is exempt from
+  markers. It leaves out retired requirements and has no list of exceptions. Its last line counts the
+  use cases, their paths tested and accepted, the waived use cases and the tested scenarios of the
+  behaviours that are not exempt;
 - `check:diagrams` fails on a use case diagram that Mermaid cannot parse.
 
 Reports:
@@ -468,7 +479,8 @@ The [requirements site](https://gsemet.github.io/markdown-okf-schema-studio/requ
 published site, deployed with each release, shows the counts. It is the okfreq chunks
 (`just requirements-chunks`) in the frame of the site. Its home has ten figure cards (among them
 the paths tested and accepted, the StRS covered, which follows the coverage mode, and the scenarios
-tested) and an area table. A use case page lists each path with the files that test and accept it.
+tested) and an area table. A use case page lists each path with the files that test and accept it,
+or, for a waived path, the waiver and its reason under both.
 A behaviour page lists its scenarios with their tests. The chunks need Chromium for the diagrams, so
 the tests that read them run in `viewer-graph` and skip in `static`.
 
@@ -503,19 +515,6 @@ These jobs run no test level:
 - `release`: starts the release workflow for that tag;
 - `pages`: deploys the site of that tag.
 
-## What is not enforced yet
-
-- No check fails on a SwRS scenario with no test, or on a StRS path with no acceptance test. The
-  viewer cards and the reports show them.
-- For coverage, a SwRS counts as tested with one test marker, whatever the number of its scenarios.
-- Acceptance files exist only for the groups of the line in the Acceptance section. The paths of the
-  other groups are accepted, where they are, by real-window suites of `integration`, or not yet.
-- The three wording warnings of `scripts/check_requirement_wording.py` that stay advisory (title
-  length, imperative title, inline code, pixel or millisecond value in a title or description) do
-  not block; the two others, one SHALL and at most 60 words, do.
-- The stricter mode of okfreq, `linked-swrs-and-acceptance-paths` (every declared scenario tested,
-  every path accepted), is not the mode of the project yet.
-
 ## Keeping this page current
 
 The test `test/site/howWeTest.test.ts` compares this page with the repository. It fails when:
@@ -525,8 +524,9 @@ The test `test/site/howWeTest.test.ts` compares this page with the repository. I
   `ci.yml`, an e2e group or a marker verb;
 - this page does not name an `okfreq` subcommand, a script of `scripts/` or an npm script that
   `just requirements-lint` runs;
-- the coverage mode line differs from the mode of `requirements/config.yml`, or the section on what
-  is not enforced yet is missing or left over for that mode;
+- the coverage mode line differs from the mode of `requirements/config.yml`, or the page has a
+  section "What is not enforced yet" under `linked-swrs-and-acceptance-paths`, or lacks one under
+  another mode;
 - the line of the groups with acceptance files differs from the groups of the `acceptance` job;
 - the diagram lacks a title or a description, or this page does not show it once with an alternative
   text.

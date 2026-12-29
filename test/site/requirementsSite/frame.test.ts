@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { SITE_URL } from "../socialCard";
 import { BEHAVIOUR_ID, LONG_RULE, USE_CASE_ID, sampleBody, sampleManifest } from "./fixture";
-import { HOME_TITLE, homeBody, pageDir, pageDocument, pageTitle, shareCard } from "./frame";
+import { HOME_TITLE, homeBody, pageDir, pageDocument, pageTitle, shareCard, waivedPathsBody } from "./frame";
 import type { ManifestPage } from "./manifest";
 
 const FOOTER = { sha: "0123456789abcdef", generatedAt: "2026-12-18T10:00:00+00:00" };
@@ -124,4 +124,34 @@ test("the footer names the commit and when the chunks were written, or only the 
   // @tests_req SwRS-MDOKFSTUDIO-DELIV-001#S1
   assert.ok(document("home").includes('<footer><div class="in">okfreq report generated 2026-12-18T10:00:00+00:00 at commit <a href="https://github.com/gsemet/markdown-okf-schema-studio/tree/0123456789abcdef">01234567</a></div></footer>'));
   assert.ok(document("home", { sha: "main", generatedAt: "" }).includes('Built at commit <a href="https://github.com/gsemet/markdown-okf-schema-studio/tree/main">main</a>'));
+});
+
+/** A path row in the form okfreq writes it: the heading count and the content of each column follow "Tested by " and "Accepted by ". */
+const pathRow = (tested: string, accepted: string, badge = ""): string =>
+  `<div class="path-row"><p class="path-name"><span class="sid">S1</span>Read${badge}</p><div class="cols"><section><h3>Tested by ${tested}</section><section><h3>Accepted by ${accepted}</section></div></div>`;
+const BADGE = ' <span class="tag waived">waived</span>';
+const WAIVER = '<small>waived</small></h3><p><span class="tag waived">waived</span> No bench.</p>';
+const FILES = '<small>1</small></h3><ul class="files"><li>tests/a.test.ts</li></ul>';
+const NONE = '<small>0</small></h3><p class="hint">None.</p>';
+
+test("a use case page with no waived path holds the body of the chunks byte for byte", () => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-036#S1
+  const body = `<h2>Paths <small>2</small></h2>\n${pathRow(FILES, NONE)}${pathRow(NONE, FILES)}\n`;
+  assert.equal(waivedPathsBody(body, USE_CASE_ID), body);
+  assert.ok(pageDocument(manifest, page("use-case"), body, FOOTER).includes(`<main>\n${body}\n</main>`));
+});
+
+test("a waived path shows the waiver in place of its tested files, whether it lists a file or none, and another path keeps its files", () => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-036#S2
+  const other = pathRow(FILES, NONE);
+  const html = pageDocument(manifest, page("use-case"), `${pathRow(FILES, WAIVER, BADGE)}${pathRow(NONE, WAIVER, BADGE)}${other}`, FOOTER);
+  assert.ok(html.includes(`<main>\n${pathRow(WAIVER, WAIVER, BADGE).repeat(2)}${other}\n</main>`), html);
+});
+
+test("a waived path whose two columns are not in the expected form stops the build, naming the use case", () => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-036#S2
+  const others = [pathRow(FILES, NONE, BADGE), pathRow('<small>1</small></h3><ol><li>a</li></ol>', WAIVER, BADGE), pathRow(FILES, WAIVER), pathRow(WAIVER, WAIVER, BADGE)];
+  for (const body of others) {
+    assert.throws(() => pageDocument(manifest, page("use-case"), body, FOOTER), new RegExp(`use case ${USE_CASE_ID} has a waived path`, "u"), body);
+  }
 });

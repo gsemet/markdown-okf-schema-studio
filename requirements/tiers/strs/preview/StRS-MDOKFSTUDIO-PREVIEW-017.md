@@ -29,6 +29,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-061
 - SwRS-MDOKFSTUDIO-PREVIEW-062
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/preview.test.ts
+accepted_in_files:
+- test/integration/acceptance/toolbar-navigation.acceptance.ts
+- test/integration/scroll-sync-suite.ts
 ---
 
 ## A reader sets how the panes scroll together and sees the cursor block

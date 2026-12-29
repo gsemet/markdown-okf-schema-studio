@@ -29,6 +29,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-FM-035
 default_owner_email: gaetan@xeberon.net
 supersedes: []
+tested_in_files:
+- test/walks/frontmatter.test.ts
+accepted_in_files:
+- test/integration/previewEditingSchemaSteps.ts
 ---
 
 ## A writer sees fields follow the schema and problems on their field

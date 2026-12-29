@@ -47,6 +47,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-087
 - SwRS-MDOKFSTUDIO-REVIEW-088
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/review.test.ts
+accepted_in_files:
+- test/integration/acceptance/review-annotations.acceptance.ts
 ---
 
 ## A writer keeps a discussion in the source and answers it on the page

@@ -38,6 +38,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TRUST-012
 - SwRS-MDOKFSTUDIO-TRUST-013
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/preview.test.ts
+accepted_in_files:
+- test/integration/acceptance/toolbar-navigation.acceptance.ts
 ---
 
 ## A reader follows links to the right target or learns why not

@@ -25,6 +25,10 @@ user_need: A writer needs the extension to collect no data and make no network
 derived_by:
 - SwRS-MDOKFSTUDIO-TRUST-021
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/trust.test.ts
+accepted_in_files:
+- test/integration/acceptance/trust-security.vsix.acceptance.ts
 ---
 
 ## A writer's text stays local, with no data collected or sent

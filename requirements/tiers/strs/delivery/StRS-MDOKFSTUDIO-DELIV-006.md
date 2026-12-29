@@ -24,6 +24,10 @@ user_need: A writer needs canvas edits to save safely back to the workspace file
 default_owner_email: gaetan@xeberon.net
 derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-044
+tested_in_files:
+- test/embed/copilotCanvasWalks.test.ts
+accepted_in_files:
+- test/embed/copilotCanvasWalks.test.ts
 ---
 
 ## A writer saves canvas edits without losing competing file saves

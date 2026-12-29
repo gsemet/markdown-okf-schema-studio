@@ -28,6 +28,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-041
 - SwRS-MDOKFSTUDIO-REVIEW-042
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/review.test.ts
+accepted_in_files:
+- test/integration/realWindowGaps.ts
 ---
 
 ## A writer sees which blocks changed since the last commit

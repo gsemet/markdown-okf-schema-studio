@@ -23,6 +23,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-002
 - SwRS-MDOKFSTUDIO-DELIV-003
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/delivery.test.ts
+accepted_in_files:
+- test/integration/acceptance/rendering-core.acceptance.ts
 ---
 
 ## An agent writes Markdown for Studio with the shipped writing skill

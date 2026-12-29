@@ -38,6 +38,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-012
 default_owner_email: gaetan@xeberon.net
 supersedes: []
+tested_in_files:
+- test/walks/gfm.test.ts
+accepted_in_files:
+- test/integration/acceptance/gfm.acceptance.ts
 ---
 
 ## A reader reads GitHub Flavored Markdown as on GitHub, safely

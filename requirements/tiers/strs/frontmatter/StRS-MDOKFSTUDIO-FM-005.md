@@ -35,6 +35,10 @@ depends_on:
 - SwRS-MDOKFSTUDIO-EDIT-013
 default_owner_email: gaetan@xeberon.net
 supersedes: []
+tested_in_files:
+- test/walks/frontmatter.test.ts
+accepted_in_files:
+- test/integration/realInput/textEditing.ts
 ---
 
 ## A writer edits metadata values in place with fitting controls

@@ -35,6 +35,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-044
 - SwRS-MDOKFSTUDIO-WORK-030
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/editing.test.ts
+accepted_in_files:
+- test/integration/realInput/blockKeys.ts
+- test/integration/realInput/editorWidgets.ts
 ---
 
 ## A writer types and moves between blocks with text editor keys

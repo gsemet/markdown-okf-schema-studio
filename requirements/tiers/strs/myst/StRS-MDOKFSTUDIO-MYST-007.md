@@ -29,6 +29,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-MYST-027
 supersedes: []
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/myst.test.ts
+accepted_in_files:
+- test/integration/acceptance/myst.acceptance.ts
 ---
 
 ## A writer reads admonitions and context tags as distinct callouts

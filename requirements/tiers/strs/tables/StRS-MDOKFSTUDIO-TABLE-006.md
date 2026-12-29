@@ -25,6 +25,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TABLE-029
 supersedes: []
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/tables.test.ts
+accepted_in_files:
+- test/integration/realInput/blockKeys.ts
 ---
 
 ## A reviewer sees a table edit change only the lines it touches

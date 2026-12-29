@@ -28,6 +28,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-WORK-052
 - SwRS-MDOKFSTUDIO-WORK-053
 - SwRS-MDOKFSTUDIO-WORK-054
+tested_in_files:
+- test/walks/workspace.test.ts
+accepted_in_files:
+- test/integration/reloadPair.ts
 ---
 
 ## A writer splits a Studio tab into source and Studio panes

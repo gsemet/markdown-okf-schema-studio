@@ -29,6 +29,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-MYST-028
 default_owner_email: gaetan@xeberon.net
 supersedes: []
+tested_in_files:
+- test/walks/myst.test.ts
+accepted_in_files:
+- test/integration/acceptance/myst.acceptance.ts
+- test/integration/mystDiagnostics.test.ts
 ---
 
 ## A writer learns of Sphinx configuration gaps before building

@@ -27,6 +27,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-040
 - SwRS-MDOKFSTUDIO-PREVIEW-074
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/preview.test.ts
+accepted_in_files:
+- test/integration/acceptance/toolbar-navigation.acceptance.ts
 ---
 
 ## A reader folds and unfolds the sections of a document

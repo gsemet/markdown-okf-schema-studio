@@ -33,6 +33,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-077
 default_owner_email: gaetan@xeberon.net
 supersedes: []
+tested_in_files:
+- test/walks/gfm.test.ts
+accepted_in_files:
+- test/integration/acceptance/code-blocks.acceptance.ts
 ---
 
 ## A reader reads highlighted and diff code

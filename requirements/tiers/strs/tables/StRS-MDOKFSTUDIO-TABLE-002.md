@@ -26,6 +26,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TABLE-004
 - SwRS-MDOKFSTUDIO-TABLE-027
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/tables.test.ts
+accepted_in_files:
+- test/integration/tableMoves.ts
 ---
 
 ## A writer moves a table row or column by its handle in edit mode

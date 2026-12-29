@@ -29,6 +29,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-080
 - SwRS-MDOKFSTUDIO-REVIEW-081
 - SwRS-MDOKFSTUDIO-REVIEW-086
+tested_in_files:
+- test/core/comments/reviewSkillReply.test.ts
+accepted_in_files:
+- test/integration/acceptance/review-annotations.acceptance.ts
 ---
 
 ## A writer reviews a Markdown document with an agent via its comments

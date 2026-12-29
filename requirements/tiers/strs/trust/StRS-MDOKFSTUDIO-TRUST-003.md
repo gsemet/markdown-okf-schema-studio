@@ -34,6 +34,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TRUST-023
 - SwRS-MDOKFSTUDIO-TRUST-024
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/trust.test.ts
+accepted_in_files:
+- test/integration/acceptance/trust-security.acceptance.ts
 ---
 
 ## A reader or reviewer previews any document without running its code

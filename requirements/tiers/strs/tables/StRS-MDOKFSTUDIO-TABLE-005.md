@@ -26,6 +26,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TABLE-022
 supersedes: []
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/tables.test.ts
+accepted_in_files:
+- test/integration/acceptance/table-editing.acceptance.ts
+- test/integration/tableMoves.ts
 ---
 
 ## A writer converts a table between pipe, list-table and HTML forms

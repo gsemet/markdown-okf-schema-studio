@@ -31,6 +31,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-WORK-029
 - SwRS-MDOKFSTUDIO-WORK-062
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/editing.test.ts
+accepted_in_files:
+- test/integration/realInput/editorWidgets.ts
 ---
 
 ## A writer switches edit mode and keeps it through a reload

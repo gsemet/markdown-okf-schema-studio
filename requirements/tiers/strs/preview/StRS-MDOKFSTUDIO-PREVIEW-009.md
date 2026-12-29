@@ -29,6 +29,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-031
 - SwRS-MDOKFSTUDIO-PREVIEW-032
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/preview.test.ts
+accepted_in_files:
+- test/integration/acceptance/theme-zoom.acceptance.ts
 ---
 
 ## A reader zooms the text and the column and keeps the zoom

@@ -277,7 +277,7 @@ audit:
     {{ npm }} --prefix examples/embed-vite audit --omit=dev --audit-level=high
     {{ node }} scripts/audit-shipped.mjs
 
-# Validate the okfreq requirements bundle: schemas, links, navigation, generated coverage, the Main paths steps and citations, the wording rules (one SHALL and at most 60 words block, the others warn) and the use case diagrams.
+# Validate the okfreq requirements bundle: schemas, links, navigation, generated coverage, the Main paths steps and citations, the wording rules (one SHALL and at most 60 words block, the others warn), the use case diagrams, and, from a trace of the markers, the tests of every path and scenario: a use case path with no test or no acceptance (unless the use case is waived), a use case that declares no path and a behaviour scenario with no test (unless the behaviour is exempt from markers) are refused.
 requirements-lint:
     {{ okfreq }} validate requirements --check-links --project-root .
     uv run --no-sync --group requirements python scripts/requirements_log.py --check requirements/tiers/log.md
@@ -285,6 +285,9 @@ requirements-lint:
     {{ okfreq }} update-coverage requirements --check
     uv run --no-sync --group requirements python scripts/check_main_paths.py requirements
     uv run --no-sync --group requirements python scripts/check_requirement_wording.py --strict requirements
+    mkdir -p out/reports/requirements
+    {{ okfreq }} trace requirements --json > out/reports/requirements/scenario-coverage-trace.json
+    uv run --no-sync --group requirements python scripts/check_scenario_coverage.py requirements out/reports/requirements/scenario-coverage-trace.json
     {{ npm }} run check:diagrams
 
 # Refresh generated coverage fields, OKF fields (status, verified, Links) and navigation after adding requirements or markers.
@@ -317,7 +320,7 @@ release-tests:
         echo "release-tests: pytest-xdist is not installed; run \`just dev\`" >&2
         exit 1
     fi
-    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_release_walk.py test/build/test_select_e2e_run.py test/build/test_release_comments.py test/build/test_release_comment_job.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_equality_job.py test/build/test_perf_workflows.py test/build/test_perf_reports.py test/build/test_ci_concurrency.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_copilot_plugin_publish.py test/build/test_release_copilot_plugin_job.py test/build/test_release_split.py test/build/test_review_skill.py test/build/test_security_scan_summary.py test/build/test_gitleaks_pin.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py test/build/test_visual_scope.py test/build/test_package_secret_scan.py test/build/test_package_content_check.py test/build/test_requirements_log.py test/build/test_check_requirement_ids.py test/build/test_requirements_renumber.py test/build/test_check_requirement_wording.py
+    uv run --no-sync --group docs --group release --group requirements pytest -n auto test/build/test_release.py test/build/test_release_walk.py test/build/test_select_e2e_run.py test/build/test_release_comments.py test/build/test_release_comment_job.py test/build/test_guideline_isolation.py test/build/test_workflows.py test/build/test_equality_job.py test/build/test_perf_workflows.py test/build/test_perf_reports.py test/build/test_ci_concurrency.py test/build/test_ci_parts.py test/build/test_plugin_manifests.py test/build/test_copilot_plugin_publish.py test/build/test_release_copilot_plugin_job.py test/build/test_release_split.py test/build/test_review_skill.py test/build/test_security_scan_summary.py test/build/test_gitleaks_pin.py test/build/test_table_bar_flow.py test/build/test_check_main_paths.py test/build/test_no_merge_commits.py test/build/test_changelog_refs.py test/build/test_unpack_vsix.py test/build/test_visual_parts.py test/build/test_check_runner.py test/build/test_visual_scope.py test/build/test_package_secret_scan.py test/build/test_package_content_check.py test/build/test_requirements_log.py test/build/test_check_requirement_ids.py test/build/test_requirements_renumber.py test/build/test_check_requirement_wording.py test/build/test_check_scenario_coverage.py
 
 # Check that the current version has valid release notes under docs/releases-notes/.
 release-notes-check:

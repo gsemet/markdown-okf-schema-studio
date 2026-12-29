@@ -24,6 +24,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-MYST-002
 default_owner_email: gaetan@xeberon.net
 supersedes: []
+tested_in_files:
+- test/walks/myst.test.ts
+accepted_in_files:
+- test/integration/acceptance/myst.acceptance.ts
 ---
 
 ## A reader reads a MyST code directive with its file name and caption

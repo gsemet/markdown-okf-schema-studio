@@ -51,6 +51,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-WORK-017
 default_owner_email: gaetan@xeberon.net
 supersedes: []
+tested_in_files:
+- test/walks/preview.test.ts
+accepted_in_files:
+- test/integration/acceptance/rendering-core.acceptance.ts
 ---
 
 ## A reader reads a faithful rendering of any document

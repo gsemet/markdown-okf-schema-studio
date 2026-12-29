@@ -27,6 +27,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-045
 - SwRS-MDOKFSTUDIO-PREVIEW-046
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/preview.test.ts
+accepted_in_files:
+- test/integration/acceptance/toolbar-navigation.acceptance.ts
 ---
 
 ## A reader always sees the section being read

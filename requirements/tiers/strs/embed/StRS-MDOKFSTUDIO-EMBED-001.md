@@ -57,6 +57,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-EMBED-024
 - SwRS-MDOKFSTUDIO-EMBED-025
 - SwRS-MDOKFSTUDIO-EMBED-026
+tested_in_files:
+- test/host-web/studioInChromium.test.ts
+accepted_in_files:
+- test/embed/editing.test.ts
+- test/host-web/studioInChromium.test.ts
 ---
 
 ## A web application embeds the Studio and owns its text, mode and theme

@@ -40,6 +40,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-043
 - SwRS-MDOKFSTUDIO-EDIT-134
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/editing.test.ts
+accepted_in_files:
+- test/integration/realInput/editorWidgets.ts
 ---
 
 ## A writer edits the raw Markdown of a block in a framed editor

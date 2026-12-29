@@ -28,6 +28,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-WORK-021
 - SwRS-MDOKFSTUDIO-WORK-060
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/workspace.test.ts
+accepted_in_files:
+- test/integration/acceptance/lifecycle-sync.acceptance.ts
+- test/integration/scroll-sync-suite.ts
 ---
 
 ## A writer sees both panes scroll together and keep the reading place

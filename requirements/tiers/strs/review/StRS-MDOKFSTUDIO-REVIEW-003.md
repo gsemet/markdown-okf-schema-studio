@@ -33,6 +33,10 @@ derived_by:
 depends_on:
 - SwRS-MDOKFSTUDIO-EDIT-009
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/review.test.ts
+accepted_in_files:
+- test/integration/commentAnchors.test.ts
 ---
 
 ## Review threads follow edits and renames of the document

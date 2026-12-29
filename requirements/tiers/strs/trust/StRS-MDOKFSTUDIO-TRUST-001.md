@@ -25,6 +25,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TRUST-001
 - SwRS-MDOKFSTUDIO-TRUST-003
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/trust.test.ts
+accepted_in_files:
+- test/integration/acceptance/trust-security.restricted.acceptance.ts
 ---
 
 ## A writer edits a document in any workspace, trusted or not

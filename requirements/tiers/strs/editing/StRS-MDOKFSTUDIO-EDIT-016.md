@@ -34,6 +34,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-122
 - SwRS-MDOKFSTUDIO-TRUST-003
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/editing-palette.test.ts
+accepted_in_files:
+- test/integration/acceptance/palette-slash.acceptance.ts
+- test/integration/realWindowGaps.ts
 ---
 
 ## A writer pastes screenshots and rich text safely as Markdown

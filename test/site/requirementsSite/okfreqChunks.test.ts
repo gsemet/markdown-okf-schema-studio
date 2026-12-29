@@ -4,6 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import test, { after, before, type TestContext } from "node:test";
 
+import { pageDocument } from "./frame";
+import { readBody, readManifest } from "./manifest";
 import {
   acceptsMarker,
   chunkBody,
@@ -288,6 +290,24 @@ test("in the acceptance-paths coverage mode, each path of a waived use case carr
       assert.ok(row.includes(reason), `${useCase}: the waiver and its reason under Accepted by`);
       assert.ok(!/Accepted by[\s\S]*<li>/u.test(row), `${useCase}: no accepted file`);
       assert.ok(row.includes(`<h3>Tested by <small>${tested}</small></h3>`), `${useCase}: ${tested} test file`);
+    }
+  }
+});
+
+test("on the site, both columns of each path of a waived use case show the waiver and its reason, whether or not a marker names its paths", (t) => {
+  // @tests_req SwRS-MDOKFSTUDIO-DELIV-036#S2
+  const held = run(t, "waivedAcceptancePaths");
+  if (!held) return;
+  assert.equal(held.status, 0, held.output);
+  const manifest = readManifest(held.out);
+  const waiver = '<small>waived</small></h3><p><span class="tag waived">waived</span> Cannot be accepted automatically.</p>';
+  for (const [useCase, paths] of [["StRS-X-X-001", 2], ["StRS-X-X-002", 1]] as const) {
+    const page = manifest.pages.find((candidate) => candidate.id === useCase) ?? assert.fail(useCase);
+    const rows: string[] = pathRows(pageDocument(manifest, page, readBody(held.out, page), { sha: "main", generatedAt: "" })).map((row) => row.split("</section></div></div>")[0] ?? "");
+    assert.equal(rows.length, paths, useCase);
+    for (const row of rows) {
+      assert.ok(row.includes(`<h3>Tested by ${waiver}</section><section><h3>Accepted by ${waiver}`), `${useCase}: the waiver under both columns: ${row}`);
+      assert.ok(!row.includes("<li>"), `${useCase}: no file is listed`);
     }
   }
 });
