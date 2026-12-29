@@ -1,7 +1,8 @@
 """Check the agent plugin manifests that package the agent skills.
 
 Every manifest `version` equals `package.json`; the GitHub Copilot catalog follows the Copilot CLI
-`marketplace.json` reference; the Agent Plugins manifest validates against the
+`marketplace.json` reference; the Claude Code and Codex catalogs serve the plugin from the release
+tag of the package version; the Agent Plugins manifest validates against the
 published 1.0.0 JSON Schema (pinned copy under `test/fixtures/agent-plugins/`); the Codex manifest
 carries a complete `interface` object whose assets are files of the repository; every host reads
 the single skill trees, never a copy; the VSIX does not ship the manifests.
@@ -31,9 +32,16 @@ REVIEW_SKILL = "review"
 PLUGIN = "markdown-okf-schema-studio"
 SCHEMA = ROOT / "test/fixtures/agent-plugins/plugin.schema.1.0.0.json"
 COPILOT_CATALOG = Path(".github/plugin/marketplace.json")
+CLAUDE_CATALOG = Path(".claude-plugin/marketplace.json")
+CODEX_CATALOG = Path(".agents/plugins/marketplace.json")
 CODEX_MANIFEST = Path(".codex-plugin/plugin.json")
 KEBAB = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 REPOSITORY = "gsemet/markdown-okf-schema-studio"
+# The plugin source of each catalog that serves released files, without its `ref`.
+RELEASE_SOURCES = {
+    CLAUDE_CATALOG: {"source": "github", "repo": REPOSITORY},
+    CODEX_CATALOG: {"source": "url", "url": f"https://github.com/{REPOSITORY}.git"},
+}
 CANVAS_BUILD = "com.github.copilot/extensions/markdown-studio/build"
 VSIX_EXCLUDED = ("plugin.json", ".claude-plugin/**", ".codex-plugin/**", ".agents/**", "com.github.copilot/**")
 # The fields of the Codex `interface` object, by what each one holds.
@@ -94,6 +102,21 @@ def copilot_source_problem(source: object) -> str | None:
     ):
         return f"does not name a protected plugin tag: {source.get('ref')!r}"
     if set(source) != {"source", "repo", "ref"}:
+        return f"has an undocumented key: {sorted(source)}"
+    return None
+
+
+def release_source_problem(catalog: Path, source: object, version: str) -> str | None:
+    """Why a `source` does not serve this repository at the release tag of `version`, or None."""
+    expected = RELEASE_SOURCES[catalog]
+    if not isinstance(source, dict) or source.get("source") != expected["source"]:
+        return f"is not a {expected['source']} source object: {source!r}"
+    for key, value in expected.items():
+        if source.get(key) != value:
+            return f"names another repository: {source.get(key)!r}"
+    if source.get("ref") != f"v{version}":
+        return f"does not name the release tag v{version}: {source.get('ref')!r}"
+    if set(source) != {*expected, "ref"}:
         return f"has an undocumented key: {sorted(source)}"
     return None
 
@@ -202,6 +225,38 @@ def test_a_github_source_pinned_to_a_tag_is_accepted(tag: str) -> None:
     assert copilot_source_problem(source) is None
 
 
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-003#S1
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-004#S2
+@pytest.mark.parametrize("catalog", RELEASE_SOURCES, ids=str)
+def test_released_catalog_serves_the_tag_of_the_package_version(catalog: Path) -> None:
+    """The Claude Code and Codex installs read the files of the last release, not of `main`."""
+    for entry in load(catalog)["plugins"]:
+        assert release_source_problem(catalog, entry["source"], package_version()) is None
+
+
+# @tests_req SwRS-MDOKFSTUDIO-DELIV-003#S2
+@pytest.mark.parametrize("catalog", RELEASE_SOURCES, ids=str)
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        ("./", "source object"),
+        ({"ref": "main"}, "release tag"),
+        ({"ref": "v0.0.1"}, "release tag"),
+        ({"repo": "someone/else", "url": "https://github.com/someone/else.git"}, "another repository"),
+        ({"branch": "main"}, "undocumented key"),
+    ],
+)
+def test_a_released_catalog_source_that_is_not_the_release_is_refused(
+    catalog: Path, change: str | dict, reason: str
+) -> None:
+    """A changed copy of a shipped source (a folder, a branch, another repository or version) is refused."""
+    source = load(catalog)["plugins"][0]["source"]
+    if isinstance(change, dict):
+        # Only the key that this host uses to name the repository is changed.
+        change = {**source, **{k: v for k, v in change.items() if k in source or k == "branch"}}
+    assert reason in str(release_source_problem(catalog, change, package_version()))
+
+
 def test_agent_plugins_manifest_matches_published_schema() -> None:
     """Validate the root plugin.json against the pinned Agent Plugins 1.0.0 schema."""
     schema = json.loads(SCHEMA.read_text())
@@ -219,17 +274,17 @@ def test_agent_plugins_schema_rejects_unknown_keys() -> None:
 
 
 def test_hosts_share_one_names_and_one_skill_tree() -> None:
-    """All manifests name the same plugin and point at the repository root; exactly one SKILL.md of each skill exists."""
+    """All manifests name the same plugin and serve this repository; exactly one SKILL.md of each skill exists."""
     assert load(Path(".claude-plugin/plugin.json"))["name"] == PLUGIN
-    claude = load(Path(".claude-plugin/marketplace.json"))
-    codex = load(Path(".agents/plugins/marketplace.json"))
+    claude = load(CLAUDE_CATALOG)
+    codex = load(CODEX_CATALOG)
     copilot = load(COPILOT_CATALOG)
     assert copilot["name"] == claude["name"] == PLUGIN
-    assert [(p["name"], p["source"]) for p in claude["plugins"]] == [(PLUGIN, "./")]
+    assert [p["name"] for p in claude["plugins"]] == [PLUGIN]
     assert [p["name"] for p in copilot["plugins"]] == [PLUGIN]
     assert copilot_source_problem(copilot["plugins"][0]["source"]) is None
     assert "version" not in copilot["plugins"][0]
-    assert [(p["name"], p["source"]["path"]) for p in codex["plugins"]] == [(PLUGIN, "./")]
+    assert [p["name"] for p in codex["plugins"]] == [PLUGIN]
     assert (ROOT / "skills" / SKILL / "SKILL.md").is_file()
     found = [p.relative_to(ROOT) for p in ROOT.rglob("SKILL.md")]
     # out/ is build output: it holds the export that the security scan reads.

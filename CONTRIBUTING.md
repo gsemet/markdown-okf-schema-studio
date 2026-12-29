@@ -62,6 +62,8 @@ Run `just update` to upgrade JavaScript dependencies, regenerate the npm lockfil
 public registry, upgrade the Python environment and lockfile, and refresh Playwright Chromium.
 It also upgrades the publish tools of the release, `@vscode/vsce` and `ovsx`, which have a lock of
 their own in `.github/release-tools/`; its `overrides` copy the root ones that reach those tools.
+The update tool, `npm-check-updates`, is a locked development dependency, so `just dev` must have
+run before `just update`.
 The Node.js runtime stays on the version selected by `.nvmrc`; its type declarations stay on
 Node 24, and the VS Code API declaration floor stays aligned with `engines.vscode`.
 Dependabot leaves the two Playwright packages (`playwright-core` and the Python `playwright`) to
@@ -1332,8 +1334,12 @@ release guideline).
 	(`plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`) and any explicit
 	plugin entry version in the GitHub Copilot catalog (`.github/plugin/marketplace.json`), and
 	create a commit with subject `chore: version X.Y.Z`. An unversioned catalog entry stays
-	unversioned; its build pin is updated in the release PR after candidate preparation. Neither command creates a
-	local tag.
+	unversioned; its build pin is updated in the release PR after candidate preparation. The same commit
+	sets the release tag `vX.Y.Z` that the Claude Code catalog (`.claude-plugin/marketplace.json`) and
+	the Codex catalog (`.agents/plugins/marketplace.json`) install the plugin from. Neither command
+	creates a local tag.
+	Between the merge of the version PR and the creation of the tag, a new install from these two
+	catalogs fails; a release run that fails before tagging extends this until a version is tagged.
 	Only these files are committed; unrelated staged work stays staged.
 	Commit or stash existing edits to these version files before running the command.
 	Explicit versions must be stable `X.Y.Z`, newer than the baseline, and not already tagged.
