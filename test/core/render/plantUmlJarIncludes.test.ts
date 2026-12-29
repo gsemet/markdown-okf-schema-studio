@@ -327,7 +327,7 @@ test("a definition inside a block comment is not a definition, and an include in
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S2
-test("a URL is passed through, data: included, and a file: URL is refused as computed", async () => {
+test("a URL or a scheme name that stays inside passes, and a file: URL is refused as computed", async () => {
   await withFixture(async ({ root }) => {
     for (const line of [
       "Alice -> Bob : <img:data:image/png;base64,AAAA>",
@@ -536,5 +536,363 @@ test("with restricted reads any include is refused when the document's folder is
       assert.equal(await refusalOf("!include inside.puml", root), undefined, "without restricted reads the home folder is a workspace like another");
       assert.equal(await refusalOf("@startuml\nA -> B\n@enduml", root, true), undefined, "a diagram with no include renders");
     });
+  });
+});
+
+/** A directive or a tag that reads a file, with the names each target takes in it. */
+interface Form {
+  readonly line: (name: string) => string;
+  readonly inside: string;
+  readonly outside: string;
+  /** False for a directive glued to its name: a name that starts with a letter would be part of the word. */
+  readonly glued?: true;
+}
+
+const includeForm = (directive: string): Form => ({
+  line: (name) => `${directive} ${name}`, inside: "sub/lib.puml", outside: "../outside.puml",
+});
+const quotedForm = (directive: string): Form => ({
+  line: (name) => `${directive}"${name}"`, inside: "sub/lib.puml", outside: "../outside.puml",
+});
+const gluedForm = (directive: string): Form => ({
+  line: (name) => `${directive}${name}`, inside: "./sub/lib.puml", outside: "../outside.puml", glued: true,
+});
+const imageForm = (tag: (name: string) => string): Form => ({
+  line: (name) => `Alice -> Bob : ${tag(name)}`, inside: "sub/inside.png", outside: "../outside.png",
+});
+
+const DIRECTIVES = ["!include", "!includeurl", "!import", "!includesub", "!include_many", "!include_once"];
+
+const FORMS: Form[] = [
+  includeForm("!includeurl"),
+  ...DIRECTIVES.map(quotedForm),
+  ...DIRECTIVES.map(gluedForm),
+  imageForm((name) => `<img src=${name}>`),
+  imageForm((name) => `<img src="${name}">`),
+  imageForm((name) => `<img ${name}>`),
+  imageForm((name) => `<img "${name}">`),
+  imageForm((name) => `<img  src = "${name}" >`),
+  imageForm((name) => `<img src='${name}'>`),
+  imageForm((name) => `<IMG SRC=${name}>`),
+  imageForm((name) => `<img vspace=3 src=${name}>`),
+  imageForm((name) => `<img src="${name}" valign = middle vspace="2">`),
+  imageForm((name) => `<img src=${name}{scale=2}>`),
+  imageForm((name) => `<img ${name}{scale=2}>`),
+  imageForm((name) => `<img:src=${name}>`),
+  { line: (name) => `sprite $logo ${name}`, inside: "sub/inside.png", outside: "../outside.png" },
+  { line: (name) => `sprite logo ${name}`, inside: "sub/inside.png", outside: "../outside.png" },
+  { line: (name) => `  SPRITE $logo ${name}  `, inside: "sub/inside.png", outside: "../outside.png" },
+  { line: (name) => `sprite $logo ${name}~icons/a.png`, inside: "sub/inside.png", outside: "../outside.png" },
+];
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S2
+test("the other forms that read a file are checked like an include", async () => {
+  await withFixture(async ({ root }) => {
+    for (const { line, inside, outside, glued } of FORMS) {
+      const check = (name: string) => refusalOf(`@startuml\n${line(name)}\n@enduml`, root);
+      assert.match(await check(outside) ?? "", OUTSIDE, line(outside));
+      assert.equal(await check(inside), undefined, line(inside));
+      assert.match(await check("$file") ?? "", COMPUTED, line("$file"));
+      if (!glued) {
+        assert.equal(await check("https://example.test/a.png"), undefined, line("https://..."));
+        assert.match(await check("file:///etc/passwd") ?? "", COMPUTED, line("file:///etc/passwd"));
+      }
+    }
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S2
+test("a tag that can be read in two ways is refused when one reading leaves the workspace", async () => {
+  await withFixture(async ({ root }) => {
+    for (const line of [
+      '<img src="a" /../../outside.png>',
+      "<img src=sub/a b/../../../outside.png>",
+      "<img src=\u201c../outside.png\u201d>",
+      "<img::../outside.png>",
+      "<img <a/../../outside.png>",
+      "<img:<a/../../outside.png>",
+      "<img src=../outside.png}>",
+      "<img vspace=1 src=../outside.png}>",
+      "sprite $logo my pictures/../../outside.png",
+      "sprite $logo ../a~b/outside.png~entry",
+      "!include <a/../../outside.puml",
+      '!$data = %load_json("<a/../../outside.json")',
+    ]) {
+      assert.match(await refusalOf(line, root) ?? "", OUTSIDE, line);
+    }
+    assert.match(await refusalOf("!define P src=../outside.png\n<img P>", root) ?? "", OUTSIDE, "a defined word");
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S2
+test("a scheme name PlantUML opens as a file is checked as a path", async () => {
+  await withFixture(async ({ root }) => {
+    const fileForms = [
+      "!include NAME", "!includeurl NAME", "!includesub NAME!PART", "!import NAME", "!theme x from NAME",
+      '!$data = %load_json("NAME")', "<img:NAME>", "<img NAME>", "<img src=NAME>", "sprite $logo NAME",
+    ];
+    for (const form of fileForms) {
+      const check = (name: string) => refusalOf(form.replace("NAME", name), root);
+      for (const name of ["zz:/../../outside", "HTTP://../../../outside", "data:/../../outside"]) {
+        assert.match(await check(name) ?? "", OUTSIDE, `${form} ${name}`);
+      }
+      // An image name that starts with `http:` is a URL for PlantUML, with or without the slashes.
+      const singleSlash = await check("http:/../../outside");
+      if (form.startsWith("<img")) {
+        assert.equal(singleSlash, undefined, `${form} http:/../../outside`);
+      } else {
+        assert.match(singleSlash ?? "", OUTSIDE, `${form} http:/../../outside`);
+      }
+      for (const name of ["zz:/x", "http://example.test/x", "https://example.test/x?v=1"]) {
+        assert.equal(await check(name), undefined, `${form} ${name}`);
+      }
+    }
+    // `!import` and `sprite` load no URL at all; the other forms load http(s) ones only.
+    for (const line of ["!import http://../../outside", "sprite $logo https://../../outside"]) {
+      assert.match(await refusalOf(line, root) ?? "", OUTSIDE, line);
+    }
+    for (const line of [
+      "!include https://example.test/a%20b.puml", "<img src=https://example.test/a%20b.png>",
+      "<img:data:image/svg+xml;base64,AAAA/../../../x>", "<img data:image/png;spm lib/1>",
+      "!theme x from <lib/themes>", "!include ftp://example.test/a%20b.puml", "!import https://example.test/a%20b.puml",
+    ]) {
+      assert.equal(await refusalOf(line, root), undefined, line);
+    }
+    assert.match(await refusalOf("!theme x from <a/../../outside", root) ?? "", OUTSIDE, "no standard library");
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S2
+test("an image tag that starts inside another one is checked", async () => {
+  await withFixture(async ({ root }) => {
+    for (const line of [
+      "A -> B : ~<img x <img ../outside.png>",
+      "A -> B : ~<img:x <img:../outside.png>",
+      "A -> B : ~<img a{x <img ../outside.png>}>",
+      `${"<img ".repeat(15)}<img ../outside.png>`,
+    ]) {
+      assert.match(await refusalOf(line, root) ?? "", OUTSIDE, line);
+    }
+    assert.equal(await refusalOf("~<img x <img sub/inside.png>", root), undefined);
+    assert.match(await refusalOf(`${"<img ".repeat(16)}<img ../outside.png>`, root) ?? "", /could not be checked/u);
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S2
+test("an image path with a character hidden by ~ is checked as PlantUML opens it", async () => {
+  await withFixture(async ({ root }) => {
+    const names = ["a~/b/../../outside.png", "a~/b~/c/../../outside.png", "sub/a~/b/../../../outside.png"];
+    const tags = [
+      "<img src=NAME>", '<img src="NAME">', "<img NAME>", "<img:NAME>", "<img:NAME{scale=2}>", "<img vspace=1 src=NAME>",
+      '<img src=a~"/../../outside.png>', "~<img:NAME>",
+    ];
+    for (const tag of tags) {
+      for (const name of names) {
+        const line = `A -> B : ${tag.replace("NAME", name)}`;
+        const refusal = await refusalOf(line, root) ?? "";
+        assert.match(refusal, OUTSIDE, line);
+        assert.doesNotMatch(refusal, /[\uE000-\uF8FF]/u, "the message shows the name as written");
+        if (tag.includes("NAME")) {
+          assert.ok(refusal.includes(`"${name}"`), `${line}: ${refusal}`);
+        }
+      }
+    }
+    assert.match(await refusalOf("= <img:~.~./outside.png>", root) ?? "", OUTSIDE, "a heading drops the ~");
+    for (const line of [
+      "<img src=a~/b/../sub/inside.png>", "<img:sub/inside~.png>", "~~struck~~ <img:sub/inside.png>",
+      "A -> B : ~/../../outside.png is a text", "sprite $logo sub/inside.png~a/b.png", "!import ~/inside.puml",
+    ]) {
+      assert.equal(await refusalOf(line, root), undefined, line);
+    }
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S2
+test("an include PlantUML opens from the home folder or from the folder it is started in is checked there", async () => {
+  await withFixture(async ({ root }) => {
+    // A folder of the workspace named `~` does not make the include an inside one.
+    fs.mkdirSync(path.join(root, "~"));
+    fs.writeFileSync(path.join(root, "~", "x.puml"), "A -> B\n");
+    for (const directive of ["!include", "!includeurl", "!include_many", "!include_once", "!includesub"]) {
+      for (const name of ["~/x.puml", "~/missing.puml", "~/../x.puml", "::../outside.puml", "::/../outside.puml", "::/etc/x.puml/../../../x"]) {
+        const refusal = await refusalOf(`${directive} ${name}`, root) ?? "";
+        assert.match(refusal, OUTSIDE, `${directive} ${name}`);
+        assert.ok(refusal.includes(`"${name}"`), refusal);
+      }
+      for (const name of ["::inside.puml", "::/sub/lib.puml", "sub/~/x.puml"]) {
+        assert.equal(await refusalOf(`${directive} ${name}`, root), undefined, `${directive} ${name}`);
+      }
+    }
+    assert.match(await refusalOf("!theme x from ~/themes", root) ?? "", OUTSIDE);
+    assert.match(await refusalOf("!theme x from ::../themes", root) ?? "", OUTSIDE);
+    fs.writeFileSync(path.join(root, "climbs.puml"), "!include ../outside.puml\n");
+    fs.writeFileSync(path.join(root, "sub", "opens.puml"), "!include ::climbs.puml\n");
+    assert.match(await refusalOf("!include sub/opens.puml", root) ?? "", OUTSIDE, "the file is followed");
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S2
+test("a definition read through a name that may open no file does not move a refused path inside", async () => {
+  await withFixture(async ({ root }) => {
+    fs.writeFileSync(path.join(root, "words.puml"), "!define A sub/sub\n");
+    const escape = "!include A/../../outside.puml";
+    assert.match(await refusalOf(escape, root) ?? "", OUTSIDE);
+    assert.equal(await refusalOf(`!include words.puml\n${escape}`, root), undefined, "a definition that does apply");
+    for (const name of ["!includeurl words.puml", '!include"words.puml"', "!include zz:/../words.puml", "!include <x/../words.puml", "!include ::words.puml"]) {
+      assert.match(await refusalOf(`${name}\n${escape}`, root) ?? "", OUTSIDE, name);
+    }
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S2
+test("a theme named by a variable and a text that quotes %load_json are not refused", async () => {
+  await withFixture(async ({ root }) => {
+    for (const source of [
+      '!$theme = "plain"\n!theme $theme',
+      "!define THEME plain\n!theme THEME",
+      'A -> B\nnote right: call "%load_json" to read',
+      "!procedure $icon($file)\n<img:sub/inside.png>\n!endprocedure",
+    ]) {
+      assert.equal(await refusalOf(source, root), undefined, source);
+    }
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S2
+test("a name that reads no file is not refused", async () => {
+  await withFixture(async ({ root }) => {
+    for (const line of [
+      "!includedef ../outside.puml",
+      "!includefoo ../outside.puml",
+      "!include_manyfoo ../outside.puml",
+      "!includeurlfoo ../outside.puml",
+      "<image ../outside.png>",
+      "<imgs src=../outside.png>",
+      "Write img src=../outside.png in the page",
+      "A -> B : src=../outside.png",
+      "<img src=../outside.png",
+      "<img vspace=3>",
+      "<img:https://example.test/x.png?src=../../etc>",
+      "sprite $logo jar:../outside.png",
+      "sprite $logo [16x16/16z] PO4v2W0H",
+      "sprite $logo [16x16/16] {",
+      "sprite $logo <svg viewBox=\"0 0 1 1\"></svg>",
+      "sprite -> Bob : ../outside.png",
+      "note : sprite $logo ../outside.png",
+      "!include <C4/C4_Context>",
+      "!includeurl <C4/C4_Context>",
+    ]) {
+      assert.equal(await refusalOf(line, root), undefined, line);
+    }
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S2
+test("with restricted reads in the home folder, a sprite drawn in the diagram is not refused", async () => {
+  await withFixture(async ({ root }) => {
+    await withHome(root, async () => {
+      for (const source of [
+        "sprite $a [16x16/16] {\nFF\n}",
+        "sprite $a [16x16/16z] {",
+        "sprite a {",
+        "sprite $a [16x16/16z] PO4v2W0H",
+        "sprite $a [16x16/16] { /' drawn '/",
+        "sprite $a FFFFFFFF",
+        "sprite a a-b_c",
+        "sprite $a FFFFFFFF /' drawn '/",
+      ]) {
+        assert.equal(await refusalOf(source, root, true), undefined, source);
+      }
+      // PlantUML opens these as files: a path, `[16x16/16]` data with no `z`, a word a `!define`
+      // changes, and a comment that does not end the line.
+      for (const source of [
+        "sprite $a inside.png",
+        "sprite $a [16x16/16] FFFF",
+        "!define W inside.png\nsprite $a W",
+        "sprite $a /' drawn '/ FFFF",
+      ]) {
+        assert.match(await refusalOf(source, root, true) ?? "", /could not be read|outside the workspace/u, source);
+      }
+    });
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S2
+test("a standard-library name followed by a block comment on its line is not refused", async () => {
+  await withFixture(async ({ root }) => {
+    await withHome(root, async () => {
+      for (const source of [
+        "!include <C4/C4_Context> /' 100% '/",
+        "!include <C4/C4_Context> /' lib '/",
+        "!include <C4/C4_Context>/' lib '/",
+        "!includesub <C4/C4_Context>!PART /' lib! '/",
+        "!theme plain from <lib/themes> /' lib '/",
+      ]) {
+        for (const restricted of [true, false]) {
+          assert.equal(await refusalOf(source, root, restricted), undefined, source);
+        }
+      }
+    });
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S2
+test("a file included with !includeurl is followed into its own includes", async () => {
+  await withFixture(async ({ root }) => {
+    fs.writeFileSync(path.join(root, "sub", "nested.puml"), "!includeurl ../../outside.puml\n");
+    assert.match(await refusalOf("!includeurl sub/nested.puml", root) ?? "", OUTSIDE);
+    fs.writeFileSync(path.join(root, "sub", "nested.puml"), "A -> B : <img src=../../outside.png>\n");
+    assert.match(await refusalOf("!includeurl sub/nested.puml", root) ?? "", OUTSIDE);
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S1
+test("a new form that leaves the workspace shows the message and starts no process", async () => {
+  await withFixture(async ({ root }) => {
+    const runner = fakeRunner();
+    const escaped = (line: string) => line.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;");
+    for (const line of FORMS.map((form) => form.line(form.outside))) {
+      const result = await renderPlantUmlDiagrams(
+        `<div class="myst-plantuml-diagram" data-line="3">@startuml\n${escaped(line)}\n@enduml</div>`,
+        { workspaceRoot: root, trusted: true, ...hostOf(runner) },
+      );
+      assert.equal(result.diagrams[0]?.status, "error", line);
+      assert.match(result.diagrams[0]?.message ?? "", OUTSIDE, line);
+    }
+    assert.equal(runner.calls.length, 0);
+  });
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S2
+test("long hostile lines of the new forms are checked in linear time", async () => {
+  await withFixture(async ({ root }) => {
+    const size = 100_000;
+    const spaces = " ".repeat(size);
+    const lines = [
+      "<img ".repeat(size),
+      `${"<img ".repeat(size)}>`,
+      "<img src=".repeat(size),
+      `${"<img src=".repeat(size)}>`,
+      `<img ${"src=".repeat(size)}>`,
+      `<img ${"src".repeat(size)}>`,
+      `<img src${spaces}>`,
+      `<img src=${spaces}`,
+      `<img ${"src=a".repeat(size)}"`,
+      `<img ${"vspace=1 ".repeat(size)}/>`,
+      `<img ${":".repeat(size)}`,
+      `!includeurl${spaces}`,
+      `!includeurl${spaces}x`,
+      `sprite${spaces}`,
+      `sprite a${spaces}<`,
+      `sprite a ${"a ".repeat(size)}<`,
+      `sprite ${"a".repeat(size)}`,
+      "~".repeat(size),
+      `<img:${"~/".repeat(size)}>`,
+      `<img ${"a~/../".repeat(size)}`,
+      "~<img:".repeat(size),
+    ];
+    for (const line of lines) {
+      await withinAsync(1000, () => refusalOf(line, root), `${line.slice(0, 30)}...`);
+    }
   });
 });
