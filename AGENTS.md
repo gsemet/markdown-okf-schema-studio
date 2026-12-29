@@ -48,8 +48,9 @@ this repository.
 
 - `src/`: the TypeScript extension, in layers (`core`, `host-api`, `page`, `node-services`,
   `session`, `host-memory`, `host-vscode`); see "Architecture" in CONTRIBUTING.md.
-- `test/`: unit, contract, integration and visual tests. `tests/fixtures/`: Python Sphinx contract
-  fixtures. `sphinx/`: the package-owned Sphinx configuration and source-mapping extension.
+- `test/`: unit, security, release and tooling, integration, acceptance and visual tests, among
+  others; see `docs/how-we-test.md`. `sphinx/`: the package-owned Sphinx configuration and
+  source-mapping extension; `sphinx/tests/`: the Python Sphinx contract tests and their fixtures.
 - `requirements/`: the okfreq requirements bundle. `justfile`: development and release checks.
 - `skills/`: the agent skill that teaches writing Markdown for Studio (shipped content, kept in
   sync with the renderer).
