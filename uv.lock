@@ -954,7 +954,7 @@ docs = [
 ]
 plugin-scanner = [{ name = "plugin-scanner", specifier = "==3.62.0" }]
 release = [{ name = "commitizen", specifier = ">=4.19.3" }]
-requirements = [{ name = "okf-schema", extras = ["diagrams"], specifier = ">=0.22.0" }]
+requirements = [{ name = "okf-schema", extras = ["diagrams"], specifier = ">=0.23.1" }]
 security = [
     { name = "detect-secrets", specifier = "==1.5.0" },
     { name = "pytest", specifier = ">=9.2.0" },
@@ -1189,7 +1189,7 @@ wheels = [
 
 [[package]]
 name = "okf-schema"
-version = "0.22.0"
+version = "0.23.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click", version = "8.4.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-26-markdown-okf-schema-studio-security'" },
@@ -1200,9 +1200,9 @@ dependencies = [
     { name = "pyjson5" },
     { name = "ruamel-yaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/10/46/77defb52fb72716acb779d7200459054c04d690d4e50c29e9a550bb8bda0/okf_schema-0.22.0.tar.gz", hash = "sha256:77a3fcd0a93b345740cd824ebbc1366bbfbae05c57e224f989bd0a20b82875f5", size = 2054669, upload-time = "2026-12-27T15:19:05.567Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6d/dc/273d7bb9bc6e0213d4df8fc352f855000d5b71c84f6186742a725ea8c5b7/okf_schema-0.23.1.tar.gz", hash = "sha256:0931a81a05443504af42178c7583fb19a30849fe9978df814b407ab666c694c0", size = 2078956, upload-time = "2026-12-29T01:25:18.146Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/1a/d0/5565eaa1cc8115ec456fcf58f9c69ed0bffc699f7d09882357bf114b27b3/okf_schema-0.22.0-py3-none-any.whl", hash = "sha256:1fa674b11fd2e3d73c66333c3a96539ad03caf16283986894b90d3e8e995a3f9", size = 2106436, upload-time = "2026-12-27T15:19:03.902Z" },
+    { url = "https://files.pythonhosted.org/packages/eb/9b/960aab4e28b47db8abe0293b78d5cf10f1b8a106f7c0440bd3c1d63da151/okf_schema-0.23.1-py3-none-any.whl", hash = "sha256:8b8d0dedd0d32ffe7a514c1d45988fb6278114ab6fa5e07aecf41ff08097a1af", size = 2131822, upload-time = "2026-12-29T01:25:16.37Z" },
 ]
 
 [package.optional-dependencies]
