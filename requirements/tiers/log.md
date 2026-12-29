@@ -24,6 +24,13 @@ Reason: CR-746. A palette action that inserts a sample block split the paragraph
 - Sources: src/page/modules/editActionHelpers.ts, src/core/syntax/markdownSyntax.ts, src/core/syntax/blockQuoteRange.ts, src/page/features/blockMoves.ts, src/core/preview/styles/editModeStyles.ts.
 - Verification: test/page/modules/sampleInsertion.test.ts, test/page/modules/slashMenu.test.ts, test/page/modules/editActions.test.ts and test/page/blockEditorInChromium.test.ts.
 
+### The text marks of a Vega chart take the foreground of the page: SwRS-MDOKFSTUDIO-DIAG-022
+
+Reason: CR-749. Full Vega reads only `fill` on a text mark, so its black default applied and the labels of a tree could not be read on a dark theme.
+
+- SwRS-MDOKFSTUDIO-DIAG-022 (proposed), S1: the text marks of a Vega chart use the foreground of the page unless the specification sets their colour; "the marks use the link colour" now reads "the other marks".
+- Verification: test/page/modules/vegaChart.test.ts and test/visual/capture_chart_theme.py.
+
 ### A test suite with a pattern that matches no file is refused: SwRS-MDOKFSTUDIO-DELIV-054; the contract step is removed: DELIV-024, DELIV-048
 
 Reason: CR-747. `just contracts` had run no test since its only test file was deleted with the code it tested, and it passed.

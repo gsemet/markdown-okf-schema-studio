@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: in a full Vega chart, a text mark with no colour of its own now takes the text colour of the theme instead of black, so tree labels can be read on a dark theme; such labels drawn on coloured marks change colour too, and `fill: {value: black}` on the text mark keeps them black. The Vega tree example of the writing skill now draws links that reach their nodes and cross no label (CR-749 vega-tree-diagrams-are-hard-to-read-and)
 - fix: in edit mode, in front of a horizontal rule, the Delete block and move buttons of the insert bar now end above the zone of the rule, so a click just above its line opens the rule instead of moving or deleting the block above (CR-746 fix-three-editing-gaps-rule-button-sampl)
 - fix: a palette or slash menu action that inserts a sample block, such as Collapsible, Table or Mermaid diagram, with the caret in the middle of a paragraph now puts the block after the paragraph instead of splitting it (CR-746 fix-three-editing-gaps-rule-button-sampl)
 - fix: two crafted documents no longer stall or crash the preview (case 1: fences; case 2: emphasis), and two further crashes of the preview are fixed too (CR-744 two-crafted-documents-still-stall-or-cra)

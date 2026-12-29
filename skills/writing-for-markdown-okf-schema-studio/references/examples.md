@@ -510,7 +510,8 @@ encoding:
 
 ### Vega treemap
 
-The `treemap` transform; each category takes a palette colour:
+The `treemap` transform; each category takes a palette colour. Text on a coloured mark needs its own
+colour, so the labels set `fill`:
 
 ````markdown
 ```vega
@@ -551,12 +552,15 @@ marks:
         x: {field: x0, offset: 6}
         y: {field: y0, offset: 14}
         text: {field: name}
+        fill: {value: black}
 ```
 ````
 
 ### Vega tree
 
-The `tree` transform and `linkpath`; the links take the muted colour:
+The `tree` transform and `linkpath`; the links take the muted colour. Nodes drawn with `x` and `y`
+swapped, as here, need the same swap in `linkpath`. The label of a node with children sits above it,
+so no link crosses it:
 
 ````markdown
 ```vega
@@ -579,7 +583,13 @@ data:
     source: tree
     transform:
       - {type: treelinks}
-      - {type: linkpath, orient: horizontal, shape: diagonal}
+      - type: linkpath
+        orient: horizontal
+        shape: diagonal
+        sourceX: source.y
+        sourceY: source.x
+        targetX: target.y
+        targetY: target.x
 marks:
   - type: path
     from: {data: links}
@@ -597,10 +607,13 @@ marks:
     from: {data: tree}
     encode:
       enter:
-        x: {field: y, offset: 10}
+        x: {field: y}
         y: {field: x}
+        dx: {signal: "datum.children ? 0 : 10"}
+        dy: {signal: "datum.children ? -10 : 0"}
+        align: {signal: "datum.children ? 'center' : 'left'"}
+        baseline: {signal: "datum.children ? 'bottom' : 'middle'"}
         text: {field: name}
-        baseline: {value: middle}
 ```
 ````
 

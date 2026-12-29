@@ -1,6 +1,6 @@
 """Charts and diagrams take the theme's colours (CR-536), read from the drawn SVG of the `chartThemeChecks` scenarios.
 
-Four checks on the figures of the fixture (a Vega-Lite heatmap, two Vega charts, a Mermaid Sankey and a
+Checks on the figures of the fixture (a Vega-Lite heatmap, two Vega charts, a Mermaid Sankey and a
 Mermaid treemap), on the preview and, for an `exportHtml` scenario, on the exported file opened with
 JavaScript off:
 
@@ -8,7 +8,10 @@ JavaScript off:
   at the low end and ends at the accent;
 - no treemap rectangle is near-black once its fill and its opacity are composed over the page background;
 - no Tableau10 colour is left in the Sankey;
-- the links of the Vega tree are stroked with the muted colour of the page (not Vega's default blue).
+- the links of the Vega tree are stroked with the muted colour of the page (not Vega's default blue);
+- every label of the Vega tree takes the foreground of the page and has a contrast of at least 4.5:1 on its
+  background, each of the 5 links goes from the centre of a parent node to the centre of its child node, no
+  link crosses a label, and the labels of the Vega treemap are black (CR-749).
 
 A Mermaid figure is an `<img src="data:image/svg+xml...">`: each one is opened as a document of its own, so
 its style sheet applies, and its fills are read as the browser computes them.
@@ -16,6 +19,7 @@ its style sheet applies, and its fills are read as the browser computes them.
 
 from __future__ import annotations
 
+import math
 import re
 import urllib.parse
 
@@ -32,6 +36,8 @@ READ_THEME = """() => {
   const theme = {
     accent: rgb(style.getPropertyValue('--studio-textLink-foreground').trim()),
     background: style.backgroundColor,
+    foreground: rgb(style.getPropertyValue('--studio-editor-foreground').trim()),
+    rawForeground: style.getPropertyValue('--studio-editor-foreground').trim(),
     muted: rgb(style.getPropertyValue('--studio-descriptionForeground').trim()),
     rawMuted: style.getPropertyValue('--studio-descriptionForeground').trim(),
     rawAccent: style.getPropertyValue('--studio-textLink-foreground').trim(),
@@ -64,6 +70,30 @@ READ_CHARTS = """() => {
   probe.remove();
   return charts;
 }"""
+
+# Per Vega chart, in viewport coordinates: the text marks (name, fill, box), the centres of the symbol marks
+# and every path mark sampled from its start to its end.
+READ_MARKS = """() => [...document.querySelectorAll('.myst-vega-view > svg')].map((svg) => {
+  const centre = (element) => {
+    const box = element.getBoundingClientRect();
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  };
+  return {
+    labels: [...svg.querySelectorAll('g.mark-text.role-mark text')].map((label) => {
+      const box = label.getBoundingClientRect();
+      return { name: label.textContent, fill: getComputedStyle(label).fill, box: [box.left, box.top, box.right, box.bottom] };
+    }),
+    nodes: [...svg.querySelectorAll('g.mark-symbol.role-mark path')].map(centre),
+    links: [...svg.querySelectorAll('g.mark-path.role-mark path')].map((link) => {
+      const matrix = link.getScreenCTM();
+      const length = link.getTotalLength();
+      return Array.from({ length: 401 }, (_, step) => {
+        const point = link.getPointAtLength(length * step / 400).matrixTransform(matrix);
+        return [point.x, point.y];
+      });
+    }),
+  };
+})"""
 
 # The Mermaid figures of the page: their state and their image.
 READ_FIGURES = """() => [...document.querySelectorAll('.myst-mermaid-diagram')].map((diagram) => ({
@@ -98,6 +128,17 @@ LUMINANCE_TOLERANCE = 0.01
 CHANNEL_TOLERANCE = 2
 # The muted colour a chart falls back to when the page sets no `--studio-descriptionForeground` (chartTheme.ts).
 MUTED_FALLBACK = {"light": (0x6b, 0x6b, 0x6b), "dark": (0xa0, 0xa0, 0xa0)}
+# The text colour a chart falls back to when the page sets no `--studio-editor-foreground` (chartTheme.ts).
+FOREGROUND_FALLBACK = {"light": (0x1f, 0x1f, 0x1f), "dark": (0xe6, 0xe6, 0xe6)}
+# The WCAG contrast a tree label needs on the page background.
+LABEL_CONTRAST = 4.5
+# The Vega tree of the writing skill: its names in the order drawn, and its links as (parent, child).
+TREE_NAMES = ["Studio", "Core", "Page", "Host", "Parser", "Renderer"]
+TREE_LINKS = [("Core", "Parser"), ("Core", "Renderer"), ("Studio", "Core"), ("Studio", "Host"), ("Studio", "Page")]
+# The distance, in px, within which a link end is at the centre of a node.
+NODE_TOLERANCE = 1
+# The labels of the Vega treemap of the writing skill, drawn on coloured cells.
+TREEMAP_NAMES = ["Core", "Host", "Page", "Session"]
 # Vega's own default stroke for a path mark, the colour the links had before the muted colour.
 VEGA_DEFAULT_STROKE = (0x4c, 0x78, 0xa8)
 # Share of the accent in the low end of a ramp (the rest is the page background), SwRS DIAG-123.
@@ -134,8 +175,9 @@ def _near(actual: tuple[float, float, float], expected: tuple[float, float, floa
 
 
 def check_figures(page: Page, where: str, theme: dict, fail, local_gradient: bool) -> None:
-  """The four checks on the charts and diagrams of `page`, the preview or an exported file.
-  `theme` holds the accent and the page background as `rgb()` read from the preview."""
+  """The checks on the charts and diagrams of `page`, the preview or an exported file: the heatmap's ramp,
+  the colour of the Vega tree's links, the tree's labels and link ends with the treemap's labels, and the
+  Mermaid Sankey and treemap. `theme` holds the colours of the page as read from the preview."""
   accent = _rgb(theme["accent"])
   background = _rgb(theme["background"])
   if accent is None or background is None:
@@ -145,6 +187,8 @@ def check_figures(page: Page, where: str, theme: dict, fail, local_gradient: boo
   check_heatmap(page, where, accent, low, fail, local_gradient)
   muted = _rgb(theme["muted"]) if theme["rawMuted"] else MUTED_FALLBACK["dark" if _luminance(background) < 0.18 else "light"]
   check_tree_links(page, where, muted, fail)
+  foreground = _rgb(theme["foreground"]) if theme["rawForeground"] else FOREGROUND_FALLBACK["dark" if _luminance(background) < 0.18 else "light"]
+  check_marks(page, where, foreground, background, fail)
   context = page.context.browser.new_context()
   try:
     scratch = context.new_page()
@@ -204,6 +248,61 @@ def check_tree_links(page: Page, where: str, muted: tuple[float, float, float] |
          f"{' (Vega default)' if any(stroke is not None and _near(stroke, VEGA_DEFAULT_STROKE) for stroke in strokes) else ''}")
 
 
+def _contrast(first: tuple[float, float, float], second: tuple[float, float, float]) -> float:
+  """WCAG contrast ratio, 1 to 21."""
+  low, high = sorted([_luminance(first), _luminance(second)])
+  return (high + 0.05) / (low + 0.05)
+
+
+def check_marks(page: Page, where: str, foreground: tuple[float, float, float] | None,
+                background: tuple[float, float, float], fail) -> None:
+  """The labels and links of the Vega tree (the one chart with path links) and the labels of the Vega treemap
+  (the other chart with text marks)."""
+  if foreground is None:
+    fail(f"{where}: the page gives no readable foreground colour")
+    return
+  charts = page.evaluate(READ_MARKS)
+  trees = [chart for chart in charts if chart["links"]]
+  treemaps = [chart for chart in charts if chart["labels"] and not chart["links"]]
+  if len(trees) != 1 or len(treemaps) != 1:
+    fail(f"{where}: expected one Vega tree and one labelled Vega treemap, found {len(trees)} and {len(treemaps)}")
+    return
+  check_tree(trees[0], where, foreground, background, fail)
+  labels = treemaps[0]["labels"]
+  names = sorted(label["name"] for label in labels)
+  if names != TREEMAP_NAMES:
+    fail(f"{where}: the Vega treemap has the labels {names}, expected {TREEMAP_NAMES}")
+  wrong = sorted({label["fill"] for label in labels if _rgb(label["fill"]) is None or not _near(_rgb(label["fill"]), (0, 0, 0))})
+  if wrong:
+    fail(f"{where}: the labels of the Vega treemap are filled {wrong}, expected black")
+
+
+def check_tree(tree: dict, where: str, foreground: tuple[float, float, float], background: tuple[float, float, float], fail) -> None:
+  names = [label["name"] for label in tree["labels"]]
+  if names != TREE_NAMES or len(tree["nodes"]) != len(TREE_NAMES) or len(tree["links"]) != len(TREE_LINKS):
+    fail(f"{where}: the tree has the labels {names}, {len(tree['nodes'])} nodes and {len(tree['links'])} links, "
+         f"expected {TREE_NAMES}, {len(TREE_NAMES)} nodes and {len(TREE_LINKS)} links")
+    return
+  for label in tree["labels"]:
+    fill = _rgb(label["fill"])
+    if fill is None or not _near(fill, foreground) or _contrast(fill, background) < LABEL_CONTRAST:
+      contrast = "unknown" if fill is None else f"{_contrast(fill, background):.2f}"
+      fail(f"{where}: the tree label {label['name']!r} is filled {label['fill']!r} (contrast {contrast} on the page), "
+           f"expected the foreground {_hex(foreground)} with at least {LABEL_CONTRAST}")
+
+  def node_at(point: list) -> str:
+    distance, name = min((math.dist(point, node), name) for name, node in zip(TREE_NAMES, tree["nodes"]))
+    return name if distance <= NODE_TOLERANCE else f"no node ({distance:.0f} px from {name})"
+
+  drawn = [(node_at(link[0]), node_at(link[-1])) for link in tree["links"]]
+  if sorted(drawn) != TREE_LINKS:
+    fail(f"{where}: the tree links go {drawn}, expected {TREE_LINKS}")
+  crossed = sorted({label["name"] for label in tree["labels"] for link in tree["links"] for x, y in link
+                    if label["box"][0] <= x <= label["box"][2] and label["box"][1] <= y <= label["box"][3]})
+  if crossed:
+    fail(f"{where}: a tree link crosses the label of {crossed}")
+
+
 def check_mermaid(page: Page, scratch: Page, where: str, background: tuple[float, float, float], fail) -> None:
   figures = page.evaluate(READ_FIGURES)
   documents = {}
@@ -248,7 +347,8 @@ def check_mermaid(page: Page, scratch: Page, where: str, background: tuple[float
 # @tests_req SwRS-MDOKFSTUDIO-DIAG-002#S7
 def check_chart_theme(page: Page, scenario: dict, failures: list[Failure]) -> None:
   """The heatmap between the ends of its ramp, the treemap not near-black, the Sankey with no Tableau10
-  colour and the Vega tree's links in the muted colour, read from the drawn SVG of the page; the exported file of an `exportHtml` scenario is read the same
+  colour, the Vega tree's links in the muted colour from node to node, its labels in the foreground and the
+  Vega treemap's labels in black, read from the drawn SVG of the page; the exported file of an `exportHtml` scenario is read the same
   way by `check_chart_theme_export`, called from `check_export_html`."""
   if not scenario.get("chartThemeChecks"):
     return
@@ -261,6 +361,6 @@ def check_chart_theme(page: Page, scenario: dict, failures: list[Failure]) -> No
 
 # @tests_req SwRS-MDOKFSTUDIO-DIAG-027#S1
 def check_chart_theme_export(page: Page, export: Page, fail) -> None:
-  """The same four checks on the file exported from `page`, opened with JavaScript off: the legend
+  """The same checks on the file exported from `page`, opened with JavaScript off: the legend
   gradient refers to a gradient of the file, and the colours are the preview's."""
   check_figures(export, "export", page.evaluate(READ_THEME), fail, local_gradient=True)

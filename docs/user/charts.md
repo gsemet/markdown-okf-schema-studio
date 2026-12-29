@@ -123,6 +123,10 @@ A specification's own `config`, and the properties of its marks and axes, win ov
 colours Studio gives a chart. For example, `config: { legend: { labelFontSize: 9 } }` draws the legend
 labels at 9 px whatever the page text size.
 
+In a full Vega chart, a text mark with no colour of its own takes the text colour of the page, which
+suits text on the page background. Text drawn on a coloured mark needs its own `fill`, for example
+`fill: {value: black}` on the labels of a treemap.
+
 ## Insert a chart
 
 The **Full** palette mode adds two commands, in the edition palette and in the slash menu:
