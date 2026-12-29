@@ -59,9 +59,75 @@ const NOT_DOCUMENT_DIAGRAM_CLASSES = NOT_DOCUMENT_CODE_CLASSES.filter((name) => 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-015
 /** How many diagrams the page counts before the start marker of `threadId`, as `codesBeforeMarker` counts code blocks. */
 export function diagramsBeforeMarker(html: string, threadId: string): number {
-  return countBeforeMarker(html, threadId, NOT_DOCUMENT_DIAGRAM_CLASSES,
-    ({ classes, attributes }) => classes.includes("myst-diagram") && !attributes.has("data-diagram-file"));
+  return countBeforeMarker(html, threadId, NOT_DOCUMENT_DIAGRAM_CLASSES, isDiagram);
 }
+
+/** A drawn diagram, from text or from a file, or the place of a file the render refused. */
+const isDiagram = ({ classes, attributes }: ShownElement): boolean =>
+  classes.includes("myst-diagram") || attributes.has("data-diagram-refused");
+
+/** A diagram of the rendered document: the kind and the source it draws; a refused file has none. */
+export interface ShownDiagram {
+  kind?: string;
+  source?: string;
+}
+
+type HtmlNode = DefaultTreeAdapterMap["node"];
+
+const textOf = (node: HtmlNode): string => "value" in node
+  ? node.value
+  : ("childNodes" in node ? node.childNodes : []).map(textOf).join("");
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-088
+/** The diagrams between the two markers of each thread in the render `html`, in page order. */
+export function diagramsByThread(html: string): Map<string, ShownDiagram[]> {
+  const found = new Map<string, ShownDiagram[]>();
+  const open = new Set<string>();
+  walkHtml<HtmlNode, boolean>(parseFragment(html).childNodes, true, (node, counted) => {
+    if (!("attrs" in node)) return undefined;
+    const attributes = new Map(node.attrs.map((attribute) => [attribute.name, attribute.value]));
+    const start = attributes.get("data-okf-comment-start");
+    if (start !== undefined && !found.has(start)) {
+      found.set(start, []);
+      open.add(start);
+    }
+    open.delete(attributes.get("data-okf-comment-end") ?? "");
+    const classes = (attributes.get("class") ?? "").split(/\s+/u);
+    const ofDocument = isOfDocument(counted, classes, attributes, NOT_DOCUMENT_DIAGRAM_CLASSES);
+    if (ofDocument && isDiagram({ tag: node.tagName, parent: "", classes, attributes })) {
+      const kind = attributes.get("data-diagram-kind");
+      const diagram = kind === undefined ? {} : { kind, source: textOf(node) };
+      for (const id of open) found.get(id)!.push(diagram);
+    }
+    return ofDocument;
+  });
+  return found;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-084
+/** The text the render `html` draws from each diagram file the document itself names, by its path as written. */
+export function drawnDiagramFiles(html: string): Map<string, string> {
+  const found = new Map<string, string>();
+  walkHtml<HtmlNode, boolean>(parseFragment(html).childNodes, true, (node, counted) => {
+    if (!("attrs" in node)) return undefined;
+    const attributes = new Map(node.attrs.map((attribute) => [attribute.name, attribute.value]));
+    const classes = (attributes.get("class") ?? "").split(/\s+/u);
+    const ofDocument = isOfDocument(counted, classes, attributes, NOT_DOCUMENT_DIAGRAM_CLASSES);
+    const path = attributes.get("data-diagram-file");
+    if (ofDocument && path !== undefined) found.set(path, textOf(node));
+    return ofDocument;
+  });
+  return found;
+}
+
+/** Whether an element is part of the document: not inside what the render adds or brings from elsewhere. */
+const isOfDocument = (
+  counted: boolean,
+  classes: readonly string[],
+  attributes: ReadonlyMap<string, string>,
+  outside: readonly string[],
+): boolean => counted && !outside.some((name) => classes.includes(name))
+  && !NOT_DOCUMENT_CODE_ATTRIBUTES.some((name) => attributes.has(name));
 
 interface ShownElement {
   tag: string;
@@ -92,8 +158,7 @@ function countBeforeMarker(
         reached = attributes.get("data-okf-comment-start") === threadId;
         if (reached) return undefined;
         const classes = (attributes.get("class") ?? "").split(/\s+/u);
-        const ofDocument = counted && !outside.some((name) => classes.includes(name))
-          && !NOT_DOCUMENT_CODE_ATTRIBUTES.some((name) => attributes.has(name));
+        const ofDocument = isOfDocument(counted, classes, attributes, outside);
         if (ofDocument && counts({ tag: node.tagName, parent, classes, attributes })) count += 1;
         return { parent: node.tagName, counted: ofDocument };
       },

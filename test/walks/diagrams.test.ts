@@ -455,7 +455,15 @@ test("a click on a diagram opens its file in reading mode and its source editor 
   const picture = walk.page.locator(`${CONTENT} ${MERMAID} img`);
   const file = pathToFileURL(walk.pathOf("flow.mmd")).href;
   await hintOver(walk.page);
+  // On an element, here the arrow at the centre: it offers a comment, and the file stays closed.
+  await picture.hover();
+  await walk.page.locator("[data-okf-comment-pick-outline]").first().waitFor({ timeout: TIMEOUT_MS });
   await picture.click();
+  await walk.page.locator("button[data-okf-comment-create=\"element\"]").waitFor({ timeout: TIMEOUT_MS });
+  assert.deepEqual(walk.host.openedLinks, [], "a click on an element opened the file");
+
+  // Beside every element: the corner of the drawing is its margin.
+  await picture.click({ position: { x: 3, y: 3 } });
   await until("the host to open the file", () => walk.host.openedLinks.length > 0);
   assert.deepEqual(walk.host.openedLinks, [file]);
 

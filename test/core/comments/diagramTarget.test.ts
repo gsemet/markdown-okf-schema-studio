@@ -249,9 +249,9 @@ test("CR 696 C4: a deleted element, a diagram of another kind and another diagra
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-087#S4
-test("CR 696 C4: the rank counts the diagrams written between the markers, of every kind, and no code block", async () => {
+test("CR 696 C4: the rank counts the diagrams written between the markers, of every kind and of a file, and no code block", async () => {
   const chart = flow("B[Review]");
-  const target = targetOf(chart, { element: "box", id: "B" }, 2);
+  const target = targetOf(chart, { element: "box", id: "B" }, 3);
   const code = "```js\nconst a = 1;\n```";
   const file = "![a](flow.mmd)";
   const empty = "```{mermaid}\n```";
@@ -259,8 +259,8 @@ test("CR 696 C4: the rank counts the diagrams written between the markers, of ev
   for (const second of [fence(chart), `\`\`\`{mermaid}\n:width: 50%\n\n${chart}\n\`\`\``, `\`\`\`{code-block} mermaid\n${chart}\n\`\`\``]) {
     const blocks = [code, file, empty, other, second].join("\n\n");
     assert.equal((await only(document(blocks, target))).element?.id, "B", second);
-    assert.equal((await only(document(blocks, { ...target, diagram: 1 }))).element, undefined, second);
-    assert.equal((await only(document(blocks, { ...target, diagram: 3 }))).element, undefined, second);
+    assert.equal((await only(document(blocks, { ...target, diagram: 2 }))).element, undefined, second);
+    assert.equal((await only(document(blocks, { ...target, diagram: 4 }))).element, undefined, second);
   }
 });
 

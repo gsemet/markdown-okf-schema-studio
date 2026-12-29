@@ -434,9 +434,11 @@ open it and draw a frame on any picture between its markers.
 ## Comments on an element of a diagram
 
 A thread can be about one box, arrow or group of a Mermaid box-and-arrow diagram: a flowchart, a
-sequence diagram, a class diagram, a state diagram or an entity relationship diagram (a `mermaid`
-fence or a `{mermaid}` directive that holds its source). The preview highlights that element in the
-drawing, in preview and in edit mode, and a click on the highlight opens the thread.
+sequence diagram, a class diagram, a state diagram or an entity relationship diagram. The diagram is
+a `mermaid` fence or a `{mermaid}` directive that holds its source, or a `.mmd` file shown with a
+`{mermaid}` directive, as an image link alone in its paragraph or as the picture of a `{figure}` or an
+`{image}`. The preview highlights that element in the drawing, in preview and in edit mode, and a click
+on the highlight opens the thread.
 
 | Diagram | Box | Arrow | Group |
 | --- | --- | --- | --- |
@@ -466,13 +468,18 @@ A click on an element that already has a thread opens that thread, and offers no
 on the whole diagram does not stop you from picking its elements. A click on an element without a
 thread picks it even where the highlight of another thread lies over it.
 
-When the document changes while the box is open, the comment follows the text of its element. When
-that text, the id of the element or an end of the arrow changed, nothing is written and the box keeps
-your text, with **Select again**: click the element again and open the box.
+A diagram kept in a file is also a link to its file. A click on one of its elements picks the element
+instead of opening the file, and a click beside every element opens the file, as before. Ctrl+click
+(Cmd+click on macOS) anywhere on the drawing always opens the file. Where nothing can be picked, such
+as with comments hidden or turned off, a click opens the file.
+
+When the document or the diagram file changes while the box is open, the comment follows the text of
+its element. When that text, the id of the element or an end of the arrow changed, nothing is written
+and the box keeps your text, with **Select again**: click the element again and open the box.
 
 Nothing is offered in edit mode (a click on a diagram opens its block editor, as before), on another
-Mermaid diagram type or another kind of diagram, on a diagram file, on a diagram that cannot be
-drawn, in included content, on the old side of a comparison, while comments are hidden or turned off,
+Mermaid diagram type or another kind of diagram, on a diagram that cannot be drawn, in included
+content, on the old side of a comparison, while comments are hidden or turned off,
 while a block editor is open or blocks are selected, or in a preview that cannot write. An element
 whose place in the drawing cannot be tied to one line of the source is not picked either. There is no
 keyboard way to pick an element.
@@ -488,8 +495,8 @@ A change that cannot be applied is refused with the reason, beside the button.
 
 ### What the file holds
 
-The diagram is never changed. The two markers stand around the whole block, each on its own line, and
-the thread block holds a `<target>` element that names the element:
+The diagram is never changed. The two markers stand around the whole block, each on its own line (for
+a diagram kept in a file, the block that names it; the file is not written), and the thread block holds a `<target>` element that names the element:
 
 ````markdown
 <!-- COMMENT:t_9c8d7e6f:start -->
@@ -513,7 +520,8 @@ Who reviews here?
 ````
 
 - `diagram` is the rank of the diagram among the diagrams between the two markers: 1, unless they
-  surround several. A diagram read from a file does not count.
+  surround several. A diagram file counts, also one that cannot be read; an empty directive and the
+  diagrams of included content do not.
 - `element` is `box`, `arrow` or `subgraph` (any group). `id` is the id the source writes; a
   flowchart subgraph written without one and a sequence `box` have none. An arrow has `from` and `to`,
   the ids of its two ends, and `id` only when a flowchart names it (`e1@-->`).
@@ -521,9 +529,10 @@ Who reviews here?
   `-->|yes|`, the title of a subgraph; `as Alice`, the `: Hello` of a message), with `&`, `<` and `>`
   written `&amp;`, `&lt;` and `&gt;`.
 - `start` and `end` are the `line:column` of the first and the last character of that text in the
-  source of the diagram, both counted from 1.
+  source of the diagram, both counted from 1. In a diagram file, they count in the file, from its
+  line 1.
 
-When the diagram changes, the Studio looks for the element in the diagram of that rank, among the
+When the diagram changes, in the document or in its file, the Studio looks for the element in the diagram of that rank, among the
 elements of the same kind:
 
 1. by its `id`; an arrow without one, or whose id is gone, by its `from` and `to`;
@@ -536,8 +545,8 @@ elements of the same kind:
 
 It never rewrites what the thread holds. When the element is no longer there, the thread stays on
 the diagram, a badge marks it and its popover says "Target not found: the commented element is no
-longer in this diagram." The same happens when the diagram cannot be drawn. The thread is not listed
-as orphaned.
+longer in this diagram." The same happens when the diagram cannot be drawn, or when its file cannot
+be read. The thread is not listed as orphaned.
 
 Where two highlights overlap, the smaller one opens. Of two threads on one element, the first one
 highlights it and the other shows its badge beside the diagram. The old side of a comparison shows

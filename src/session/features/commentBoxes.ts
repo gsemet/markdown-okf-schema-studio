@@ -23,6 +23,8 @@ export interface CommentBox {
   documentId: string;
   /** The text of the render a new-comment box was opened on; absent when the host does not hold it. */
   text?: string;
+  /** The diagram files that render drew. */
+  files?: Readonly<Record<string, string>>;
   /** How its last Save or Reply ended; absent while none did. */
   outcome?: CommentOutcomeFields;
   /** The Save or Reply that runs. */
@@ -34,6 +36,9 @@ interface ShownText {
   documentId: string;
   revision: number;
   text: string;
+  files?: Readonly<Record<string, string>>;
+  /** The first and the last render request that showed these. */
+  requests: [first: number, last: number];
 }
 
 /** The boxes of one preview, and the texts of its last renders: a box can open one render behind. */
@@ -49,12 +54,28 @@ const MAX_SHOWN_TEXTS = 4;
 
 export const createCommentBoxes = (): CommentBoxes => ({ boxes: new Map(), shown: [] });
 
+/** Whether two renders drew the same diagram files. */
+const sameFiles = (left: Readonly<Record<string, string>> = {}, right: Readonly<Record<string, string>> = {}): boolean => {
+  const paths = Object.keys(left);
+  return paths.length === Object.keys(right).length && paths.every((path) => left[path] === right[path]);
+};
+
 /** Keeps the text of the render `stage`, the newest one of the preview. */
 export function rememberShownText({ shown }: CommentBoxes, stage: RenderStage | undefined): void {
   if (!stage || typeof stage.sourceText !== "string") return;
-  const next = { documentId: stage.activeDocumentIdentity, revision: revisionOfStage(stage), text: stage.sourceText };
+  const next: ShownText = {
+    documentId: stage.activeDocumentIdentity, revision: revisionOfStage(stage), text: stage.sourceText,
+    requests: [stage.requestId, stage.requestId],
+  };
   const last = shown.at(-1);
-  if (last && last.documentId === next.documentId && last.revision === next.revision && last.text === next.text) return;
+  // A file that did not change keeps the texts already held, not a second copy of them.
+  const files = sameFiles(last?.files, stage.diagramFiles) ? last?.files : stage.diagramFiles;
+  if (files) next.files = files;
+  if (last && last.documentId === next.documentId && last.revision === next.revision && last.text === next.text
+    && last.files === next.files) {
+    last.requests[1] = Math.max(last.requests[1], stage.requestId);
+    return;
+  }
   shown.push(next);
   if (shown.length > MAX_SHOWN_TEXTS) shown.shift();
 }
@@ -84,20 +105,27 @@ export function startBoxAction(box: CommentBox): (outcome: CommentOutcomeFields)
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-084
 /** A new-comment box opened: keeps the text of the render its passage was read from. */
-function openBox(preview: PreviewSession, { boxId, documentId, revision }: PageMessageOf<"previewCommentBoxOpen">): void {
+function openBox(preview: PreviewSession, message: PageMessageOf<"previewCommentBoxOpen">): void {
+  const { boxId, documentId, revision, requestId } = message;
   const state = preview.comments.boxes;
   rememberShownText(state, preview.stage);
   // A second open of the same box replaces what was kept.
   state.boxes.delete(boxId);
   const box = commentBox(state, boxId, documentId);
-  box.text = state.shown.filter((one) => one.documentId === documentId && one.revision === revision).at(-1)?.text;
+  const ofRevision = state.shown.filter((one) => one.documentId === documentId && one.revision === revision);
+  // A render of the same text can draw other diagram files: the one the page shows is asked first. A
+  // passage read on an older revision than the page's render takes the newest text of that revision.
+  const drawn = ofRevision.find(({ requests: [first, last] }) => first <= requestId && requestId <= last)
+    ?? ofRevision.at(-1);
+  box.text = drawn?.text;
+  if (drawn?.files) box.files = drawn.files;
 }
 
-/** Plans where `passage` is in `source`, a text the box was not opened on (`held` is the one it was). */
+/** Plans where `passage` is in `source`, a text the box was not opened on (`box` holds the one it was). */
 export type PassageLocator = (
   preview: PreviewSession,
   source: string,
-  held: string | undefined,
+  box: Pick<CommentBox, "text" | "files"> | undefined,
   passage: PagePassage,
 ) => Promise<CommentJobResults["locate"]>;
 
@@ -110,14 +138,16 @@ interface LocateTools {
 async function locatePassage(
   preview: PreviewSession,
   source: string,
-  held: string | undefined,
+  box: CommentBox | undefined,
   passage: PagePassage,
   { plan, logger }: LocateTools,
 ): Promise<Pick<PreviewCommentBoxLocateResultMessage, "place" | "conflict" | "reason">> {
-  // The same text: the passage is where the box was opened.
-  if (held === source) return { place: placeOf(source, passage) };
+  // The same text, and the same diagram files for an element: the passage is where the box was opened.
+  if (box?.text === source && (passage.target?.kind !== "diagram" || sameFiles(box.files, preview.stage?.diagramFiles))) {
+    return { place: placeOf(source, passage) };
+  }
   try {
-    return await plan(preview, source, held, passage);
+    return await plan(preview, source, box, passage);
   } catch (error) {
     // Canceled: the preview closed, and no answer is posted.
     if (!(error instanceof RenderCanceledError)) logger.error("The passage of a comment box could not be located.", error);
@@ -142,7 +172,7 @@ async function locate(
   const found = preview.comments.boxes.boxes.get(boxId);
   const box = found?.documentId === documentId ? found : undefined;
   const passage = selection && !box?.outcome?.ok
-    ? await locatePassage(preview, stage.sourceText, box?.text, { selection, ...(target ? { target } : {}) }, tools)
+    ? await locatePassage(preview, stage.sourceText, box, { selection, ...(target ? { target } : {}) }, tools)
     : {};
   if (preview.disposed) return;
   // Read now: a Save that ended meanwhile is told as an outcome.

@@ -48,6 +48,7 @@ tested_in_files:
 - test/integration/commentDraftWindow.ts
 - test/session/concurrentComments.test.ts
 - test/session/diagramCreate.test.ts
+- test/session/diagramFileComments.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -113,12 +114,14 @@ When the host refuses a new comment because of the content of the document, it a
 
 ### Scenario S5 (boundary): A comment on an element of a diagram follows it or is refused
 
-The source text of the element is followed as a passage of code (S1 to S3), and the element found there must still have the id, or the two ends, it was picked with.
+The source text of the element is followed as a passage of code (S1 to S3), in the document or, for a diagram kept in a file, in the text of the file, and the element found there must still have the id, or the two ends, it was picked with.
 
 | Change while the box is open | Outcome |
 | --- | --- |
 | lines added above, another line of the diagram changed, a line added in the diagram, a diagram added above in the same block | saved on the same element, at its new place |
 | the text of the element changed, only its id renamed, an end of an arrow with or without a label changed, the diagram removed | a conflict, "This passage changed while you were writing. Your text is kept.", and nothing is written |
+| the diagram file changed and its element moved, the block that names the file moved too or not | saved on the same element, at its new place in the file |
+| the text, the id or an end of the element changed in the diagram file, or the file can no longer be read | a conflict, and nothing is written |
 
 Save makes no search by the text of the element elsewhere.
 
@@ -128,7 +131,7 @@ Save makes no search by the text of the element elsewhere.
 - Method: test/session/concurrentComments.test.ts (the host saves, follows or refuses; the text of a box is kept and released).
 - Method: test/core/protocol/pageToHost.test.ts and test/core/protocol/hostToPage.test.ts (the box messages and the conflict field), test/host-web/webStudio.test.ts (a box open while the application calls setText).
 - Method: test/integration/commentDraftWindow.ts (a real window, a file written by another program before Save).
-- Method: test/session/diagramCreate.test.ts (S5).
+- Method: test/session/diagramCreate.test.ts and test/session/diagramFileComments.test.ts (S5).
 - Criteria: after each success one undo removes the comment only; after each refusal the document is unchanged.
 - Detail: a block is edited around its passage when it is the same kind of block between the same lines (or with lines inserted on one side), no reading of the change keeps more words by writing the passage anew, and it keeps other words on their side of the passage: one at least, half of those it had and half of those it has now, or its whole text with two other words or more. Markup is no such word, nor, outside code, is a word of one or two characters or a common English or French one. The sentence that holds the passage, its table cell or its lines of code keep such words too when they changed; in a table row the passage keeps its cell, and the row its first cell; changed lines of code keep their place among the lines. A picture alone needs no other word. Comment markers and thread blocks are not compared (src/core/comments/sameBlock.ts).
 - Detail: the host keeps at most 32 boxes and the texts of the last 4 renders.

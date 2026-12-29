@@ -19,6 +19,7 @@ import {
   type PlanEnvironment,
   planPassage,
 } from "./commentPassage";
+import { findFileElements } from "./diagramFileElements";
 import { planImageRetarget } from "./imageComments";
 import { planJsonMove } from "./inFileMove";
 import { readThreadSource, type ThreadSource } from "./inFileSource";
@@ -40,12 +41,22 @@ export interface CommentView {
 }
 
 export type CommentJob =
-  /** The thread comments of a text and the threads they make. */
-  | { kind: "read"; source: string }
+  /** The thread comments of a text and the threads they make; `view`: to find the elements in diagram files. */
+  | { kind: "read"; source: string; view?: CommentView }
   /** A new thread on the passage the page selected. */
   | { kind: "create"; source: string; passage: PagePassage; thread: NewComment; held: HeldPassageText; view: CommentView }
-  /** Where the passage of a new-comment box is in the text shown; `held`: the text the box was opened on. */
-  | { kind: "locate"; source: string; passage: PagePassage; held?: string; view: CommentView }
+  /**
+   * Where the passage of a new-comment box is in the text shown; `held`: the text the box was opened
+   * on, `files`: the diagram files drawn then.
+   */
+  | {
+    kind: "locate";
+    source: string;
+    passage: PagePassage;
+    held?: string;
+    files?: Readonly<Record<string, string>>;
+    view: CommentView;
+  }
   /** Another target, or other ends, for a thread. */
   | {
     kind: "retarget";
@@ -140,10 +151,11 @@ async function locate(
   job: Extract<CommentJob, { kind: "locate" }>,
   files: RenderFiles,
 ): Promise<CommentJobResults["locate"]> {
-  const { source, passage, held } = job;
+  const { source, passage, held, files: drawn } = job;
   // The plan a Save would make, on a thread that is never written.
   const planned = await planPassage(environmentOf(job.view, files), source, passage, { id: "t_00000000", resolved: false, comments: [] }, {
     ...(held !== undefined ? { text: held } : {}),
+    ...(drawn ? { files: drawn } : {}),
     stale: true,
   });
   return "planned" in planned ? { place: placeOf(source, planned.passage) } : { conflict: true, reason: planned.refused };
@@ -158,13 +170,20 @@ async function retarget(job: Extract<CommentJob, { kind: "retarget" }>, files: R
   if (target.kind === "text") {
     return answerOf(source, await planTextRetarget(source, threadId, target, stale, await env.context()));
   }
-  if (target.kind === "diagram") return answerOf(source, await planDiagramRetarget(source, threadId, target));
+  if (target.kind === "diagram") {
+    return answerOf(source, await planDiagramRetarget(source, threadId, target, await env.context()));
+  }
   return answerOf(source, await planCodeRetarget(source, threadId, target));
+}
+
+async function read(job: Extract<CommentJob, { kind: "read" }>, files: RenderFiles): Promise<ThreadSource> {
+  const threads = await readThreadSource(job.source);
+  return job.view ? findFileElements(job.source, threads, await environmentOf(job.view, files).context()) : threads;
 }
 
 async function run(job: CommentJob, files: RenderFiles): Promise<CommentJobResult> {
   switch (job.kind) {
-    case "read": return readThreadSource(job.source);
+    case "read": return read(job, files);
     case "create": return create(job, files);
     case "locate": return locate(job, files);
     case "retarget": return retarget(job, files);

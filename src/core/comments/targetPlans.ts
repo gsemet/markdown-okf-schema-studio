@@ -6,6 +6,7 @@
 import { applyTextEdits, type TextEdit } from "../edits/textEdit";
 import { renderMyst, type MystRenderContext } from "../render/mystRenderer";
 import { type CodeTarget, findCodeTarget } from "./codeTarget";
+import { findFileElements } from "./diagramFileElements";
 import { type DiagramTarget, isTargetElement } from "./diagramTarget";
 import { planRetarget } from "./inFileFormat";
 import { readThreadSource } from "./inFileSource";
@@ -37,8 +38,14 @@ export async function placedTargetBlock(
 }
 
 /** Whether the thread `threadId` of `written` names the element of `target`, at its positions, in a diagram. */
-export async function standsOnElement(written: string, threadId: string, target: DiagramTarget): Promise<boolean> {
-  const thread = (await readThreadSource(written)).threads.find((candidate) => candidate.id === threadId);
+export async function standsOnElement(
+  written: string,
+  threadId: string,
+  target: DiagramTarget,
+  context?: MystRenderContext,
+): Promise<boolean> {
+  const read = await findFileElements(written, await readThreadSource(written), context);
+  const thread = read.threads.find((candidate) => candidate.id === threadId);
   return isTargetElement(thread?.element, target);
 }
 
@@ -64,14 +71,19 @@ export async function placedDiagramRank(
  * when that element stands there today and the thread may take it: a thread on an element, found or
  * not, or one without a target whose markers wrap that diagram and nothing else.
  */
-export async function planDiagramRetarget(source: string, threadId: string, target: DiagramTarget): Promise<PlannedComment> {
+export async function planDiagramRetarget(
+  source: string,
+  threadId: string,
+  target: DiagramTarget,
+  context?: MystRenderContext,
+): Promise<PlannedComment> {
   const thread = editableThread((await readThreadSource(source)).threads, threadId);
   if (thread === undefined) return { refused: DOCUMENT_CHANGED };
   if ("refused" in thread) return thread;
   // A thread on a passage of code or on a picture never takes an element.
   if (thread.target ? thread.target.kind !== "diagram" : !thread.loneDiagram) return { refused: DOCUMENT_CHANGED };
   const edits = planRetarget(source, thread.block, target);
-  return await standsOnElement(applyTextEdits(source, edits), threadId, target)
+  return await standsOnElement(applyTextEdits(source, edits), threadId, target, context)
     ? { edits, change: { thread, kind: "retarget" } }
     : { refused: DOCUMENT_CHANGED };
 }

@@ -39,6 +39,7 @@ function rule(
 const GENERIC_ATTRIBUTES: Readonly<Record<string, DirectiveAttributeRule>> = Object.fromEntries([
   rule("data-diagram-kind", (value) => diagramKinds().some((kind) => kind.id === value)),
   rule("data-diagram-file", isRelativePath),
+  rule("data-diagram-refused", (value) => value === "true"),
   rule("data-diagram-options", isStringRecord),
   rule("data-diagram-alt", () => true),
 ]);

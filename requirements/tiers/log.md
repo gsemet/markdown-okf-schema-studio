@@ -20,6 +20,19 @@ Reason: CR-747. `just contracts` had run no test since its only test file was de
 - SwRS-MDOKFSTUDIO-DELIV-048 (proposed): the statement no longer names a contract suite.
 - Verification: test/build/testSuitePatterns.test.ts and test/build/test_check_runner.py.
 
+### Comments on an element of a Mermaid diagram kept in a file
+
+Reason: CR-732. A comment could name an element of a diagram written in the document only; a diagram kept in a `.mmd` file offered nothing, and did not count in the rank of the diagrams of a thread.
+
+- SwRS-MDOKFSTUDIO-REVIEW-087 (proposed): a diagram file counts in the rank, also one that cannot be read (it did not count), an empty directive and included content do not (S4); line 1 of the positions in a file (S5).
+- SwRS-MDOKFSTUDIO-REVIEW-088 (proposed): new scenario S8, a diagram kept in a file.
+- SwRS-MDOKFSTUDIO-REVIEW-091 (proposed): the source may be a file (S1, S2, S3, S6, S7); "a diagram file" leaves the cases where nothing is offered and "a diagram file that cannot be read" joins them (S4).
+- SwRS-MDOKFSTUDIO-REVIEW-015, 047, 084, 089, 090, 092 (proposed): the same rules where the source of a diagram is a file.
+- SwRS-MDOKFSTUDIO-DIAG-036 (proposed): a plain click in reading mode on an element that takes a comment or has a thread no longer opens the file (normative sentence, S1, new scenario S3).
+- StRS-MDOKFSTUDIO-DIAG-007 (proposed): path S3 step 1 and the use case diagram show that case.
+- StRS-MDOKFSTUDIO-REVIEW-002 (approved): no authored text change.
+- Verification: test/session/diagramFileComments.test.ts, test/session/commentWorkerHosts.test.ts and test/page/diagramPickInChromium.test.ts.
+
 ### Comments on an element of Mermaid sequence, class, state and ER diagrams
 
 Reason: CR-731. A comment could name an element of a Mermaid flowchart only; a reader of the four other box-and-arrow types had nothing to click.

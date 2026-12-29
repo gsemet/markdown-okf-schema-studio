@@ -133,11 +133,16 @@ function drawingNodes(conversion: DiagramConversion, kind: DiagramKindDescriptor
   return [content, panel];
 }
 
-/** What stands in place of a diagram that cannot be shown. */
-function refusalNode(kind: DiagramKindDescriptor, message: string, source: MystNode): MystNode {
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-087
+/**
+ * What stands in place of a diagram that cannot be shown. `refusedFile`: it names a file, so it still
+ * counts in the rank of the diagrams; an empty directive does not.
+ */
+function refusalNode(kind: DiagramKindDescriptor, message: string, source: MystNode, refusedFile = false): MystNode {
   const css = diagramCssName(kind);
   const node = elementNode("diagramFileError", "div", {
     class: `myst-diagram-file-error myst-${css}-file-error`,
+    ...(refusedFile ? { "data-diagram-refused": "true" } : {}),
     ...sourcePositionProperties(source, lineOf(source)),
   }, [
     element("p", {
@@ -299,7 +304,7 @@ function fromDirective(conversion: DiagramConversion, kind: DiagramKindDescripto
       return refusalNode(kind, message, node);
     }
     const missing = missingFile(conversion, kind, node, parts.path);
-    if (missing !== undefined) return refusalNode(kind, missing, node);
+    if (missing !== undefined) return refusalNode(kind, missing, node, true);
     source = node.value ?? "";
     file = { request: parts.path, href: fileHref(hrefOf(node, parts.path)) };
   }
@@ -325,7 +330,7 @@ function imageDrawing(
   // A picture the directive builds has no lines of its own: its messages take the directive's.
   const located: MystNode = { ...image, position: image.position ?? place.position };
   const missing = missingFile(conversion, kind, located, url);
-  if (missing !== undefined) return { refusal: refusalNode(kind, missing, place) };
+  if (missing !== undefined) return { refusal: refusalNode(kind, missing, place, true) };
   const sized: DiagramNode = { type: "image", width: image.width };
   normalizeImageSize(sized);
   return {

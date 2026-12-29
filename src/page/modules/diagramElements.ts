@@ -8,8 +8,8 @@
 import type { ElementKind } from "../../core/comments/diagramSource";
 import { NOT_DOCUMENT_CODE_ATTRIBUTES, NOT_DOCUMENT_CODE_CLASSES } from "../../core/comments/codeTarget";
 
-/** A diagram drawn from a source written in the document: a diagram of a file has none. */
-const DIAGRAM = ".myst-diagram:not([data-diagram-file])";
+/** A diagram of the document: one drawn from a written source or from a file, or a file that is refused. */
+const DIAGRAM = ".myst-diagram, [data-diagram-refused]";
 /** Elements whose diagrams are not those of the document. */
 const NOT_DOCUMENT = [
   ...NOT_DOCUMENT_CODE_ATTRIBUTES.map((name) => `[${name}]`),
@@ -30,7 +30,7 @@ export const diagramsIn = (root: Element): Element[] => [
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-092
 /** The diagrams of the document between the two markers of thread `id`, in page order. */
 export function diagramsBetween(content: Element, id: string): Element[] {
-  const nodes = Array.from(content.querySelectorAll(".myst-diagram, [data-okf-comment-start], [data-okf-comment-end]"));
+  const nodes = Array.from(content.querySelectorAll(`${DIAGRAM}, [data-okf-comment-start], [data-okf-comment-end]`));
   const marker = (end: string): number => nodes.findIndex((node) =>
     node.getAttribute(`data-okf-comment-${end}`) === id && !node.closest("[data-okf-sbs-card]"));
   const start = marker("start");

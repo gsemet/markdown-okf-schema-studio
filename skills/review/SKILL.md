@@ -137,7 +137,7 @@ height` in the picture's own pixels from its top-left corner (for an inline SVG,
 
 On a Mermaid diagram, a line `<target kind="diagram" …>` opens one that names a `box`, `arrow`
 (its ends in `from` and `to`) or `subgraph` (any group), the rank `diagram` of the diagram between the
-markers, and the place (`start`, `end`) and text of the element in the diagram's source.
+markers, and the place (`start`, `end`) and text of the element in its source (a `.mmd` file: the file).
 
 Each message is a `<comment>` element; `&`, `<` and `>` are escaped in its body. A header ending
 with the word `resolved` (`<!-- COMMENT:t_1a2b3c4d:thread resolved`) means the writer closed the

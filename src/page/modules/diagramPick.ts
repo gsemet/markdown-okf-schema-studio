@@ -4,8 +4,9 @@
  * the buttons are drawn after the content, so the picture, a Markdown copy and an HTML export carry
  * none of them. In reading mode this module decides every click on such a diagram, on a highlight too:
  * the element under the pointer opens its thread, or is picked and shows "Comment" (and "Set target"
- * when the thread of the popover can take it). Its listeners come before the ones of the comment box
- * and of the threads: install it first.
+ * when the thread of the popover can take it). The drawing of a file is inside a link to it: a pick
+ * or a thread keeps the file closed, and Ctrl or Cmd click opens it, through a highlight too. Its
+ * listeners come before the ones of the comment box and of the threads: install it first.
  */
 
 import { type DiagramTarget, diagramTargetOf } from "../../core/comments/diagramTarget";
@@ -285,6 +286,20 @@ export function installDiagramPick(
     const before = pressed;
     drop();
     const diagram = diagramUnder(target, event.clientX, event.clientY);
+    const halt = (): void => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    const file = diagram?.closest("a.myst-diagram-file");
+    // @implements_req SwRS-MDOKFSTUDIO-DIAG-036
+    if (file && (event.ctrlKey || event.metaKey)) {
+      // A highlight stands above the link: the click is passed on to it.
+      if (!target.closest(HIGHLIGHT)) return;
+      halt();
+      const { ctrlKey, metaKey } = event;
+      file.dispatchEvent(new window.MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey, metaKey }));
+      return;
+    }
     // A drag or a Shift click selects text; it picks nothing.
     if (!diagram || !offered() || event.shiftKey
       || (before && Math.hypot(event.clientX - before.x, event.clientY - before.y) > DRAG)) return;
@@ -293,10 +308,6 @@ export function installDiagramPick(
     const root = content();
     if (!spot || !block || !root) return;
     const highlight = target.closest(HIGHLIGHT);
-    const halt = (): void => {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    };
     const thread = threadOn(spot);
     if (thread !== undefined) {
       // Its own highlight opens it, as any highlight does.
@@ -307,8 +318,9 @@ export function installDiagramPick(
     }
     // A press on a picture leaves an earlier selection standing: the pick replaces it.
     if (textSelected()) window.getSelection?.()?.removeAllRanges();
-    // On the highlight of another element the click must not open its thread; it still reveals.
-    if (highlight) {
+    // On the highlight of another element the click must not open its thread, and on the drawing of a
+    // file it must not open the file; it still reveals.
+    if (highlight || file) {
       halt();
       hooks.reveal(block);
     }

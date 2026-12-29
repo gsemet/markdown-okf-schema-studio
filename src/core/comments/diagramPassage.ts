@@ -1,14 +1,16 @@
 /**
  * The element of a diagram a new comment is about, followed to a later text of the document (CR 698).
  * The source text of the element is followed as a passage of code is (REVIEW-084); the element found
- * there must still have the id, or the two ends, it was picked with. Nothing here writes.
+ * there must still have the id, or the two ends, it was picked with. The source of a diagram file is
+ * followed in the text of the file, and the block that names it in the document. Nothing here writes.
  */
 
+import { lfText } from "./codeTarget";
 import type { DiagramTarget } from "./diagramTarget";
 import { isTargetElement } from "./diagramTarget";
 import { readDiagram } from "./readDiagram";
 import type { DiagramElement, DiagramListing } from "./diagramSource";
-import { type FollowFailure, followRange, type TextLines, textLines } from "./followPassage";
+import { type FollowFailure, followRange, followSelection, type TextLines, textLines } from "./followPassage";
 import type { CommentSelection } from "./inFileFormat";
 import { readWrittenDiagrams, type WrittenDiagram } from "./inFileSource";
 
@@ -19,6 +21,8 @@ interface PlacedDiagram extends WrittenDiagram {
   first: number;
   /** For each line of the source, the characters of the document's line before it. */
   indents: number[];
+  /** Its rank, from 0, among all the diagrams of its block, those of files included. */
+  rank: number;
 }
 
 /** What can stand before a line of a diagram in a line of the document: indent and quote marks. */
@@ -46,36 +50,35 @@ async function placedDiagrams(source: string): Promise<{ text: TextLines; diagra
   const text = textLines(source);
   const diagrams: PlacedDiagram[] = [];
   let cursor = 0;
-  for (const diagram of await readWrittenDiagrams(source)) {
+  const all = await readWrittenDiagrams(source);
+  for (const diagram of all) {
+    // A diagram of a file writes no source in the document.
+    if (diagram.file !== undefined) continue;
     const lines = diagram.source.split("\n");
     const at = written(text, lines, Math.max(cursor, diagram.line));
     if (!at) continue;
     cursor = at.first + lines.length;
     const chart = diagram.kind === "mermaid" ? readDiagram(diagram.source) : undefined;
-    if (chart) diagrams.push({ ...diagram, ...at, chart });
+    if (chart) diagrams.push({ ...diagram, ...at, chart, rank: all.filter((one) => one.block === diagram.block).indexOf(diagram) });
   }
   return { text, diagrams };
 }
 
 /** The offset in the document of the start of the character at `column` (a code point, from 1) of a line of the diagram. */
-function offsetOf(text: TextLines, diagram: PlacedDiagram, line: number, column: number): number {
+function offsetOf(text: TextLines, diagram: Pick<PlacedDiagram, "first" | "indents">, line: number, column: number): number {
   const at = diagram.first + line - 1;
   const own = text.lines[at]!.slice(diagram.indents[line - 1]);
   return text.starts[at]! + diagram.indents[line - 1]! + [...own].slice(0, column - 1).join("").length;
 }
 
 /** The position in the source of the diagram of the offset `offset` of the document, as columns of code points. */
-function positionOf(text: TextLines, diagram: PlacedDiagram, offset: number, after: boolean): { line: number; column: number } {
+function positionOf(text: TextLines, diagram: Pick<PlacedDiagram, "first" | "indents">, offset: number, after: boolean): { line: number; column: number } {
   let at = diagram.first;
   while (at + 1 < text.lines.length && text.starts[at + 1]! <= offset - (after ? 1 : 0)) at += 1;
   const line = at - diagram.first;
   const before = text.lines[at]!.slice(diagram.indents[line], offset - text.starts[at]!);
   return { line: line + 1, column: [...before].length + (after ? 0 : 1) };
 }
-
-/** The diagrams of the block of `diagram`, in page order: the rank of a new target counts among them. */
-const rankInBlock = (diagrams: readonly PlacedDiagram[], diagram: PlacedDiagram): number =>
-  diagrams.filter((one) => one.block === diagram.block).indexOf(diagram);
 
 /** A selection of whole blocks and the element of a diagram in them. */
 export interface DiagramPassage {
@@ -120,6 +123,80 @@ export async function followDiagramPassage(
   const grown = found.indents.length - picked.indents.length;
   return {
     selection: { kind: "block", line: selection.line + shift, endLine: selection.endLine + shift + grown },
-    target: { ...target, diagram: target.diagram + rankInBlock(after.diagrams, found) - rankInBlock(before.diagrams, picked), start, end },
+    target: { ...target, diagram: target.diagram + found.rank - picked.rank, start, end },
   };
+}
+
+/**
+ * The diagrams whose start the lines of `selection` hold (`own`), and those of the element of the
+ * content that holds its first line (`element`), the one the page counts its rank in.
+ */
+function diagramsAt(diagrams: readonly WrittenDiagram[], { line, endLine }: DiagramPassage["selection"]) {
+  const block = Math.max(...diagrams.filter((diagram) => diagram.block < line).map((diagram) => diagram.block));
+  return {
+    own: diagrams.filter((diagram) => diagram.line >= line - 1 && diagram.line < endLine),
+    element: diagrams.filter((diagram) => diagram.block === block),
+  };
+}
+
+/** The whole text of a diagram file, placed as a diagram is in a document. */
+const fileSource = (text: TextLines): Pick<PlacedDiagram, "first" | "indents"> => ({ first: 0, indents: text.lines.map(() => 0) });
+
+/** The file of a diagram: what the box was drawn from, and what it holds today. */
+export interface DiagramFileTexts {
+  /** The texts of the diagram files the shown page was drawn from, by their path as written. */
+  held?: Readonly<Record<string, string>>;
+  /** The text of the file today, with LF lines; undefined when the render does not read it. */
+  read: (path: string) => Promise<string | undefined>;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-084
+/**
+ * Where the element of a diagram file picked in the blocks of `selection` of `oldText` is: the block
+ * that names the file is followed in the document, the element in the file. Undefined: the picked
+ * diagram is no file, or nothing is known to have changed, and the passage is planned as picked.
+ */
+export async function followFileDiagram(
+  oldText: string,
+  newText: string,
+  selection: DiagramPassage["selection"],
+  target: DiagramTarget,
+  files: DiagramFileTexts,
+): Promise<DiagramPassage | FollowFailure | undefined> {
+  const before = diagramsAt(await readWrittenDiagrams(oldText, true), selection);
+  // The page names the lines of the figure it picked in, so its diagram is the one they hold. Where
+  // they hold several, or none (a figure in a note has the note's line), its rank tells it.
+  const by = before.own.length === 1 ? "own" : "element";
+  const picked = by === "own" ? before.own[0] : before.element[target.diagram - 1];
+  if (picked?.file === undefined) return undefined;
+  const held = files.held?.[picked.file];
+  // A target has LF lines, as the render reads a file: a file with CRLF lines is compared so.
+  const oldFile = held === undefined ? undefined : lfText(held);
+  if (oldFile === undefined && oldText === newText) return undefined;
+  const newFile = await files.read(picked.file);
+  if (newFile === oldFile && oldText === newText) return undefined;
+  if (newFile === undefined) return "changed";
+  const moved = oldText === newText ? { selection } : followSelection(oldText, newText, selection);
+  if (typeof moved === "string") return moved;
+  if (moved.selection.kind !== "block") return "doubtful";
+  const now = diagramsAt(await readWrittenDiagrams(newText, true), moved.selection);
+  const sameFile = (diagram: WrittenDiagram): boolean => diagram.file === picked.file;
+  const found = now[by].filter(sameFile)[before[by].filter(sameFile).indexOf(picked)];
+  if (!found) return "doubtful";
+  const diagram = target.diagram + now.element.indexOf(found) - before.element.indexOf(picked);
+  if (oldFile === undefined || oldFile === newFile) return { selection: moved.selection, target: { ...target, diagram } };
+  const element = readDiagram(oldFile)?.elements.find((candidate) => isTargetElement(candidate, target));
+  if (!element) return "doubtful";
+  const old = textLines(oldFile);
+  const range = followRange(oldFile, newFile, {
+    start: offsetOf(old, fileSource(old), element.start.line, element.start.column),
+    end: offsetOf(old, fileSource(old), element.end.line, element.end.column + 1),
+  });
+  if (typeof range === "string") return range;
+  const current = textLines(newFile);
+  const start = positionOf(current, fileSource(current), range.start, false);
+  const end = positionOf(current, fileSource(current), range.end, true);
+  const same = (candidate: DiagramElement): boolean => isTargetElement(candidate, { ...target, start, end });
+  if (!readDiagram(newFile)?.elements.some(same)) return "changed";
+  return { selection: moved.selection, target: { ...target, diagram, start, end } };
 }

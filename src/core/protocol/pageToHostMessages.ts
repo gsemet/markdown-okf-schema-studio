@@ -429,7 +429,8 @@ export interface PreviewCommentReplyMessage extends PageMessageBase<"previewComm
 
 /**
  * A new comment box opened. The `revision` of the message is that of the render its passage was
- * read from: the host keeps that text until the box closes.
+ * read from, its `requestId` the render the page shows: the host keeps the text of that render, and
+ * the diagram files it drew, until the box closes.
  */
 export interface PreviewCommentBoxOpenMessage extends PageMessageBase<"previewCommentBoxOpen"> {
   boxId: string;

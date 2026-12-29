@@ -1,4 +1,6 @@
 import * as assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { type Page } from "playwright-core";
 import * as vscode from "vscode";
 
@@ -157,4 +159,75 @@ export async function scenarioCommentSequenceMessage(page: Page): Promise<void> 
     await vscode.commands.executeCommand("undo");
     await waitFor("one undo to remove the whole thread", () => text() === MESSAGE);
   });
+}
+
+const FILED = ["# Filed", "", "```{mermaid} flow.mmd", "```", ""].join("\n");
+const FLOW_FILE = "flowchart LR\n  A[Request] --> B[Review]\n";
+
+/**
+ * A box of a flowchart kept in a `.mmd` file commented with the mouse: the file is not opened and
+ * keeps its bytes, the document takes the target and one undo removes the thread. The highlight
+ * follows the box when the file moves it, and a box removed from the file leaves a badge.
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S3
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-088#S8
+ */
+export async function scenarioCommentDiagramFile(page: Page): Promise<void> {
+  await withDocument("realinput-comment-diagram-file", FILED, async (document) => {
+    const text = (): string => bufferText(document).replace(/\r\n/gu, "\n");
+    const source = path.join(path.dirname(document.uri.fsPath), "flow.mmd");
+    const opened = (): boolean => vscode.window.tabGroups.all
+      .some((group) => group.tabs.some((tab) => tab.label === "flow.mmd"));
+    const count = (selector: string) => withCurrentFrame(page, (frame) => frame.locator(selector).count());
+    const boxOf = (selector: string) => withCurrentFrame(page, async (frame) => {
+      const box = await frame.locator(selector).first().boundingBox();
+      assert.ok(box, selector);
+      return box;
+    });
+    const clickOn = async (selector: string): Promise<void> => {
+      await waitFor(selector, async () => await count(selector) === 1);
+      const box = await boxOf(selector);
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    };
+    const highlightAcross = async (): Promise<number> => {
+      const [mark, image] = [await boxOf(HIGHLIGHT), await boxOf(".myst-diagram img")];
+      return (mark.x + mark.width / 2 - image.x) / image.width;
+    };
+
+    await openSidePreview(document);
+    await waitForRender(document);
+    await waitFor("the drawing", () => withCurrentFrame(page, (frame) => frame.evaluate(() => {
+      const image = window.document.querySelector<HTMLImageElement>(".myst-diagram img");
+      return !!image && image.complete && image.naturalWidth > 0;
+    })));
+
+    const image = await boxOf(".myst-diagram img");
+    await page.mouse.click(image.x + image.width * BOX_B, image.y + image.height / 2);
+    await clickOn(CREATE);
+    await waitFor("the comment box with the focus", () => withCurrentFrame(page, (frame) => frame.evaluate(() =>
+      window.document.activeElement?.matches("[data-okf-comment-compose-input]") === true)));
+    await page.keyboard.type("Who reviews?");
+    await clickOn("[data-okf-comment-compose-save]");
+    await waitFor("the thread in the document", () => text().includes('element="box" id="B"'));
+    const written = text();
+    assert.match(written, /<!-- COMMENT:([^:]+):start -->\n+```\{mermaid\} flow\.mmd\n```\n+<!-- COMMENT:\1:end -->/u);
+    assert.equal(fs.readFileSync(source, "utf8"), FLOW_FILE, "the diagram file is unchanged");
+    assert.ok(!opened(), "a click on an element opened the diagram file");
+    await waitFor("the highlight of the box", async () => await count(HIGHLIGHT) > 0);
+    assert.ok(await highlightAcross() > 0.5, "the highlight is on the right box");
+
+    await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+    await vscode.commands.executeCommand("undo");
+    await waitFor("one undo to remove the whole thread", () => text() === FILED);
+    await vscode.commands.executeCommand("redo");
+    await waitFor("the thread again", () => text() === written);
+    await waitFor("its highlight again", async () => await count(HIGHLIGHT) > 0);
+
+    fs.writeFileSync(source, "flowchart LR\n  B[Review] --> A[Request]\n");
+    await waitFor("the highlight to follow the box", async () => await count(HIGHLIGHT) > 0
+      && await highlightAcross() < 0.5);
+
+    fs.writeFileSync(source, "flowchart LR\n  A[Request] --> C[Merge]\n");
+    await waitFor("the badge of the lost box", async () => await count(BADGE) === 1 && await count(HIGHLIGHT) === 0);
+    assert.equal(text(), written, "a change of the file wrote in the document");
+  }, undefined, { "flow.mmd": FLOW_FILE });
 }

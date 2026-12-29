@@ -152,7 +152,7 @@ function commonFigure(kind: Kind, base: string): string {
 }
 
 const FILE_ERROR = (kind: Kind): string =>
-  `<div class="myst-diagram-file-error myst-${kind.css}-file-error">${kind.message}</div>`;
+  `<div class="myst-diagram-file-error myst-${kind.css}-file-error" data-diagram-refused="true">${kind.message}</div>`;
 
 for (const container of CONTAINERS) {
   // @tests_req SwRS-MDOKFSTUDIO-DIAG-042#S2

@@ -435,7 +435,7 @@ Result: the whole diagram is highlighted, with an open thread from Ada.
 
 **An element of a diagram** is named by a `target` element of kind `diagram`, before the first message and at most once. The markers stand around the whole diagram, and its source is not changed.
 
-- **A box-and-arrow diagram** is a `mermaid` fence or a `mermaid` directive whose source is written in the document and whose first statement is one of those of the table below. Front matter, `%%` comments and `%%{...}%%` directives before it are not statements. A diagram of any other type has no element to name.
+- **A box-and-arrow diagram** is a Mermaid diagram whose first statement is one of those of the table below. Its source is written in the document, in a `mermaid` fence or a `mermaid` directive, or it is a `.mmd` file that a `mermaid` directive with a path, an image link alone in its paragraph or the picture of a `figure` or `image` directive shows. The markers then stand around the block that names the file, and the file is not changed. Front matter, `%%` comments and `%%{...}%%` directives before it are not statements. A diagram of any other type has no element to name.
 - **An element** is a box, an arrow or a group, named `box`, `arrow` or `subgraph` whatever the type of the diagram.
 
 | First statement | `box` | `arrow` | `subgraph` |
@@ -447,12 +447,12 @@ Result: the whole diagram is highlighted, with an open thread from Ada.
 | `erDiagram` | An entity | A relationship | A `subgraph` |
 
 - **Not elements** are: an invisible link (`~~~`); notes and the links that tie them; the `alt`, `loop`, `opt` and other blocks of a sequence, its activation bars, lifelines and title; the `[*]`, `<<choice>>`, `<<fork>>` and `<<join>>` points of a state diagram and the regions of a concurrent state; a `box` without colour or title; the interface circle of a class diagram. The arrows of these points are elements, with `[*]` or the id of the point as their end, and so is the link of an interface circle, whose end is the name the source writes (`bar ()-- foo` goes from `bar` to `foo`). The outer namespace `A` that Mermaid draws for `namespace A.B` is not an element.
-- **The source of the diagram** is the content of its block: the fence, the option lines and the indentation of a container are not counted. Blank lines at the start of a `mermaid` fence are counted. In a directive the source starts at its first line that is not blank, after the option lines: the blank lines before it are not counted.
+- **The source of the diagram** is the content of its block: the fence, the option lines and the indentation of a container are not counted. Blank lines at the start of a `mermaid` fence are counted. In a directive the source starts at its first line that is not blank, after the option lines: the blank lines before it are not counted. The source of a diagram file is the whole text of the file, from its line 1.
 - **The label of an arrow** is, in a flowchart, the text its link carries, when it is not blank, written as `-->|yes|` or as `-- yes -->`, and the same with `==` and `-.`. In the other types, it is the text after the colon of its statement, and the stored text of a labelled arrow starts with that colon.
 
 The target is `<target kind="diagram" diagram="1" element="box" id="B" start="2:19" end="2:26">`, then the text of the element, then `</target>`. It has no other attribute than the ones below, each once.
 
-- **`diagram`** is the rank, from 1, of the diagram among the diagrams between the two markers, in the order the page shows them. Every diagram language of the Diagrams module written as a fence, or as a directive with its source, counts, so that a rank keeps its meaning. A diagram file (a link, the picture of a figure, a directive with a path) and an empty directive do not count.
+- **`diagram`** is the rank, from 1, of the diagram among the diagrams between the two markers, in the order the page shows them. Every diagram language of the Diagrams module written as a fence, or as a directive with its source, counts, and so does every diagram file (a link, the picture of a figure or of an image directive, a directive with a path), also one that cannot be read, so that a rank keeps its meaning. An empty directive and the diagrams of included content do not count.
 - **`element`** is `box`, `arrow` or `subgraph`.
 - **`id`** is the id the source writes. A box always has one. A group has one only when the source writes one (`subgraph Two words` of a flowchart has none, and a `box` frame of a sequence never has one), and an arrow only when it is named (`e1@-->`, in a flowchart).
 - **`from` and `to`** are on an arrow only, both required: the ids of its two ends, in the order the source writes them, the id of a group included.
@@ -470,7 +470,7 @@ The target is `<target kind="diagram" diagram="1" element="box" id="B" start="2:
 1. **By identity.** The element with the stored `id`; for an arrow without an `id`, or whose `id` is gone, the arrows with the stored `from` and `to`. One match is the element, whatever its text and its place now.
 2. **By text.** Several matches (parallel arrows) keep those with exactly the stored text; when none has it, the element is not found. With no match, or no stored id, a box or a subgraph is looked for by its exact text among all those of the diagram. An arrow is looked for the same way only when its stored text carries a label: a bare link (`-->`) names no arrow, so an arrow without a label whose end was renamed is not found.
 3. **By position.** Among several with that text, the one nearest to the stored `start`, counted in code points through the source, a line break counting for one; of two at the same distance, the one after.
-4. Otherwise the element is **not found**: also when the rank names no diagram, or a diagram of a type that has no element to name.
+4. Otherwise the element is **not found**: also when the rank names no diagram, a diagram of a type that has no element to name, or a diagram file that cannot be read.
 
 An element that is not found leaves the thread valid, on the whole diagram. What a tool shows then is its own behaviour.
 

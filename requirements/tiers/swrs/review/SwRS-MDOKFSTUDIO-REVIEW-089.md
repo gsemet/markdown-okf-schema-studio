@@ -48,7 +48,7 @@ When the page shows a thread whose element is drawn, Markdown OKF Studio SHALL h
 
 ### Scenario S1 (nominal): The highlight stands over the drawn element
 
-- GIVEN threads on a box, an arrow and a group of a flowchart, sequence, class, state or ER diagram, and on a box of a diagram with `:width:`
+- GIVEN threads on a box, an arrow and a group of a flowchart, sequence, class, state or ER diagram, written in the document or kept in a `.mmd` file, and on a box of a diagram with `:width:`
 - WHEN the page shows them, at 100%, zoomed out and zoomed in
 - THEN each highlight stands within 1.5 CSS pixels of its element as the browser draws it: a frame around a box or a group, a wide stroke along an arrow and the fill of its label
 - AND a participant of a sequence diagram, drawn above and below its lifeline, has its highlight on both drawings, and each opens the thread
@@ -59,6 +59,7 @@ When the page shows a thread whose element is drawn, Markdown OKF Studio SHALL h
 | --- | --- |
 | a click on a highlight, in reading mode or in edit mode | the popover of its thread opens; in edit mode no block editor opens. In reading mode, a click on an element without a thread that lies over the highlight picks that element instead (SwRS-MDOKFSTUDIO-REVIEW-010) |
 | Enter or Space on a focused highlight | the popover of its thread opens |
+| a click on a highlight over a diagram of a file, in reading mode | the popover opens and the file does not; with Ctrl or Cmd the file opens (SwRS-MDOKFSTUDIO-DIAG-036) |
 | a press on the diagram beside the highlights, in edit mode | the block editor opens, as without a thread |
 
 ### Scenario S3 (boundary): The highlight follows the page

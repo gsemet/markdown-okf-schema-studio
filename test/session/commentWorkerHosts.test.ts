@@ -17,10 +17,11 @@ import { diagramTargetOf } from "../../src/core/comments/diagramTarget";
 import { readFlowchart } from "../../src/core/comments/flowchartSource";
 import { markerText, serializeThreadBlock } from "../../src/core/comments/inFileFormat";
 import { RenderCanceledError } from "../../src/core/render/renderPipeline";
+import { serveSourceRenders } from "../../src/core/render/renderWorkerProtocol";
 import { loadEngine } from "../../src/core/render/mystEngine";
 import * as mystRenderer from "../../src/core/render/mystRenderer";
 import type { PreviewRenderer } from "../../src/host-api/previewRenderer";
-import { createEndpointRenderer } from "../../src/host-memory/endpointRenderer";
+import { createEndpointRenderer, type RenderWorker } from "../../src/host-memory/endpointRenderer";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { createWorkerRenderer } from "../../src/node-services/renderWorker";
 import { BLOCK, DATE, fixture, root, settle, TEXT } from "./threadChangeFixture";
@@ -97,6 +98,8 @@ const onText = "# Title\n\nAlpha beta gamma delta.\n";
 const onCode = "# Title\n\n```js\nx();\n```\n\nAfter the code.\n";
 const onPicture = "# Title\n\nLook at ![A](a.png) here.\n";
 const onDiagram = `# Title\n\n\`\`\`mermaid\n${flow}\n\`\`\`\n\nAfter the diagram.\n`;
+fs.writeFileSync(path.join(root, "flow.mmd"), `${flow}\n`);
+const onDiagramFile = "# Title\n\n```{mermaid} flow.mmd\n```\n\nAfter the diagram.\n";
 const frontMatter = `---\ntitle: T\n---\n\n${onText}`;
 const included = `# Title\n\n\`\`\`{include} part.md\n\`\`\`\n\nAlpha beta gamma delta.\n`;
 const noted = "# Title\n\n:::{note}\nAlpha beta gamma delta.\n:::\n";
@@ -146,6 +149,17 @@ const overlapping = [
   serializeThreadBlock("t_3", false, [{ id: "c_3", author: "Ada", createdAt: DATE, body: "third" }], "\n"), "",
 ].join("\n");
 
+const boxThenAnother = (text: string, lines: [number, number]): Case => ({
+  text,
+  act: async (host) => {
+    await create(block(...lines), element("[Review]"))(host);
+    await idle(host);
+    const threadId = added(host);
+    await applied(host);
+    await host.request("previewCommentRetarget", { threadId, target: element("[Request]") });
+  },
+});
+
 const CASES: Record<string, Case> = {
   "a comment on a passage": { text: onText, act: create(selected(onText, "Alpha beta gamma delta.", "beta gamma")) },
   "a comment on a passage, CRLF": { text: crlf(onText), act: create(selected(onText, "Alpha beta gamma delta.", "beta gamma")) },
@@ -177,16 +191,8 @@ const CASES: Record<string, Case> = {
       await host.request("previewCommentRetarget", { threadId, target: { ...picture, frames: [{ x: 2, y: 2, width: 5, height: 5 }] } });
     },
   },
-  "a comment on a diagram box, then another box": {
-    text: onDiagram,
-    act: async (host) => {
-      await create(block(3, 6), element("[Review]"))(host);
-      await idle(host);
-      const threadId = added(host);
-      await applied(host);
-      await host.request("previewCommentRetarget", { threadId, target: element("[Request]") });
-    },
-  },
+  "a comment on a diagram box, then another box": boxThenAnother(onDiagram, [3, 6]),
+  "a comment on a box of a diagram file, then another box": boxThenAnother(onDiagramFile, [3, 4]),
   "a refused retarget": {
     text: onCode,
     act: async (host) => {
@@ -232,7 +238,7 @@ function named(value: string, run: string): string {
 }
 
 /** What one run of a case tells the page and leaves in the files. */
-async function run({ text, options, prepare, act }: Case, previewRenderer: PreviewRenderer | undefined, mark: "W" | "H") {
+async function run({ text, options, prepare, act }: Case, previewRenderer: PreviewRenderer | undefined, mark: string) {
   // Each run has its own text, so that no thread read of the other run is at hand.
   const end = text.includes("\r\n") ? "\r\n" : "\n";
   const own = `${text}${end}Run ${mark}.${end}`;
@@ -260,6 +266,33 @@ for (const [name, value] of Object.entries(CASES)) {
     assert.equal(inHost.results.some(([ok]) => !ok), refused, JSON.stringify(inHost.results));
   });
 }
+
+/** A web worker in this thread: its messages are copied and delivered later, as between two threads. */
+const webRenderer = createEndpointRenderer(createNodeFileSystem(), () => {
+  let toHost: Parameters<RenderWorker["onMessage"]>[0] = () => undefined;
+  let toWorker: Parameters<Parameters<typeof serveSourceRenders>[0]["onMessage"]>[0] = () => undefined;
+  serveSourceRenders({
+    postMessage: (message) => { const sent = structuredClone(message); setImmediate(() => toHost(sent)); },
+    onMessage: (listener) => { toWorker = listener; },
+  });
+  return {
+    postMessage: (message) => { const sent = structuredClone(message); setImmediate(() => toWorker(sent)); },
+    onMessage: (listener) => { toHost = listener; },
+    onError: () => undefined,
+    terminate: () => undefined,
+  };
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-004#S4
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S4
+test("CR-732: a comment on a diagram file with a web worker whose host answers the file queries: the same answer", async () => {
+  const value = CASES["a comment on a box of a diagram file, then another box"]!;
+  const inWorker = await run(value, webRenderer, "B");
+  const inHost = await run(value, undefined, "I");
+  assert.deepEqual(inWorker.results, [[true, undefined], [true, undefined]]);
+  assert.equal(inWorker.seen, inHost.seen);
+  assert.match(inHost.seen, /"name":"B"/u, "the element is found in the file");
+});
 
 /** Opens a comment box on a passage of `text`, edits the document, then asks where the passage is. */
 async function placeBox(host: Fixture, text: string) {
@@ -328,6 +361,14 @@ test("CR-728: the marker repair on a save of a text just listed, with nothing to
   const host = hosted({ text: `${TEXT}\nRepair on save.\n` }, renderer);
   await listed(host);
   assert.deepEqual(await host.manager.events.onDocumentWillSave(host.document), []);
+  assert.equal(count(), 0);
+  // With a thread on an element of a diagram file: the repair reads no diagram file.
+  const wrappedFile = `${markerText("t_9", "start")}\n\n\`\`\`{mermaid} flow.mmd\n\`\`\`\n\n${markerText("t_9", "end")}`;
+  const onFile = [wrappedFile, "", serializeThreadBlock("t_9", false, [{ id: "c_9", author: "Ada", createdAt: DATE, body: "why" }], "\n", element("[Review]")), ""].join("\n");
+  const filed = hosted({ text: onFile }, renderer);
+  await listed(filed);
+  assert.equal(listings(filed).length, 1);
+  assert.deepEqual(await filed.manager.events.onDocumentWillSave(filed.document), []);
   assert.equal(count(), 0);
 });
 

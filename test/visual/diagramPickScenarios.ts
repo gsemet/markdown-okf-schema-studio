@@ -146,3 +146,58 @@ const TYPED_SCENARIOS: ScenarioDefinition[] = TYPED.flatMap(({ type, line, box, 
   }));
 
 DIAGRAM_PICK_SCENARIOS.push(...TYPED_SCENARIOS);
+
+/**
+ * The same state diagram written in the document and kept in a `.mmd` file (CR 732), on
+ * `110-diagram-file-elements`: the box `Resolved` of each highlighted for its thread, and an arrow of the
+ * diagram of the file picked.
+ */
+const FILED = [
+  { id: "t_visual_written", line: 7, endLine: 10 },
+  { id: "t_visual_filed", line: 18, endLine: 19 },
+] as const;
+
+const FILED_THREADS_MESSAGE = {
+  data: {
+    type: "previewComments",
+    threads: FILED.map(({ id, line, endLine }) => ({
+      id,
+      source: "document",
+      orphaned: false,
+      anchor: { line, endLine, quote: "", prefix: "", suffix: "" },
+      resolved: false,
+      createdAt: "2 days ago",
+      comments: [{ id: `c_${id}`, author: "Marie Dubois", createdAt: "2 days ago", body: "Is this one still needed?" }],
+      target: { kind: "diagram", diagram: 1, element: "box", name: "Resolved" },
+    })),
+  },
+};
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S2
+const FILED_SCENARIOS = (["light", "dark"] as const).map((theme, at): ScenarioDefinition => {
+  const drawn = (line: number): string => `${MAIN} figure[data-sphinx-source-line="${line}"] .myst-mermaid-diagram`;
+  const mark = (id: string): string => `[data-okf-comment-element][data-okf-comment-thread="${id}"]`;
+  const picked = `${OUTLINE}[data-okf-comment-pick-state="picked"]`;
+  return {
+    id: `review-annotations/v${67 + at}-file-diagram-element-${theme}-900`,
+    fixture: "110-diagram-file-elements",
+    theme,
+    ...WIDE,
+    scroll: { kind: "selector" as const, value: drawn(FILED[0].line), offset: 120 },
+    render: { commentsEnabled: true as const, hostMessages: [FILED_THREADS_MESSAGE] },
+    pageActions: [{ click: `${drawn(FILED[1].line)} img`, waitMs: 500 }],
+    contentAssertions: [
+      ...FILED.map(({ id }): ContentAssertion => ({ message: `the box of ${id} is highlighted`, count: 1, visible: true, selector: mark(id) })),
+      { message: "the two highlights have the same size", selector: MAIN,
+        expr: `(() => { const [a, b] = ['${FILED[0].id}', '${FILED[1].id}'].map((id) => document.querySelector('[data-okf-comment-element][data-okf-comment-thread="' + id + '"]').getBoundingClientRect()); return Math.abs(a.width - b.width) <= 1 && Math.abs(a.height - b.height) <= 1; })()` },
+      { message: "an arrow is picked", count: 1, visible: true, selector: `${picked}[data-okf-comment-pick-outline="arrow"]` },
+      { message: "it is in the diagram of the file", selector: MAIN,
+        expr: `(() => { const image = document.querySelector('figure[data-sphinx-source-line="${FILED[1].line}"] img').getBoundingClientRect(); const box = document.querySelector('${picked}').getBoundingClientRect(); return box.top >= image.top - 1 && box.bottom <= image.bottom + 1; })()` },
+      { message: "the Comment button is shown", selector: COMMENT, count: 1, visible: true, text: "Comment" },
+    ],
+    description: `A state diagram written in the document and the same one kept in a file show their highlighted box, and the one of the file a picked arrow, ${theme} theme.`,
+  };
+});
+
+DIAGRAM_PICK_SCENARIOS.push(...FILED_SCENARIOS);

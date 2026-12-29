@@ -36,8 +36,11 @@ implemented_in_files:
 - src/core/comments/inFileBlockRead.ts
 - src/core/comments/inFileFormat.ts
 - src/core/comments/inFileSource.ts
+- src/core/render/diagramFigures.ts
 tested_in_files:
 - test/core/comments/diagramTarget.test.ts
+- test/page/diagramPickInChromium.test.ts
+- test/session/diagramFileComments.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -78,7 +81,8 @@ When a thread block holds a target of kind diagram, Markdown OKF Studio SHALL re
 | Between the markers | Counted |
 | --- | --- |
 | a diagram of any registered kind written as a fence, or as a directive with a source (`{mermaid}`, with options or not, `{code-block} mermaid`) | yes, in the order the page shows them |
-| a code block, a diagram file, an empty diagram directive | no |
+| a diagram file of any registered kind (a directive with a path, an image link alone in its paragraph, the picture of a figure or an image), also one that cannot be read; markers around one such block wrap one diagram | yes |
+| a code block, an empty diagram directive, a diagram of included content | no |
 
 A rank that names no diagram between the markers leaves the element not found (SwRS-MDOKFSTUDIO-REVIEW-090).
 
@@ -88,12 +92,13 @@ A rank that names no diagram between the markers leaves the element not found (S
 | --- | --- |
 | a `mermaid` fence | the first blank line |
 | a `{mermaid}` directive, fenced or with colons, with option lines or not, and `{code-block} mermaid` | `flowchart LR` |
+| a `.mmd` file that a directive with a path, an image link or a figure shows | the first blank line, the first line of the file |
 
 In each case line 1 is the first line of the "Diagram source" panel.
 
 ### Verification notes
 
-- Method: test. `test/core/comments/diagramTarget.test.ts` (S1 to S5).
+- Method: test. `test/core/comments/diagramTarget.test.ts` (S1 to S5) and `test/session/diagramFileComments.test.ts` (S4 and S5 with a diagram file).
 - Criteria: Reading what was written gives the same target, each broken input makes the block not valid, and the target element is unchanged after each change that keeps the thread.
 - Detail: The lines and columns count the source of the diagram as its "Diagram source" panel shows it: 1-based lines and code point columns, the first and the last character both included.
 
