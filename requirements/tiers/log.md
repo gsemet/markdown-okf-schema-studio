@@ -12,7 +12,7 @@ Reason: CR-730. On a large document with many runs of blank lines, turning edit 
 
 ### Editing scenarios: a test for each unmarked one, some rows corrected, eight product bugs fixed
 
-Reason: CR-709. 207 scenarios of the editing scope had no test that named them. Each one now has a marked test, existing, completed or new, and markers that named another scenario are moved. Each scenario was then read against its tests row by row and outcome by outcome, and the missing assertions were added. No requirement or scenario is added or removed. Where a test found a product bug, the product is fixed; where a row contradicted the product or another row, the row is corrected. All these requirements stay proposed.
+Reason: CR-709. 206 scenarios of the editing scope had no test that named them. Each one now has a marked test, existing, completed or new, and markers that named another scenario are moved. Each scenario was then read against its tests row by row and outcome by outcome, and the missing assertions were added. No requirement or scenario is added or removed. Where a test found a product bug, the product is fixed; where a row contradicted the product or another row, the row is corrected. All these requirements stay proposed.
 
 Product fixes:
 

@@ -78,7 +78,7 @@ While the slash menu is open, Markdown OKF Studio SHALL expose it as a named lis
 ### Verification notes
 
 - Method: test/page/modules/slashMenu.test.ts (scenarios "Open menu", "Closed menu", "Live region count", "Entry text is never markup": ARIA listbox, options, activedescendant on the text box, a polite live count, entry text set as text)
-- Method: test/core/paste/paletteReq.requirements.test.ts (scenario "Forced colours": the slash menu uses Canvas and the lit command Highlight; the usual-mode row is untested)
+- Method: test/core/paste/paletteReq.requirements.test.ts (scenario "Forced colours": the slash menu uses Canvas and the lit command Highlight; the same test asserts the theme colours of the usual mode)
 - Method: visual scenarios palette-slash/v11-slash-strict-light-900, palette-slash/v12-slash-gfm-light-900, palette-slash/v13-slash-myst-light-900, palette-slash/v14-slash-myst-filtered-dark-900 ("Open menu": the menu exposes its ARIA state)
 - Criteria: Each row has an id and aria-selected; the groups have the role group and are labelled by their heading. The live region has role status and aria-live polite. No user text reaches innerHTML. The lit option has a 2 px Highlight outline in forced-colours mode.
 - Details: the listbox is named Commands.

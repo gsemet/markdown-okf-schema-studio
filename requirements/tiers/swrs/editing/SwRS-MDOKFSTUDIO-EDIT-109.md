@@ -84,7 +84,7 @@ When the page asks the host to pick an image for a saved document, the host SHAL
 
 - Method: test/core/mapping/imageReference.test.ts (relativeImageReference gives a POSIX path relative to the document folder; accepts Windows separators and refuses another drive; refuses a path that cannot be written in a reference; isImageFileName accepts png, jpeg, gif, webp and svg only; checks the picked image, refused picks and shape scenarios)
 - Method: test/integration/imagePicker.test.ts (the relative path, the dialog folder and filter, the cancel, that picking edits nothing, and that a file outside the workspace and a non-image are refused; checks the picked image, cancelled and refused picks scenarios)
-- Criteria: The failed-dialog answer is deduced from the code (handlePickImage), not tested; the out-of-date answer and the standalone-document rows are tested in test/session/paletteReq.requirements.test.ts.
+- Criteria: The failed-dialog answer, the out-of-date answer and the standalone-document rows are tested in test/session/paletteReq.requirements.test.ts (the first two in `a picked file that cannot be referenced, a stale document and a failed dialog are refused with their reason`).
 - Details: the request is previewPickImage and is handled whatever the trust of the workspace; the dialog is filtered to png, jpg, jpeg, gif, webp and svg with the label Insert image; the path uses forward slashes and keeps blanks; a file outside the allowed folders (the workspace folders, or the folder of a standalone document), a file that is not a local image or one that cannot be written in a reference is refused with a reason (scenario Refused picks); a cancelled dialog is answered as cancelled (scenario Cancelled).
 
 ### Related requirements

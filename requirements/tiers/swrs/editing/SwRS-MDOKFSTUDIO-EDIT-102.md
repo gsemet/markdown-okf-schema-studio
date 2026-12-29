@@ -96,7 +96,7 @@ See SwRS-MDOKFSTUDIO-TRUST-011, SwRS-MDOKFSTUDIO-TRUST-003, SwRS-MDOKFSTUDIO-TRU
 - Method: test/page/modules/editActions.test.ts, with its markers in test/page/modules/editActions.test.ts (T30: doc inserts {doc} with the picked path; checks the picked and boundary scenarios)
 - Method: test/page/runtimePaletteActions.test.ts (T30: the editor stays open while the host's file dialog has the focus and the answer is inserted; a cancelled file dialog inserts nothing and the blur saves again; checks the picked and cancelled scenarios)
 - Method: test/core/mapping/mystTargets.test.ts (docReference gives a POSIX path relative to the document, without the extension; checks the dialog and path scenario)
-- Criteria: The dialog options are deduced from the code (handlePickDocument): no test opens the real dialog or reads its options. The refused and failed answers are tested in test/session/paletteReq.requirements.test.ts.
+- Criteria: The options passed to the host's dialog (folder of the document, the Markdown filter for md and markdown, the button Link document) are asserted by test/session/paletteReq.requirements.test.ts (`the document picker opens in a restricted-reads preview and in a writable one`); no test opens the real dialog. The refused and failed answers are tested in the same file.
 - Details: the request is previewPickDocument; the dialog is filtered to md and markdown files; the role is written {doc} with the path in backticks.
 
 <!-- okf:links:start -->
