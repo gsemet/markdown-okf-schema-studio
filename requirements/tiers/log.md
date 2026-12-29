@@ -71,6 +71,18 @@ Reason: CR-747. `just contracts` had run no test since its only test file was de
 - SwRS-MDOKFSTUDIO-DELIV-048 (proposed): the statement no longer names a contract suite.
 - Verification: test/build/testSuitePatterns.test.ts and test/build/test_check_runner.py.
 
+### Comments on an element of a PlantUML box-and-arrow diagram
+
+Reason: CR-733. A comment could name an element of a Mermaid diagram only; on a PlantUML diagram a reader could comment the whole diagram alone.
+
+- StRS-MDOKFSTUDIO-REVIEW-002 (approved): two texts change, as the owner approved them on 2026-12-27: the "Selections in diagrams" line of the constraints and the REVIEW-091 option of path S1, step 1, now name "a Mermaid or PlantUML box-and-arrow diagram". `approved_by` and `approved_at` are set again.
+- SwRS-MDOKFSTUDIO-REVIEW-087 (proposed): line 1 of the positions in a PlantUML fence and directive (S5).
+- SwRS-MDOKFSTUDIO-REVIEW-088 (proposed): new scenarios S9, the elements of a PlantUML sequence, class, state, component, use case and deployment diagram, and S10, what a source holds that is no element; a labelled arrow starts with a colon there too (S4).
+- SwRS-MDOKFSTUDIO-REVIEW-089 (proposed): new scenarios S5, how an element is tied to one thing drawn, a JAR included, and S6, a box that an include and the diagram both write. S5 also says that what the drawing hides or removes is tied to nothing, and where the engine counts a participant first named by a note on several lines.
+- SwRS-MDOKFSTUDIO-REVIEW-088 (proposed): S10 says that a frame without a name is no element and that a `hide`, `show` or `remove` of a stereotype leaves the rest of the diagram listed; S6 bounds the time of a PlantUML reading too.
+- SwRS-MDOKFSTUDIO-REVIEW-090, 091, 092 (proposed): PlantUML diagrams written in the document; a `.puml` file and a drawing without element information offer nothing.
+- Verification: test/core/comments/plantUmlSources.test.ts and plantUmlSourceCost.test.ts, test/session/plantUmlComments.test.ts, test/page/plantUmlTiesInChromium.test.ts, plantUmlPickInChromium.test.ts and plantUmlDrawnByHostInChromium.test.ts.
+
 ### Comments on an element of a Mermaid diagram kept in a file
 
 Reason: CR-732. A comment could name an element of a diagram written in the document only; a diagram kept in a `.mmd` file offered nothing, and did not count in the rank of the diagrams of a thread.

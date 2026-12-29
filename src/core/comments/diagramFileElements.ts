@@ -38,7 +38,7 @@ export async function findFileElements(source: string, read: ThreadSource, conte
     const diagram = shown.get(thread.id)?.[thread.target.diagram - 1];
     if (diagram?.kind !== "mermaid") continue;
     const text = diagram.source!;
-    if (!charts.has(text)) charts.set(text, readDiagram(text));
+    if (!charts.has(text)) charts.set(text, readDiagram(text, diagram.kind));
     const chart = charts.get(text);
     const element = chart && findDiagramTarget(chart, thread.target);
     if (element) thread.element = element;

@@ -248,7 +248,9 @@ Should these two buttons look the same?
 
 A thread on one box, arrow or group of a Mermaid flowchart, sequence, class, state or ER diagram (a
 `mermaid` fence, a `{mermaid}` directive that holds its source, or a `.mmd` file shown by a `{mermaid}`
-directive, an image link alone in its paragraph or a figure). The diagram holds no marker: the markers
+directive, an image link alone in its paragraph or a figure), or of a PlantUML sequence, class, state,
+component, use case or deployment diagram (a `plantuml` fence, or a `{plantuml}` or `{uml}` directive
+that holds its source; never a `.puml` file). The diagram holds no marker: the markers
 stand around the whole block that writes it or names its file, and one `target` element, before the
 first message, names the element. `diagram` is the rank of the diagram among the diagrams between the
 markers (1 for one diagram; a diagram file counts, an empty directive does not), `element` is `box`,
@@ -257,7 +259,11 @@ a sequence `box` have none; an arrow has one only when a flowchart writes `e1@--
 has `from` and `to`, the ids of its two ends. A box is a node, a participant, a class, a simple state
 or an entity; an arrow is a link, a message, a relation, a transition or a relationship; a `subgraph`
 is a subgraph, a sequence `box` with a title or colour, a `namespace` or a composite state. Notes,
-sequence blocks and the start, end, choice, fork and join points of a state diagram take none. The body
+sequence blocks and the start, end, choice, fork and join points of a state diagram take none. In
+PlantUML, a box is also a component, a use case or a node without braces, a `subgraph` a frame with
+braces, and no arrow has an `id`; notes, `return`, points, ports, what an include or a macro writes,
+a class `diamond`, the outer frame of `namespace N.sub` and a relation cut by an association class
+take none. The body
 is the source of the element without what the attributes say (`[Review]`, `-->|yes|`, a subgraph
 title; `as Alice` of a participant, `: Hello` with the colon of a labelled arrow, the link of a bare
 one; the id of a box written with no label), with `&`, `<` and `>` escaped, and `start` and `end` are the `line:column` of its

@@ -51,6 +51,7 @@ tested_in_files:
 - test/session/concurrentComments.test.ts
 - test/session/diagramCreate.test.ts
 - test/session/diagramFileComments.test.ts
+- test/session/plantUmlComments.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 

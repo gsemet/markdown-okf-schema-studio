@@ -294,6 +294,26 @@ test("a diagram file counts in the rank, read or refused; an empty directive and
   assert.deepEqual(await accepted(ofFile, "a file behind"), element(review, FLOW, 2));
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-087#S4
+test("CR 733 C11: a diagram file counts in the rank of a PlantUML diagram behind it, read or lost, and the other way", async () => {
+  const puml = "@startuml\nA -> B : Hello\n@enduml";
+  const fenced = `\`\`\`plantuml\n${puml}\n\`\`\``;
+  const found = readDiagram(puml, "plantuml")!.elements.find((one) => one.text === ": Hello")!;
+  const aim = diagramTargetOf(found, 2);
+  const block = (...inside: string[]): string => `::::{note}\n${inside.join("\n\n")}\n::::`;
+  for (const [name, files] of [["read", { "flow.mmd": FLOW }], ["lost", {}]] as const) {
+    const box = await opened(around(block(directive(), fenced)), picking(aim, fenced), files);
+    assert.deepEqual(await accepted(box, name), aim, name);
+    await draw(box);
+    const thread = await told(box);
+    assert.deepEqual([thread.targetNotFound, thread.target.diagram], [undefined, 2], name);
+  }
+  // A PlantUML diagram counts before the diagram of a file.
+  const review = element("[Review]", FLOW, 2);
+  const box = await opened(around(block(fenced, directive())), picking(review, directive()), { "flow.mmd": FLOW });
+  assert.deepEqual(await accepted(box, "behind PlantUML"), review);
+});
+
 /**
  * What holds a diagram file inside another element of the content, what the page selects in it, the
  * rank the page counts and the one written, from the start marker.

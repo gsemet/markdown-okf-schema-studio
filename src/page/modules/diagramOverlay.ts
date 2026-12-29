@@ -28,7 +28,7 @@ export interface DiagramThread {
   /** The diagram element of the page. */
   diagram: Element;
   element: ElementKind;
-  /** The name Mermaid draws the element under. */
+  /** The name the element is listed under. */
   name: string;
 }
 
@@ -156,7 +156,7 @@ export function createDiagramOverlay(
     if (state === "error") return "failed";
     const image = state === "rendered" ? diagram.querySelector("img") : null;
     if (!image) return undefined;
-    const drawing = drawings(image.getAttribute("src") ?? "");
+    const drawing = drawings(diagram, image);
     return drawing ? { drawing, image } : "failed";
   };
 

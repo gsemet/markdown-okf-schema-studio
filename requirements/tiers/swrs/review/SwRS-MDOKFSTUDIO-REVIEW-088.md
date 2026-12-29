@@ -33,6 +33,10 @@ scenarios:
   title: The elements listed are those Mermaid draws
 - id: S8
   title: A diagram kept in a file
+- id: S9
+  title: The elements of a PlantUML diagram
+- id: S10
+  title: What a PlantUML source holds that is no element
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -43,6 +47,9 @@ implemented_in_files:
 - src/core/comments/erSource.ts
 - src/core/comments/flowchartSource.ts
 - src/core/comments/inFileSource.ts
+- src/core/comments/plantUmlGraph.ts
+- src/core/comments/plantUmlSequence.ts
+- src/core/comments/plantUmlSource.ts
 - src/core/comments/readDiagram.ts
 - src/core/comments/sequenceSource.ts
 - src/core/comments/shownCode.ts
@@ -52,6 +59,8 @@ tested_in_files:
 - test/core/comments/elementSources.test.ts
 - test/core/comments/elementSourcesCost.test.ts
 - test/core/comments/flowchartSourceCost.test.ts
+- test/core/comments/plantUmlSourceCost.test.ts
+- test/core/comments/plantUmlSources.test.ts
 - test/core/render/writingSkill.test.ts
 - test/integration/realInput/diagramPick.ts
 - test/page/diagramPickInChromium.test.ts
@@ -103,7 +112,7 @@ A reworded message of a sequence diagram, among several between the same two end
 | no arrow joins the stored ends, and the stored link carries a label | the arrow with the stored text |
 | no arrow joins the stored ends, and the stored link carries no label (`-->`) | not found |
 
-Whether a link carries a label is said by the type of the diagram: in a sequence, class, state or ER diagram, the stored text of a labelled arrow starts with a colon.
+Whether a link carries a label is said by the type of the diagram: in a sequence, class, state or ER diagram of Mermaid, and in a PlantUML diagram, the stored text of a labelled arrow starts with a colon.
 
 ### Scenario S5 (refusal): Not found
 
@@ -115,7 +124,7 @@ Whether a link carries a label is said by the type of the diagram: in a sequence
 
 - GIVEN a diagram of a listed type, of hostile shapes, or with many threads
 - WHEN it is listed
-- THEN the characters read per character of source do not grow with the source, one diagram is listed once however many threads name an element of it, and a diagram with more than 500 arrows gives no element
+- THEN the characters read per character of source do not grow with the source, nor, for PlantUML, does the time of the reading per character, one diagram is listed once however many threads name an element of it, and a diagram with more than 500 arrows gives no element
 
 ### Scenario S7 (nominal): The elements listed are those Mermaid draws
 
@@ -141,11 +150,46 @@ Never an element: notes and the links that tie them; the `alt`, `loop`, `opt` an
 - THEN the element is looked for as above in the text of the file, read under the include rules (SwRS-MDOKFSTUDIO-DIAG-035)
 - AND a file that is missing, outside the folders or too large leaves the element not found, the thread anchored, with no log and no warning, and a file that is back gives the element again
 
+### Scenario S9 (nominal): The elements of a PlantUML diagram
+
+- GIVEN a PlantUML sequence, class, state, component, use case or deployment diagram written in the document
+- WHEN its source is listed
+- THEN the boxes, arrows and groups are those of the table below, as the source writes them, apart from those of S10
+- AND the type is the first of sequence, class, state and description (component, use case, deployment) that reads the source, the order in which the engine tries its types; only the first page of the first `@startuml` block is read
+- AND a diagram of another type, an object diagram (a source that declares an `object`, a `map` or a `json`), another `@start` word, a source that cannot be read or one with more than 500 arrows gives no element at all
+
+| Type | `box` | `arrow` | `subgraph` (any group) |
+| --- | --- | --- | --- |
+| sequence | a participant of any keyword, declared or only named | a message, to oneself, from or to the outside, or inside an `alt`, `loop` or `opt` block | a `box` frame with a title or a colour; it has no id |
+| class | a class, an interface, an enum | a relation, that of `extends` or `implements` included | a `package` or a `namespace` |
+| state | a simple state | a transition | a composite state, which is not also a box |
+| component, use case, deployment | an element written without braces | a link | an element written with braces |
+
+The id is the name the engine gives the element, without the signs around it and without the names of the frames around it. An end that is not an element keeps the name the source gives it: `[*]`, the name of a choice, fork, join, end, diamond or port, the name of an interface circle (`bar ()-- foo` has `from="bar"`), and the outside sign of a message (`[`, `]` or `?`). The text of a box is what gives its drawn label when written apart from its id, else its id at its first mention; of an arrow, its label with the colon, else the link between its ends, cardinalities included (`extends` or `implements` when the keyword draws it); of a group, its title when written apart from its id, else what follows its keyword.
+
+### Scenario S10 (refusal): What a PlantUML source holds that is no element
+
+| Written | Element |
+| --- | --- |
+| a note, with or without a name, and its links | none |
+| `alt`, `loop`, `opt` and other blocks, `ref`, separators, activation bars, lifelines, titles, headers, footers, legends | none |
+| `return` | none |
+| `[*]`, the regions of a concurrent state, a `box` without title or colour | none |
+| `<<choice>>`, `<<fork>>`, `<<join>>`, `<<end>>`, a port | none; the arrows to them are elements |
+| the interface circle a link makes (`bar ()-- foo`) | none; an interface declared (`() bar`, `interface bar`) is a box |
+| a `diamond` of a class diagram | none; its links are elements |
+| `namespace N.sub` | the frame `N.sub`; the outer frame `N` is none |
+| a relation cut by an association class, and the association | none; the classes are boxes |
+| a hidden link (`-[hidden]->`) | none |
+| a frame with braces and no name (`cloud {`) or with a stereotype alone (`node <<server>> {`) | none; what it holds keeps its elements |
+| a `hide`, `show` or `remove` command, of a stereotype too (`hide <<x>> circle`) | none; the rest of the diagram keeps its elements |
+| what an include brings, the body of a `!procedure`, `!function`, `!definelong`, `!while` or `!foreach`, and a name, end or label from a variable, a `!define` or a call | none; the rest of the diagram keeps its elements |
+
 ### Verification notes
 
-- Method: test. `test/core/comments/diagramTarget.test.ts` and `test/core/comments/elementSources.test.ts` (S1 to S5), `test/core/comments/flowchartSourceCost.test.ts` and `test/core/comments/elementSourcesCost.test.ts` (S6), `test/core/comments/elementSources.test.ts`, `test/page/flowchartElementsInChromium.test.ts` and `test/page/diagramTypesInChromium.test.ts` (S7), `test/session/diagramFileComments.test.ts` (S8).
+- Method: test. `test/core/comments/plantUmlSources.test.ts` (S1, S2, S4, S9, S10), `test/core/comments/plantUmlSourceCost.test.ts` (S6), `test/core/comments/diagramTarget.test.ts` and `test/core/comments/elementSources.test.ts` (S1 to S5), `test/core/comments/flowchartSourceCost.test.ts` and `test/core/comments/elementSourcesCost.test.ts` (S6), `test/core/comments/elementSources.test.ts`, `test/page/flowchartElementsInChromium.test.ts` and `test/page/diagramTypesInChromium.test.ts` (S7), `test/session/diagramFileComments.test.ts` (S8).
 - Criteria: The element of each row; no read changes the document.
-- Detail: Elements are listed for the Mermaid types of S7 alone. In a flowchart, the text of a box is what follows its id at the last place that gives the drawn label, or its id alone; of an arrow, the link between its ends without its id; of a subgraph, the title after its id, else what follows `subgraph`. In the other types, the text of a box is what gives its drawn label, without its id (`as Alice`, `: Waiting`), else its id at its first mention; of an arrow, its label with the colon, else the link between its ends, cardinalities included; of a group, its title when written apart from its id, else what follows its keyword.
+- Detail: Elements are listed for the Mermaid types of S7 and the PlantUML types of S9 alone. In a flowchart, the text of a box is what follows its id at the last place that gives the drawn label, or its id alone; of an arrow, the link between its ends without its id; of a subgraph, the title after its id, else what follows `subgraph`. In the other types, the text of a box is what gives its drawn label, without its id (`as Alice`, `: Waiting`), else its id at its first mention; of an arrow, its label with the colon, else the link between its ends, cardinalities included; of a group, its title when written apart from its id, else what follows its keyword.
 
 ### Related requirements
 

@@ -135,9 +135,9 @@ SVG, and its rank `image` among the pictures between the markers) and each frame
 height` in the picture's own pixels from its top-left corner (for an inline SVG, that of its
 `viewBox`). You may open the picture, if the rule above allows it, to know what the writer means.
 
-On a Mermaid diagram, a line `<target kind="diagram" …>` opens one that names a `box`, `arrow`
-(its ends in `from` and `to`) or `subgraph` (any group), the rank `diagram` of the diagram between the
-markers, and the place (`start`, `end`) and text of the element in its source (a `.mmd` file: the file).
+On a Mermaid or PlantUML diagram, a line `<target kind="diagram" …>` opens one that names a `box`,
+`arrow` (ends in `from`, `to`) or `subgraph` (any group), the rank `diagram` of the diagram between
+the markers, and the place (`start`, `end`) and text of the element in its source (`.mmd`: the file).
 
 Each message is a `<comment>` element; `&`, `<` and `>` are escaped in its body. A header ending
 with the word `resolved` (`<!-- COMMENT:t_1a2b3c4d:thread resolved`) means the writer closed the

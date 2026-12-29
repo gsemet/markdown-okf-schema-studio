@@ -123,8 +123,8 @@ range widens to the whole block, with each marker on its own line.
 
 The Comment button is not shown while a block editor is open, or over diagrams, display math or the
 properties table. Two places are different: inside a code block it comments on the selected passage
-(see [Comment on a passage of code](#comment-on-a-passage-of-code)), and in a Mermaid box-and-arrow
-diagram it comments on the element you click (see [Pick an element](#pick-an-element-and-comment-it)). The markers are part of the source, so a block editor shows them in its
+(see [Comment on a passage of code](#comment-on-a-passage-of-code)), and in a Mermaid or PlantUML
+box-and-arrow diagram it comments on the element you click (see [Pick an element](#pick-an-element-and-comment-it)). The markers are part of the source, so a block editor shows them in its
 text. Keep both when you rewrite the passage. Edit mode never offers a marker, a thread block or a
 blank line inside one as a block of its own.
 
@@ -350,8 +350,8 @@ as for **Resolve**.
 
 A passage of more than 10 000 characters shows no **Comment** button. Code shown by
 `{literalinclude}`, included content, a diagram, math and a code block written as HTML
-(`<pre><code>`) take no comment on a passage (a Mermaid box-and-arrow diagram takes one on each of
-its [elements](#pick-an-element-and-comment-it)). A version of the Studio that does not know `<target>`
+(`<pre><code>`) take no comment on a passage (a Mermaid or PlantUML box-and-arrow diagram takes one
+on each of its [elements](#pick-an-element-and-comment-it)). A version of the Studio that does not know `<target>`
 lists such a thread as orphaned ("the thread block is not valid") and does not rewrite it.
 
 ## Comment on frames of an image
@@ -433,12 +433,18 @@ open it and draw a frame on any picture between its markers.
 
 ## Comments on an element of a diagram
 
-A thread can be about one box, arrow or group of a Mermaid box-and-arrow diagram: a flowchart, a
-sequence diagram, a class diagram, a state diagram or an entity relationship diagram. The diagram is
-a `mermaid` fence or a `{mermaid}` directive that holds its source, or a `.mmd` file shown with a
-`{mermaid}` directive, as an image link alone in its paragraph or as the picture of a `{figure}` or an
-`{image}`. The preview highlights that element in the drawing, in preview and in edit mode, and a click
-on the highlight opens the thread.
+A thread can be about one box, arrow or group of a Mermaid or PlantUML box-and-arrow diagram:
+
+- **Mermaid**: a flowchart, a sequence diagram, a class diagram, a state diagram or an entity
+  relationship diagram. The diagram is a `mermaid` fence or a `{mermaid}` directive that holds its
+  source, or a `.mmd` file shown with a `{mermaid}` directive, as an image link alone in its paragraph
+  or as the picture of a `{figure}` or an `{image}`.
+- **PlantUML**: a sequence, class, state, component, use case or deployment diagram written in the
+  document, in a `plantuml` fence or a `{plantuml}` or `{uml}` directive. A diagram kept in a `.puml`
+  file takes a comment on the whole diagram only.
+
+The preview highlights that element in the drawing, in preview and in edit mode, and a click on the
+highlight opens the thread.
 
 | Diagram | Box | Arrow | Group |
 | --- | --- | --- | --- |
@@ -447,12 +453,41 @@ on the highlight opens the thread.
 | `classDiagram` | a class (a click on a member picks it) | a relation, the link of an interface circle too | a `namespace` |
 | `stateDiagram`, `stateDiagram-v2` | a simple state | a transition, those of `[*]` too | a composite state |
 | `erDiagram` | an entity (a click on an attribute picks it) | a relationship | a `subgraph` |
+| PlantUML sequence | a participant of any keyword (`participant`, `actor`, `database` and the others) | a message, from or to the outside too | a `box` with a title or a colour |
+| PlantUML class | a class, an interface, an enum (a click on a member picks it) | a relation | a `package` or a `namespace` |
+| PlantUML state | a simple state | a transition | a composite state |
+| PlantUML component, use case, deployment | a component, an interface, an actor, a use case, a node without braces | a link | a frame with braces: `package`, `node`, `cloud`, `folder` and the others |
 
 Notes, the `alt`, `loop` and `opt` blocks of a sequence, lifelines, activation bars, titles, the
 `[*]`, choice, fork and join points of a state diagram, the regions of a concurrent state and the
 circle of a class interface take no comment of their own. A participant is drawn above and below its
 lifeline: click either drawing, and both are highlighted. A diagram with more than 500 arrows offers
 no element.
+
+In PlantUML, these take no comment of their own either: notes, the `alt`, `loop`, `opt` and `ref`
+blocks, separators, lifelines, titles, headers, footers and legends, `return`, `[*]`, the regions of
+a concurrent state, a `box` without title or colour, the choice, fork, join and end points, the ports
+of a component, hidden links, and the circle that a link draws for an interface (`bar ()-- foo`; an
+interface declared with `() bar` is a box). The arrows to these points, ports and circles are picked.
+A frame with braces and no name (`cloud {`, or a stereotype alone as in `node <<server>> {`) takes
+none, and what it holds does. What `hide <<stereotype>>` or `remove <<stereotype>>` takes out of the
+drawing is not picked.
+Three parts of a class diagram take none:
+
+- a `diamond` (its links are picked);
+- the outer frame `N` of `namespace N.sub` (the frame `N.sub` is picked);
+- a relation cut by an association class, with the association: in `A -- B` with `(A, B) .. C`,
+  neither line.
+
+An object diagram, that is a source that declares an `object`, a `map` or a `json`, offers no element,
+even for its classes. Only the first page of the first `@startuml` block is read: a participant that
+the first page draws but that only a later page writes is not picked.
+
+**Includes and macros.** What an `!include` brings, and what a `!procedure`, a `!function`, a loop, a
+variable or a `!define` writes, takes no comment: comment on the whole diagram. The elements the
+diagram writes itself are picked. A box that the include makes first takes none, even when the diagram
+also names it. A box that the diagram writes before the include is picked, unless the included file
+holds it on the same line number.
 
 ### Pick an element and comment it
 
@@ -477,12 +512,27 @@ When the document or the diagram file changes while the box is open, the comment
 its element. When that text, the id of the element or an end of the arrow changed, nothing is written
 and the box keeps your text, with **Select again**: click the element again and open the box.
 
-Nothing is offered in edit mode (a click on a diagram opens its block editor, as before), on another
-Mermaid diagram type or another kind of diagram, on a diagram that cannot be drawn, in included
+Nothing is offered in edit mode (a click on a diagram opens its block editor, as before), on a
+diagram of another type or another kind, on a PlantUML diagram drawn from a `.puml` file, on a diagram
+that cannot be drawn, in included
 content, on the old side of a comparison, while comments are hidden or turned off,
 while a block editor is open or blocks are selected, or in a preview that cannot write. An element
 whose place in the drawing cannot be tied to one line of the source is not picked either. There is no
 keyboard way to pick an element.
+
+### With your own PlantUML JAR
+
+The built-in engine draws PlantUML diagrams unless you tick
+`markdownOkfSchemaStudio.plantuml.useJar` (see [PlantUML](plantuml.md)).
+
+- Comments on an element are checked with the built-in engine only.
+- With a JAR of your own, or the `plantuml` command, they work when its drawing carries the element
+  information. Otherwise nothing is offered on the drawing, the comment is on the whole diagram, and a
+  thread on an element shows "Target not found".
+- The Studio does not see the files your JAR includes, so a box that an `!include` makes can be picked
+  when the diagram names it on the line number the box has in the included file.
+- If that JAR counts the lines in another way, a click can land on a neighbouring element: read the
+  element quoted in the comment box before you save.
 
 ### Move the comment to another element
 
@@ -524,9 +574,11 @@ Who reviews here?
   diagrams of included content do not.
 - `element` is `box`, `arrow` or `subgraph` (any group). `id` is the id the source writes; a
   flowchart subgraph written without one and a sequence `box` have none. An arrow has `from` and `to`,
-  the ids of its two ends, and `id` only when a flowchart names it (`e1@-->`).
+  the ids of its two ends, and `id` only when a flowchart names it (`e1@-->`). In PlantUML, the end of
+  a message from or to the outside is `[`, `]` or `?`.
 - The text is the source of the element without what the attributes already say (`[Review]`,
-  `-->|yes|`, the title of a subgraph; `as Alice`, the `: Hello` of a message), with `&`, `<` and `>`
+  `-->|yes|`, the title of a subgraph; `as Alice`, `"Web shop"` of `participant "Web shop" as Shop`
+  in PlantUML, the `: Hello` of a message), with `&`, `<` and `>`
   written `&amp;`, `&lt;` and `&gt;`.
 - `start` and `end` are the `line:column` of the first and the last character of that text in the
   source of the diagram, both counted from 1. In a diagram file, they count in the file, from its

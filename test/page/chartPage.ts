@@ -14,6 +14,7 @@ import { pathToFileURL } from "node:url";
 import { chromium, type Browser, type Page } from "playwright-core";
 
 import type { ExportSnapshot } from "../../src/core/export/exportSnapshot";
+import type { PlantUmlDiagramRender } from "../../src/core/render/plantUmlRenderer";
 import { renderPreviewDocument } from "../../src/core/render/renderPipeline";
 import { buildPreviewWebviewHtml } from "../../src/session/webview";
 import { THEMES } from "../visual/themes";
@@ -174,6 +175,8 @@ export async function openPreviewPage(
     readonly variables?: Readonly<Record<string, string>>;
     /** Runs on the page before it loads (spies on `Worker`, `WebAssembly`, requests). */
     readonly beforeLoad?: (page: Page) => Promise<void>;
+    /** The diagrams of the rendered html drawn by the host (a PlantUML JAR or command) in place of the page. */
+    readonly hostDrawings?: (html: string, workspaceRoot: string) => Promise<readonly PlantUmlDiagramRender[]>;
     /**
      * What the page finds at the script URL of the drawer (Excalidraw and draw.io only): `bundle` (default) the built
      * bundle, `missing` no file (the script fires `error`), `empty` a file that registers no drawer,
@@ -225,8 +228,9 @@ export async function openPreviewPage(
     workspaceRoot: workspace,
     requestId: 1,
     isWorkspaceTrusted: () => true,
-    plantUmlEngine: "builtin",
+    plantUmlEngine: options.hostDrawings ? "jar" : "builtin",
   });
+  const drawings = await options.hostDrawings?.(rendered.html, workspace);
   const bundle = fakeAssetResolver({ cspSource: "file:", url: (filePath) => pathToFileURL(filePath).href, extensionRoot: root });
   // Only the diagram runtime is bundled here: the page keeps its inline stylesheet and has no KaTeX.
   const served = [...(options.drawerScript === "not-served" ? [] : [runtimeFile]), ...(options.pageRuntime ? ["preview.js"] : [])];
@@ -244,7 +248,7 @@ export async function openPreviewPage(
     }
     : undefined;
   const built = await buildPreviewWebviewHtml(createNodeFileSystem(),
-    rendered.html, workspace, assets, context, workspace, undefined, undefined, [], "builtin",
+    rendered.html, workspace, assets, context, workspace, undefined, undefined, drawings ?? [], drawings ? "host" : "builtin",
   );
   const pagePath = path.join(root, "page.html");
   writePageFile(pagePath, pageText(built));

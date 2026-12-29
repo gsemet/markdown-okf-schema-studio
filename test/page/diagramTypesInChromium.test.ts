@@ -13,9 +13,12 @@ import { test } from "node:test";
 import type { Frame, Page } from "playwright-core";
 
 import { readDiagram } from "../../src/core/comments/readDiagram";
-import { appState, launchHost, openHostPage, startStudio } from "../host-web/hostPage";
 import { openPreviewPage } from "./chartPage";
 import { TIMEOUT_MS } from "./chromiumPage";
+import {
+  BOX, changed, click, COMMENT, comment, count, type Drawn, evidence, highlight, HOVER, hover, inHost, opens, PICKED, POPOVER,
+  type Rect, rectsOf, settle, stands,
+} from "./diagramPickPage";
 
 const lines = (...all: string[]): string => all.join("\n");
 const fenced = (source: string): string => `\`\`\`mermaid\n${source}\n\`\`\``;
@@ -118,20 +121,8 @@ const CASES: ReadonlyArray<Record<"box" | "arrow" | "subgraph", [name: string, q
     subgraph: ["G1", "subgraph G1 [\"Sales\"]"] },
 ];
 
-const HOVER = "[data-okf-comment-pick-outline][data-okf-comment-pick-state=\"hover\"]";
-const PICKED = "[data-okf-comment-pick-outline][data-okf-comment-pick-state=\"picked\"]";
-const COMMENT = "button[data-okf-comment-create=\"element\"]";
-const BOX = "[data-okf-comment-compose]";
-const POPOVER = "[data-okf-comment-popover]";
-const highlight = (id: string): string => `[data-okf-comment-element][data-okf-comment-thread="${id}"]`;
-
-interface Rect { left: number; top: number; width: number; height: number }
-type Drawn = Rect & { middle: { x: number; y: number } };
 /** `lower` is the second drawing of a participant, `label` the text of an arrow. */
 type Part = "box" | "lower" | "subgraph" | "arrow" | "label" | "note";
-
-const settle = (frame: Frame): Promise<unknown> => frame.evaluate(() =>
-  new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 60)))));
 
 /** Where the browser draws a part of the diagram of rank `rank`: the picture's SVG, laid over the picture. */
 async function measure(frame: Frame, rank: number, part: Part, name: string): Promise<Drawn> {
@@ -194,110 +185,6 @@ async function drawn(frame: Frame, rank: number, part: Part, name: string): Prom
   await frame.evaluate(({ y }) => window.scrollBy(0, y - window.innerHeight / 2), first.middle);
   await settle(frame);
   return measure(frame, rank, part, name);
-}
-
-async function hover(page: Page, frame: Frame, point: { x: number; y: number }): Promise<void> {
-  const box = (await (await frame.frameElement()).boundingBox())!;
-  await page.mouse.move(box.x + point.x, box.y + point.y);
-  await settle(frame);
-}
-
-async function click(page: Page, frame: Frame, point: { x: number; y: number }): Promise<void> {
-  await hover(page, frame, point);
-  await page.mouse.down();
-  await page.mouse.up();
-  await settle(frame);
-}
-
-const count = (frame: Frame, selector: string): Promise<number> => frame.locator(selector).count();
-
-const rectsOf = (frame: Frame, selector: string): Promise<Rect[]> => frame.evaluate((wanted) =>
-  [...document.querySelectorAll(wanted)].map((element) => {
-    const rect = element.getBoundingClientRect();
-    return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
-  }), selector);
-
-/** One of the boxes of `selector` stands on the drawn part, within 1.5 CSS pixels. */
-async function stands(frame: Frame, selector: string, part: Rect, label: string): Promise<void> {
-  const shown = await rectsOf(frame, selector);
-  assert.ok(shown.some((one) => (["left", "top", "width", "height"] as const).every((side) => Math.abs(one[side] - part[side]) <= 1.5)),
-    `${label}: drawn ${JSON.stringify(part)}, shown ${JSON.stringify(shown)}`);
-}
-
-async function inHost(t: Parameters<typeof launchHost>[0], text: string, files: Record<string, string>, diagrams: number,
-  run: (page: Page, frame: Frame) => Promise<void>): Promise<void> {
-  const browser = await launchHost(t);
-  if (!browser) return;
-  try {
-    const { context, page } = await openHostPage(browser);
-    try {
-      const frame = await startStudio(page, { text, mode: "readwrite", files: { "doc.md": text, ...files } });
-      await frame.waitForFunction((wanted) => Array.from(document.querySelectorAll<HTMLImageElement>(".myst-diagram img"))
-        .filter((image) => image.complete && image.naturalWidth > 0).length === wanted, diagrams, { timeout: TIMEOUT_MS });
-      const places = (): Promise<string> => frame.evaluate(() => JSON.stringify(
-        Array.from(document.querySelectorAll(".myst-diagram img"), (element) => element.getBoundingClientRect())));
-      for (let step = 0, last = "", same = 0; step < 100 && same < 4; step += 1) {
-        await frame.waitForTimeout(100);
-        const now = await places();
-        same = now === last ? same + 1 : 0;
-        last = now;
-      }
-      await run(page, frame);
-    } finally {
-      await context.close();
-    }
-  } finally {
-    await browser.close();
-  }
-}
-
-/** The document after the `changes`th change. */
-async function changed(page: Page, frame: Frame, changes: number): Promise<string> {
-  for (let step = 0; step < 100; step += 1) {
-    const heard = (await appState(page)).changes;
-    if (heard.length >= changes) {
-      await settle(frame);
-      return heard[heard.length - 1]!;
-    }
-    await frame.waitForTimeout(100);
-  }
-  assert.fail(`no change ${changes}: ${await frame.evaluate(() => document.body.innerText.slice(0, 2000))}`);
-}
-
-const evidence = async (frame: Frame, name: string): Promise<void> => {
-  const directory = process.env.STUDIO_EVIDENCE_DIR;
-  if (!directory) return;
-  fs.mkdirSync(directory, { recursive: true });
-  await (await frame.frameElement()).screenshot({ path: path.join(directory, name) });
-};
-
-/** Picks at the middle of `part`, writes a comment by the button or the shortcut, and returns its thread id. */
-async function comment(page: Page, frame: Frame, part: Drawn, way: "button" | "shortcut", quote: string,
-  changes: number, ids: Set<string>): Promise<string> {
-  await click(page, frame, part.middle);
-  assert.equal(await count(frame, COMMENT), 1, `${quote}: picked`);
-  if (way === "button") await frame.click(COMMENT);
-  else await frame.press("body", "Control+Alt+m");
-  await frame.waitForSelector(BOX, { timeout: TIMEOUT_MS });
-  assert.ok((await frame.innerText(BOX)).includes(quote), `the box quotes ${quote}: ${await frame.innerText(BOX)}`);
-  await frame.fill(`${BOX} textarea`, `On ${quote}`);
-  await frame.press(`${BOX} textarea`, "Control+Enter");
-  const text = await changed(page, frame, changes);
-  await frame.waitForSelector(BOX, { state: "detached", timeout: TIMEOUT_MS });
-  const added = [...text.matchAll(/<!-- COMMENT:(t_\w+):start -->/gu)].map((match) => match[1]!).find((id) => !ids.has(id));
-  assert.ok(added, `${quote}: a thread was written`);
-  ids.add(added);
-  await frame.waitForSelector(highlight(added), { timeout: TIMEOUT_MS });
-  await settle(frame);
-  return added;
-}
-
-/** The popover of the open thread shows what was written, then closes. */
-async function opens(frame: Frame, body: string): Promise<void> {
-  await frame.waitForSelector(POPOVER, { timeout: TIMEOUT_MS });
-  assert.ok((await frame.innerText(POPOVER)).includes(body), body);
-  await frame.press("body", "Escape");
-  await frame.waitForSelector(POPOVER, { state: "detached", timeout: TIMEOUT_MS });
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S1

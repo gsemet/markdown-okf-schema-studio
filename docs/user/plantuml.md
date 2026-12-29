@@ -47,7 +47,9 @@ settings only: a value in a workspace or folder settings file is ignored, and th
 `plantuml.jarPath` must be an absolute path (a relative one is refused with a message on the
 diagram), and `java` and `plantuml` are always looked up on the PATH of Visual Studio Code and run
 from their full path, never from the document's folder; a name not found there shows a message and
-starts nothing. The JAR runs only in a trusted workspace, and the process gets only the usual
+starts nothing. [Comments on an element of a diagram](review-comments.md#with-your-own-plantuml-jar)
+are checked with the built-in engine only: with your JAR they work when its drawing carries the element
+information. The JAR runs only in a trusted workspace, and the process gets only the usual
 variables a Java program needs (`PATH`, `JAVA_HOME`, the home and temporary folders, the locale and,
 on Windows, the system ones) plus the PlantUML ones the extension sets; `JAVA_TOOL_OPTIONS`,
 `_JAVA_OPTIONS` and your other variables are not passed on.

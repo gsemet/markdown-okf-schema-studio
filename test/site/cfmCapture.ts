@@ -131,12 +131,13 @@ export async function waitUntilShown(frame: Frame, example: CfmExample): Promise
 /**
  * The two console messages the Studio's own page raises on every web host page or diagram, which no example is the
  * subject of: the sandboxed frame forbids `unload` handlers, and a diagram engine sets an inline style under the
- * frame's nonce-only style policy (the diagram is drawn nonetheless; only the Diagrams examples may raise it).
+ * frame's nonce-only style policy (the diagram is drawn nonetheless; only the Diagrams examples and those that hold
+ * a Mermaid or PlantUML diagram may raise it).
  * Reported as open points of the change, not as the example's fault. Anything else fails the example.
  */
 function isHostNoise(example: CfmExample, text: string): boolean {
   return text.includes("Permissions policy violation: unload is not allowed")
-    || ((example.module === "Diagrams" || example.markdown.includes("```mermaid")) && text.includes("Applying inline style violates the following Content Security Policy directive 'style-src"));
+    || ((example.module === "Diagrams" || /```(?:mermaid|plantuml)/u.test(example.markdown)) && text.includes("Applying inline style violates the following Content Security Policy directive 'style-src"));
 }
 
 /** An example opened in the Studio page: the page, its frame, what the page complained about, and how to close it. */

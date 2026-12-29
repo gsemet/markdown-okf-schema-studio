@@ -15,6 +15,7 @@ import * as path from "../path/hostPath";
 
 import { type BoundedTextRead, createPreviewResourcePolicy, type PolicyFiles, readBoundedText } from "../security/resource-policy";
 import { describeDiagramFileRefusal, unreadDiagramFileText } from "./diagramRefusal";
+import { PLANTUML_INCLUDE_LINE } from "./plantUmlIncludeLine";
 
 export interface PlantUmlIncludeRequest {
   /** The file the directive names, as the engine passes it (variables expanded, selector removed). */
@@ -129,9 +130,6 @@ const MAX_JAR_SCANNED_CHARACTERS = 8 * 1024 * 1024;
 const MAX_CACHED_TEXT_LENGTH = 64 * 1024;
 const MAX_MACRO_ROUNDS = 8;
 const MAX_MACRO_LENGTH = 4096;
-// As PlantUML reads it, no space is needed after the word (`!include../x.puml`), and a longer word
-// (`!includedef`, `!includefoo`) is another directive.
-const JAR_INCLUDE_LINE = /^\s*!(include(?:url|_many|_once|sub)?|import)\b(.*)$/isu;
 /** `sprite $name FILE` on a trimmed line; FILE holds no `<`, `>`, `#` or double quote. */
 const SPRITE_LINE = /^sprite\s+\$?[-\p{L}\p{N}_]+\s+([^\s<>#"“”][^<>#"“”]*)$/iu;
 const THEME_LINE = /^\s*!theme\s+(\S+)(?:\s+from\s+(.*))?$/isu;
@@ -663,7 +661,7 @@ export async function findEscapingPlantUmlInclude(
       for (const [index, line] of lines.entries()) {
         const commentFree = definedLines[index] ?? line;
         define(commentFree);
-        const [, directive, include] = JAR_INCLUDE_LINE.exec(line) ?? [];
+        const [, directive, include] = PLANTUML_INCLUDE_LINE.exec(line) ?? [];
         const usual = directive?.toLowerCase() !== "includeurl" && /^\s/u.test(include ?? "");
         if (include?.trim() && (usual || !narrow)) {
           widened ||= !usual;

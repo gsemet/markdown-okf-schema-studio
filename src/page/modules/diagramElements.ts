@@ -1,12 +1,20 @@
 /**
  * The diagrams of the shown page a thread can name an element of, and where the boxes, arrows and
- * groups of a drawn diagram stand, in the units of its `viewBox` (CR 696, CR 731). A drawing is an
- * `<img>` whose SVG nothing can reach: it is laid out once more, hidden, only for a diagram that a
- * thread targets, and what is read is kept with the drawing.
+ * groups of a drawn diagram stand, in the units of its `viewBox` (CR 696, CR 731, CR 733). A drawing
+ * is laid out once more, hidden (diagramLayout.ts), only for a diagram that a thread targets or the
+ * pointer entered, and what is read is kept with the drawing.
  */
 
 import type { ElementKind } from "../../core/comments/diagramSource";
 import { NOT_DOCUMENT_CODE_ATTRIBUTES, NOT_DOCUMENT_CODE_CLASSES } from "../../core/comments/codeTarget";
+import { readPlantUml } from "../../core/comments/plantUmlSource";
+import {
+  diagramSourceText, type DrawingArea, type DrawnElement, type DrawnFromTexts, keep, labelled, layOut, type Measures,
+} from "./diagramLayout";
+import { type PlantUmlDrawn, readPlantUmlDrawn } from "./plantUmlDrawn";
+import { tiePlantUml } from "./plantUmlTie";
+
+export type { DrawingArea, DrawingPoint, DrawnElement } from "./diagramLayout";
 
 /** A diagram of the document: one drawn from a written source or from a file, or a file that is refused. */
 const DIAGRAM = ".myst-diagram, [data-diagram-refused]";
@@ -17,9 +25,6 @@ const NOT_DOCUMENT = [
 ].join(", ");
 /** How many drawings keep what was read of them. */
 const KEPT_DRAWINGS = 16;
-/** How far apart the points read along an arrow are, in the units of the drawing, and how many at most. */
-const POINT_STEP = 4;
-const MOST_POINTS = 500;
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-089
 /** The diagrams of the document inside `root`, itself included, in page order: a `diagram` rank counts these. */
@@ -38,30 +43,6 @@ export function diagramsBetween(content: Element, id: string): Element[] {
   if (start < 0 || end < 0) return [];
   const diagrams = new Set(diagramsIn(content));
   return nodes.slice(start + 1, end).filter((node) => diagrams.has(node));
-}
-
-export interface DrawingArea {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-export interface DrawnElement {
-  /** The area of the element; of an arrow, its line and its label. */
-  area: DrawingArea;
-  /** The area of the second drawing of the element: a participant is drawn above and below its lifeline. */
-  twin?: DrawingArea;
-  /**
-   * Of an arrow: its line, how it is moved into the drawing, how long it is, the area of its label and
-   * points along it, in the units of the drawing.
-   */
-  line?: { path: string; transform: string; length: number; label?: DrawingArea; points: ReadonlyArray<DrawingPoint> };
-}
-
-export interface DrawingPoint {
-  x: number;
-  y: number;
 }
 
 export interface Drawing {
@@ -87,38 +68,9 @@ function byName(elements: Iterable<Element>, nameOf: (element: Element) => strin
 const after = (value: string, prefix: string): string | undefined =>
   value.startsWith(prefix) ? value.slice(prefix.length) : undefined;
 
-const union = (one: DrawingArea, other: DrawingArea): DrawingArea => {
-  const x = Math.min(one.x, other.x);
-  const y = Math.min(one.y, other.y);
-  return {
-    x,
-    y,
-    width: Math.max(one.x + one.width, other.x + other.width) - x,
-    height: Math.max(one.y + one.height, other.y + other.height) - y,
-  };
-};
-
-/** Reads every element of a laid out SVG, in the units of its root. */
-function readElements(svg: SVGSVGElement): Map<string, DrawnElement> {
-  const root = svg.getScreenCTM();
+/** Reads every element of a laid out Mermaid drawing. */
+function readElements({ svg, areaOf, areaOfAll, arrow }: Measures): Map<string, DrawnElement> {
   const found = new Map<string, DrawnElement>();
-  if (!root) return found;
-  const back = root.inverse();
-  const matrixOf = (element: SVGGraphicsElement): DOMMatrix | undefined => {
-    const own = element.getScreenCTM();
-    return own ? back.multiply(own) : undefined;
-  };
-  const areaOf = (element: Element): DrawingArea | undefined => {
-    const graphics = element as SVGGraphicsElement;
-    const matrix = matrixOf(graphics);
-    if (!matrix) return undefined;
-    const box = graphics.getBBox();
-    const corners = [[box.x, box.y], [box.x + box.width, box.y], [box.x, box.y + box.height], [box.x + box.width, box.y + box.height]]
-      .map(([x, y]) => ({ x: matrix.a * x! + matrix.c * y! + matrix.e, y: matrix.b * x! + matrix.d * y! + matrix.f }));
-    const x = Math.min(...corners.map((point) => point.x));
-    const y = Math.min(...corners.map((point) => point.y));
-    return { x, y, width: Math.max(...corners.map((point) => point.x)) - x, height: Math.max(...corners.map((point) => point.y)) - y };
-  };
   // As Mermaid 13 names them, by `data-id`: a box (a sequence participant is its two drawings), a
   // group, an arrow and its label. The line of an arrow is what is not a marker (of a message, its
   // message line); an invisible link (`~~~`) has none, and is no arrow.
@@ -134,14 +86,9 @@ function readElements(svg: SVGSVGElement): Map<string, DrawnElement> {
     "g.edge[data-id], g.transition[data-id]:not(.node), g.message[data-id]:not(.node)")).filter(lineOf), idOf);
   const labels = named("g.edgeLabel[data-id]");
   /** The label of an arrow: a message holds its own, one line of text each. */
-  const labelAreaOf = (edge: Element, name: string): DrawingArea | undefined => {
-    const written = edge.classList.contains("message")
-      ? Array.from(edge.querySelectorAll(":scope > text.messageText"))
-      : [labels.get(name)].filter((label) => !!label);
-    const measured = written.map((label) => areaOf(label!))
-      .filter((area): area is DrawingArea => !!area && area.width > 0 && area.height > 0);
-    return measured.length === 0 ? undefined : measured.reduce(union);
-  };
+  const labelAreaOf = (edge: Element, name: string): DrawingArea | undefined => areaOfAll(edge.classList.contains("message")
+    ? Array.from(edge.querySelectorAll(":scope > text.messageText"))
+    : [labels.get(name)].flatMap((label) => label ?? []));
   for (const [kind, elements] of [["box", boxes], ["subgraph", subgraphs]] as const) {
     for (const [name, element] of elements) {
       const area = element ? areaOf(element) : undefined;
@@ -151,83 +98,57 @@ function readElements(svg: SVGSVGElement): Map<string, DrawnElement> {
     }
   }
   for (const [name, element] of arrows) {
-    const path = element ? (lineOf(element) as SVGGeometryElement) : null;
-    const matrix = path ? matrixOf(path) : undefined;
-    const area = path ? areaOf(path) : undefined;
-    if (!element || !path || !matrix || !area) continue;
-    const label = labelAreaOf(element, name);
-    const length = path.getTotalLength();
-    const steps = Math.max(1, Math.min(MOST_POINTS, Math.ceil(length / POINT_STEP)));
-    const points = Array.from({ length: steps + 1 }, (_unused, step) => {
-      const { x, y } = path.getPointAtLength((length * step) / steps);
-      return { x: matrix.a * x + matrix.c * y + matrix.e, y: matrix.b * x + matrix.d * y + matrix.f };
-    });
-    found.set(`arrow\n${name}`, {
-      area: label ? union(area, label) : area,
-      line: {
-        // A message that goes to another participant is a `<line>`, with no path data.
-        path: path.localName === "line"
-          ? `M${path.getAttribute("x1")} ${path.getAttribute("y1")}L${path.getAttribute("x2")} ${path.getAttribute("y2")}`
-          : path.getAttribute("d") ?? "",
-        transform: `matrix(${matrix.a},${matrix.b},${matrix.c},${matrix.d},${matrix.e},${matrix.f})`,
-        length,
-        points,
-        ...(label ? { label } : {}),
-      },
-    });
+    const drawn = element ? arrow(lineOf(element)!) : undefined;
+    if (element && drawn) found.set(`arrow\n${name}`, labelled(drawn, labelAreaOf(element, name)));
   }
   return found;
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-REVIEW-089
-/** Lays the drawing at `address` out once, out of sight, and reads where its elements stand. */
-function layOut(document: Document, window: Window & typeof globalThis, address: string): Drawing | undefined {
-  if (!address.startsWith("data:image/svg+xml")) return undefined;
-  const parsed = new window.DOMParser().parseFromString(
-    decodeURIComponent(address.slice(address.indexOf(",") + 1)), "image/svg+xml");
-  const root = parsed.documentElement;
-  const [x, y, width, height] = (root.getAttribute("viewBox") ?? "").split(/[\s,]+/u).map(Number);
-  if (root.localName !== "svg" || !(width! > 0) || !(height! > 0)) return undefined;
-  // No style moves a shape, and the page's policy refuses a style written in markup. The style of the
-  // root declares the fonts Mermaid draws its text in: it is given back below.
-  const fonts = root.getAttribute("style");
-  for (const style of Array.from(parsed.querySelectorAll("style, script"))) style.remove();
-  for (const styled of Array.from(parsed.querySelectorAll("[style]"))) styled.removeAttribute("style");
-  // The drawing shown as a picture loads nothing: its copy in the page must load nothing either.
-  for (const picture of Array.from(parsed.querySelectorAll("image, feImage, img"))) {
-    for (const name of ["href", "xlink:href", "src", "srcset"]) picture.removeAttribute(name);
-  }
-  const host = document.createElement("div");
-  host.setAttribute("aria-hidden", "true");
-  host.style.setProperty("position", "absolute");
-  host.style.setProperty("left", "-100000px");
-  host.style.setProperty("top", "0");
-  host.style.setProperty("visibility", "hidden");
-  // A tree of its own: the ids of the drawing are not ids of the page.
-  const tree = host.attachShadow({ mode: "open" });
-  document.body.appendChild(host);
-  try {
-    const svg = tree.appendChild(document.importNode(root, true)) as unknown as SVGSVGElement;
-    // Through the CSSOM, which the page's policy allows.
-    if (fonts) svg.style.cssText = fonts;
-    const elements = readElements(svg);
-    return {
-      viewBox: { x: x!, y: y!, width: width!, height: height! },
-      find: (kind, name) => elements.get(`${kind}\n${name}`),
-    };
-  } finally {
-    host.remove();
-  }
+const drawingOf = (viewBox: DrawingArea, elements: ReadonlyMap<string, DrawnElement>): Drawing => ({
+  viewBox, find: (kind, name) => elements.get(`${kind}\n${name}`),
+});
+
+interface PlantUmlTied {
+  address: string;
+  source: string | undefined;
+  texts: readonly string[] | undefined;
+  drawing: Drawing | undefined;
 }
 
-/** The drawings read, by their address: a diagram shown again from the same drawing is not read again. */
-export function createDrawings(document: Document, window: Window & typeof globalThis): (address: string) => Drawing | undefined {
-  const kept = new Map<string, Drawing | undefined>();
-  return (address) => {
-    if (kept.has(address)) return kept.get(address);
-    const drawing = layOut(document, window, address);
-    if (kept.size >= KEPT_DRAWINGS) kept.delete(kept.keys().next().value!);
-    kept.set(address, drawing);
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-089
+/**
+ * The elements of a drawn diagram, or `undefined` when its drawing cannot be read. A diagram shown
+ * again from the same drawing is not read again.
+ */
+export function createDrawings(
+  document: Document, window: Window & typeof globalThis,
+): (diagram: Element, image: Element) => Drawing | undefined {
+  const mermaid = new Map<string, Drawing | undefined>();
+  const plantUml = new Map<string, { viewBox: DrawingArea; read: PlantUmlDrawn } | undefined>();
+  const tied = new WeakMap<Element, PlantUmlTied>();
+
+  /* A PlantUML drawing marks no element with its name: it is tied to the source of its diagram. */
+  const tie = (diagram: Element, address: string): Drawing | undefined => {
+    const source = diagramSourceText(diagram);
+    const texts = (diagram as DrawnFromTexts).okfIncludedTexts;
+    const last = tied.get(diagram);
+    if (last && last.address === address && last.source === source && last.texts === texts) return last.drawing;
+    const laid = keep(plantUml, KEPT_DRAWINGS, address, () => layOut(document, window, address, readPlantUmlDrawn));
+    const shape = source === undefined ? undefined : readPlantUml(source)?.shape;
+    const builtin = diagram.getAttribute("data-plantuml-engine") === "builtin";
+    const drawing = laid && drawingOf(laid.viewBox, shape
+      ? tiePlantUml(laid.read, shape, { builtin, ...(texts ? { includedTexts: texts } : {}) })
+      : new Map());
+    tied.set(diagram, { address, source, texts, drawing });
     return drawing;
+  };
+
+  return (diagram, image) => {
+    const address = image.getAttribute("src") ?? "";
+    if (diagram.getAttribute("data-diagram-kind") === "plantuml") return tie(diagram, address);
+    return keep(mermaid, KEPT_DRAWINGS, address, () => {
+      const laid = layOut(document, window, address, readElements);
+      return laid && drawingOf(laid.viewBox, laid.read);
+    });
   };
 }

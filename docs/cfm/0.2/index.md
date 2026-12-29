@@ -265,7 +265,7 @@ A start marker is never written on the line of a thread block: it goes on a line
 | Frames on an image file | A `target` of kind `image`, with `src` and 1 to 20 frames |
 | Frames on an SVG written in the document | A `target` of kind `image`, with `picture="svg"` and no `src` |
 | A whole diagram | The markers around the diagram, no target |
-| A box, an arrow or a group of a Mermaid box-and-arrow diagram | The markers around the diagram, and a `target` of kind `diagram` |
+| A box, an arrow or a group of a Mermaid or PlantUML box-and-arrow diagram | The markers around the diagram, and a `target` of kind `diagram` |
 
 A thread on a whole code block is not orphaned: the Studio highlights the code block as a whole and shows the comment badge below it. A thread on a passage of a code block highlights that passage.
 
@@ -435,7 +435,7 @@ Result: the whole diagram is highlighted, with an open thread from Ada.
 
 **An element of a diagram** is named by a `target` element of kind `diagram`, before the first message and at most once. The markers stand around the whole diagram, and its source is not changed.
 
-- **A box-and-arrow diagram** is a Mermaid diagram whose first statement is one of those of the table below. Its source is written in the document, in a `mermaid` fence or a `mermaid` directive, or it is a `.mmd` file that a `mermaid` directive with a path, an image link alone in its paragraph or the picture of a `figure` or `image` directive shows. The markers then stand around the block that names the file, and the file is not changed. Front matter, `%%` comments and `%%{...}%%` directives before it are not statements. A diagram of any other type has no element to name.
+- **A box-and-arrow diagram** is a Mermaid diagram whose first statement is one of those of the first table below, or a PlantUML diagram of one of the types of the second, which the rules on PlantUML below describe. The source of a Mermaid one is written in the document, in a `mermaid` fence or a `mermaid` directive, or it is a `.mmd` file that a `mermaid` directive with a path, an image link alone in its paragraph or the picture of a `figure` or `image` directive shows. The markers then stand around the block that names the file, and the file is not changed. Front matter, `%%` comments and `%%{...}%%` directives before it are not statements. The source of a PlantUML one is written in the document, in a `plantuml` fence or a `plantuml` or `uml` directive. A diagram of any other type, in either language, has no element to name.
 - **An element** is a box, an arrow or a group, named `box`, `arrow` or `subgraph` whatever the type of the diagram.
 
 | First statement | `box` | `arrow` | `subgraph` |
@@ -446,9 +446,9 @@ Result: the whole diagram is highlighted, with an open thread from Ada.
 | `stateDiagram`, `stateDiagram-v2` | A simple state | A transition | A composite state, which is not also a box |
 | `erDiagram` | An entity | A relationship | A `subgraph` |
 
-- **Not elements** are: an invisible link (`~~~`); notes and the links that tie them; the `alt`, `loop`, `opt` and other blocks of a sequence, its activation bars, lifelines and title; the `[*]`, `<<choice>>`, `<<fork>>` and `<<join>>` points of a state diagram and the regions of a concurrent state; a `box` without colour or title; the interface circle of a class diagram. The arrows of these points are elements, with `[*]` or the id of the point as their end, and so is the link of an interface circle, whose end is the name the source writes (`bar ()-- foo` goes from `bar` to `foo`). The outer namespace `A` that Mermaid draws for `namespace A.B` is not an element.
-- **The source of the diagram** is the content of its block: the fence, the option lines and the indentation of a container are not counted. Blank lines at the start of a `mermaid` fence are counted. In a directive the source starts at its first line that is not blank, after the option lines: the blank lines before it are not counted. The source of a diagram file is the whole text of the file, from its line 1.
-- **The label of an arrow** is, in a flowchart, the text its link carries, when it is not blank, written as `-->|yes|` or as `-- yes -->`, and the same with `==` and `-.`. In the other types, it is the text after the colon of its statement, and the stored text of a labelled arrow starts with that colon.
+- **Not elements** of a Mermaid diagram are: an invisible link (`~~~`); notes and the links that tie them; the `alt`, `loop`, `opt` and other blocks of a sequence, its activation bars, lifelines and title; the `[*]`, `<<choice>>`, `<<fork>>` and `<<join>>` points of a state diagram and the regions of a concurrent state; a `box` without colour or title; the interface circle of a class diagram. The arrows of these points are elements, with `[*]` or the id of the point as their end, and so is the link of an interface circle, whose end is the name the source writes (`bar ()-- foo` goes from `bar` to `foo`). The outer namespace `A` that Mermaid draws for `namespace A.B` is not an element.
+- **The source of the diagram** is the content of its block: the fence, the option lines and the indentation of a container are not counted. Blank lines at the start of a `mermaid` or `plantuml` fence are counted. In a directive the source starts at its first line that is not blank, after the option lines: the blank lines before it are not counted. The source of a diagram file is the whole text of the file, from its line 1.
+- **The label of an arrow** is, in a flowchart, the text its link carries, when it is not blank, written as `-->|yes|` or as `-- yes -->`, and the same with `==` and `-.`. In the other types, those of PlantUML included, it is the text after the colon of its statement, and the stored text of a labelled arrow starts with that colon.
 
 The target is `<target kind="diagram" diagram="1" element="box" id="B" start="2:19" end="2:26">`, then the text of the element, then `</target>`. It has no other attribute than the ones below, each once.
 
@@ -464,6 +464,21 @@ The target is `<target kind="diagram" diagram="1" element="box" id="B" start="2:
   - for a box of another type, what gives the label the diagram draws, without its id (`as Alice`, `["Living being"]`, `: Waiting for a reply`), else its id, at its first mention;
   - for an arrow of another type, its label with the colon (`: Hello`), else the link between its ends (`-->`, `||--o{`), cardinalities included;
   - for a group of another type, its title when it is written apart from its id, else what follows its keyword.
+
+**The elements of a PlantUML diagram.** Its source says what an element is, not its drawing: a composite state or a `node N { }` with nothing inside is a group, though it can be drawn as a box. Only the first page of the first `@startuml` block is read.
+
+| Type | `box` | `arrow` | `subgraph` |
+| --- | --- | --- | --- |
+| Sequence | A participant of any keyword (`participant`, `actor`, `database`), declared or only named by a message | A message: to oneself, from or to the outside, or inside a block included | A `box` frame with a title or a colour |
+| Class | A class, an interface, an enum | A relation | A `package` or a `namespace` |
+| State | A simple state | A transition | A composite state, which is not also a box |
+| Component, use case, deployment | A component, an interface, an actor, a use case, a node, without braces | A link | A frame with braces: `package`, `node`, `cloud`, `database`, `folder`, `frame`, `rectangle`, `component` |
+
+- **The id** is the name of the element without the signs around it: `First step` for `[First step]`, `Pay` for `(Pay)`, `User` for `:User:`, `fc` for `[First step] as fc`. It is the name as written, without the names of the frames around it. A `box` frame of a sequence has no id, and no arrow has one.
+- **The ends of an arrow** are in the order the source writes them, also for `A <- B`. An end that is not an element keeps the name the source gives it: `[*]`; the name of a `<<choice>>`, `<<fork>>`, `<<join>>`, `<<end>>`, `diamond` or port; the name of an interface circle (`bar ()-- foo` goes from `bar` to `foo`); and for a message from or to the outside, the outside sign: `[`, `]` or `?`.
+- **The text** of a box is what gives the label the diagram draws, when it is written apart from the id (`"Long name"` in `class "Long name" as L`, `[First step]` in `[First step] as fc`), else its id, at its first mention. The text of an arrow is its label with the colon (`: Hello`), else the link between its ends (`-->`, `<|--`, `"1" *-- "many"`), without the outside sign. The text of a group is its title when it is written apart from its id, else what follows its keyword.
+- **What the source does not write** is no element: what an `!include` brings, what is written in the body of a `!procedure`, `!function`, `!definelong`, `!while` or `!foreach`, and an element whose name, end or label comes from a variable, a `!define` or a call. The elements written around them are named as usual.
+- **Not elements** of a PlantUML diagram are: notes and the links to them; the `alt`, `loop`, `opt` and other blocks of a sequence, `ref`, separators, activation bars, lifelines, titles, headers, footers and legends; `return`; the `[*]` points and the regions of a concurrent state; a `box` without title or colour; the `<<choice>>`, `<<fork>>`, `<<join>>` and `<<end>>` points and the ports of a component; a hidden link; and the interface circle that a link makes (an interface that is declared, `() bar`, is a box). Three parts of a class diagram are not elements either: a `diamond`; the outer frame `N` of `namespace N.sub`, while `N.sub` is a group; and a relation cut by an association class, with the association (in `A -- B` with `(A, B) .. C`, neither line is an element).
 
 **Finding the element.** A tool that reads a thread with a diagram target looks in the source of the diagram of that rank between the markers, and nowhere else, among the elements of the same kind (`element`). This rule is for diagram elements only.
 
@@ -527,6 +542,32 @@ Result: the message "Not yet" of the diagram is highlighted, with an open thread
 #### Example 28
 
 ````markdown
+<!-- COMMENT:t_2b3c4d5e:start -->
+
+```plantuml
+@startuml
+participant "Web shop" as Shop
+User -> Shop : Order
+@enduml
+```
+
+<!-- COMMENT:t_2b3c4d5e:end -->
+
+<!-- COMMENT:t_2b3c4d5e:thread
+<target kind="diagram" diagram="1" element="box" id="Shop" start="2:13" end="2:22">
+"Web shop"
+</target>
+<comment id="c_6d7e8f9a" name="Ada" date="2026-12-29T10:00:00.000Z">
+Which shop is this?
+</comment>
+-->
+````
+
+Result: the participant "Web shop" of the diagram is highlighted, with an open thread from Ada.
+
+#### Example 29
+
+````markdown
 Not a thread: `<!-- COMMENT:t_1e2f3a4b:start -->`.
 
 ```
@@ -538,7 +579,7 @@ Result: the page shows the two marker texts as code, and no thread.
 
 **Invalid forms.** A thread that breaks a rule above is not a valid thread. This page says no more about what a tool shows for it: that is the behaviour of the tool, not the format. Three examples follow, each with the rule it breaks.
 
-#### Example 29
+#### Example 30
 
 ````markdown
 Some <!-- COMMENT:t_2f3a4b5c:start -->words here.
@@ -552,7 +593,7 @@ No end marker.
 
 Result: this is not a valid thread, because the end marker is missing.
 
-#### Example 30
+#### Example 31
 
 ````markdown
 Some <!-- COMMENT:t_3a4b5c6d:start -->words<!-- COMMENT:t_3a4b5c6d:end --> here.
@@ -566,7 +607,7 @@ No date.
 
 Result: this is not a valid thread, because the message has no date.
 
-#### Example 31
+#### Example 32
 
 ````markdown
 <!-- COMMENT:t_4b5c6d7e:start -->
@@ -589,7 +630,7 @@ Why one?
 
 Result: this is not a valid thread, because the target comes after a message.
 
-The first three things that version 0.2 does not define are: a target on an element of a diagram of any other type; a thread on an image from the web; and how a tool finds a passage of code again once the code above it has changed, since a stored position is the one at the time of writing.
+The first three things that version 0.2 does not define are: a target on an element of any other diagram; a thread on an image from the web; and how a tool finds a passage of code again once the code above it has changed, since a stored position is the one at the time of writing.
 
 ## Extensions
 
@@ -597,7 +638,7 @@ The first three things that version 0.2 does not define are: a target on an elem
 
 Two or more consecutive items of one list, bulleted or numbered, that each start with `( )`, `(x)` or `(X)` followed by a space or a tab, form a radio group. `(x)` and `(X)` both select the option. A blank line between two items ends the group. A group has at most one selected option: two selected options in one group are not valid CFM.
 
-#### Example 32
+#### Example 33
 
 ````markdown
 Fix direction:
@@ -609,7 +650,7 @@ Fix direction:
 
 Result: three round options labelled by the line "Fix direction:", the first one selected.
 
-#### Example 33
+#### Example 34
 
 ````markdown
 - ( ) Only one option
@@ -617,7 +658,7 @@ Result: three round options labelled by the line "Fix direction:", the first one
 
 Result: the text "( ) Only one option" stays plain text in a list, and there is no radio button.
 
-#### Example 34
+#### Example 35
 
 ````markdown
 Pick one:
@@ -634,7 +675,7 @@ Result: the numbered list is one radio group of two options with the second sele
 
 `[ ]`, `[x]` or `[X]` in a paragraph, a table cell, the body of a directive or the title of an admonition is a checkbox; `[x]` and `[X]` are checked. It stays text in a heading, in code, when its bracket is escaped and in the text of a link.
 
-#### Example 35
+#### Example 36
 
 ````markdown
 Ready? [x] yes [ ] no
@@ -647,7 +688,7 @@ Ready? [x] yes [ ] no
 
 Result: the paragraph shows a checked box before "yes" and an unchecked box before "no", and the table shows a checked box then an unchecked one.
 
-#### Example 36
+#### Example 37
 
 ````markdown
 ## [ ] Heading
@@ -661,7 +702,7 @@ Result: the page shows no checkbox: the brackets are text in the heading, in the
 
 A `span` whose `style` holds a `color` or a `background-color` shows that colour. The accepted colours are names such as `red`, hexadecimal forms such as `#f00`, `rgb()`, `rgba()`, `hsl()` and `hsla()` with valid numbers, and `currentcolor`. Any other declaration in the style is removed, and so is a colour that is not accepted: the text stays.
 
-#### Example 37
+#### Example 38
 
 ````markdown
 <span style="color: #f00; background-color: rgba(0,0,0,50%)">Red on grey</span>
@@ -669,7 +710,7 @@ A `span` whose `style` holds a `color` or a `background-color` shows that colour
 
 Result: the text "Red on grey" is red on a half-transparent black background.
 
-#### Example 38
+#### Example 39
 
 ````markdown
 <span style="color: red; position: fixed">Kept</span> and <span style="color: red !important">plain</span>
@@ -681,7 +722,7 @@ Result: "Kept" is red, and "plain" has no colour, because its colour is not acce
 
 A lower-case tag alone on its line, made of letters, digits, hyphens and underscores, with a matching closing tag, makes a titled panel around the Markdown between the tags. Panels can be nested. A tag with attributes, a self-closing tag, an upper-case tag, an unpaired tag and the common HTML block tags never make a panel.
 
-#### Example 39
+#### Example 40
 
 ````markdown
 <context>
@@ -693,7 +734,7 @@ See **the plan** and [a link](https://example.com).
 
 Result: a panel titled "<context>" holds the sentence, with the words "the plan" in bold and a link.
 
-#### Example 40
+#### Example 41
 
 ````markdown
 <context>
@@ -707,7 +748,7 @@ Result: the tag and its text show as text, and there is no panel.
 
 `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` and `> [!CAUTION]` start an alert as GitHub shows it. The alert ends at the first line that is not part of the quote.
 
-#### Example 41
+#### Example 42
 
 ````markdown
 > [!WARNING]
@@ -720,7 +761,7 @@ Result: a warning panel that holds the text "The migration is not reversible."
 
 `[TOC]` or `[[_TOC_]]` alone on a line shows the table of contents of the document. The `contents` directive of the MyST module does the same, with options.
 
-#### Example 42
+#### Example 43
 
 ````markdown
 [TOC]
@@ -736,7 +777,7 @@ Result: a table of contents that lists "First" and "Second".
 
 `[[name]]` links to the file called `name`, and `[[name|label]]` shows `label`.
 
-#### Example 43
+#### Example 44
 
 ````markdown
 See [[related|the related note]].
@@ -748,7 +789,7 @@ Result: the text "the related note" is a link.
 
 An `svg` fence, or a raw `<svg>` block, draws the SVG on the page. Scripts and event handlers are removed from the drawing. An `<svg>` in the middle of a sentence is not drawn.
 
-#### Example 44
+#### Example 45
 
 ````markdown
 ```svg
@@ -764,7 +805,7 @@ Result: a blue rectangle is drawn.
 
 CFM supports the following [MyST](https://mystmd.org/guide) syntax. Only the behaviour shown here is part of CFM.
 
-#### Example 45
+#### Example 46
 
 ````markdown
 :::{tip} Rollout order
@@ -774,7 +815,7 @@ Ship the reader first, then the writer.
 
 Result: a tip panel titled "Rollout order" that holds the sentence.
 
-#### Example 46
+#### Example 47
 
 ````markdown
 :::{note} Assumptions
@@ -785,7 +826,7 @@ The pilot team has five people.
 
 Result: a note titled "Assumptions" that is folded, and shows its sentence when opened.
 
-#### Example 47
+#### Example 48
 
 ````markdown
 ::::{tab-set}
@@ -800,7 +841,7 @@ Second tab.
 
 Result: two tabs, "One" and "Two", the first showing "First tab."
 
-#### Example 48
+#### Example 49
 
 ````markdown
 :::{figure} files/settings.svg
@@ -813,7 +854,7 @@ The settings page.
 
 Result: a picture of the settings page, 200 pixels wide, with the caption "The settings page."
 
-#### Example 49
+#### Example 50
 
 ````markdown
 ```{code-block} python
@@ -827,7 +868,7 @@ def area(width, height):
 
 Result: a code block with the caption "area.py", the Python code and line numbers.
 
-#### Example 50
+#### Example 51
 
 ````markdown
 ```{list-table}
@@ -842,7 +883,7 @@ Result: a code block with the caption "area.py", the Python code and line number
 
 Result: a table with the header cells "Step" and "Time" and one row, "Backend" and "120 ms".
 
-#### Example 51
+#### Example 52
 
 ````markdown
 The area is $w \times h$.
@@ -854,7 +895,7 @@ $$
 
 Result: the sentence shows a formula inline, and the second formula stands on its own line.
 
-#### Example 52
+#### Example 53
 
 ````markdown
 (goal)=
@@ -865,7 +906,7 @@ Back to {ref}`the goal <goal>`, press {kbd}`Ctrl+S`.
 
 Result: the text "the goal" is a link to the heading, and "Ctrl+S" is a key cap.
 
-#### Example 53
+#### Example 54
 
 ````markdown
 Term
@@ -878,7 +919,7 @@ A claim.[^1]
 
 Result: the term "Term" has the definition "Its definition.", and the claim ends with a numbered mark that leads to the note "The source."
 
-#### Example 54
+#### Example 55
 
 ````markdown
 ```{include} files/included.md
@@ -887,7 +928,7 @@ Result: the term "Term" has the definition "Its definition.", and the claim ends
 
 Result: the page shows the paragraph "This paragraph comes from another file."
 
-#### Example 55
+#### Example 56
 
 ````markdown
 ```{toctree}
@@ -897,7 +938,7 @@ files/part-one
 
 Result: the page lists the document "Part one" as a link.
 
-#### Example 56
+#### Example 57
 
 ````markdown
 ```{contents}
@@ -915,7 +956,7 @@ Result: a table of contents that lists "First" and not "Second".
 
 CFM supports these diagram and chart languages: [Mermaid](https://mermaid.js.org/), [PlantUML](https://plantuml.com/), [Vega-Lite](https://vega.github.io/vega-lite/), [Vega](https://vega.github.io/vega/), [Excalidraw](https://excalidraw.com/) and [draw.io](https://www.drawio.com/). A diagram is written in a fence, in a directive with a body, in a directive with a file, or as an image link alone in its paragraph. The options `:alt:`, `:width:`, `:align:`, `:caption:` and `:label:` are shared; `:page:` is for draw.io.
 
-#### Example 57
+#### Example 58
 
 ````markdown
 ```mermaid
@@ -926,7 +967,7 @@ flowchart LR
 
 Result: a diagram of three boxes, "Draft", "Review" and "Publish", joined by arrows.
 
-#### Example 58
+#### Example 59
 
 ````markdown
 ```plantuml
@@ -939,7 +980,7 @@ Bob --> Ada : Yes
 
 Result: a sequence diagram of two participants, Ada and Bob, with two messages.
 
-#### Example 59
+#### Example 60
 
 ````markdown
 ```vega-lite
@@ -959,7 +1000,7 @@ Result: a sequence diagram of two participants, Ada and Bob, with two messages.
 
 Result: a bar chart of two bars, for "Jan" and "Feb".
 
-#### Example 60
+#### Example 61
 
 ````markdown
 ```{vega-lite} files/sales.vl.json
@@ -970,7 +1011,7 @@ Result: a bar chart of two bars, for "Jan" and "Feb".
 
 Result: a bar chart of three bars, read from a file, with the description "Sales by month".
 
-#### Example 61
+#### Example 62
 
 ````markdown
 ![The flow](files/flow.mmd)
@@ -978,7 +1019,7 @@ Result: a bar chart of three bars, read from a file, with the description "Sales
 
 Result: a diagram of three boxes joined by arrows, read from a file.
 
-#### Example 62
+#### Example 63
 
 ````markdown
 ```{excalidraw} files/flow.excalidraw
@@ -988,7 +1029,7 @@ Result: a diagram of three boxes joined by arrows, read from a file.
 
 Result: a hand-drawn flow diagram, read from a file.
 
-#### Example 63
+#### Example 64
 
 ````markdown
 ```{drawio} files/flow.drawio
@@ -1002,7 +1043,7 @@ Result: a flow diagram of boxes joined by arrows, read from a file.
 
 A document may start with front matter: a YAML mapping between two lines of `---` at the top of the file. A tool shows it as a table of properties. The `type` of the front matter names a schema of [OKF-Schema](https://github.com/okf-tools/okf), which is looked for in a `_schema` folder, from the folder of the document up to the root of the workspace. A schema may declare that a field holds links to other documents. A field of the front matter shows in the text between backticks with a leading `= `, as in `= this.title`.
 
-#### Example 64
+#### Example 65
 
 ````markdown
 ---
@@ -1017,7 +1058,7 @@ The status is `= this.status`.
 
 Result: a table of the properties "title" and "status", and the text "The status is draft."
 
-#### Example 65
+#### Example 66
 
 ````markdown
 ---
