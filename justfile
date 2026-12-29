@@ -154,15 +154,15 @@ dev-ci STAGE="":
 # Upgrade dependencies from npmjs.org and PyPI and refresh the development environment.
 update:
     fnm install
-    {{ npm }} exec --yes --package=npm-check-updates -- ncu --upgrade --reject @types/node,@types/vscode,@types/vscode-min --registry https://registry.npmjs.org/
+    {{ npm }} exec --no -- ncu --upgrade --reject @types/node,@types/vscode,@types/vscode-min --registry https://registry.npmjs.org/
     rm -rf node_modules package-lock.json
     {{ npm }} install --package-lock-only --ignore-scripts
     {{ npm }} install --save-dev @types/node@24 --package-lock-only --ignore-scripts
     {{ npm }} ci
-    {{ npm }} exec --yes --package=npm-check-updates -- ncu --upgrade --removeRange --cwd examples/embed-vite --registry https://registry.npmjs.org/
+    {{ npm }} exec --no -- ncu --upgrade --removeRange --cwd examples/embed-vite --registry https://registry.npmjs.org/
     rm -rf examples/embed-vite/node_modules examples/embed-vite/package-lock.json
     {{ npm }} --prefix examples/embed-vite install --ignore-scripts
-    {{ npm }} exec --yes --package=npm-check-updates -- ncu --upgrade --removeRange --cwd .github/release-tools --registry https://registry.npmjs.org/
+    {{ npm }} exec --no -- ncu --upgrade --removeRange --cwd .github/release-tools --registry https://registry.npmjs.org/
     rm -rf .github/release-tools/node_modules .github/release-tools/package-lock.json
     {{ npm }} --prefix .github/release-tools install --package-lock-only --ignore-scripts
     uv sync --upgrade --group docs --group release --group requirements
