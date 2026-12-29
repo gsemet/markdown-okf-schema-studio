@@ -258,10 +258,18 @@ test("the examples that show charts and diagrams in theme colours name no colour
   const section = next < 0 ? rest : rest.slice(0, next);
   const examples = [...section.matchAll(/^(`{4,})markdown\n([\s\S]*?)\n\1$/gmu)].map((match) => match[2]!);
   assert.ok(examples.length >= 5, `the section holds ${examples.length} examples, expected the five chart and diagram kinds`);
-  // The theme picks every colour: no hex, no rgb()/hsl(), no named scheme, no colour property or Mermaid theme and class colour.
-  const colour = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(|\bscheme\b|"(?:fill|stroke|color|background)"\s*:\s*"|\bthemeVariables\b|\bclassDef\b|%%\{|\b(?:fill|stroke|color)\s*:\s*["'#a-z]/iu;
-  for (const example of examples) {
-    assert.doesNotMatch(example, colour, `a colour in an example: ${example.split("\n")[1]}`);
+  // The theme picks every colour: no hex, no rgb()/hsl(), no named scheme, no colour property or Mermaid theme and class colour,
+  // and no colour value in a flow map (`fill: {value: ...}`).
+  const colour = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(|\bscheme\b|"(?:fill|stroke|color|background)"\s*:\s*"|\bthemeVariables\b|\bclassDef\b|%%\{|\b(?:fill|stroke|color)\s*:\s*["'#a-z]|\b(?:fill|stroke|color|background)["']?\s*:\s*\{[^{}\n]*\bvalue["']?\s*:/iu;
+  // The one exception: text on a coloured mark needs its own colour, so the labels of the Vega treemap are black.
+  const treemapLabelFill = "fill: {value: black}";
+  assert.match(treemapLabelFill, colour, "the guard sees a colour in a flow map");
+  const treemap = examples.findIndex((example) => /^```vega\n[\s\S]*\btype: treemap\b/u.test(example));
+  assert.ok(treemap >= 0, "the section holds a Vega treemap example");
+  assert.equal(examples[treemap]!.split(treemapLabelFill).length, 2, "the Vega treemap sets the fill of its labels once");
+  for (const [index, example] of examples.entries()) {
+    const checked = index === treemap ? example.replace(treemapLabelFill, "") : example;
+    assert.doesNotMatch(checked, colour, `a colour in an example: ${example.split("\n")[1]}`);
   }
 });
 

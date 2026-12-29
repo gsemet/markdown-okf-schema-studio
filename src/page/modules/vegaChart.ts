@@ -112,9 +112,16 @@ export function vegaLiteConfig(theme: ChartTheme): Record<string, unknown> {
   return { ...config, mark: { ...(config.mark as Record<string, unknown>), tooltip: true } };
 }
 
-/** The config given to `vega.parse` for a full Vega chart: no mark tooltip, a spec defines its own. */
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-022
+/**
+ * The config given to `vega.parse` for a full Vega chart: no mark tooltip, a spec defines its own.
+ * Vega reads `fill`, not `color`, on a text mark (its own default is black), so text takes the
+ * foreground of the page as its `fill`.
+ */
 export function vegaConfig(theme: ChartTheme): Record<string, unknown> {
-  return { ...chartConfig(theme), ...vegaMarkColours(theme) };
+  const config = chartConfig(theme);
+  const text = { ...(config.text as Record<string, unknown>), fill: theme.foreground };
+  return { ...config, ...vegaMarkColours(theme), text };
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-021

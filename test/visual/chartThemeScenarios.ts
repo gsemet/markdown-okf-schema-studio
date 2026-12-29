@@ -32,7 +32,7 @@ export const CHART_THEME_SCENARIOS: ScenarioDefinition[] = [
     theme: "light",
     ...COMMON,
     description: "Light theme, 900 px pane: the examples of the writing skill draw in the theme's colours: the heatmap runs from the low end of its ramp to "
-      + "the accent with a matching legend, the treemaps are not near-black, the Sankey holds no Tableau10 colour, and the tree's links are muted.",
+      + "the accent with a matching legend, the treemaps are not near-black, the Sankey holds no Tableau10 colour, and the tree's links are muted and reach their nodes, its labels in the text colour.",
   },
   {
     // @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S1
@@ -42,7 +42,7 @@ export const CHART_THEME_SCENARIOS: ScenarioDefinition[] = [
     theme: "dark",
     ...COMMON,
     description: "Dark theme, 900 px pane: the examples of the writing skill draw in the theme's colours: the heatmap runs from the low end of its ramp to "
-      + "the accent with a matching legend, the treemaps are not near-black, the Sankey holds no Tableau10 colour, and the tree's links are muted.",
+      + "the accent with a matching legend, the treemaps are not near-black, the Sankey holds no Tableau10 colour, and the tree's links are muted and reach their nodes, its labels in the text colour.",
   },
   {
     // @tests_req SwRS-MDOKFSTUDIO-DIAG-027#S1
@@ -55,7 +55,7 @@ export const CHART_THEME_SCENARIOS: ScenarioDefinition[] = [
     fullPage: false,
     exportHtml: true as const,
     description: "Dark theme, 900 px pane, and the exported file opened with JavaScript off: the heatmap legend gradient refers to a gradient of the file "
-      + "and runs from the low end of the ramp to the accent, the treemap is not near-black, the Sankey holds no Tableau10 colour and the tree's links are muted, as in the preview.",
+      + "and runs from the low end of the ramp to the accent, the treemap is not near-black, the Sankey holds no Tableau10 colour and the tree's links and labels are as in the preview.",
   },
   {
     // @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S1

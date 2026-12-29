@@ -195,12 +195,55 @@ test("the subtitle takes the label colour, discrete x labels are horizontal, and
   assert.equal("tooltip" in config.mark, false);
 });
 
-/** The `font-size` of the SVG text elements whose content is `label`. */
-function sizesOf(svg: string, label: string): string[] {
+/** The opening tags of the SVG text elements whose content is `label`. */
+function textTagsOf(svg: string, label: string): string[] {
   return [...svg.matchAll(/<text[^>]*>/gu)]
     .filter((match) => svg.slice(match.index + match[0].length).startsWith(label))
-    .map((match) => /font-size="([\d.]+)/u.exec(match[0])?.[1] ?? "");
+    .map((match) => match[0]);
 }
+
+/** The `font-size` of the SVG text elements whose content is `label`. */
+function sizesOf(svg: string, label: string): string[] {
+  return textTagsOf(svg, label).map((tag) => /font-size="([\d.]+)/u.exec(tag)?.[1] ?? "");
+}
+
+/** The `fill` of the SVG text elements whose content is `label`. */
+function fillsOf(svg: string, label: string): string[] {
+  return textTagsOf(svg, label).map((tag) => /\sfill="([^"]+)"/u.exec(tag)?.[1] ?? "");
+}
+
+/** A full Vega spec with one text mark, "Node label", with `encode` added to it and `config` to the spec. */
+function textMarkSpec(encode: Record<string, unknown> = {}, config?: Record<string, unknown>): string {
+  const enter = { x: { value: 10 }, y: { value: 10 }, text: { value: "Node label" }, ...encode };
+  return JSON.stringify({ width: 120, height: 80, ...(config ? { config } : {}), marks: [{ type: "text", encode: { enter } }] });
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S1
+test("a full Vega text mark with no colour is drawn in the page foreground and font, in light and dark", async () => {
+  for (const theme of [LIGHT, DARK]) {
+    const svg = await drawChart("vega", textMarkSpec(), theme);
+    assert.deepEqual(fillsOf(svg, "Node label"), [theme.foreground]);
+    assert.match(textTagsOf(svg, "Node label")[0]!, /font-family="sans-serif"/u);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S1
+test("the fill of a full Vega text mark and the config.text.fill of the spec win over the foreground", async () => {
+  const fillOf = async (spec: string): Promise<string[]> => fillsOf(await drawChart("vega", spec, DARK), "Node label");
+  const marked = { fill: { value: "#ff00aa" } };
+  const configured = { text: { fill: "#00aa55" } };
+  assert.deepEqual(await fillOf(textMarkSpec(marked)), ["#ff00aa"]);
+  assert.deepEqual(await fillOf(textMarkSpec({}, configured)), ["#00aa55"]);
+  assert.deepEqual(await fillOf(textMarkSpec(marked, configured)), ["#ff00aa"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-022#S1
+test("the default fill of text marks is in the full Vega config only", () => {
+  const text = { color: LIGHT.foreground, font: LIGHT.fontFamily };
+  assert.deepEqual((vegaConfig(LIGHT) as Record<string, unknown>).text, { ...text, fill: LIGHT.foreground });
+  assert.deepEqual((vegaLiteConfig(LIGHT) as Record<string, unknown>).text, text);
+  assert.deepEqual((chartConfig(LIGHT) as Record<string, unknown>).text, text);
+});
 
 const COLOURED = {
   data: { values: [{ category: "A", amount: 28, kind: "Legend entry" }, { category: "B", amount: 55, kind: "Other entry" }] },
