@@ -211,3 +211,57 @@ test("Auto measures an image paragraph again when its second image changes to a 
       await browser.close();
     }
   });
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-022#S11
+test("Auto adds the probes of all tables before it reads one, and serialises once an element that did not change",
+  { timeout: 120_000 }, async (t) => {
+    const pagePath = await buildPage(body("second"));
+    const browser = await launch(t);
+    if (!browser) return;
+    try {
+      const page = await openPage(browser, pagePath);
+      await page.evaluate(() => {
+        const probes: string[] = [];
+        // A serialisation reads the attributes of the element once.
+        const serialised: string[] = [];
+        Object.assign(window, { __probes: probes, __serialised: serialised });
+        const isProbe = (node: Node): boolean => node.nodeName === "SPAN" && /^0+$/u.test(node.textContent ?? "");
+        const append = Node.prototype.appendChild;
+        Node.prototype.appendChild = function <T extends Node>(this: Node, child: T): T {
+          if (isProbe(child)) probes.push("added");
+          return append.call(this, child) as T;
+        };
+        const rect = Element.prototype.getBoundingClientRect;
+        Element.prototype.getBoundingClientRect = function (this: Element): DOMRect {
+          if (isProbe(this)) probes.push("read");
+          return rect.call(this);
+        };
+        const attributes = Object.getOwnPropertyDescriptor(Element.prototype, "attributes")!.get!;
+        Object.defineProperty(Element.prototype, "attributes", {
+          configurable: true,
+          get(this: Element) {
+            if (this.parentElement?.id === "sphinx-myst-preview-content") serialised.push(this.tagName);
+            return attributes.call(this) as NamedNodeMap;
+          },
+        });
+      });
+      const taken = (name: "__probes" | "__serialised"): Promise<string[]> => page.evaluate(
+        (key) => (window as unknown as Record<string, string[]>)[key]!.splice(0), name);
+
+      await auto(page);
+      assert.deepEqual(await taken("__probes"), ["added", "added", "read", "read"]);
+      await taken("__serialised");
+
+      // A change of height and nothing else: one layout pass, which measures no candidate.
+      await page.evaluate(() => {
+        const spacer = document.createElement("div");
+        spacer.style.height = "50px";
+        document.getElementById("sphinx-myst-preview-content")!.append(spacer);
+      });
+      await rest(page);
+      assert.deepEqual((await taken("__serialised")).sort(), ["PRE", "TABLE", "TABLE"]);
+      assert.deepEqual(await taken("__probes"), [], "no table is measured");
+    } finally {
+      await browser.close();
+    }
+  });

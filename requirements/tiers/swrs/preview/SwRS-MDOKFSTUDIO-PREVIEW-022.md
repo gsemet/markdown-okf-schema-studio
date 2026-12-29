@@ -36,6 +36,8 @@ scenarios:
   title: Nested blocks keep their Margin layout
 - id: S10
   title: Image paragraphs
+- id: S11
+  title: The Auto mode groups its measures
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -154,6 +156,13 @@ Auto, a 700 px column and a 1000 px pane (available area 968 px). A top-level pa
 | A paragraph holding a 900 px image inside a `span` | Not marked wide (only a bare or linked image counts) |
 | Several images in the widened paragraph, in a real browser | Each image keeps its aspect ratio (rendered height / width equals natural height / width within 1 px) and none is wider than the paragraph |
 
+### Scenario S11 (boundary): The Auto mode groups its measures
+
+- GIVEN Auto and a page with several tables
+- WHEN the widths are measured
+- THEN the character widths of all tables are read after all their probes are added, one layout for the pass
+- AND a pass where nothing changed reads the content of each measured element once
+
 ### Verification notes
 - Method: test/page/runtimePageControls.test.ts (wide table and oversized block, column off the centre, table-of-contents column, elements kept in the column, resize): unit tests T10 only elements wider than the column are flagged; T10b a wide element is centred on the available area; T10b a narrow element is not flagged; T10b with the TOC open the available area, its centre and the cap exclude the TOC column (the reserve is published by the CSS for panes of 760 px and more); T10b a wide table gets its fractional max-content width rounded up, so no cell wraps; T10b a table with row handles keeps their room left of it when it breaks out; T10b a layout pass in Auto keeps the sideways scroll of a wide table (re-measure keeps the sideways scroll); T10 the saved width mode applies at startup and an edited element keeps the column. The relative-size path is verified by inspection of widthMode.ts; the stabilizeLayout, content patch and toolbar callbacks are verified by inspection.
 - Method: test/page/runtimePageControls.test.ts (A code block fits its longest line, and the gain of 1 px): unit tests `T10b: a code block that breaks out is widened by its border too`, `T10b: a captioned code block breaks out through its inner code`, `T10b: a code block that overflows by 1 px still breaks out, a table that gains 1 px does not`, `T10b: a code block that fits is not marked at a fractional width`, `T10b: a code block wider than the available area is capped` and `T10b: a Mermaid figure is not a code block`.
@@ -168,6 +177,7 @@ Auto, a 700 px column and a 1000 px pane (available area 968 px). A top-level pa
 - Method: test/visual/capture_width_scroll.py (re-measure keeps the sideways scroll): visual scenario v91 (Auto, edit mode, 656 px: the wide table scrolled to its end keeps its scrollLeft after a cell editor closes and after a 3 px pane resize).
 - Method: test/page/widthModeScenarios.test.ts (relative sizes, Mermaid wrapper, layout triggers): images sized 50%, 20em and 3rem are not marked wide; a Mermaid diagram wrapper wider than the column breaks out; a pane resize and the toolbar collapse measure again. The content patch, the image load and the table-of-contents toggle reach the same measure by call (contentPatch.ts, scrollCore.ts, runtime.ts) and are checked by inspection. The declared pixel width and the 1 px tolerance are tested in test/page/diagReq.layout.requirements.test.ts.
 - Method: test/page/widthVerdictsInChromium.test.ts (measured again when the layout changes, content patch rows, in a real browser): `Auto measures again only what a content update changed, and everything when its surroundings change`.
+- Method: test/page/widthVerdictsInChromium.test.ts, in a real browser: `Auto adds the probes of all tables before it reads one, and serialises once an element that did not change` (S11).
 - Criteria: The table cases (uncapped and rounded up, row handles, cell editor) are specified in SwRS-MDOKFSTUDIO-PREVIEW-025. Breakout equals the needed width minus the column, capped at the pane minus the TOC reserve minus 32 px (312 px and shift 72 px in the tested TOC layout); the breakout is the ceiling of the largest of scroll width, declared width, intrinsic width and box width, minus the column; for a code block (a top-level `pre`, or a `figure` whose direct child is a `pre`) the largest also includes the wrapper's box width minus the code box's client width plus its scroll width; only a direct child of the content is ever measured, a paragraph only when it holds no text and its images are each a direct child or alone in a direct-child link, measured from the largest size of its shown images (a `display: none` image adds nothing), a relative-sized image adding nothing, and skipped only when every image is relative-sized; a nested element is never marked, and no other nested element gets a container measured; marked elements never include an element whose source editor is open or a relative-sized figure, but do include a table whose cell editor is open, at the width it had before the editor opened (the same in every cell the editor moves to, and not marked when it fitted the column); no mark for a gain of 1 px or less (breakout 100 px for the declared case), except a code block whose code overflows, marked from a gain of 1 px; after the pass a code block that fits the available area has `scrollWidth <= clientWidth`; every listed event calls the width update; a re-measure leaves a sideways scroll at the same pixel offset, clamped to the new maximum.
 - The widened blocks are direct children of the page content, or a top-level paragraph that holds no text and only images, each one bare or alone in a link, widened to its widest image.
 - A code block is widened until its longest line fits with its right margin, its border and a caption bar included, so that it scrolls only beyond the available area.

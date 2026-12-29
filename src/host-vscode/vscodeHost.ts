@@ -48,6 +48,8 @@ export interface VscodeHost extends HostServices {
   assets(webview: Pick<vscode.Webview, "asWebviewUri" | "cspSource">, extensionUri: vscode.Uri | undefined): AssetResolver;
   /** The port's view of a VS Code text editor. */
   editorOf(editor: vscode.TextEditor): PairedEditor;
+  /** The Git user name is read again at its next use: the settings changed, or a preview opens. */
+  forgetGitUserNames(): void;
 }
 
 /** A VS Code range from a host-neutral one. */
@@ -252,10 +254,11 @@ function createVscodeUi(logger: Logger): HostUi {
 }
 
 /** Git through the optional built-in Git extension (no process is spawned). */
-function createVscodeVcsInfo(): VcsInfo {
+function createVscodeVcsInfo(): VcsInfo & { forgetUserNames(): void } {
   const headBaseline = createHeadBaseline<vscode.Uri>(() =>
     vscode.extensions.getExtension("vscode.git") as unknown as GitExtensionLike<vscode.Uri> | undefined);
   return {
+    forgetUserNames: () => headBaseline.forgetUserNames(),
     headText: (documentId, currentLength) => headBaseline.read(vscode.Uri.parse(documentId), currentLength),
     userName: (documentId) => headBaseline.userName(vscode.Uri.parse(documentId)),
     watchHead: (documentId, listener) => headBaseline.watch(vscode.Uri.parse(documentId), listener),
@@ -424,6 +427,7 @@ export function createVscodeHost(selections = new StudioSelections(), lines = ne
   const documents = createVscodeDocumentStore();
   const settingsFiles = createWorkspaceSettingsFiles();
   const logger = createVscodeLogger();
+  const vcs = createVscodeVcsInfo();
   return {
     capabilities: {
       undo: true,
@@ -445,7 +449,8 @@ export function createVscodeHost(selections = new StudioSelections(), lines = ne
     settingScopes: createVscodeSettingScopes(settingsFiles),
     workspace: createVscodeWorkspaceInfo(),
     ui: createVscodeUi(logger),
-    vcs: createVscodeVcsInfo(),
+    vcs,
+    forgetGitUserNames: () => vcs.forgetUserNames(),
     diagnostics: createVscodeDiagnostics(),
     logger,
     watcher: createVscodeWatcher(),

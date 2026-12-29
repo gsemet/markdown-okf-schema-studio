@@ -9,7 +9,7 @@ import { offsetNodeLines } from "./mystBlockTransforms";
 import { MYST_PARSE_OPTIONS, type MystEngine } from "./mystEngine";
 import { expandGithubAlertsWithLines, mapAlertSourceLines } from "./mystGithubAlerts";
 import { textifyNestedBlockBreaks } from "./mystNestedBlockBreaks";
-import type { MystNode } from "./mystNode";
+import { MAX_TREE_DEPTH, type MystNode } from "./mystNode";
 import { holdsElements } from "./mystRawHtml";
 import { advanceFence } from "../syntax/markdownSyntax";
 
@@ -132,17 +132,18 @@ function createContextAdmonition(
   };
 }
 
-function groupContextTagChildren(children: MystNode[]): MystNode[] {
+// Pairs of sibling tags nest one level per pair: past the depth the tree keeps, they stay text.
+function groupContextTagChildren(children: MystNode[], depth = 0): MystNode[] {
   const grouped: MystNode[] = [];
   for (let index = 0; index < children.length; index += 1) {
     const boundary = contextTagBoundary(children[index]);
-    if (boundary?.kind === "open" && boundary.name) {
+    if (boundary?.kind === "open" && boundary.name && depth < MAX_TREE_DEPTH) {
       const closingIndex = findContextTagClose(children, index, boundary.name);
       if (closingIndex !== undefined) {
         grouped.push(createContextAdmonition(
           children[index],
           children[closingIndex],
-          groupContextTagChildren(children.slice(index + 1, closingIndex)),
+          groupContextTagChildren(children.slice(index + 1, closingIndex), depth + 1),
         ));
         index = closingIndex;
         continue;

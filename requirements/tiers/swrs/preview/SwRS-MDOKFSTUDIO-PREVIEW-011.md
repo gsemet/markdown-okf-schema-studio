@@ -2,12 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-PREVIEW-011
 uuid: 286ca83a-9254-4659-83d8-a75f973da50b
-title: Parsing many directives and long lines stays fast with the same result
-description: When a document is parsed, Markdown OKF Studio SHALL take a time
-  for its directives that does not grow with their number times the size of the
-  document, and for its citations a time that grows in proportion to the length
-  of a long line, with the blank lines around each directive and the citations
-  unchanged.
+title: Directives, footnotes and long lines are parsed fast, same result
+description: When a document is parsed, Markdown OKF Studio SHALL take a
+  directive time that does not grow with their number times the document size, a
+  footnote time proportional to their number and a citation time proportional to
+  a long line, with directive blank lines, footnotes and citations unchanged.
 project: markdown-okf-schema-studio
 scope: preview
 req_lifecycle: proposed
@@ -25,6 +24,8 @@ scenarios:
   title: An unknown package version
 - id: S4
   title: A long line read by the citations rule
+- id: S5
+  title: A document with many footnotes
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -32,19 +33,20 @@ implemented_in_files:
 - scripts/myst-patches.mjs
 tested_in_files:
 - test/build/mystSourcePatches.test.ts
+- test/core/render/footnoteCost.test.ts
 - test/core/render/scanEquivalence.test.ts
 - test/core/render/wikiCitationCost.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
-## Parsing many directives and long lines stays fast with the same result
+## Directives, footnotes and long lines are parsed fast, same result
 
 ### Normative behavior
 
 When a document is parsed, Markdown OKF Studio SHALL take a time for its directives that does not
-grow with their number times the size of the document, and for its citations a time that grows in
-proportion to the length of a long line, with the blank lines around each directive and the citations
-unchanged.
+grow with their number times the size of the document, for its footnotes a time that grows in
+proportion to their number, and for its citations a time that grows in proportion to the length of a
+long line, with the blank lines around each directive, the footnotes and the citations unchanged.
 
 ### Scenario S1 (nominal): The parse time does not grow with the directives
 
@@ -61,7 +63,7 @@ unchanged.
 
 ### Scenario S3 (refusal): An unknown package version
 
-- GIVEN a markdown-it-myst version other than 1.1.0, or a file that does not match the expected code
+- GIVEN a version of a patched package other than the reviewed one (markdown-it-myst 1.1.0, markdown-it-footnote 4.0.0), or a file that does not match the expected code
 - WHEN the bundle is built or the package is loaded
 - THEN it fails with a message asking for a review of the patch, instead of patching blindly
 
@@ -72,10 +74,18 @@ unchanged.
 - THEN the work of the citations rule grows in proportion to the line
 - AND the citations are those of the unpatched package
 
+### Scenario S5 (boundary): A document with many footnotes
+
+- GIVEN a document with thousands of footnotes
+- WHEN it is parsed with markdown-it-footnote patched in memory
+- THEN the number of tokens copied for each note does not grow with the number of notes
+- AND the tokens are those of the unpatched package
+
 ### Verification notes
 
-- Method: Unit tests in test/build/mystSourcePatches.test.ts build a scratch install under os.tmpdir() with pristine copies of the three patched packages, bundle a probe with the esbuild plugin and run it with the Node load hook, then count the line splits of a parse; a changed version or content must fail the build.
+- Method: Unit tests in test/build/mystSourcePatches.test.ts build a scratch install under os.tmpdir() with pristine copies of the patched packages, bundle a probe with the esbuild plugin and run it with the Node load hook, then count the line splits of a parse; a changed version or content must fail the build.
 - Method: Unit tests in test/core/render/wikiCitationCost.test.ts count, without a clock, the characters that the address check and the citation expression read, at two sizes of line, and the count for each character stays the same when the line doubles; a comparison test in test/core/render/scanEquivalence.test.ts gives the tokens of the unpatched package file on generated texts (S4).
+- Method: test/core/render/footnoteCost.test.ts counts the tokens copied for each note at two numbers of notes and gives the tokens of the unpatched package file on generated texts; test/build/mystSourcePatches.test.ts covers the patch in the bundle and the load hook, and the refusal of another version or content (S5).
 - Criteria: Without the plugin the package splits the source once per directive fence (5) and cannot resolve markdown-it/lib/common/utils.js; with it the source is split once, the tightness values are identical, the imports resolve to utils.mjs, and neither the scratch copy nor the real node_modules is written. The parse time at 55k lines (bench-render.mjs) fell from 2.5 s to 0.46 s.
 
 ### Known issues

@@ -93,8 +93,10 @@ export class StudioActivation {
     this.studioLines.pending.bindLiveSessions((uri, line, column) => this.giveLineToLiveStudioTab(uri, line, column));
   }
 
-  /** The port's view of a webview panel of this extension. */
+  /** The port's view of a webview panel of this extension, wrapped when a preview opens. */
   public wrapPanel(panel: vscode.WebviewPanel): VscodePreviewPanel {
+    // @implements_req SwRS-MDOKFSTUDIO-REVIEW-016
+    this.host.forgetGitUserNames();
     return createVscodePreviewPanel(panel, this.host.assets(panel.webview, this.extensionUri), this.extensionUri);
   }
 
@@ -192,7 +194,10 @@ export class StudioActivation {
           vscode.TextEdit.replace(new vscode.Range(document.positionAt(edit.start), document.positionAt(edit.end)), edit.text))));
       }),
       host.workspace.onDidGrantTrust(() => manager.events.onTrustGranted()),
-      host.settings.onDidChange((event) => manager.events.onSettingsChanged(event)),
+      host.settings.onDidChange((event) => {
+        host.forgetGitUserNames();
+        manager.events.onSettingsChanged(event);
+      }),
       vscode.window.onDidChangeActiveTextEditor((editor) =>
         manager.events.onActiveEditorChanged(editor ? host.editorOf(editor) : undefined)),
       vscode.window.tabGroups.onDidChangeTabs((event) => {

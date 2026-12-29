@@ -20,6 +20,11 @@ export interface PreviewRenderer {
   readonly comments?: CommentJobRunner;
   /** Gets ready for the first render (a thread with its engine loaded) without rendering. */
   warm(): void;
+  /**
+   * Says whether at least one preview is visible, at each change. A renderer that releases an idle
+   * thread keeps it while one is.
+   */
+  setAnyPreviewVisible?(visible: boolean): void;
   /** Stops the renders and the comment jobs in flight and releases the threads. */
   dispose(): void;
 }

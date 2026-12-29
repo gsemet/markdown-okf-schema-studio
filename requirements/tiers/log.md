@@ -50,6 +50,14 @@ Corrected rows and statements:
 - SwRS-MDOKFSTUDIO-EDIT-137 S1 and S2: the Edit figure button is hidden while the editor of its figure is open; after a scroll it follows the hovered figure and stays shown.
 - Verification notes of the editing SwRS follow the tests; the 14 that named test/integration/realInput/markers.ts, a file that no longer exists, name the file that holds the test.
 
+### Six smaller costs of the renderer and the host are removed: scenarios of seven SwRS
+
+Reason: CR-729. Dollar amounts and footnotes are read in linear time, the Auto width mode groups its measures, the Git user name is kept until something can change it, the render thread stays while a preview is visible, and very deep nesting renders instead of failing. No page changes, except above the depth the sanitizer already cuts; a new comment of a user whose name is in the global Git configuration only now carries it. No approved requirement changes.
+
+- New scenarios: SwRS-MDOKFSTUDIO-MYST-025 S3, PREVIEW-011 S5, PREVIEW-022 S11, REVIEW-016 S7 and S8, EDIT-049 S10 and WORK-004 S5; SwRS-MDOKFSTUDIO-TRUST-009 S7 gains the Markdown inputs.
+- Changed: the normative paragraphs of MYST-025, PREVIEW-011, REVIEW-016 (the name of the global Git configuration follows the repository's, on the owner's answer) and WORK-004 name the new behaviour; REVIEW-016 S5 follows; the verification note of WORK-004 on the idle stop follows.
+- Sources: `src/core/render/`, `scripts/myst-patches.mjs`, `src/page/modules/`, `src/host-vscode/headBaseline.ts`, `src/node-services/renderWorker.ts`, `src/session/previewManager.ts`. Tests: the files the verification notes name.
+
 ### The Main paths check refuses a path with no steps: StRS-MDOKFSTUDIO-WORK-009 S1 written as steps
 
 Reason: CR-727. A use case could declare a path and give it no steps, and the lint passed. No behaviour of the product changes, and no approved requirement changes.

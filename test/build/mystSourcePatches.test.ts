@@ -12,12 +12,13 @@ import { build } from "esbuild";
 
 const projectRoot = path.resolve(__dirname, "../../..");
 const sharedModules = path.join(projectRoot, "node_modules");
-const patched = ["markdown-it-dollarmath", "myst-to-html", "markdown-it-myst"];
+const patched = ["markdown-it-dollarmath", "myst-to-html", "markdown-it-myst", "markdown-it-footnote"];
 const patchedFiles = [
   "markdown-it-dollarmath/dist/index.js",
   "myst-to-html/dist/utils.js",
   "markdown-it-myst/dist/directives.js",
   "markdown-it-myst/dist/citations.js",
+  "markdown-it-footnote/index.mjs",
 ];
 
 /**
@@ -61,9 +62,13 @@ const SOURCE = [
 /** A part with a line break, which the published citations rule reads with its expression for nothing. */
 const CITING = "[@broken\n b] and [@seen] at www.example.org/@nobody";
 
-/** The body shared by the bundled entry and the Node-run script: parse, count splits and reads, render. */
+/** Three footnotes: the published rule copies the whole token list once for each. */
+const NOTED = "One[^a], two[^b], three[^c].\n\n[^a]: A.\n\n[^b]: B.\n\n[^c]: C.\n";
+
+/** The body shared by the bundled entry and the Node-run script: parse, count splits, reads and copies, render. */
 const PROBE = `
 import MarkdownIt from "markdown-it";
+import footnotePlugin from "markdown-it-footnote";
 import { citationsPlugin, directivePlugin } from "markdown-it-myst";
 import { mystParse } from "myst-parser";
 import { mystToHtml } from "myst-to-html";
@@ -97,6 +102,21 @@ export function cites(source) {
     String.prototype.match = original;
   }
 }
+export function notes(source) {
+  const original = Array.prototype.concat;
+  let copied = 0;
+  Array.prototype.concat = function (...args) {
+    const result = original.apply(this, args);
+    copied += result.length;
+    return result;
+  };
+  try {
+    const tokens = JSON.stringify(new MarkdownIt().use(footnotePlugin).parse(source, {}));
+    return { tokens, copied };
+  } finally {
+    Array.prototype.concat = original;
+  }
+}
 export function html() {
   return mystToHtml(mystParse("Euler $e^{i\\\\pi}+1=0$ and *emphasis*.", {}));
 }
@@ -104,7 +124,8 @@ export function html() {
 
 type Probe = { tight: unknown[]; splits: number };
 type Cites = { labels: string[]; brokenPartsRead: number };
-type ProbeModule = { probe(source: string): Probe; cites(source: string): Cites; html(): string };
+type Notes = { tokens: string; copied: number };
+type ProbeModule = { probe(source: string): Probe; cites(source: string): Cites; notes(source: string): Notes; html(): string };
 
 async function plugin(): Promise<{
   mystPatchPlugin: import("esbuild").Plugin;
@@ -152,6 +173,7 @@ function fingerprint(): string[] {
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-011#S1
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-011#S2
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-011#S3
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-011#S5
 test("the esbuild plugin patches the MyST packages in memory: one line split per parse, same tightness and citations", async () => {
   const before = fingerprint();
   const root = scratchInstall();
@@ -180,6 +202,11 @@ test("the esbuild plugin patches the MyST packages in memory: one line split per
     assert.equal(rewritten.brokenPartsRead, 0, "the patched rule refuses that part before the expression");
     assert.deepEqual(rewritten.labels, published.labels);
     assert.deepEqual(rewritten.labels, ["broken", "seen"]);
+    const copying = control.module.notes(NOTED);
+    const appending = plugged.module.notes(NOTED);
+    assert.equal(appending.tokens, copying.tokens);
+    assert.ok(appending.copied < copying.copied,
+      `the bundle holds the patched footnotes rule: ${appending.copied} elements copied, ${copying.copied} without it`);
 
     assert.deepEqual(
       patchedFiles.map((file) => fs.readFileSync(path.join(root, "node_modules", file), "utf8")),
@@ -196,19 +223,22 @@ test("the Node load hook patches the MyST packages for Node-run code without wri
   const before = fingerprint();
   const root = scratchInstall();
   try {
-    const print = `{ ...probe(${JSON.stringify(SOURCE)}), ...cites(${JSON.stringify(CITING)}), html: html() }`;
+    const print = `{ ...probe(${JSON.stringify(SOURCE)}), ...cites(${JSON.stringify(CITING)}), ...notes(${JSON.stringify(NOTED)}), html: html() }`;
     fs.writeFileSync(path.join(root, "run.mjs"), `${PROBE}\nconsole.log(JSON.stringify(${print}));\n`);
     const onDisk = patchedFiles.map((file) => fs.readFileSync(path.join(root, "node_modules", file), "utf8"));
     const register = pathToFileURL(path.join(projectRoot, "scripts/register-myst-patches.mjs")).href;
 
     const hooked = spawnSync(process.execPath, ["--import", register, "run.mjs"], { cwd: root, encoding: "utf8" });
     assert.equal(hooked.status, 0, hooked.stderr);
-    const result = JSON.parse(hooked.stdout) as Probe & Cites & { html: string };
+    const result = JSON.parse(hooked.stdout) as Probe & Cites & Notes & { html: string };
     assert.equal(result.splits, 1);
     assert.deepEqual(result.tight, EXPECTED_TIGHT);
     assert.match(result.html, /<em>emphasis<\/em>/u);
     assert.equal(result.brokenPartsRead, 0, "the hook patches the citations rule");
     assert.deepEqual(result.labels, ["broken", "seen"]);
+    const run = spawnSync(process.execPath, ["run.mjs"], { cwd: root, encoding: "utf8" });
+    assert.notEqual(run.status, 0, "without the hook the published import path does not resolve");
+    assert.ok(result.tokens.includes('"footnote_block_close"'), "the hook's footnotes rule moves the notes");
     assert.deepEqual(
       patchedFiles.map((file) => fs.readFileSync(path.join(root, "node_modules", file), "utf8")),
       onDisk, "the packages on disk are not written");
@@ -220,7 +250,7 @@ test("the Node load hook patches the MyST packages for Node-run code without wri
 
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-011#S3
 test("a MyST package of another version or with unexpected content fails the build", async () => {
-  for (const change of ["version", "content", "citations"] as const) {
+  for (const change of ["version", "content", "citations", "footnotes version", "footnotes content"] as const) {
     const root = scratchInstall();
     try {
       const directory = path.join(root, "node_modules/markdown-it-myst");
@@ -230,13 +260,24 @@ test("a MyST package of another version or with unexpected content fails the bui
       } else if (change === "content") {
         const file = path.join(directory, "dist/directives.js");
         fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("function computeBlockTightness", "function computeTightness"));
-      } else {
+      } else if (change === "citations") {
         const file = path.join(directory, "dist/citations.js");
         fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("function isUrlContext", "function isAddressContext"));
+      } else {
+        const footnotes = path.join(root, "node_modules/markdown-it-footnote");
+        const file = path.join(footnotes, change === "footnotes version" ? "package.json" : "index.mjs");
+        const [published, changed] = change === "footnotes version"
+          ? ['"4.0.0"', '"4.0.1"']
+          : ["state.tokens.concat(tokens)", "state.tokens.concat(...tokens)"];
+        const before = fs.readFileSync(file, "utf8");
+        assert.ok(before.includes(published), published);
+        fs.writeFileSync(file, before.replace(published, changed));
       }
       const message = change === "citations"
         ? /Review the MyST source patch for markdown-it-myst@1\.1\.0: dist\/citations\.js has unexpected content/u
-        : /Review the MyST source patch for markdown-it-myst/u;
+        : change.startsWith("footnotes")
+          ? /Review the MyST source patch for markdown-it-footnote/u
+          : /Review the MyST source patch for markdown-it-myst/u;
       await assert.rejects(bundle(root, true), message, change);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });

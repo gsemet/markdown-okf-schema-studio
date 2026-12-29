@@ -8,7 +8,7 @@ import { parseFragment } from "parse5";
 
 import { unmapBlocksUnder } from "./mystBoxLines";
 import { MYST_PARSE_OPTIONS, type MystEngine } from "./mystEngine";
-import { mergeProperties, type MystNode, type RawHtmlNode } from "./mystNode";
+import { MAX_TREE_DEPTH, mergeProperties, type MystNode, type RawHtmlNode } from "./mystNode";
 
 /** Applies to a tree parsed by a pass what the earlier passes did to the document's tree. */
 type ConvertParsed = (root: MystNode) => void;
@@ -230,8 +230,10 @@ function wrapRawElements(
   mystParse: MystEngine["mystParse"],
   convertParsed: ConvertParsed,
   handed: HandedPairs | undefined,
+  depth = 0,
 ): void {
-  if (!node.children) {
+  // Pairs across sibling blocks nest one level per pair: past the depth the tree keeps, they stay apart.
+  if (!node.children || depth >= MAX_TREE_DEPTH) {
     return;
   }
   const source = node.children;
@@ -256,7 +258,7 @@ function wrapRawElements(
           ...(closeEnd ? { end: { ...closeEnd } } : {}),
         });
         // Its first child is the summary: the body starts at its second one.
-        wrapRawElements(wrapper, mystParse, convertParsed, { closes, offset: offset + index });
+        wrapRawElements(wrapper, mystParse, convertParsed, { closes, offset: offset + index }, depth + 1);
         // The blocks between two tag lines stay blocks of the document (`tagLines`, for `markPictureLines`).
         wrapper.data = { ...wrapper.data, tagLines: true };
         output.push(wrapper);
@@ -298,13 +300,13 @@ function wrapRawElements(
           data: { hName: "span", hProperties: { style: colourSpan[1] ?? colourSpan[2] ?? "" }, tagLines: true },
           children: source.slice(index + 1, close),
         };
-        wrapRawElements(colours, mystParse, convertParsed, { closes, offset: offset + index + 1 });
+        wrapRawElements(colours, mystParse, convertParsed, { closes, offset: offset + index + 1 }, depth + 1);
         output.push(colours);
         index = close;
         continue;
       }
     }
-    wrapRawElements(child, mystParse, convertParsed, undefined);
+    wrapRawElements(child, mystParse, convertParsed, undefined, depth + 1);
     output.push(child);
   }
   node.children = output;

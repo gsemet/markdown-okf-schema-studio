@@ -1,4 +1,4 @@
-// In-memory source patches of four MyST dependencies. Nothing is written to node_modules: the
+// In-memory source patches of five MyST dependencies. Nothing is written to node_modules: the
 // esbuild bundle applies them through `mystPatchPlugin`, and Node-run code (unit tests, the visual
 // and site scripts) through the load hook registered by scripts/register-myst-patches.mjs. A package
 // whose version or content is not the reviewed one fails loudly instead of being patched blindly.
@@ -228,6 +228,12 @@ const CITATIONS_PATCHED_ADDRESS = [
   "}",
 ].join("\n");
 
+// markdown-it-footnote 4.0.0 copies the whole token list for each note it moves to the end of the
+// document, which makes the step O(notes x tokens). The patch appends the tokens of the note to the
+// list instead: the step has already replaced the list with a new one of its own. Same tokens.
+const FOOTNOTE_COPY = "if (tokens) state.tokens = state.tokens.concat(tokens)";
+const FOOTNOTE_APPEND = "if (tokens) for (const token of tokens) state.tokens.push(token)";
+
 /** @type {readonly { name: string; version: string; file: string; apply: (source: string) => string | undefined }[]} */
 export const MYST_PATCHES = [
   { name: "markdown-it-dollarmath", version: "0.5.0", file: "dist/index.js", apply: patchImport },
@@ -235,6 +241,7 @@ export const MYST_PATCHES = [
   { name: "markdown-it-myst", version: "1.1.0", file: "dist/directives.js", apply: patchTightness },
   { name: "markdown-it-myst", version: "1.1.0", file: "dist/citations.js", apply: patchCitations },
   { name: "markdown-it", version: "14.3.3", file: "lib/rules_inline/strikethrough.mjs", apply: patchStrikethrough },
+  { name: "markdown-it-footnote", version: "4.0.0", file: "index.mjs", apply: patchFootnotes },
 ];
 
 /** @returns {string | undefined} the patched source, or undefined when the content is unknown */
@@ -271,7 +278,13 @@ function patchStrikethrough(source) {
   return source.includes(STRIKE_ORIGINAL) && source.includes("strikethrough_tokenize") ? STRIKE_PATCHED : undefined;
 }
 
-const TARGET = /(?:^|[\\/])node_modules[\\/](markdown-it-dollarmath|myst-to-html|markdown-it-myst|markdown-it)[\\/](dist[\\/][^\\/]+\.js|lib[\\/]rules_inline[\\/]strikethrough\.mjs)$/;
+// @implements_req SwRS-MDOKFSTUDIO-PREVIEW-011
+function patchFootnotes(source) {
+  if (source.includes(FOOTNOTE_COPY)) return source.replace(FOOTNOTE_COPY, FOOTNOTE_APPEND);
+  return source.includes(FOOTNOTE_APPEND) ? source : undefined;
+}
+
+const TARGET = /(?:^|[\\/])node_modules[\\/](markdown-it-dollarmath|myst-to-html|markdown-it-myst|markdown-it-footnote|markdown-it)[\\/](dist[\\/][^\\/]+\.js|lib[\\/]rules_inline[\\/]strikethrough\.mjs|index\.mjs)$/;
 
 /**
  * The patched source of a file, or undefined when the file is not one of the patched ones. Throws
@@ -297,11 +310,11 @@ export function patchMystSource(filePath, source) {
   return patched;
 }
 
-/** esbuild plugin: bundles the four packages with the patches applied in memory. */
+/** esbuild plugin: bundles the five packages with the patches applied in memory. */
 export const mystPatchPlugin = {
   name: "myst-source-patches",
   setup(build) {
-    build.onLoad({ filter: /[\\/]node_modules[\\/](?:(?:markdown-it-dollarmath|myst-to-html|markdown-it-myst)[\\/]dist[\\/][^\\/]+\.js|markdown-it[\\/]lib[\\/]rules_inline[\\/]strikethrough\.mjs)$/ }, (args) => {
+    build.onLoad({ filter: /[\\/]node_modules[\\/](?:(?:markdown-it-dollarmath|myst-to-html|markdown-it-myst)[\\/]dist[\\/][^\\/]+\.js|markdown-it[\\/]lib[\\/]rules_inline[\\/]strikethrough\.mjs|markdown-it-footnote[\\/]index\.mjs)$/ }, (args) => {
       const patched = patchMystSource(args.path, readFileSync(args.path, "utf8"));
       return patched === undefined ? undefined : { contents: patched, loader: "js" };
     });

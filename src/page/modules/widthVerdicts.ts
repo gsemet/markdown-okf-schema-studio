@@ -47,8 +47,8 @@ const FRAMED = new Map<string, ReadonlySet<string>>([["IMG", IMAGE_MARK], ["PRE"
 export interface WidthVerdicts {
   /** Of `wrappers`, those whose verdict of the last measure still holds. */
   keep(wrappers: Element[]): Element[];
-  /** Call at the end of a measure with the wrappers it decided. */
-  remember(wrappers: Element[]): void;
+  /** Call at the end of a measure with the wrappers it decided, and those it left as `keep` saw them. */
+  remember(wrappers: Element[], untouched: ReadonlySet<Element>): void;
   forget(): void;
 }
 
@@ -116,10 +116,16 @@ export function createWidthVerdicts(
     return element.getBoundingClientRect().top - content!.getBoundingClientRect().top < padding + float;
   };
 
+  // The content `keep` read of each wrapper, for `remember` of the same pass.
+  let contents = new Map<Element, string>();
+
   /** What the verdict of the wrapper holds for: its content and its boxes. */
-  const verdictSource = (wrapper: Element): string | undefined => {
+  const verdictSource = (wrapper: Element, known?: string): string | undefined => {
     const boxes = besideToolbar(wrapper) ? undefined : boxesOf(wrapper);
-    return boxes === undefined ? undefined : `${boxes} ${contentOf(wrapper)}`;
+    if (boxes === undefined) return undefined;
+    const inner = known ?? contentOf(wrapper);
+    contents.set(wrapper, inner);
+    return `${boxes} ${inner}`;
   };
 
   // Everything outside the blocks a style rule can read: theme, modes, zoom, TOC, fonts.
@@ -144,17 +150,19 @@ export function createWidthVerdicts(
   return {
     forget,
     keep(wrappers) {
+      contents = new Map();
       // A float narrows whatever is beside it, from wherever it is written.
       if (verdicts.size === 0 || content!.hasAttribute(ALIGNED_FLOAT_ATTRIBUTE) || surroundings() !== environment) return [];
       return wrappers.filter((wrapper) => verdicts.has(wrapper) && verdictSource(wrapper) === verdicts.get(wrapper));
     },
-    remember(wrappers) {
+    remember(wrappers, untouched) {
       if (!watched) return;
       forget();
       for (const wrapper of wrappers) {
-        const source = verdictSource(wrapper);
+        const source = verdictSource(wrapper, untouched.has(wrapper) ? contents.get(wrapper) : undefined);
         if (source !== undefined) verdicts.set(wrapper, source);
       }
+      contents = new Map();
       environment = surroundings();
     },
   };

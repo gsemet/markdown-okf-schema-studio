@@ -129,7 +129,7 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-PREVIEW-004](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-004.md): Wikilinks render as links where they are text
   - [SwRS-MDOKFSTUDIO-PREVIEW-009](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-009.md): Find works in the preview
   - [SwRS-MDOKFSTUDIO-PREVIEW-010](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-010.md): Soft appearance and colour transitions honour reduced motion
-  - [SwRS-MDOKFSTUDIO-PREVIEW-011](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-011.md): Parsing many directives and long lines stays fast with the same result
+  - [SwRS-MDOKFSTUDIO-PREVIEW-011](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-011.md): Directives, footnotes and long lines are parsed fast, same result
   - [SwRS-MDOKFSTUDIO-PREVIEW-012](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-012.md): README-style HTML renders like GitHub and drops what is unsafe
   - [SwRS-MDOKFSTUDIO-PREVIEW-013](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-013.md): A \[TOC\] marker or a contents directive renders the table of contents
   - [SwRS-MDOKFSTUDIO-PREVIEW-014](../../swrs/preview/SwRS-MDOKFSTUDIO-PREVIEW-014.md): Inline code shows a front matter value of the document

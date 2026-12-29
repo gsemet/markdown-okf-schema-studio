@@ -67,6 +67,7 @@ tested_in_files:
 - test/core/comments/reviewReq.requirements.test.ts
 - test/core/protocol/pageToHost.test.ts
 - test/integration/commentWrite.test.ts
+- test/security/renderDepth.test.ts
 - test/session/codeTargetComments.test.ts
 - test/session/documentComments.requirements.test.ts
 - test/session/imageComments.test.ts

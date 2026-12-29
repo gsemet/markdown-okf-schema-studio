@@ -71,7 +71,7 @@ import {
   restoreDollarPlaceholders,
   restoreDollarAmounts,
 } from "./mystInlineTransforms";
-import { findNode, type MystNode, sourcePositionProperties } from "./mystNode";
+import { capTreeDepth, findNode, type MystNode, sourcePositionProperties } from "./mystNode";
 import { walk } from "./mystNormalize";
 import { detectMystSyntax, MAX_EXTENSION_WARNINGS, mystExtensionWarning } from "./mystSyntaxDetect";
 import {
@@ -371,6 +371,8 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
       );
     },
   },
+  // Included documents hang under their directives: their levels add to those of this document.
+  { name: "included depth", run: (state) => { capTreeDepth(state.ast); } },
   // Before the toctrees and every pass that reads a heading: a marker is no part of its text.
   { name: "comment thread markers", run: (state) => convertThreadMarkers(state.ast) },
   {
@@ -439,8 +441,14 @@ const TREE_PASSES: ReadonlyArray<RenderPass<RenderState>> = [
     name: "raw details and kbd",
     run: (state) => normalizeRawDetailsAndKbd(state.ast, state.mystParse, (body) => convertDiagramFigures(state, body)),
   },
+  // `<details>` and `<kbd>` pairs across siblings have just been nested.
+  { name: "raw details depth", run: (state) => { capTreeDepth(state.ast); } },
   { name: "raw html elements", run: (state) => expandRawHtmlElements(state.ast) },
+  // The elements rebuilt from raw HTML nest as deep as their tags: cut again before the tree is walked.
+  { name: "raw html depth", run: (state) => { capTreeDepth(state.ast); } },
   { name: "context tag containers", run: (state) => normalizeContextTagContainers(state.ast) },
+  // Grouped tag pairs nest too: cut again before the passes that follow and the HTML writer.
+  { name: "context tag depth", run: (state) => { capTreeDepth(state.ast); } },
   { name: "bare block images", run: (state) => wrapBareBlockImages(state.ast) },
   { name: "anchors", run: (state) => { state.anchorLabels = normalizeAnchors(state.ast); } },
   {
@@ -498,7 +506,9 @@ export async function renderSinglePass(
   startCounts: TargetCountDelta = {},
   highlight: (html: string) => string = highlightCodeBlocks,
 ): Promise<MystRenderResult & { includeExpansions: number; includeBytes: number; targetCounts: TargetCountDelta }> {
-  const { mystParse, mystToHtml } = engine;
+  const { mystToHtml } = engine;
+  // Every tree a pass reads is cut first, the fragments that passes parse included.
+  const mystParse: MystEngine["mystParse"] = (text, options) => capTreeDepth(engine.mystParse(text, options));
   // The source passes: frontmatter removed, checkbox markers set aside, GitHub alerts rewritten.
   const markdown = stripFrontmatter(source);
   const removedPrefix = source.slice(0, source.length - markdown.length);

@@ -18,6 +18,39 @@ function collect(node: MystNode, found: MystNode[]): void {
 
 const escapeLabel = (label: string): string => label.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
+/** Lines that open a footnote definition, with the label they name. */
+const LABEL_LINE = /^ {0,3}\[\^([^]*?)\]:/u;
+
+/** A key shared by every two labels that match each other without regard to case. */
+const labelKey = (label: string): string => label.toLowerCase().toUpperCase().toLowerCase();
+
+/** The numbers of the source lines that open a footnote definition, in order, by label key. */
+function labelLines(sourceLines: readonly string[]): Map<string, number[]> {
+  const found = new Map<string, number[]>();
+  sourceLines.forEach((text, index) => {
+    const label = LABEL_LINE.exec(text)?.[1];
+    if (label === undefined) return;
+    const key = labelKey(label);
+    const lines = found.get(key);
+    if (lines) lines.push(index + 1);
+    else found.set(key, [index + 1]);
+  });
+  return found;
+}
+
+/** How many of the ordered `numbers` are at most `limit`. */
+function countUpTo(numbers: readonly number[], limit: number): number {
+  let low = 0;
+  let high = numbers.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (numbers[middle] <= limit) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-049
 /**
  * The label line of each footnote definition of the tree, by lower-case identifier. The parser maps a
  * definition to the line of its first reference, so the line is found in the source: the nearest
@@ -28,14 +61,18 @@ export function footnoteLabelLines(root: MystNode, sourceLines: readonly string[
   const definitions: MystNode[] = [];
   collect(root, definitions);
   const lines = new Map<string, number>();
+  // The source is read once: a definition whose line is not found, as in a list, would read it all.
+  const opening = definitions.length > 0 ? labelLines(sourceLines) : new Map<string, number[]>();
   for (const definition of definitions) {
     const identifier = definition.identifier?.toLowerCase();
     const bodyLine = definition.children?.find((child) => child.position?.start?.line !== undefined)?.position?.start?.line;
     if (identifier === undefined || bodyLine === undefined || lines.has(identifier)) continue;
-    const label = new RegExp(`^ {0,3}\\[\\^${escapeLabel(definition.label ?? definition.identifier ?? "")}\\]:`, "iu");
-    for (let line = Math.min(bodyLine, sourceLines.length); line >= 1; line -= 1) {
-      if (label.test(sourceLines[line - 1])) {
-        lines.set(identifier, line);
+    const written = definition.label ?? definition.identifier ?? "";
+    const label = new RegExp(`^ {0,3}\\[\\^${escapeLabel(written)}\\]:`, "iu");
+    const candidates = opening.get(labelKey(written)) ?? [];
+    for (let at = countUpTo(candidates, bodyLine) - 1; at >= 0; at -= 1) {
+      if (label.test(sourceLines[candidates[at] - 1])) {
+        lines.set(identifier, candidates[at]);
         break;
       }
     }
