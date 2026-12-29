@@ -27,6 +27,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-052
 - SwRS-MDOKFSTUDIO-TRUST-003
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/preview.test.ts
+accepted_in_files:
+- test/integration/acceptance/toolbar-navigation.acceptance.ts
 ---
 
 ## A reader goes Back and Next through links without losing typed text

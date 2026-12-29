@@ -42,6 +42,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-069
 - SwRS-MDOKFSTUDIO-EDIT-141
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/editing.test.ts
+accepted_in_files:
+- test/integration/realInput/rawCopy.ts
 ---
 
 ## A reader copies a selection as the exact Markdown under it

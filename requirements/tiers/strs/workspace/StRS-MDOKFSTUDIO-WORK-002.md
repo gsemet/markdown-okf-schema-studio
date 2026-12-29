@@ -29,6 +29,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-WORK-008
 - SwRS-MDOKFSTUDIO-WORK-012
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/workspace.test.ts
+accepted_in_files:
+- test/integration/acceptance/lifecycle-sync.acceptance.ts
 ---
 
 ## A writer follows the active file in the side preview and refreshes it

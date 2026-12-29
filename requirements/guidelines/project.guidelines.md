@@ -490,8 +490,12 @@ this project: okfreq counts markers by their verb and knows no bench.
   job `acceptance` runs one shard (`just ci-acceptance <group>`) for each group that has such a
   file; at present those are `rendering-core`, `code-blocks`, `gfm`, `myst`, `diagrams`,
   `frontmatter-schema`, `layout-width`, `theme-zoom`, `toolbar-navigation`, `block-editing`, `palette-slash`,
-  `table-editing`, `review-annotations`, `lifecycle-sync` and `trust-security`. The StRS coverage mode of
-  `requirements/config.yml` is still `linked-swrs-and-validation-test`.
+  `table-editing`, `review-annotations`, `lifecycle-sync` and `trust-security`.
+- The StRS coverage mode of `requirements/config.yml` is `linked-swrs-and-acceptance-paths`. `just
+  requirements-lint` (`scripts/check_scenario_coverage.py`) refuses a declared path of a StRS with no
+  `@tests_req` or no `@accepts_req`, unless the StRS is waived (`acceptance_exemption: true` with its
+  reason), a StRS that declares no path, and a declared scenario of a SwRS with no `@tests_req`, unless the
+  SwRS is exempt (`annotation_exemption: true` with its reason). It has no list of exceptions.
 - A walk in real VS Code makes the acts and states of its path for real. The one exception is the
   acceptance of path S2 of StRS-MDOKFSTUDIO-PREVIEW-007: Playwright's `emulateMedia` sets the
   system's reduced-motion preference, a state set before the walk, and the page of the real window
@@ -519,9 +523,12 @@ runs it (`okfreq validate --check-links --project-root .` and coverage with CI's
 a gap is fixed before the PR opens. The PR body's Tests section lists the requirement IDs added or
 changed with their source and test files.
 
+- A change that adds a path to a StRS adds its walk (`@tests_req <StRS-ID>#S<n>`) and its acceptance
+  (`@accepts_req <StRS-ID>#S<n>`), and a change that adds a scenario to a SwRS adds its test, in the same
+  pull request: `just requirements-lint` fails otherwise. A waiver of a StRS needs the owner's agreement,
+  one use case at a time.
 - A change to a marker verb, to the bench convention, to the commands of `just requirements-lint`
-  or to `strs_test_coverage_mode` updates `docs/how-we-test.md` in the same change, its section
-  "What is not enforced yet" included.
+  or to `strs_test_coverage_mode` updates `docs/how-we-test.md` in the same change.
 
 ### Marker placement
 

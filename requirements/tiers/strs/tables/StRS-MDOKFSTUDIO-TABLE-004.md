@@ -29,6 +29,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TABLE-011
 - SwRS-MDOKFSTUDIO-TABLE-028
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/tables.test.ts
+accepted_in_files:
+- test/integration/tableStructureReal.ts
 ---
 
 ## A writer sees and edits table rows and columns from a table bar

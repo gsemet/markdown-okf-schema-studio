@@ -22,6 +22,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-MYST-006
 supersedes: []
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/myst.test.ts
+accepted_in_files:
+- test/integration/acceptance/myst.acceptance.ts
 ---
 
 ## A writer reads typeset definition lists and inline roles

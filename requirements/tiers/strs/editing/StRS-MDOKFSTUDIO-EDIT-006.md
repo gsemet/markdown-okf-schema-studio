@@ -42,6 +42,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-052
 - SwRS-MDOKFSTUDIO-EDIT-070
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/editing.test.ts
+accepted_in_files:
+- test/integration/acceptance/block-editing.acceptance.ts
+- test/integration/realInput/renderPatching.ts
 ---
 
 ## A writer adds blocks and starts an empty document from the preview

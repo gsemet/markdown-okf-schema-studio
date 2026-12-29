@@ -26,6 +26,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-040
 - SwRS-MDOKFSTUDIO-DELIV-041
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/site/cfmSpec.browser.test.ts
+accepted_in_files:
+- test/site/cfmSpec.browser.test.ts
 ---
 
 ## A tool author learns the Studio's Markdown from its specification

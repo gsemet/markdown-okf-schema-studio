@@ -24,6 +24,10 @@ user_need: "A reader needs closing a preview, a document or a folder to leave no
 derived_by:
 - SwRS-MDOKFSTUDIO-WORK-023
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/workspace.test.ts
+accepted_in_files:
+- test/integration/acceptance/lifecycle-sync.acceptance.ts
 ---
 
 ## A reader closes a preview or a folder and nothing lingers

@@ -32,6 +32,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-050
 - SwRS-MDOKFSTUDIO-PREVIEW-069
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/visual/scenarioDefinitions2.ts
+- test/walks/preview.test.ts
+accepted_in_files:
+- test/integration/acceptance/toolbar-navigation.acceptance.ts
 ---
 
 ## A reader uses a table of contents beside the document

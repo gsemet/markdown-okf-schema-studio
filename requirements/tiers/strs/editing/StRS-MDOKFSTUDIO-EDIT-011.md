@@ -30,6 +30,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-076
 - SwRS-MDOKFSTUDIO-EDIT-079
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/editing-palette.test.ts
+accepted_in_files:
+- test/integration/acceptance/palette-slash.acceptance.ts
 ---
 
 ## A writer chooses which palette buttons are offered

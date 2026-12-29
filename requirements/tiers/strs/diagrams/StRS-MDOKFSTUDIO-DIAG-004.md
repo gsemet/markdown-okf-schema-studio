@@ -32,6 +32,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-015
 default_owner_email: gaetan@xeberon.net
 supersedes: []
+tested_in_files:
+- test/walks/diagrams.test.ts
+accepted_in_files:
+- test/integration/acceptance/diagrams.acceptance.ts
 ---
 
 ## A writer includes local files and PUML files in PlantUML diagrams

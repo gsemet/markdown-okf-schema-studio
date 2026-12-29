@@ -157,7 +157,10 @@ test("each path of a use case page has its tested and its accepted files, and th
     for (const row of html.split('<div class="path-row">').slice(1)) {
       rows += 1;
       assert.match(row, /<span class="sid">S\d+<\/span>/u, `${page.id}: a path has its id and its title`);
-      assert.ok(row.includes("<h3>Tested by ") && row.includes("<h3>Accepted by "), `${page.id}: both lists`);
+      const columns = /<h3>Tested by ([\s\S]*?)<\/section><section><h3>Accepted by ([\s\S]*?)<\/section>/u.exec(row) ?? assert.fail(`${page.id}: both lists`);
+      for (const [name, column] of [["Tested by", columns[1]], ["Accepted by", columns[2]]]) {
+        assert.match(column ?? "", /<li>|<span class="tag waived">waived<\/span>/u, `${page.id}: ${name} lists a file or shows the waiver`);
+      }
       listed += [...row.matchAll(/<li><a href="https:\/\/github\.com\/gsemet\/markdown-okf-schema-studio\/blob\/[0-9a-f]{40}\/[^"]+">/gu)].length;
     }
   }

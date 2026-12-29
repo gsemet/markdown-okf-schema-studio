@@ -96,8 +96,9 @@ not an okfreq report manifest.
 
 ### Scenario S5 (nominal): Paths and scenarios counted
 
-- GIVEN a report built from requirements and markers for 2 active StRS that declare 3 paths (2 tested,
-  1 accepted) and 1 covered, and 3 SwRS that declare 5 scenarios (4 tested)
+- GIVEN a report built in the coverage mode `linked-swrs-and-validation-test` from requirements and markers
+  for 2 active StRS that declare 3 paths (2 tested, 1 accepted) and 1 covered, and 3 SwRS that declare 5
+  scenarios (4 tested)
 - WHEN the site is built
 - THEN the figures show the cards "StRS paths tested 2/3", "StRS paths accepted 1/3", "StRS covered 1/2" and
   "SwRS scenarios tested 4/5", the "StRS covered" card says it follows the coverage mode, the area table has

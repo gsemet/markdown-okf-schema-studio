@@ -30,7 +30,12 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-047
 - SwRS-MDOKFSTUDIO-DELIV-048
 - SwRS-MDOKFSTUDIO-DELIV-049
+- SwRS-MDOKFSTUDIO-DELIV-053
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/build/test_release_walk.py
+accepted_in_files:
+- test/build/test_release_walk.py
 ---
 
 ## A maintainer ships a version after green checks and reviewed notes
@@ -94,4 +99,5 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-DELIV-047](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-047.md): The release comments on the issues it closes
   - [SwRS-MDOKFSTUDIO-DELIV-048](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-048.md): A test file that does not end is stopped with its processes and named
   - [SwRS-MDOKFSTUDIO-DELIV-049](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-049.md): A release is built by a job that cannot publish
+  - [SwRS-MDOKFSTUDIO-DELIV-053](../../swrs/delivery/SwRS-MDOKFSTUDIO-DELIV-053.md): The requirements lint refuses a path or a scenario with no test
 <!-- okf:links:end -->

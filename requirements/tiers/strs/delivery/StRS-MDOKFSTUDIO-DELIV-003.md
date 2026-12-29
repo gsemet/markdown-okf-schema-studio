@@ -37,6 +37,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-026
 - SwRS-MDOKFSTUDIO-DELIV-036
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/site/siteLayout.browser.test.ts
+accepted_in_files:
+- test/site/siteLayout.browser.test.ts
 ---
 
 ## A reviewer reads the published site and its requirements

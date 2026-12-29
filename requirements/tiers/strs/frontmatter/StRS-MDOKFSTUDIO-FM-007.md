@@ -35,6 +35,10 @@ depends_on:
 - SwRS-MDOKFSTUDIO-EDIT-020
 default_owner_email: gaetan@xeberon.net
 supersedes: []
+tested_in_files:
+- test/walks/frontmatter.test.ts
+accepted_in_files:
+- test/integration/realInput/qa210Replays.ts
 ---
 
 ## A writer keeps the source intact when editing a metadata field

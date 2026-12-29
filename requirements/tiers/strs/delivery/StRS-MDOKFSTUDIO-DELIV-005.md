@@ -25,6 +25,10 @@ default_owner_email: gaetan@xeberon.net
 derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-042
 - SwRS-MDOKFSTUDIO-DELIV-043
+tested_in_files:
+- test/embed/copilotCanvasWalks.test.ts
+accepted_in_files:
+- test/embed/copilotCanvasWalks.test.ts
 ---
 
 ## A writer opens a workspace Markdown document in a Copilot canvas

@@ -29,6 +29,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-WORK-027
 - SwRS-MDOKFSTUDIO-WORK-028
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/workspace.test.ts
+accepted_in_files:
+- test/integration/reload-suite.ts
+- test/integration/reloadReading.ts
 ---
 
 ## A reader finds previews and view choices again after a reload

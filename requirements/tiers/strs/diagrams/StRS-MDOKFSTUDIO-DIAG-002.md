@@ -39,6 +39,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-043
 default_owner_email: gaetan@xeberon.net
 supersedes: []
+tested_in_files:
+- test/walks/diagrams.test.ts
+accepted_in_files:
+- test/integration/acceptance/diagrams.acceptance.ts
 ---
 
 ## A writer reads PlantUML diagrams without any setup

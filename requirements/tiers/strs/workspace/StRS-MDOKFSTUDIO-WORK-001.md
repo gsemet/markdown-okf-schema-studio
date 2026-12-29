@@ -34,6 +34,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-WORK-056
 - SwRS-MDOKFSTUDIO-WORK-058
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/workspace.test.ts
+accepted_in_files:
+- test/integration/realInput/previewWindow.ts
+- test/integration/stockCoexistence.test.ts
 ---
 
 ## A writer opens previews beside the editor or as tabs

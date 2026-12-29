@@ -44,6 +44,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-044
 - SwRS-MDOKFSTUDIO-REVIEW-047
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/review.test.ts
+accepted_in_files:
+- test/integration/acceptance/review-annotations.acceptance.ts
+- test/integration/realInput/tableCommentUndo.ts
 ---
 
 ## A reviewer reads review threads on their text and keeps orphaned ones

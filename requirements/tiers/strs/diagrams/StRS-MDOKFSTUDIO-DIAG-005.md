@@ -34,6 +34,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DIAG-026
 - SwRS-MDOKFSTUDIO-DIAG-043
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/diagrams.test.ts
+accepted_in_files:
+- test/integration/acceptance/diagrams.acceptance.ts
+- test/integration/realInput/liveChart.ts
 ---
 
 ## A writer reads charts and drawings in the page

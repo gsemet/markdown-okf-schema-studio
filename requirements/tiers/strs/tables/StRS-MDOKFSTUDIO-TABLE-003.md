@@ -29,6 +29,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TABLE-026
 - SwRS-MDOKFSTUDIO-TABLE-030
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/tables.test.ts
+accepted_in_files:
+- test/integration/realInput/editorWidgets.ts
 ---
 
 ## A writer moves through table cells and edits them with the keyboard

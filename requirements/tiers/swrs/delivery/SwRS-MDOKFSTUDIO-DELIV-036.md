@@ -6,7 +6,7 @@ title: The site viewer lists the paths of a use case with their tests
 description: When a maintainer builds the Pages site, Markdown OKF Studio SHALL
   list on the page of a use case each declared path with the files that test it
   and accept it, or, in the acceptance-paths coverage mode only, its acceptance
-  waiver and the reason.
+  waiver and the reason in place of both.
 project: markdown-okf-schema-studio
 scope: delivery
 req_lifecycle: proposed
@@ -26,9 +26,11 @@ scenarios:
   title: A waived path
 derived_by: []
 implemented_in_files:
+- test/site/requirementsSite/frame.ts
 - test/site/requirementsSite/manifest.ts
 tested_in_files:
 - test/site/requirementsSite/chunks.test.ts
+- test/site/requirementsSite/frame.test.ts
 - test/site/requirementsSite/okfreqChunks.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -37,7 +39,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a maintainer builds the Pages site, Markdown OKF Studio SHALL list on the page of a use case each declared path with the files that test it and accept it, or, in the acceptance-paths coverage mode only, its acceptance waiver and the reason.
+When a maintainer builds the Pages site, Markdown OKF Studio SHALL list on the page of a use case each declared path with the files that test it and accept it, or, in the acceptance-paths coverage mode only, its acceptance waiver and the reason in place of both.
 
 ### Scenario S1 (nominal): Paths with their tests and acceptances
 
@@ -53,10 +55,12 @@ When a maintainer builds the Pages site, Markdown OKF Studio SHALL list on the p
 - GIVEN an active use case with `acceptance_exemption: true` and a reason, in the coverage mode
   `linked-swrs-and-acceptance-paths`
 - WHEN the site is built
-- THEN each path of its page carries a "waived" badge and the reason, in place of the accepted files,
-  whether or not a marker names its paths; in the coverage mode `linked-swrs-and-validation-test`, which
-  this project uses (`strs_test_coverage_mode` of `requirements/config.yml`), okfreq ignores the exemption and
-  the page shows "Accepted by 0", no badge and no reason; no use case of the project uses an exemption today
+- THEN each path of its page carries a "waived" badge, and its "Tested by" and "Accepted by" columns both
+  read "waived" with the badge and the reason, in place of the tested files and of the accepted files,
+  whether or not a marker names its paths; in the coverage mode `linked-swrs-and-validation-test`, okfreq
+  ignores the exemption and the page shows "Accepted by 0", no badge and no reason; this project uses
+  `linked-swrs-and-acceptance-paths` (`strs_test_coverage_mode` of `requirements/config.yml`), and no use
+  case of the project uses an exemption today
 
 ### Verification notes
 
@@ -65,9 +69,14 @@ When a maintainer builds the Pages site, Markdown OKF Studio SHALL list on the p
   test/site/requirementsSite/chunks.test.ts. S1 and S2, on scratch bundles run through okfreq with the
   arguments of the `requirements-chunks` recipe: the tests of test/site/requirementsSite/okfreqChunks.test.ts
   for the paths a marker names, the paths no marker names, a waived path in the acceptance-paths coverage
-  mode with and without a marker, and the same use case in the validation-test coverage mode.
-- Criteria: The path rows list their files and their titles as the markers name them, the waiver and its reason
-  show in place of the accepted files only in the acceptance-paths coverage mode.
+  mode with and without a marker, as okfreq writes it and as the site shows it, and the same use case in
+  the validation-test coverage mode. S1 and S2, on hand-written rows: test/site/requirementsSite/frame.test.ts
+  for a page with no waived path, a waived path with and without a tested file, and the rows of another form
+  that stop the build.
+- Criteria: The path rows list their files and their titles as the markers name them, and the waiver and its
+  reason show in place of both the tested and the accepted files, only in the acceptance-paths coverage mode.
+  A page with no waived path is the body of the chunks as it is. A waived path whose two columns are not in
+  the expected form stops the build, naming the use case.
 
 ### Related requirements
 

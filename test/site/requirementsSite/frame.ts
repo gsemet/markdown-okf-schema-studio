@@ -89,6 +89,37 @@ export function homeBody(body: string): string {
   return body.replace(heading, () => `<h1>${escapeHtml(HOME_TITLE)}</h1>`);
 }
 
+/**
+ * A path row of a waived use case as okfreq draws it: the files of its markers under "Tested by", the waiver under "Accepted by" only.
+ * The groups are what comes before the content of "Tested by", between the two columns, the content of "Accepted by" and the end of the row.
+ */
+const WAIVED_ROW = /(<span class="tag waived">waived<\/span><\/p><div class="cols"><section><h3>Tested by )<small>\d+<\/small><\/h3>(?:<ul class="files">(?:(?!<\/ul>)[\s\S])*<\/ul>|<p class="hint">None\.<\/p>)(<\/section><section><h3>Accepted by )(<small>waived<\/small><\/h3><p><span class="tag waived">waived<\/span>(?:(?!<\/p>)[\s\S])*<\/p>)(<\/section><\/div>)/gu;
+
+/**
+ * The body of a use case page with the acceptance waiver in place of both the tested files and the accepted files of each waived path, whether
+ * or not a marker names it. A body without a waived path is returned as it is. A waived path whose two columns are not in the expected form is an
+ * error, so a change of the chunks cannot leave the waiver under one column unnoticed.
+ */
+// @implements_req SwRS-MDOKFSTUDIO-DELIV-036
+export function waivedPathsBody(body: string, useCase: string): string {
+  let rows = 0;
+  const shown = body.replace(WAIVED_ROW, (_row, start: string, between: string, waiver: string, end: string) => {
+    rows += 1;
+    return `${start}${waiver}${between}${waiver}${end}`;
+  });
+  const count = (text: string): number => body.split(text).length - 1;
+  if (count('<span class="tag waived">') !== 2 * rows || count("<small>waived</small>") !== rows) {
+    throw new Error(`The page of the use case ${useCase} has a waived path without the "Tested by" and "Accepted by" columns in the expected form.`);
+  }
+  return shown;
+}
+
+/** The body of a page as this site shows it. */
+function contentOf(page: ManifestPage, body: string): string {
+  if (page.level === "home") return homeBody(body);
+  return page.level === "use-case" ? waivedPathsBody(body, page.id ?? page.path) : body;
+}
+
 const SEARCH_BOX = '<div class="okfreq-report search" id="search" hidden role="dialog" aria-label="Search the requirements"><div class="box"><div class="bar"><input id="q" type="search" placeholder="Search use cases, behaviours, files" autocomplete="off" aria-label="Search"><button class="btn" id="search-close" type="button">Close</button></div><div id="results" class="results"></div></div></div>';
 
 /** A page of the requirements: the body of the chunks in the frame of the site, with the crumbs naming each requirement by its full ID, the History box and the search box. */
@@ -98,7 +129,7 @@ const SEARCH_BOX = '<div class="okfreq-report search" id="search" hidden role="d
 export function pageDocument(manifest: Manifest, page: ManifestPage, body: string, footer: PageFooter): string {
   const file = `${pageDir(page)}/index.html`;
   const asset = (name: string): string => relativeSitePath(file, `${REQUIREMENTS_DIR}/${name}`);
-  const content = page.level === "home" ? homeBody(body) : body;
+  const content = contentOf(page, body);
   return `<!doctype html>
 <html lang="en">
 <head>

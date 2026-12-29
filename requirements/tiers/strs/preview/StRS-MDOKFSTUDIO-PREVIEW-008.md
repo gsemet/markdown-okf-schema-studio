@@ -28,6 +28,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-026
 - SwRS-MDOKFSTUDIO-PREVIEW-027
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/preview.test.ts
+accepted_in_files:
+- test/integration/acceptance/theme-zoom.acceptance.ts
 ---
 
 ## A reader keeps the chosen theme for the whole workspace

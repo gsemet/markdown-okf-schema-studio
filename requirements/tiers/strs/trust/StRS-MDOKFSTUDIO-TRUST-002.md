@@ -25,6 +25,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TRUST-008
 - SwRS-MDOKFSTUDIO-TRUST-017
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/trust.test.ts
+accepted_in_files:
+- test/integration/acceptance/trust-security.acceptance.ts
 ---
 
 ## A reader sees local images and media only from allowed folders

@@ -47,6 +47,13 @@ derived_by:
 - SwRS-MDOKFSTUDIO-WORK-048
 - SwRS-MDOKFSTUDIO-WORK-049
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/workspace.test.ts
+accepted_in_files:
+- test/integration/acceptance/lifecycle-sync.acceptance.ts
+- test/integration/openAtLine.test.ts
+- test/integration/openAtLineStudio.test.ts
+- test/integration/reverse-migration-suite.ts
 ---
 
 ## A reader sees a jump marked and opens Studio at a line or the raw text

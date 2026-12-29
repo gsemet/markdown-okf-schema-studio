@@ -95,7 +95,8 @@ this repository.
   VS Code windows, proven on Windows only, not in `check` or `preflight`): `just perf-campaign`,
   45 minutes at most with `just perf-kpi`, ending on a short KPI list; see "Performance campaign" in
   CONTRIBUTING.md
-- Requirements: `just requirements-lint` (validate), `just requirements-update` (log dates, coverage and
+- Requirements: `just requirements-lint` (validate, and refuse a use case path with no test or no
+  acceptance, unless waived, and a behaviour scenario with no test, unless exempt), `just requirements-update` (log dates, coverage and
   navigation), `just requirements-report` (traceability report in `out/reports/requirements/`),
   `just requirements-ids-check [BASE]` (no requirement id added by this branch and by another branch)
 - End-to-end tests: `just e2e`; full validation and site generation: `just preflight` (on Windows,

@@ -38,6 +38,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-REVIEW-028
 - SwRS-MDOKFSTUDIO-REVIEW-050
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/review.test.ts
+accepted_in_files:
+- test/integration/commentTitleWindow.ts
+- test/integration/realInput/blockKeys.ts
 ---
 
 ## A writer sees HTML comments and TODO notes as chips and toggles them

@@ -54,6 +54,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TRUST-012
 - SwRS-MDOKFSTUDIO-TRUST-013
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/editing.test.ts
+accepted_in_files:
+- test/integration/realInput/blockKeys.ts
+- test/integration/realInput/textEditing.ts
 ---
 
 ## A writer's preview edits land exactly or are refused with a reason

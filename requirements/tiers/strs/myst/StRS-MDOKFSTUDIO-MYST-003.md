@@ -23,6 +23,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-MYST-025
 - SwRS-MDOKFSTUDIO-MYST-026
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/myst.test.ts
+accepted_in_files:
+- test/integration/acceptance/myst.acceptance.ts
 ---
 
 ## A writer reads typeset maths offline and keeps bad formulas readable

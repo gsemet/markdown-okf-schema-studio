@@ -28,6 +28,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-WORK-014
 - SwRS-MDOKFSTUDIO-WORK-022
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/workspace.test.ts
+accepted_in_files:
+- test/integration/acceptance/lifecycle-sync.acceptance.ts
 ---
 
 ## A reader knows the render state and why a preview has no source

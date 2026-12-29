@@ -30,6 +30,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-FM-008
 default_owner_email: gaetan@xeberon.net
 supersedes: []
+tested_in_files:
+- test/walks/frontmatter.test.ts
+accepted_in_files:
+- test/integration/acceptance/frontmatter-schema.acceptance.ts
 ---
 
 ## A writer sees a document's schema found and its problems reported

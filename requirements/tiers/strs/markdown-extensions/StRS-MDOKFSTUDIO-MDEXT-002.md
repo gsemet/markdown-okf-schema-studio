@@ -23,6 +23,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-MDEXT-005
 - SwRS-MDOKFSTUDIO-MDEXT-006
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/markdown-extensions.test.ts
+accepted_in_files:
+- test/integration/radioChoice.test.ts
 ---
 
 ## A reviewer picks one option of a plan with one click

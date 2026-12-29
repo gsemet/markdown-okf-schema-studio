@@ -32,6 +32,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-051
 - SwRS-MDOKFSTUDIO-DELIV-052
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/security/installAndPackage.test.ts
+accepted_in_files:
+- test/security/installAndPackage.test.ts
 ---
 
 ## A maintainer builds the extension from pinned dependencies

@@ -389,6 +389,10 @@ real-browser paths, and its filesystem/protocol unit tests run in `just check`.
   requirement that declares `scenarios:` (such a marker needs a fragment), one that has a fragment on
   a requirement that declares none (such a marker has none), and a fragment that names an undeclared
   id. A `@tests_req <SwRS-ID>#S<n>` names the scenario it checks.
+- `just requirements-lint` fails a use case path with no `@tests_req` or no `@accepts_req` (unless the use
+  case is waived), a use case that declares no path and a behaviour scenario with no `@tests_req` (unless
+  the behaviour is exempt from markers): `scripts/check_scenario_coverage.py` reads them from the trace of
+  the markers.
 - `just check-settings` fails when the `contributes.configuration` of `package.json` differs from
   what the settings registry generates (see "Add a setting").
 
@@ -714,13 +718,13 @@ okfreq writes every page body: the home (the three layers, the areas, the chain 
 test, one real requirement as an example, which `report_example` of `requirements/config.yml` chooses,
 and the figures: ten cards and the table per area, the 13
 requirement scopes with `delivery` apart from the product areas), an area page, a use case page (its
-diagram, its map and its paths with the files that test or accept each one, with a "waived" badge and the
-reason in place of the accepted files when the StRS has an acceptance waiver and the project's
-`strs_test_coverage_mode` is `linked-swrs-and-acceptance-paths`; okfreq ignores the waiver in the mode this project
-uses, `linked-swrs-and-validation-test`) and a behaviour page (its scenarios with their tests, an untested
+diagram, its map and its paths with the files that test or accept each one, with a "waived" badge and, under both
+"Tested by" and "Accepted by", the waiver and its reason when the StRS has an acceptance waiver; okfreq reads the
+waiver in the project's `strs_test_coverage_mode`, `linked-swrs-and-acceptance-paths`) and a behaviour page (its scenarios with their tests, an untested
 one marked "missing", and the files that implement and test it). It also writes the stylesheet
 `viewer.css`, the script `viewer.js` (History, the search, Play) and the search index. The wrapper adds
-what is the site's: the head and the share tags of each page, the site header with the breadcrumb,
+what is the site's: the waiver of a waived path under "Tested by" (okfreq writes it under "Accepted by"
+only), the head and the share tags of each page, the site header with the breadcrumb,
 History and Search, the footer, the cream settings `--okfreq-*` of `site.css` (generated from
 `test/site/siteTheme.ts`, never copied by hand), the title of the project on the home (the chunks name
 it after the folder), the pictures `requirements/og/*.png` and the redirect of the old address

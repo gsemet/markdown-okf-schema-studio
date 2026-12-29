@@ -32,6 +32,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-130
 supersedes: []
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/editing-palette.test.ts
+accepted_in_files:
+- test/integration/acceptance/palette-slash.acceptance.ts
 ---
 
 ## A writer inserts GitHub Flavored Markdown constructs

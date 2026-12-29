@@ -27,6 +27,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-MYST-030
 - SwRS-MDOKFSTUDIO-PREVIEW-007
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/myst.test.ts
+accepted_in_files:
+- test/integration/acceptance/myst.acceptance.ts
 ---
 
 ## A writer sees constructs a build resolves as labelled placeholders

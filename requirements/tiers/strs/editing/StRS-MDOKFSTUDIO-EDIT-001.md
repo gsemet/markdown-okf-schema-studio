@@ -27,6 +27,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-MDEXT-002
 - SwRS-MDOKFSTUDIO-MDEXT-003
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/editing.test.ts
+accepted_in_files:
+- test/integration/checkboxToggle.test.ts
 ---
 
 ## A writer toggles task checkboxes from the preview

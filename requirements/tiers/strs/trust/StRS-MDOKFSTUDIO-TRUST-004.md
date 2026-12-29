@@ -31,6 +31,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TRUST-019
 - SwRS-MDOKFSTUDIO-TRUST-025
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/trust.test.ts
+accepted_in_files:
+- test/integration/acceptance/trust-security.acceptance.ts
 ---
 
 ## A writer sees only checked, current page and host messages applied

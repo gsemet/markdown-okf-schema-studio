@@ -25,6 +25,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-DELIV-029
 - SwRS-MDOKFSTUDIO-TRUST-014
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/security/installAndPackage.test.ts
+- test/walks/trust.test.ts
+accepted_in_files:
+- test/integration/acceptance/trust-security.vsix.acceptance.ts
 ---
 
 ## A reader sees text and an icon that speak of the product

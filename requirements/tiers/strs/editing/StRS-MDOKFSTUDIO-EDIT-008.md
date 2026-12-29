@@ -34,6 +34,10 @@ depends_on:
 - SwRS-MDOKFSTUDIO-EDIT-009
 - SwRS-MDOKFSTUDIO-EDIT-013
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/editing.test.ts
+accepted_in_files:
+- test/integration/realInput/blockKeys.ts
 ---
 
 ## A writer selects blocks and copies, cuts and pastes them as Markdown

@@ -29,6 +29,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-MDEXT-004
 default_owner_email: gaetan@xeberon.net
 supersedes: []
+tested_in_files:
+- test/walks/markdown-extensions.test.ts
+accepted_in_files:
+- test/integration/acceptance/gfm.acceptance.ts
 ---
 
 ## A reader reads the Studio's own Markdown additions safely

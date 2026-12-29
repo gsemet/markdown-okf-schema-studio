@@ -20,6 +20,10 @@ user_need: A writer needs to see the document tree that was declared so that
 derived_by:
 - SwRS-MDOKFSTUDIO-MYST-014
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/myst.test.ts
+accepted_in_files:
+- test/integration/acceptance/myst.acceptance.ts
 ---
 
 ## A writer sees a toctree list its documents and mark missing ones

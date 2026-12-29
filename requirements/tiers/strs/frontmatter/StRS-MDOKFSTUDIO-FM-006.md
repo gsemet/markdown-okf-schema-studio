@@ -31,6 +31,11 @@ derived_by:
 - SwRS-MDOKFSTUDIO-FM-037
 default_owner_email: gaetan@xeberon.net
 supersedes: []
+tested_in_files:
+- test/walks/frontmatter.test.ts
+accepted_in_files:
+- test/integration/realInput/frontmatterFields.ts
+- test/integration/realInput/textEditing.ts
 ---
 
 ## A writer adds, renames and removes metadata fields

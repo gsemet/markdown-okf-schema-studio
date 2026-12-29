@@ -36,6 +36,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-TRUST-003
 - SwRS-MDOKFSTUDIO-TRUST-016
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/editing-palette.test.ts
+accepted_in_files:
+- test/integration/acceptance/palette-slash.acceptance.ts
 ---
 
 ## A writer picks labels, documents, citations and code languages

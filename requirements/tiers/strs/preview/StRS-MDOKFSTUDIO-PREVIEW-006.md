@@ -31,6 +31,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-072
 default_owner_email: gaetan@xeberon.net
 supersedes: []
+tested_in_files:
+- test/walks/preview.test.ts
+accepted_in_files:
+- test/integration/acceptance/layout-width.acceptance.ts
 ---
 
 ## A reader sees every document start clear of the top and the toolbar

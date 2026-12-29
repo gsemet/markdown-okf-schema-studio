@@ -24,6 +24,10 @@ derived_by:
 - SwRS-MDOKFSTUDIO-PREVIEW-042
 - SwRS-MDOKFSTUDIO-PREVIEW-043
 default_owner_email: gaetan@xeberon.net
+tested_in_files:
+- test/walks/preview.test.ts
+accepted_in_files:
+- test/integration/findInPreview.test.ts
 ---
 
 ## A reader finds and replaces text in the preview
