@@ -588,8 +588,9 @@ ${TOOLBAR_FLOAT_CSS}
   margin-inline-start: 2em;
 }
 
-/* A block that stays left-to-right in a right-to-left item (code, a table) stays on the left too. */
-#sphinx-myst-preview-content li:dir(rtl) > [dir="ltr"] {
+/* A block that stays left-to-right in a right-to-left item (code, a table) stays on the left too. An
+   aligned figure or picture keeps its own margins: the gap between a float and the text beside it. */
+#sphinx-myst-preview-content li:dir(rtl) > [dir="ltr"]:where(:not(:is(img, figure):is(.align-left, .align-right))) {
   margin-right: auto;
 }
 

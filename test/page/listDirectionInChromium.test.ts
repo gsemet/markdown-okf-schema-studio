@@ -456,6 +456,46 @@ test("the other blocks of a right-to-left item stay left-to-right and on the lef
   }
 });
 
+/** An item holding a figure and an image of each alignment; the centred ones first, clear of the floats. */
+const alignedItem = (text: string): string[] => [`- ${text}`, "", ...["center", "left", "right"].flatMap((align) => [
+  "  ```{figure} missing.png", `  :align: ${align}`, "", "  A caption.", "  ```", "",
+  "  ```{image} missing.png", `  :align: ${align}`, "  ```", "",
+])];
+
+// The heading clears the floats of the first item.
+const ALIGNED = [...alignedItem("عنصر"), "## Between", "", ...alignedItem("English")].join("\n");
+
+// @tests_req SwRS-MDOKFSTUDIO-GFM-003#S5
+test("an aligned figure or picture of a right-to-left item keeps the margins it has in a left-to-right one", async (t) => {
+  const open = await shown(t, ALIGNED);
+  if (!open) return;
+  try {
+    const margins = await open.page.locator(`${CONTENT} > ul > li`).evaluateAll((items) => items.map((item) => ({
+      direction: getComputedStyle(item).direction,
+      aligned: [...item.querySelectorAll<HTMLElement>(":scope > [class*='align-']")].map((element) => {
+        const style = getComputedStyle(element);
+        const inEm = (value: string): number => Math.round(parseFloat(value) / parseFloat(style.fontSize) * 100) / 100;
+        return {
+          tag: element.tagName.toLowerCase(), align: element.className.match(/align-(\w+)/u)![1]!,
+          left: inEm(style.marginLeft), right: inEm(style.marginRight),
+        };
+      }),
+    })));
+    assert.deepEqual(margins.map((item) => item.direction), ["rtl", "ltr"]);
+    const [arabic, english] = margins.map((item) => item.aligned);
+    assert.deepEqual(arabic!.map(({ tag, align }) => `${tag} ${align}`),
+      ["figure center", "img center", "figure left", "img left", "figure right", "img right"]);
+    // A centred picture shares the free room, which differs between the two items: its two margins stay equal.
+    const comparable = ({ tag, align, left, right }: (typeof english & object)[number]) =>
+      ({ tag, align, ...(align === "center" ? { centred: left === right } : { left, right }) });
+    assert.deepEqual(arabic!.map(comparable), english!.map(comparable));
+    assert.deepEqual(arabic!.filter(({ align }) => align === "left").map(({ right }) => right), [1.4, 1.4]);
+    assert.deepEqual(arabic!.filter(({ align }) => align === "right").map(({ left }) => left), [1.4, 1.4]);
+  } finally {
+    await closePages(open.browser);
+  }
+});
+
 const INLINE = "مرحبا `print(\"a\");` و $x+1.$ هنا\n\n> مرحبا\n>\n> ```\n> quoted();\n> ```\n";
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-003#S5
