@@ -37,6 +37,7 @@ implemented_in_files:
 - src/core/comments/imageComments.ts
 - src/core/comments/inFileSource.ts
 - src/core/comments/sameBlock.ts
+- src/core/comments/shownCode.ts
 - src/core/protocol/commentMessages.ts
 - src/core/protocol/pageToHost.ts
 - src/session/features/commentBoxes.ts
