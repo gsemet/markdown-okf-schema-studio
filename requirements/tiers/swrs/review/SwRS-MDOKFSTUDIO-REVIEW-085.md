@@ -55,6 +55,7 @@ tested_in_files:
 - test/page/modules/commentKeptText.test.ts
 - test/page/runtimeCommentKeptText.test.ts
 - test/session/commentBoxes.test.ts
+- test/session/commentWorkerHosts.test.ts
 - test/session/concurrentComments.test.ts
 - test/session/diagramFileComments.test.ts
 - test/session/modeGate.test.ts

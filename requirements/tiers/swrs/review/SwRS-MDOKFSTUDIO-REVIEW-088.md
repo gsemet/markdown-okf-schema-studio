@@ -57,6 +57,7 @@ tested_in_files:
 - test/page/diagramPickInChromium.test.ts
 - test/page/diagramTypesInChromium.test.ts
 - test/page/flowchartElementsInChromium.test.ts
+- test/session/commentWorkerHosts.test.ts
 - test/session/diagramFileComments.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
