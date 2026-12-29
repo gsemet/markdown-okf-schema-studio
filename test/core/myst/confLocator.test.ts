@@ -160,3 +160,27 @@ test("locate names the governing conf.py, ancestor first, then the D29 fallback"
   locator.invalidate();
   assert.equal((await locator.locate(document, root)), path.join(root, "book", "conf.py"));
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-MYST-016#S3
+test("D29: fallback candidates are checked concurrently rather than one after another", async () => {
+  const root = path.resolve("/concurrent-project");
+  const rootConf = path.join(root, "conf.py");
+  const fallbackStatted = new Set<string>();
+  let releaseFallbacks: (() => void) | undefined;
+  const allFallbacksInFlight = new Promise<void>((resolve) => { releaseFallbacks = resolve; });
+  const locator = createConfLocator({
+    files: {
+      stat: async (file) => {
+        if (file === rootConf) throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
+        fallbackStatted.add(file);
+        if (fallbackStatted.size === 5) releaseFallbacks?.();
+        await allFallbacksInFlight;
+        throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
+      },
+      readFile: () => Promise.reject(new Error("unexpected read")),
+    },
+  });
+  const located = await locator.locate(path.join(root, "README.md"), root);
+  assert.equal(located, undefined);
+  assert.equal(fallbackStatted.size, 5, "all five fallback candidates were queried in parallel");
+});

@@ -444,7 +444,8 @@ export class PreviewManager {
     if (this.rendering.deferWhileHidden(session)) {
       return;
     }
-    const outcome = await session.queue.request(document);
+    // A session with no rendered stage yet skips the typing debounce so the first render starts at once.
+    const outcome = await session.queue.request(document, { immediate: !session.stage });
     if (outcome.status === "failed" && this.live.has(session) && !session.stage) {
       // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-008
       this.rendering.setStatus(session, "error", failureMessage(outcome.error, "The render failed."));

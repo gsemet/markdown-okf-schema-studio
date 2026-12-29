@@ -83,10 +83,18 @@ import {
 } from "./mystTables";
 import type { MystIncludeSource, MystRenderContext, MystRenderResult, RenderDiagnostic } from "./mystTypes";
 
+// Only fenced/directive code blocks (`<pre...><code...>`) are highlighted or line-numbered;
+// inline `<code>` spans never need the 2.4 MB Shiki bundle.
+const HAS_CODE_BLOCK = /<pre[^>]*><code/u;
+
+function hasCodeBlock(html: string): boolean {
+  return html.includes("<pre") && HAS_CODE_BLOCK.test(html);
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-GFM-007
 // The highlighter loads on the first document with a code block (see lazyModules.ts).
 function highlightCodeBlocks(html: string): string {
-  if (!html.includes("<code")) return html;
+  if (!hasCodeBlock(html)) return html;
   return loadHighlighter().highlightCodeBlocks(html);
 }
 
@@ -99,7 +107,7 @@ function highlightingOfRender(): { readonly highlight: (html: string) => string;
   let end = loadedHighlighter()?.startHighlightRender();
   return {
     highlight: (html) => {
-      if (html.includes("<code")) end ??= loadHighlighter().startHighlightRender();
+      if (hasCodeBlock(html)) end ??= loadHighlighter().startHighlightRender();
       return highlightCodeBlocks(html);
     },
     end: () => end?.(),

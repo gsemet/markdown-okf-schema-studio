@@ -48,6 +48,7 @@ tested_in_files:
 - test/host-vscode/headBaselineUserName.test.ts
 - test/host/gitUserName.test.ts
 - test/integration/commentWrite.test.ts
+- test/node-services/paths.test.ts
 - test/security/package-contract.test.ts
 - test/session/commentAuthorResource.test.ts
 default_owner_email: gaetan@xeberon.net

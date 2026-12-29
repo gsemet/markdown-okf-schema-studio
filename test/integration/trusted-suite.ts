@@ -12,6 +12,7 @@ import { run as runCheckboxToggle } from "./checkboxToggle.test";
 import { run as runRadioChoice } from "./radioChoice.test";
 import { run as runDirtySnapshots } from "./dirtySnapshots.test";
 import { run as runGenericMarkdown } from "./genericMarkdown.test";
+import { run as runFileReads } from "./fileReads.test";
 import { run as runTableEmptyColumn } from "./tableEmptyColumn.test";
 import { run as runEditToolbarCover } from "./editToolbarCover.test";
 import { run as runFindInPreview } from "./findInPreview.test";
@@ -282,6 +283,7 @@ const STEP_RUNNERS: Readonly<Record<TrustedStepName, () => Promise<unknown>>> = 
   "comment-anchors": runCommentAnchors,
   "generic-markdown": runGenericMarkdown,
   "dirty-snapshots": runDirtySnapshots,
+  "file-reads": runFileReads,
   "source-mapping": runSourceMapping,
   "diff-preview": runDiffPreview,
   "diff-preview-scroll": runDiffPreviewScroll,

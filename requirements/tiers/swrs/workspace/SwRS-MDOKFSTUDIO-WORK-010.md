@@ -49,6 +49,7 @@ implemented_in_files:
 tested_in_files:
 - test/core/state/editLock.test.ts
 - test/host-memory/memoryHostSession.test.ts
+- test/host/firstRender.test.ts
 - test/host/lifeReq.requirements.test.ts
 - test/host/previewTiming.test.ts
 - test/integration/dirtySnapshots.test.ts

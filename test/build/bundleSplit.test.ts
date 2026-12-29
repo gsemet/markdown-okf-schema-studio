@@ -149,8 +149,8 @@ test("the split bundle still highlights code, typesets maths and reads YAML dire
       renderMathHtml(html: string, stylesheetUri: string, nonce: string): string;
     };
     const highlightFile = path.join(fs.realpathSync(directory), "lazy", "highlight.js");
-    await loaded.renderMyst("# No code block\n\nText.\n");
-    assert.equal(require.cache[highlightFile], undefined, "a document without a code block does not load Shiki");
+    await loaded.renderMyst("# No code block\n\nText with `inline_code` only.\n");
+    assert.equal(require.cache[highlightFile], undefined, "a document with only inline code and no code block does not load Shiki");
     const rendered = await loaded.renderMyst(
       "```{code-block} python\n---\nemphasize-lines: 1\n---\nx = 1\n```\n\nEuler $e^{i\\pi}+1=0$\n",
     );

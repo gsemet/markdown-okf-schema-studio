@@ -2,6 +2,15 @@
 
 ## 2026-12-29
 
+### Faster first preview in a large workspace: SwRS-MDOKFSTUDIO-WORK-004 verification notes updated
+
+Reason: the first preview of a small Markdown file in a large workspace waited for costs that do not depend on the file. No normative behaviour and no scenario changes.
+
+- SwRS-MDOKFSTUDIO-WORK-004 (proposed): the verification notes say that the render worker is the first thing the first preview starts, and that a render asked before it is ready waits for it; every render stays in the worker, the existing fallback aside.
+- Also delivered: the highlighter is not loaded for inline code alone; the `conf.py` fallbacks are checked together; the first render skips the typing delay; the pending page is written once; the first render does not wait for the group lock; a theme change on a page without a diagram reads no style; the operating system user name is read once; files are read by Node, with `workspace.fs` for what Node cannot read.
+- Verification: test/node-services/renderWorker.test.ts, test/host/workerStart.test.ts, test/host/firstRender.test.ts, test/build/bundleSplit.test.ts, test/core/render/highlight.test.ts, test/core/myst/confLocator.test.ts, test/host/openCompletes.test.ts, test/node-services/paths.test.ts and test/page/modules/diagramRuntime.test.ts.
+- File reads: test/host-vscode/fileReads.test.ts and, in a real VS Code window, test/integration/fileReads.test.ts compare the host file port with what it must answer. No scenario describes that port, so these tests carry no marker, except the resource refusals over it (SwRS-MDOKFSTUDIO-TRUST-008 S3).
+
 ### Comments on an element of Mermaid sequence, class, state and ER diagrams
 
 Reason: CR-731. A comment could name an element of a Mermaid flowchart only; a reader of the four other box-and-arrow types had nothing to click.

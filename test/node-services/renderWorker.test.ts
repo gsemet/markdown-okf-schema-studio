@@ -2,7 +2,7 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { threadId } from "node:worker_threads";
 
 import { type CommentJob, runCommentJob } from "../../src/core/comments/commentJobs";
@@ -18,7 +18,10 @@ import {
 } from "../../src/core/render/renderPipeline";
 import { createWorkerRenderer } from "../../src/node-services/renderWorker";
 import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
+import { createFakeVscode } from "../host/fakeVscode";
 import { documentOf, sections } from "../core/render/incrementalCorpus";
+
+type RendererOptions = NonNullable<Parameters<typeof createWorkerRenderer>[0]>;
 
 function workspace(context: { after: (fn: () => void) => void }): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "render-worker-"));
@@ -487,4 +490,79 @@ test("CR-726 C5: a chunked output of the worker, and of the in-process fallback,
     assert.equal(output.html, undefined, `${name}: no second copy of the HTML`);
     assert.equal(wholeRenderedHtml(output), whole, `${name}: the joined chunks are the whole render`);
   }
+});
+
+/** The options `vscodeHost.ts` creates the renderer of the extension with, read over a fake `vscode`. */
+function optionsOfTheVsCodeHost(context: TestContext): RendererOptions {
+  const fake = createFakeVscode({ workspaceRoot: os.tmpdir() });
+  const nodeModule = require("node:module") as { _load: (request: string, ...rest: unknown[]) => unknown };
+  const originalLoad = nodeModule._load;
+  nodeModule._load = function load(request: string, ...rest: unknown[]): unknown {
+    return request === "vscode" ? fake.vscode : originalLoad.call(this, request, ...rest);
+  };
+  context.after(() => { nodeModule._load = originalLoad; });
+  const workerModule = require("../../src/node-services/renderWorker") as typeof import("../../src/node-services/renderWorker");
+  const spy = context.mock.method(workerModule, "createWorkerRenderer");
+  const { createVscodeHost } = require("../../src/host-vscode/vscodeHost") as typeof import("../../src/host-vscode/vscodeHost");
+  createVscodeHost().previewRenderer?.dispose();
+  const options = spy.mock.calls[0]!.arguments[0] ?? {};
+  spy.mock.restore();
+  return options;
+}
+
+/**
+ * A renderer with the options of the extension over a stub thread that is ready after 200 ms, and the
+ * renders its in-process fallback was asked. `hang` asks for a render the thread never answers, and
+ * proves that it waits for the thread, that an abort then ends it at once and that the next succeeds.
+ */
+function rendererOfTheHost(context: TestContext, options: RendererOptions = {}) {
+  const hostOptions = optionsOfTheVsCodeHost(context);
+  const root = workspace(context);
+  const inProcess: string[] = [];
+  const renderer = createWorkerRenderer({
+    ...hostOptions,
+    ...options,
+    scriptPath: stubWorker(root, 200),
+    fallback: async (source) => {
+      inProcess.push(source.text);
+      // Like a render that hangs in the host: nothing can stop it.
+      return new Promise(() => undefined);
+    },
+  });
+  context.after(() => renderer.dispose());
+  const hang = async (): Promise<void> => {
+    const receivedFile = path.join(root, "received");
+    const controller = new AbortController();
+    const render = renderer.render(input(root, `never:${receivedFile}`), controller.signal);
+    let outcome: unknown;
+    render.then((value) => { outcome = value; }, (error: unknown) => { outcome = error; });
+    assert.deepEqual(inProcess, [], "a render asked before the thread is ready never runs in the host");
+    while (!fs.existsSync(receivedFile)) await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.deepEqual([outcome], [undefined], "the thread has the render and does not answer");
+    controller.abort();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.ok(outcome instanceof RenderCanceledError, `the abort waits for the render: ${String(outcome)}`);
+    assert.equal(renderer.stats().aborted, 1);
+    assert.equal((await renderer.render(input(root, "after"))).html, "after");
+    assert.deepEqual(inProcess, []);
+  };
+  return { renderer, root, hang };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-004#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-057#S1
+test("a render asked before the worker is ready waits for it, and an abort then rejects it at once", async (context) => {
+  const { renderer, hang } = rendererOfTheHost(context);
+  await hang();
+  assert.equal(renderer.stats().started, 2);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-004#S1
+// @tests_req SwRS-MDOKFSTUDIO-WORK-057#S1
+test("after an idle stop, a render waits for the new worker and an abort rejects it at once", async (context) => {
+  const { renderer, root, hang } = rendererOfTheHost(context, { idleMs: 40 });
+  await renderer.render(input(root, "warm"));
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  await hang();
+  assert.equal(renderer.stats().started, 3, "the first thread, the one after the idle stop, the one after the abort");
 });

@@ -39,6 +39,7 @@ implemented_in_files:
 - src/session/previewManager.ts
 tested_in_files:
 - test/host-vscode/groupFocus.test.ts
+- test/host/firstRender.test.ts
 - test/host/lifeReq.requirements.test.ts
 - test/integration/realInput/previewWindow.ts
 default_owner_email: gaetan@xeberon.net

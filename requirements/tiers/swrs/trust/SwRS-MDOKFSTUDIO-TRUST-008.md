@@ -38,6 +38,7 @@ implemented_in_files:
 - src/core/security/html-sanitizer.ts
 - src/core/security/resource-policy.ts
 tested_in_files:
+- test/host-vscode/fileReads.test.ts
 - test/integration/untrusted-suite.ts
 - test/security/html-policy.test.ts
 - test/security/resource-policy.memory.test.ts
