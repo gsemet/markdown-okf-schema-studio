@@ -10,7 +10,7 @@ import { test } from "node:test";
 import type { Page } from "playwright-core";
 
 import { planContentPatch } from "../../src/core/preview/contentPatch";
-import { buildPage, drawn, launch, openPage, TIMEOUT_MS } from "./chromiumPage";
+import { buildPage, drawn, hintOver, launch, openPage, TIMEOUT_MS } from "./chromiumPage";
 import { png } from "./pngFixture";
 
 const row = (cell: (column: number) => string): string => `| ${Array.from({ length: 9 }, (_, i) => cell(i)).join(" | ")} |`;
@@ -220,11 +220,16 @@ test("Auto adds the probes of all tables before it reads one, and serialises onc
     if (!browser) return;
     try {
       const page = await openPage(browser, pagePath);
+      // The load hint of the toolbar runs layout passes while it opens and closes: counted from a page at rest.
+      await hintOver(page);
+      await rest(page);
       await page.evaluate(() => {
         const probes: string[] = [];
-        // A serialisation reads the attributes of the element once.
-        const serialised: string[] = [];
-        Object.assign(window, { __probes: probes, __serialised: serialised });
+        // A serialisation reads the attributes of the element once. A layout pass runs in one go, so the
+        // readings made before the next microtask are those of one pass.
+        const passes: string[][] = [];
+        let pass: string[] | undefined;
+        Object.assign(window, { __probes: probes, __passes: passes });
         const isProbe = (node: Node): boolean => node.nodeName === "SPAN" && /^0+$/u.test(node.textContent ?? "");
         const append = Node.prototype.appendChild;
         Node.prototype.appendChild = function <T extends Node>(this: Node, child: T): T {
@@ -240,26 +245,35 @@ test("Auto adds the probes of all tables before it reads one, and serialises onc
         Object.defineProperty(Element.prototype, "attributes", {
           configurable: true,
           get(this: Element) {
-            if (this.parentElement?.id === "sphinx-myst-preview-content") serialised.push(this.tagName);
+            if (this.parentElement?.id === "sphinx-myst-preview-content") {
+              if (!pass) {
+                passes.push(pass = []);
+                queueMicrotask(() => { pass = undefined; });
+              }
+              pass.push(this.tagName);
+            }
             return attributes.call(this) as NamedNodeMap;
           },
         });
       });
-      const taken = (name: "__probes" | "__serialised"): Promise<string[]> => page.evaluate(
-        (key) => (window as unknown as Record<string, string[]>)[key]!.splice(0), name);
+      const taken = <T = string>(name: "__probes" | "__passes"): Promise<T[]> => page.evaluate(
+        (key) => (window as unknown as Record<string, unknown[]>)[key]!.splice(0), name) as Promise<T[]>;
 
       await auto(page);
       assert.deepEqual(await taken("__probes"), ["added", "added", "read", "read"]);
-      await taken("__serialised");
+      await taken("__passes");
 
-      // A change of height and nothing else: one layout pass, which measures no candidate.
+      // A change of height and nothing else: a layout pass, which measures no candidate. More than one
+      // pass may follow; none reads an element twice.
       await page.evaluate(() => {
         const spacer = document.createElement("div");
         spacer.style.height = "50px";
         document.getElementById("sphinx-myst-preview-content")!.append(spacer);
       });
       await rest(page);
-      assert.deepEqual((await taken("__serialised")).sort(), ["PRE", "TABLE", "TABLE"]);
+      const passes = await taken<string[]>("__passes");
+      assert.ok(passes.length > 0, "a layout pass follows the change of height");
+      for (const pass of passes) assert.deepEqual(pass.sort(), ["PRE", "TABLE", "TABLE"], "each element once in a pass");
       assert.deepEqual(await taken("__probes"), [], "no table is measured");
     } finally {
       await browser.close();

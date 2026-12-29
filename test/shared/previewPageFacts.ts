@@ -116,10 +116,20 @@ export function updatedBlocks(): string[] {
   return (document as unknown as { walkUpdated: string[] }).walkUpdated;
 }
 
-/** Emphasis nested so deeply that the renderer overflows the stack, in the host and in its worker. */
-export const UNRENDERABLE = `\n${"*a\n".repeat(10000)} b${"*".repeat(10000)}\n`;
-/** What the renderer says about it. */
-export const UNRENDERABLE_REASON = "Maximum call stack size exceeded";
+/**
+ * The paragraph a writer adds whose render the test makes fail (`setRenderOverrideForTests` with
+ * {@link failingRender}): the text itself renders. The failure is simulated, so that no fix of the
+ * renderer takes it away.
+ */
+export const FAILING_PARAGRAPH = "The render of this paragraph fails.";
+/** The reason that failed render gives. */
+export const RENDER_FAILURE_REASON = "Simulated render failure";
+
+/** A render override that always fails, with that reason only for a source that holds the paragraph. */
+export function failingRender(source: string): Promise<never> {
+  return Promise.reject(new Error(source.includes(FAILING_PARAGRAPH)
+    ? RENDER_FAILURE_REASON : "A render of a source without the added paragraph"));
+}
 
 /** What a theme mode paints: the page, the toolbar, the heading band and the border of a note. */
 export function themeColours(): { page: string; toolbar: string; band: string; bandText: string; noteBorder: string } {

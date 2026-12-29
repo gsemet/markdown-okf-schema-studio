@@ -10,11 +10,12 @@ import { test } from "node:test";
 
 import type { Locator, Page } from "playwright-core";
 
+import { setRenderOverrideForTests } from "../../src/core/render/renderPipeline";
 import {
   belowToolbar, columnBox, firstElementTop, FORCED_COLOURS, fromReadingLine, readingBlockLine, startsBelowBand, pageOverflow, pressToolbar, recordedMotion,
   stickyBand, tocEntries, toolbarHint, toolbarLayout, watchToolbarHint,
-  SCRIPT_PAIRS, tableBox, textRoom, textSizes, textUnderToolbar, THEME_CYCLE, themeColours, underToolbar, UNRENDERABLE,
-  UNRENDERABLE_REASON, updatedBlocks, watchMotion, watchUpdatedBlocks,
+  SCRIPT_PAIRS, tableBox, textRoom, textSizes, textUnderToolbar, THEME_CYCLE, themeColours, underToolbar, FAILING_PARAGRAPH,
+  failingRender, RENDER_FAILURE_REASON, updatedBlocks, watchMotion, watchUpdatedBlocks,
 } from "../shared/previewPageFacts";
 import { fixtures, openWalk, TIMEOUT_MS, until } from "./bench";
 import { openWindow, type VsWindow } from "./vscodeWindow";
@@ -121,14 +122,20 @@ test("walk PREVIEW-003 S1: a failed render leaves the last good page, marked sta
   if (!walk) return;
   await ready(walk.page);
 
-  await walk.typeInEditor(UNRENDERABLE);
-  await until("Preview is stale", async () => await status(walk.page) === "Preview is stale");
+  // The render of the added paragraph fails. The failure is simulated (see `failingRender`).
+  setRenderOverrideForTests(failingRender);
+  try {
+    await walk.typeInEditor(`\n${FAILING_PARAGRAPH}\n`);
+    await until("Preview is stale", async () => await status(walk.page) === "Preview is stale");
+  } finally {
+    setRenderOverrideForTests(undefined);
+  }
   const reason = walk.page.locator("[data-sphinx-preview-status-message]").first();
-  assert.equal(await reason.innerText(), UNRENDERABLE_REASON);
+  assert.equal(await reason.innerText(), RENDER_FAILURE_REASON);
   assert.ok(await walk.page.getByText("This paragraph is on the last good page.").isVisible(), "the last good page stays");
 
   // The next normal text renders again: the failure was the render's own.
-  await walk.replaceInEditor(UNRENDERABLE, "");
+  await walk.replaceInEditor(FAILING_PARAGRAPH, "");
   await walk.typeInEditor("\nA good paragraph again.\n");
   await shows(walk.page, "A good paragraph again.");
   await until("Preview recovered", async () => await status(walk.page) === "Preview recovered");
