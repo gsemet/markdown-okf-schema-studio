@@ -5,7 +5,7 @@ uuid: e014bb68-5c90-4609-8605-0a8b34568d1a
 title: "The Admonition button wraps lines in a colon fence of a type"
 description: "When the writer presses Admonition and chooses a type from its menu,
   Markdown OKF Studio SHALL wrap the touched lines in a colon fence of that type,
-  or insert an empty fence after the paragraph that holds the caret, with the caret on its empty body line, when nothing is selected."
+  or insert an empty fence after the block that holds the caret, with the caret on its empty body line, when nothing is selected."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -50,7 +50,7 @@ supersedes: []
 
 ### Normative behavior
 
-When the writer presses Admonition and chooses a type from its menu, Markdown OKF Studio SHALL wrap the touched lines in a colon fence of that type, or insert an empty fence after the paragraph that holds the caret, with the caret on its empty body line, when nothing is selected.
+When the writer presses Admonition and chooses a type from its menu, Markdown OKF Studio SHALL wrap the touched lines in a colon fence of that type, or insert an empty fence after the block that holds the caret, with the caret on its empty body line, when nothing is selected.
 
 ### Scenario S1 (nominal): The menu of eleven types
 
@@ -70,7 +70,7 @@ When the writer presses Admonition and chooses a type from its menu, Markdown OK
 | --- | --- | --- |
 | The lines one, two and three with the first two selected | warning | The first two lines are inside `:::{warning}` and `:::`, the body is selected and three is outside |
 | A selection from the start of one to the start of two | note | Only the first line is wrapped |
-| No selection | a type | An empty fence set apart by blank lines is inserted after the paragraph that holds the caret, with the caret on the empty body line |
+| No selection | a type | An empty fence set apart by blank lines is inserted after the block that holds the caret, with the caret on the empty body line |
 | A selection with list item lines | a type | The list item lines stay together inside the fence |
 
 ### Scenario S4 (nominal): The fence has one colon more than the longest fence inside

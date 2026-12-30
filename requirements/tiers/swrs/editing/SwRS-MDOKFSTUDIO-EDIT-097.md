@@ -4,7 +4,7 @@ id: SwRS-MDOKFSTUDIO-EDIT-097
 uuid: 87eb9197-6b57-4a24-841a-4dd09a11d04d
 title: "The Definition list button adds a definition under the selection"
 description: "When the writer presses Definition list, Markdown OKF Studio SHALL add
-  a definition line below the touched lines and select its text, or insert a sample term and definition after the paragraph that holds the caret when nothing is selected."
+  a definition line below the touched lines and select its text, or insert a sample term and definition after the block that holds the caret when nothing is selected."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -36,7 +36,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer presses Definition list, Markdown OKF Studio SHALL add a definition line below the touched lines and select its text, or insert a sample term and definition after the paragraph that holds the caret when nothing is selected.
+When the writer presses Definition list, Markdown OKF Studio SHALL add a definition line below the touched lines and select its text, or insert a sample term and definition after the block that holds the caret when nothing is selected.
 
 ### Scenario S1 (nominal): Selection
 

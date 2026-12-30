@@ -4,7 +4,7 @@ id: SwRS-MDOKFSTUDIO-EDIT-098
 uuid: 66ee8a92-da4c-487c-a01c-4294ac6ed632
 title: "The Math button writes the selection as inline or display math"
 description: "When the writer presses Math and chooses inline, display or aligned
-  from its menu, Markdown OKF Studio SHALL write the selection, or a sample, as an inline equation, a display equation block or an aligned equation block, a sample block going after the paragraph that holds the caret."
+  from its menu, Markdown OKF Studio SHALL write the selection, or a sample, as an inline equation, a display equation block or an aligned equation block, a sample block going after the block that holds the caret."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -43,7 +43,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer presses Math and chooses inline, display or aligned from its menu, Markdown OKF Studio SHALL write the selection, or a sample, as an inline equation, a display equation block or an aligned equation block, a sample block going after the paragraph that holds the caret.
+When the writer presses Math and chooses inline, display or aligned from its menu, Markdown OKF Studio SHALL write the selection, or a sample, as an inline equation, a display equation block or an aligned equation block, a sample block going after the block that holds the caret.
 
 ### Scenario S1 (nominal): The menu
 

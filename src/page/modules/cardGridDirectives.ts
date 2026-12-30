@@ -107,14 +107,14 @@ export function gridText(values: GridValues): { text: string; titleAt: number } 
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-125
-/** Inserts a card after the paragraph of the selection; the caret selects its body placeholder. */
+/** Inserts a card after the block of the selection; the caret selects its body placeholder. */
 export function cardEdit(ctx: EditActionContext, values: CardValues): TextEdit {
   const { text, bodyAt } = cardText(values);
   return insertBlockAt(ctx, text, bodyAt, "Content".length);
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-126
-/** Inserts a grid of cards after the paragraph of the selection; the caret selects the first card's title. */
+/** Inserts a grid of cards after the block of the selection; the caret selects the first card's title. */
 export function gridEdit(ctx: EditActionContext, values: GridValues): TextEdit {
   const { text, titleAt } = gridText(values);
   return insertBlockAt(ctx, text, titleAt, "Card 1".length);

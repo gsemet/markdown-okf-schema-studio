@@ -5,7 +5,7 @@ uuid: 70130425-9704-45c8-92b9-e57c3bec543e
 title: "The Figure button writes a figure for a picked image"
 description: "When the writer presses Figure outside a figure and picks an image,
   Markdown OKF Studio SHALL write a figure directive with the picked path, the file
-  name as alt text, and the touched lines, or an empty line, as the caption, after the paragraph that holds the caret when nothing is selected."
+  name as alt text, and the touched lines, or an empty line, as the caption, after the block that holds the caret when nothing is selected."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -52,7 +52,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer presses Figure outside a figure and picks an image, Markdown OKF Studio SHALL write a figure directive with the picked path, the file name as alt text, and the touched lines, or an empty line, as the caption, after the paragraph that holds the caret when nothing is selected.
+When the writer presses Figure outside a figure and picks an image, Markdown OKF Studio SHALL write a figure directive with the picked path, the file name as alt text, and the touched lines, or an empty line, as the caption, after the block that holds the caret when nothing is selected.
 
 ### Scenario S1 (nominal): Picked image
 

@@ -10,6 +10,19 @@ Reason: CR-750. Tests now guard two earlier fixes of the preview. No behaviour a
 - SwRS-MDOKFSTUDIO-PREVIEW-004 (proposed): S5 is new.
 - Verification: test/core/render/contextTagDepth.test.ts and test/core/render/mystFeatures.test.ts.
 
+### A sample block goes after the whole block that holds the caret: SwRS-MDOKFSTUDIO-EDIT-094 S3, TABLE-015 S4
+
+Reason: CR-752. With the caret in a list, a quote, code, a math or HTML block, a definition list or a table, a sample block was written at the caret and cut the block in two. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-EDIT-094 (proposed): new S3, the caret inside a container; the detail lines, which listed the places where a sample stayed at the caret, state where it goes now.
+- SwRS-MDOKFSTUDIO-TABLE-015 (proposed): S4 covers a table inside a list or a quote; the normative sentence and S5 say "block" where they said "paragraph".
+- SwRS-MDOKFSTUDIO-EDIT-096, 097, 098, 104, 125, 126, 131, DIAG-005, TABLE-018 and StRS-MDOKFSTUDIO-TABLE-008 (proposed): after the block that holds the caret; the titles of EDIT-125 and 126 say so.
+- SwRS-MDOKFSTUDIO-EDIT-094 (proposed): a detail line says that a `(label)=` target line stays with the block that follows it, past reference and footnote definitions, and within its list item, quote or directive; the sample was written at the caret there.
+- A fence opened on the line of a definition marker is read as closing where the renderer closes it; the sample could be written far below, or inside a later code block.
+- SwRS-MDOKFSTUDIO-TABLE-017 and TABLE-018 (proposed): a detail line says that converting or captioning the table of a list item keeps its indentation, so it stays in the item.
+- Sources: src/page/modules/sampleBlocks.ts, src/page/modules/editActionHelpers.ts, src/page/modules/tableEditActions.ts.
+- Verification: test/page/modules/sampleInsertion.test.ts and test/page/modules/slashMenu.test.ts.
+
 ## 2026-12-29
 
 ### A closing context tag under a line of text shows nothing: SwRS-MDOKFSTUDIO-MYST-005 S4 and S10

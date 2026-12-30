@@ -1326,3 +1326,14 @@ test("a sample chosen with a query typed in the middle of a paragraph goes after
   assert.equal(h.box.edits.length, 1);
   assert.match(h.box.value, /^one two\n\n```mermaid\n[\s\S]*\n```\n\nNext\.$/u);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-115#S2
+test("a sample chosen with a query typed in the middle of a list item follows the whole list, in one replacement", () => {
+  const h = setup("gfm", "- one two\n- three\n\nNext.");
+  h.box.selectionStart = h.box.selectionEnd = 6;
+  h.type("/mermaid");
+  h.key("Enter");
+  assert.equal(h.box.edits.length, 1);
+  assert.match(h.box.value, /^- one two\n- three\n\n```mermaid\n[\s\S]*\n```\n\nNext\.$/u);
+});

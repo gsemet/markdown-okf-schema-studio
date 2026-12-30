@@ -1,6 +1,7 @@
-/** Where the actions that insert a sample block put it: after the paragraph that holds the caret. */
+/** Where the actions that insert a sample block put it: after the block that holds the caret. */
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
+import { renderMyst } from "../../../src/core/render/mystRenderer";
 import { createEditActions } from "../../../src/page/modules/editActions";
 import { createMarkdownTableTools } from "../../../src/page/modules/markdownTable";
 
@@ -27,17 +28,21 @@ function apply(id: string, value: string, start: number, end: number, arg?: stri
   return { edit, result, selected: result.slice(edit.selectionStart, edit.selectionEnd) };
 }
 
+/** The caret mark of a text: `‸` where the pipes of a table are text, else `|`. */
+const caretMark = (marked: string): string => (marked.includes("‸") ? "‸" : "|");
+
 /**
  * `|` is the caret (or `«` `»` a selection), `§` the place where the sample goes; without `§` it goes
- * at the end of the selection, which splits the line.
+ * at the end of the selection, which splits the line. In a text with table pipes the caret is `‸`.
  */
 function assertPlace(id: string, marked: string, arg?: string): void {
   let value = "";
   let start = -1;
   let end = -1;
   let expected = -1;
+  const caret = caretMark(marked);
   for (const char of marked) {
-    if (char === "|") start = end = value.length;
+    if (char === caret) start = end = value.length;
     else if (char === "«") start = value.length;
     else if (char === "»") end = value.length;
     else if (char === "§") expected = value.length;
@@ -141,22 +146,24 @@ test("after a heading with the caret in it, and after a paragraph inside a direc
   );
 });
 
-test("a list item, a quote, code, math, a table and a definition list are split at the caret, as before", () => {
+// Until CR-752 each of these was split at the caret; the sample now goes after the whole block.
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("a list item, a quote, code, math, a table and a definition list are left whole", () => {
   assertPlaces(
-    "- one t|wo\n  more",
-    "- one\nla|zy",
-    "> one t|wo",
-    "> one\nla|zy",
-    "```\nfoo b|ar\n```",
-    "    indented c|ode",
-    ":::{code-block}\nfoo b|ar\n:::",
-    "$$\na = |b\n$$",
-    "| a |\n| - |\n| b|b |",
-    "Term\n: Defi|nition",
-    "Te|rm\n: Definition",
-    "[^1]: a no|te",
-    "<div>\nte|xt\n</div>",
-    "<!-- a com|ment -->",
+    "- one t|wo\n  more§",
+    "- one\nla|zy§",
+    "> one t|wo§",
+    "> one\nla|zy§",
+    "```\nfoo b|ar\n```§",
+    "    indented c|ode§",
+    ":::{code-block}\nfoo b|ar\n:::§",
+    "$$\na = |b\n$$§",
+    "| a |\n| - |\n| b‸b |§",
+    "Term\n: Defi|nition§",
+    "Te|rm\n: Definition§",
+    "[^1]: a no|te§",
+    "<div>\nte|xt\n</div>§",
+    "<!-- a com|ment -->§",
   );
 });
 
@@ -192,24 +199,24 @@ test("a line of the paragraph that looks like a block stays in it", () => {
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S1
-test("inside an HTML block or a math block, at the caret, as before", () => {
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("inside an HTML block or a math block, the sample goes after the block", () => {
   assertPlaces(
-    "<h3>\nte|xt\n</h3>",
-    "text\n<hr>\nmo|re",
-    "<span>\nte|xt",
-    "\\begin{align}\na| = b\n\\end{align}",
-    "$$y$$ here\nmo|re $$",
+    "<h3>\nte|xt\n</h3>§",
+    "text\n<hr>\nmo|re§",
+    "<span>\nte|xt§",
+    "\\begin{align}\na| = b\n\\end{align}§",
+    "$$y$$ here\nmo|re $$§",
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S1
-test("a `#` line or an underline inside an HTML comment or another HTML block is no heading: at the caret", () => {
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("a `#` line or an underline inside an HTML comment or another HTML block is no heading: after the block", () => {
   assertPlaces(
-    "<!--\n# Ti|tle\n-->",
-    "<!--\nTitle\n=|==\n-->",
-    "<!--\n```\ncode\n```\n## Oth|er\n-->",
-    "<h3>\n# Ti|tle",
+    "<!--\n# Ti|tle\n-->§",
+    "<!--\nTitle\n=|==\n-->§",
+    "<!--\n```\ncode\n```\n## Oth|er\n-->§",
+    "<h3>\n# Ti|tle§",
     ":::{note}\n<!--\n:::\n# Ti|tle§",
     "<!-- c -->\n# Ti|tle§",
   );
@@ -225,33 +232,35 @@ test("a `:` line after two lines of text defines nothing: the sample goes after 
     "one| two\nthree\n: not\n: again§",
     "one| two\nthree\n: not\n===§",
     "te|xt\n[ref]: http://example.org\nTerm\n: def§",
-    // Still definition lists: below a comment or a reference definition, and after a lazy line.
-    "<!-- c -->\nTe|rm\n: def",
-    "[ref]: http://example.org\nTe|rm\n: def",
-    "Term\n\n: one\nlazy\n: t|wo",
+    // Definition lists: below a comment or a reference definition, and after a lazy line.
+    "<!-- c -->\nTe|rm\n: def§",
+    "[ref]: http://example.org\nTe|rm\n: def§",
+    "Term\n\n: one\nlazy\n: t|wo§",
   );
 });
 
-// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-097#S1
-test("a definition list with blank lines or several definitions is never cut: at the caret", () => {
+test("a definition list with blank lines or several definitions is never cut: after the whole list", () => {
   assertPlaces(
-    "Te|rm\n\n: Definition",
-    "Te|rm\n\n~ Definition",
-    "Te|rm\n~ Definition",
-    "Term\n\n: Defi|nition",
-    "Term\n\n~ Defi|nition",
-    "Term\n~ Defi|nition",
-    "Te|rm\n: one\n: two",
-    "Term\n: one\n: tw|o",
-    "Te|rm\n\n: one\n\n: two",
-    "Term\n\n: o|ne\n\n: two",
-    "Term\n\n: one\n\n: t|wo",
-    "Term\n: one\n\nOth|er\n\n: two",
-    "Term\n: one\n\n  mo|re of it\n\n  and more",
-    "Term\n\n: one\nlazy\n\n  mo|re",
-    "[ref]: http://example.org\nTe|rm\n\n: Definition",
-    ":::{note}\nTe|rm\n\n: Definition\n:::",
+    "Te|rm\n\n: Definition§",
+    "Te|rm\n\n~ Definition§",
+    "Te|rm\n~ Definition§",
+    "Term\n\n: Defi|nition§",
+    "Term\n\n~ Defi|nition§",
+    "Term\n~ Defi|nition§",
+    "Te|rm\n: one\n: two§",
+    "Term\n: one\n: tw|o§",
+    "Te|rm\n\n: one\n\n: two§",
+    "Term\n\n: o|ne\n\n: two§",
+    "Term\n\n: one\n\n: t|wo§",
+    "Term\n: one\n\nOth|er\n\n: two§",
+    "Te|rm\n: one\n\nOther\n: two§\n\nplain",
+    "Term\n: one\n\n  mo|re of it\n\n  and more§",
+    "Term\n\n: one\nlazy\n\n  mo|re§",
+    "Te|rm\n: one\n\n  - item\n\n: two§",
+    "[ref]: http://example.org\nTe|rm\n\n: Definition§",
+    ":::{note}\nTe|rm\n\n: Definition§\n:::",
   );
 });
 
@@ -263,5 +272,259 @@ test("a paragraph beside a definition list, or before a `:` line that defines no
     "o|ne\ntwo§\n\n: not a definition",
     "Te|rm§\n\n\n: two blank lines",
     "# Ti|tle§\n\n: after a heading",
+  );
+});
+
+/** One block of each kind, the caret in the middle of it. */
+const BLOCKS: readonly string[] = [
+  "- one t|wo\n- three",
+  "> one t|wo\nstill quoted\n> last",
+  "> [!NOTE]\n> one t|wo\nlazy",
+  "```python\nfoo(b|ar)\n\nmore\n```",
+  "    on|e\n\n    two",
+  "```{code-block} python\nfo|o\n```",
+  ":::{mermaid}\ngraph TD\n  A-|->B\n:::",
+  "$$\na = |b\nc\n$$",
+  "\\begin{align}\na &= |b\n\\end{align}",
+  "<div>\n<p>te|xt</p>\n</div>",
+  "<!-- a\n\nco|mment -->",
+  "Te|rm\n: one\n\nOther\n: two",
+  "| a |\n| - |\n| b‸b |\n| c |",
+  "[^1]: a no|te\n\n    more of it",
+];
+
+/** `marked` with the sample of each action after it, `rest` below, and the words of the sample selected. */
+function assertAfterBlock(samples: ReadonlyArray<Sample>, marked: string, rest = "\n\nNext.\n"): void {
+  const block = marked.replace(caretMark(marked), "");
+  const caret = marked.indexOf(caretMark(marked));
+  for (const [id, arg] of samples) {
+    const alone = apply(id, "", 0, 0, arg);
+    const inside = apply(id, block + rest, caret, caret, arg);
+    const message = `${id} on ${JSON.stringify(marked)}`;
+    const below = `\n\n${rest.replace(/^\n+/u, "")}`;
+    assert.equal(inside.result, `${block}\n\n${alone.result}${below}`, message);
+    assert.equal(inside.selected, alone.selected, message);
+    assert.equal(inside.edit.selectionStart, block.length + 2 + alone.edit.selectionStart, message);
+  }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("with the caret in a block, the sample follows the whole block, one blank line on each side", () => {
+  for (const marked of BLOCKS) assertAfterBlock(HELPERS, marked, "\n\n## After\n");
+  // A missing blank line is added.
+  assertAfterBlock(HELPERS, "```\nco|de\n```", "\ntext");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("each block renders as without the sample, and the sample is a block of its own after it", async () => {
+  const html = async (source: string): Promise<string> =>
+    (await renderMyst(source)).html.replace(/ data-(?:okf-footnote-|end-)?line="\d+"/gu, "").replace(/\n+/gu, "\n");
+  for (const marked of BLOCKS) {
+    // A footnote definition renders only with a reference to it.
+    const lead = marked.startsWith("[^1]") ? "x[^1]\n\n" : "";
+    const value = `${lead}${marked.replace(caretMark(marked), "")}\n\n## After\n`;
+    const caret = lead.length + marked.indexOf(caretMark(marked));
+    const without = await html(value);
+    for (const [id, arg] of HELPERS) {
+      const sample = await html(apply(id, "", 0, 0, arg).result);
+      const expected = without.replace("<h2>After", () => `${sample.trimEnd()}\n<h2>After`);
+      assert.equal(await html(apply(id, value, caret, caret, arg).result), expected, `${id} on ${JSON.stringify(marked)}`);
+    }
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-096#S1
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-097#S1
+test("with the caret in a list item, every sample follows the whole list", () => {
+  assertAfterBlock([...CONTAINERS, ...TERMS, ...NOT_WRAPPING], "- one t|wo\n- three");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-015#S4
+test("with nested blocks, the sample follows the outermost one", () => {
+  for (const marked of [
+    "> - one\n> - t|wo\n> more",
+    "- item\n\n  > quo|te\n\n- last",
+    "- item\n\n  ```\n  co|de\n  ```\n\n- last",
+    "> [!TIP]\n> ```\n> co|de\n> ```",
+    "- item\n\n  :::{note}\n  te|xt\n  :::",
+  ]) assertAfterBlock(HELPERS, marked);
+  assertAfterBlock([...HELPERS, ["table", "2x2"]], "- item\n\n  | a |\n  | - |\n  | b‸b |\n\n- last");
+  assertAfterBlock([["table", "2x2"], ["htmlTable"], ["tableCaption"]], "> - one t|wo\n> - three");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-017#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S1
+test("HTML table and Table with caption work on the table of a list item, which stays in the item", () => {
+  const value = "- item\n\n  | a |\n  | - |\n  | bb |\n";
+  const caret = value.indexOf("bb") + 1;
+  assert.equal(apply("htmlTable", value, caret, caret).result, "- item\n\n  <table>\n    <thead>\n      <tr>\n"
+    + "        <th>a</th>\n      </tr>\n    </thead>\n    <tbody>\n      <tr>\n        <td>bb</td>\n      </tr>\n"
+    + "    </tbody>\n  </table>\n");
+  const captioned = apply("tableCaption", value, caret, caret);
+  assert.equal(captioned.result, "- item\n\n  :::{table} Caption\n\n  | a |\n  | - |\n  | bb |\n  :::\n");
+  assert.equal(captioned.selected, "Caption");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("before a block the sample goes above it, and from inside it, a blank line included, after it", () => {
+  assertPlaces(
+    "|- one\n- two",
+    "§  |- one\n  - two",
+    "|> one\n> two",
+    "- one\n|- two§",
+    "- one\n|\n- two§",
+    "> one\n|> two§",
+    "```\na\n|\nb\n```§",
+    "- one\n|\n\nNext.",
+    "- one\n\n|",
+  );
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("a block ends where the renderer ends it", () => {
+  assertPlaces(
+    "- o|ne§\n* two",
+    "1. o|ne§\n2) two",
+    "- o|ne§\n\ntext",
+    "- o|ne§\n<div>x</div>",
+    "> qu|ote§\n\n> other",
+    "- one\n\n\n- t|wo§\n+ three",
+    ":::\nco|de\n:::§",
+    "```\nnever clo|sed§",
+  );
+});
+
+// An HTML block opened inside a list item ends with the item: what follows is no HTML.
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("a heading after a list that holds an HTML line is not cut", () => {
+  assertPlaces(
+    "- a\n\n  <br>\n# Ti|tle§",
+    "- a\n\n  <div>\n# Ti|tle§",
+    "- a\n\n  <br>\nTi|tle\n===§",
+    "> <br>\n# Ti|tle§",
+    "- a\n\n  <br>\n# Ti|tle§\n\nmore",
+  );
+});
+
+// A comment line, a block break, a rule and the front matter are blocks of their own.
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("a comment line, a rule, a break and the front matter are not cut either", () => {
+  assertPlaces("% a com|ment§", "++|+§", "text\n\n**|*§", "---\nti|tle: a\n---§\n\ntext");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("a directive with a Markdown body is written in, and left from its opening, option and closing lines", () => {
+  assertPlaces(
+    ":::{note}\n- one t|wo\n- three§\n:::",
+    "```{note}\n> qu|ote§\n```",
+    "::::{note}\n:::{tip}\nte|xt§\n:::\n::::",
+    ":::{no|te}\n- one\n:::§",
+    ":::{note}\n:class: |tip\ntext\n:::§",
+    ":::{note}\ntext\n:|::§",
+    "```{list-table}\n* - a|\n* - b\n```§",
+    ":::{figure} a.png\n:alt: a|\n:::§",
+  );
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("from the summary or a tag line of <details> the sample follows it, from its content it stays inside", () => {
+  const head = "<details>\n<summary>Summary</summary>\n\n";
+  assertPlaces(
+    "<details>\n<summary>Sum|mary</summary>\n\ntext\n\n</details>§",
+    "<det|ails>\n<summary>Summary</summary>\n\ntext\n\n</details>§",
+    `${head}text\n\n</det|ails>§`,
+    `${head}te|xt§\n\n</details>`,
+    `${head}- one t|wo\n- three§\n\n</details>`,
+    "> <details>\n> <summary>Sum|mary</summary>\n>\n> text\n>\n> </details>§",
+    "<details>\n<summary>Sum|mary</summary>§\n\nnever closed",
+  );
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S2
+test("with a selection in a list item, a wrapping action is unchanged and the others leave the selected text", () => {
+  const value = "- one two three\n- four\n\nNext.";
+  const rest = "\n- four\n\nNext.";
+  const wrapped: ReadonlyArray<readonly [Sample, string]> = [
+    [["details"], `<details>\n<summary>Summary</summary>\n\n- one two three\n\n</details>${rest}`],
+    [["admonition", "note"], `:::{note}\n- one two three\n:::${rest}`],
+    [["dropdown"], `:::{note} Title\n:class: dropdown\n\n- one two three\n:::${rest}`],
+    [["deflist"], `- one two three\n: Definition${rest}`],
+    [["math", "display"], `$$\n- one two three\n$$${rest}`],
+    [["math", "aligned"], `$$\n\\begin{align}\n- one two three\n\\end{align}\n$$${rest}`],
+    [["figure", "pic.png"], `:::{figure} pic.png\n:alt: pic\n\n- one two three\n:::${rest}`],
+  ];
+  for (const [[id, arg], expected] of wrapped) assert.equal(apply(id, value, 6, 9, arg).result, expected, id);
+  for (const [id, arg] of NOT_WRAPPING) {
+    const alone = apply(id, "", 0, 0, arg);
+    assert.equal(apply(id, value, 6, 9, arg).result, `- one two three\n- four\n\n${alone.result}\n\nNext.`, id);
+  }
+});
+
+// The line of a definition, a list item, a quote or a footnote may open a fence: its closer is no opener.
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("a fence opened on a marker line closes where the renderer closes it", () => {
+  const rest = "\n\nNext\n\n## Later\n\n```\ncode\n```\n";
+  for (const marked of [
+    "Term\n: ```\n  co|de\n  ```",
+    "Te|rm\n: ```\n  code\n  ```",
+    "Term\n\n~ ~~~\n  co|de\n  ~~~",
+    "Term\n: one\n: ```\n  co|de\n  ```",
+    "Term\n:   ```\n    co|de\n    ```",
+    "Term\n: :::{note}\n  te|xt\n  :::",
+    "Term\n: - ```\n    co|de\n    ```",
+    "Te|rm\n: ```\n  code\n  ```\n\nOther\n: ```\n  more\n  ```",
+    "- ```\n  co|de\n  ```",
+    "1. ```\n   co|de\n   ```",
+    "> ```\n> co|de\n> ```",
+    "> - ```\n>   co|de\n>   ```",
+    "[^1]: ```\n    co|de\n    ```",
+  ]) assertAfterBlock(HELPERS, marked, rest);
+  assertPlaces(
+    ":::{note}\nTe|rm\n: ```\n  code\n  ```§\n:::",
+    "Te|rm\n: <div>\n  x\n  </div>§\n# Title",
+    // Two lines of text define nothing: the `:` line is text, and the fence after it opens.
+    "one\ntwo\n: ```\n```\nco|de\n```§",
+  );
+});
+
+// A target labels the block that follows it: a sample between the two would take the label.
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("a `(label)=` line stays with the block that follows it, and the sample goes after that block", () => {
+  assertPlaces(
+    "(my-la|bel)=\n# Title§",
+    "(a)=\n# Ti|tle§\n\ntext",
+    "(a)=\n|# Title§",
+    "(a)=\n\nte|xt\nmore§",
+    "(a)=\n|\n# Title§",
+    "(a)=\n(b|)=\n- one\n- two§",
+    "(a|)=\n:::{note}\ntext\n:::§",
+    "(a)=\n:::{note}\nte|xt§\n:::",
+    ":::{note}\n(a|)=\n# Title§\n:::",
+    "- one\n\n(a|)=\nTerm\n: def§",
+    "(la|bel)=§",
+    "text\n\n|(a)=\n# Title",
+  );
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("a definition between a `(label)=` line and its block is passed over, as the renderer does", () => {
+  assertPlaces(
+    "(a|)=\n[r]: u\n\n# T§",
+    "(a)=\n[r]: u\n|# T§",
+    "(a)=\n\n[r]: |u\n# T§",
+    "(a|)=\n[^1]: note\n\n# T§",
+    "(a)=\n[^1]: no|te\n\n# T§",
+  );
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("a `(label)=` line that ends a list item or a quote labels nothing after it", () => {
+  assertPlaces(
+    "- item\n\n  (a|)=§\n\nfoo",
+    "- item\n\n  (a|)=§\n\n# T",
+    "> (a|)=§\n\nfoo",
+    "- item\n\n  (a)=\n\n|foo",
   );
 });

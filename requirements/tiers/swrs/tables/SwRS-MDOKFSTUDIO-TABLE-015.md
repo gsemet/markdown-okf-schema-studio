@@ -4,7 +4,7 @@ id: SwRS-MDOKFSTUDIO-TABLE-015
 uuid: ba0a58cd-426c-4217-9f71-3a3410cc1527
 title: "The Table action inserts a pipe table of the chosen size"
 description: "When a writer runs the Table action with a size of rows by columns in
-  a block editor, Markdown OKF Studio SHALL insert a pipe table of that size after the paragraph that holds the caret, with a header row, a delimiter row and empty body rows, and select
+  a block editor, Markdown OKF Studio SHALL insert a pipe table of that size after the block that holds the caret, with a header row, a delimiter row and empty body rows, and select
   its first header cell."
 project: markdown-okf-schema-studio
 scope: tables
@@ -36,6 +36,7 @@ derived_by: []
 implemented_in_files:
 - src/core/palette/paletteActions.ts
 - src/page/modules/editActionHelpers.ts
+- src/page/modules/sampleBlocks.ts
 - src/page/modules/tableEditActions.ts
 tested_in_files:
 - test/integration/realInput/tableInsertSlash.ts
@@ -51,7 +52,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer runs the Table action with a size of rows by columns in a block editor, Markdown OKF Studio SHALL insert a pipe table of that size after the paragraph that holds the caret, with a header row, a delimiter row and empty body rows, and select its first header cell.
+When a writer runs the Table action with a size of rows by columns in a block editor, Markdown OKF Studio SHALL insert a pipe table of that size after the block that holds the caret, with a header row, a delimiter row and empty body rows, and select its first header cell.
 
 ### Scenario S1 (nominal): 3 rows and 4 columns
 - GIVEN an empty block and the size 3x4
@@ -71,14 +72,14 @@ When a writer runs the Table action with a size of rows by columns in a block ed
 - THEN the paragraph stays whole and the table goes on its own lines after its last line
 
 ### Scenario S4 (boundary): Caret inside a table
-- GIVEN the caret in a row of a pipe table, a {list-table} or an HTML table
+- GIVEN the caret in a row of a pipe table, a {list-table} or an HTML table, also one inside a list or a quote
 - WHEN the action runs
-- THEN the new table goes on its own lines after the last line of that table and the existing table stays whole
+- THEN the new table goes on its own lines after the last line of that table, or of the outermost list or quote that holds it, and the existing table stays whole
 
 ### Scenario S5 (boundary): After a line break, a blank line or a selection
 - GIVEN the caret after a line break, or after a blank line, or with text selected
 - WHEN the action runs
-- THEN the table goes after the paragraph that holds the caret or the selection, only the missing blank lines are added and a selection stays where it is
+- THEN the table goes after the block that holds the caret or the selection, only the missing blank lines are added and a selection stays where it is
 
 ### Scenario S6 (refusal): Missing, malformed or out-of-range size
 | Size | Outcome |

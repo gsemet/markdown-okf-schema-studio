@@ -2,10 +2,10 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-125
 uuid: 1a337252-7ad1-4556-8a92-df4651e8b26e
-title: "The Card form writes a MyST card after the paragraph"
+title: "The Card form writes a MyST card after the block"
 description: "When the writer chooses Card in the MyST palette or the slash menu,
   Markdown OKF Studio SHALL open a form for the card title, header, footer and link
-  and, on Insert, write a card directive with the filled options after the paragraph that holds the caret."
+  and, on Insert, write a card directive with the filled options after the block that holds the caret."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -35,17 +35,17 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The Card form writes a MyST card after the paragraph
+## The Card form writes a MyST card after the block
 
 ### Normative behavior
 
-When the writer chooses Card in the MyST palette or the slash menu, Markdown OKF Studio SHALL open a form for the card title, header, footer and link and, on Insert, write a card directive with the filled options after the paragraph that holds the caret.
+When the writer chooses Card in the MyST palette or the slash menu, Markdown OKF Studio SHALL open a form for the card title, header, footer and link and, on Insert, write a card directive with the filled options after the block that holds the caret.
 
 ### Scenario S1 (nominal): Open the form and insert
 
 - GIVEN a block editor in the MyST palette mode
 - WHEN the writer presses the Card button, or chooses Card in the slash menu (the typed /query is removed first)
-- THEN a form opens under the palette with the fields Title, Header, Footer and Link; Insert writes a {card} directive after the paragraph that holds the caret, with a :header:, :footer: and :link: option for each filled field, an empty field leaving its option out, and selects the body placeholder
+- THEN a form opens under the palette with the fields Title, Header, Footer and Link; Insert writes a {card} directive after the block that holds the caret, with a :header:, :footer: and :link: option for each filled field, an empty field leaving its option out, and selects the body placeholder
 
 ### Scenario S2 (boundary): Cancel, empty title and line breaks
 
