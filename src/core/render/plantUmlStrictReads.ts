@@ -8,9 +8,10 @@
  * This module must not import `vscode`.
  */
 import * as path from "../path/hostPath";
+import { PlantUmlBuiltNames } from "./plantUmlBuiltNames";
 import { commandsOf, type PlantUmlCommands } from "./plantUmlCommands";
 import { drawnPieces } from "./plantUmlDrawnText";
-import { noteUnusual, otherCharacters, type PlantUmlCharacters, type UnusualCharacters, WRITTEN_CHARACTERS } from "./plantUmlLetters";
+import { decodedFile, noteUnusual, otherCharacters, type PlantUmlCharacters, type UnusualCharacters, WRITTEN_CHARACTERS } from "./plantUmlLetters";
 import { COMPUTED_NAME, COMPUTED_URL_NAME, FILE_URL } from "./plantUmlLineReads";
 import { continues, diagramBlocks, includedLines, type PlantUmlDiagramBlock, type PlantUmlFileKind, readAgain, trimmedLine } from "./plantUmlLines";
 import {
@@ -147,6 +148,7 @@ class StrictReading implements PlantUmlReader {
   public broken = false;
   public readonly namesDiagrams: boolean;
   private readonly words: PlantUmlWords;
+  private readonly built: PlantUmlBuiltNames;
   private readonly named: PlantUmlNamedReads;
   private readonly judge: PlantUmlReadJudge;
   private readonly commands: PlantUmlCommands;
@@ -169,7 +171,8 @@ class StrictReading implements PlantUmlReader {
     this.commands = context.commands;
     this.namesDiagrams = context.namesDiagrams;
     this.words = new PlantUmlWords(context.characters);
-    this.named = new PlantUmlNamedReads(this.judge, this.commands, this.words, this);
+    this.built = new PlantUmlBuiltNames(this.words, this.commands);
+    this.named = new PlantUmlNamedReads(this.judge, this.commands, this.words, this.built, this);
   }
 
   public async diagram(block: PlantUmlDiagramBlock, uncertain: boolean): Promise<string | undefined> {
@@ -186,7 +189,7 @@ class StrictReading implements PlantUmlReader {
         return this.judge.unchecked(shortened(line));
       }
       last = step;
-      const here = { ...queued, later: true };
+      const here = { ...queued, later: true, queued: true };
       if (!command && this.isQuiet(line, here)) {
         continue;
       }
@@ -213,6 +216,10 @@ class StrictReading implements PlantUmlReader {
         return this.judge.unchecked(shortened(line));
       }
       this.step += 1;
+      const followed = texts.length === 1 && !place.partial && !this.broken && !this.open.inValue && !this.open.value;
+      if (!followed) {
+        this.built.forget();
+      }
       for (const [index, text] of texts.entries()) {
         const does = index === 0 ? effect : this.effectAgain(text);
         if (deferred && !place.later) {
@@ -225,6 +232,9 @@ class StrictReading implements PlantUmlReader {
         if (refusal) {
           return refusal;
         }
+      }
+      if (followed) {
+        this.built.follow(line, this.frames.length);
       }
     }
     return undefined;
@@ -351,7 +361,11 @@ class StrictReading implements PlantUmlReader {
         ...EFFECT,
         apply: (here) => {
           const certainty = this.certainty(here, name);
-          this.words.define(name, this.valuesOf(trimmedLine(rest), here), certainty === "certain" && !sure ? "maybe" : certainty);
+          const text = trimmedLine(rest);
+          this.words.define(name, this.valuesOf(text, here), certainty === "certain" && !sure ? "maybe" : certainty);
+          if (certainty === "deferred") {
+            this.words.defineAgain(name, text, here.params, () => this.valuesOf(text, { ...here, later: true }));
+          }
         },
       };
     }
@@ -444,6 +458,9 @@ class StrictReading implements PlantUmlReader {
       certainty = "maybe";
     }
     this.words.define(name, values, certainty);
+    if (certainty === "deferred" && !quoted && this.commands.oneName.test(expression)) {
+      this.words.defineAgain(name, expression, place.params, () => this.valuesOf(expression, { ...place, later: true }));
+    }
   }
 
   /** Examines what a line draws: its words replaced, cut into the lines PlantUML draws and joined to the line before. */
@@ -521,7 +538,7 @@ class StrictReading implements PlantUmlReader {
       if (!this.spend(place, lines.reduce((sum, line) => sum + line.length + RUN_LINE_COST, 0))) {
         return this.judge.unchecked(name);
       }
-      const refusal = await this.nested(lines, { ...place, depth: place.depth + 1, uncertain: place.uncertain || versions.length > 1, again: true });
+      const refusal = await this.nested(lines, { ...place, depth: place.depth + 1, uncertain: place.uncertain || versions.length > 1, again: true, partial: true });
       if (refusal) {
         return refusal;
       }
@@ -534,7 +551,9 @@ class StrictReading implements PlantUmlReader {
     const outer = this.open;
     const depth = this.frames.length;
     this.open = {};
-    const refusal = await this.lines(lines, place);
+    this.built.forget();
+    const refusal = await this.lines(lines, { ...place, queued: false });
+    this.built.forget();
     this.broken ||= this.open.part !== undefined || this.frames.length !== depth;
     this.frames.length = Math.min(depth, this.frames.length);
     this.open = outer;
@@ -634,7 +653,7 @@ class StrictReading implements PlantUmlReader {
       return this.judge.unchecked(shown);
     }
     noteUnusual(source, unusual);
-    const texts = [...new Set([source, characters.decode(source)])].map((text) => includedLines(text, kind, selected, characters));
+    const texts = [...new Set([source, decodedFile(source, characters)])].map((text) => includedLines(text, kind, selected, characters));
     const readings = texts.flatMap((text) => text.readings);
     spent.characters += readings.reduce((sum, lines) => sum + lines.length * RUN_LINE_COST, 0);
     const uncertain = place.uncertain || readings.length > 1 || texts.some((text) => text.uncertain) || this.followed.has(file);
@@ -649,6 +668,7 @@ class StrictReading implements PlantUmlReader {
         depth: place.depth + 1,
         uncertain,
         again: kind === "part",
+        partial: place.partial === true || kind === "part" || selected,
       });
     }
     this.active.delete(file);

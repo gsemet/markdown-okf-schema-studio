@@ -8,7 +8,9 @@
 
 /** What the drawing of a text replaces: line breaks, escaped characters and the marks PlantUML keeps for them. */
 const DRAWN_MARK = /\\[nrlt\\]|%\w+\s*\([^()]*\)|[\ue00a\ue100-\ue103\ue110\ue121]/gu;
-const MAY_CHANGE = /[\\%\ue00a\ue100-\ue121]/u;
+const MAY_CHANGE = /[\\%\ue000-\ue121]/u;
+/** The characters PlantUML hides from the marks of a text, and may show again later. */
+const HIDDEN = /[\ue000-\ue0ff]/gu;
 
 function drawnMark(mark: string): string {
   if (mark === "\\t") {
@@ -20,6 +22,13 @@ function drawnMark(mark: string): string {
   return mark === "\ue121" ? "" : "\n";
 }
 
-/** The lines a text is drawn as; a call may give a line break too. */
-export const drawnPieces = (text: string): string[] =>
-  MAY_CHANGE.test(text) ? text.replace(DRAWN_MARK, drawnMark).split("\n") : [text];
+const shownAgain = (character: string): string => String.fromCharCode(character.charCodeAt(0) - 0xE000);
+
+/** The lines a text is drawn as, with its hidden characters as they are and shown again; a call may give a line break too. */
+export function drawnPieces(text: string): string[] {
+  if (!MAY_CHANGE.test(text)) {
+    return [text];
+  }
+  const pieces = text.replace(DRAWN_MARK, drawnMark).split("\n");
+  return [...pieces, ...pieces.filter((piece) => piece.search(HIDDEN) >= 0).map((piece) => piece.replace(HIDDEN, shownAgain))];
+}

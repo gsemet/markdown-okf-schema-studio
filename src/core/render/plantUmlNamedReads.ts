@@ -4,6 +4,7 @@
  *
  * This module must not import `vscode`.
  */
+import { type PlantUmlBuiltNames } from "./plantUmlBuiltNames";
 import { COMMAND_SPACE, type PlantUmlCommands } from "./plantUmlCommands";
 import {
   createFinder, DRAWN_SPRITE, imageArguments, IMAGE_URL, LOAD_JSON_CALL, LOAD_JSON_LITERAL, SPRITE_LINE, spriteNames, WEB_URL,
@@ -17,15 +18,16 @@ import { type PlantUmlWords } from "./plantUmlWords";
 const STYLE_IMPORT = new RegExp(`^<style${COMMAND_SPACE}*\\w+${COMMAND_SPACE}*=${COMMAND_SPACE}*(.*)>$`, "isu");
 const STYLE_QUOTE = "'\u2018\u2019\"\u201c\u201d\ue121";
 const STYLE_NAME = new RegExp(`^[${STYLE_QUOTE}]?([^${STYLE_QUOTE}]*)[${STYLE_QUOTE}]?$`, "u");
-const INDIRECT_CALL = /%(call_user_func|invoke_procedure|retrieve_procedure)\s*\(/giu;
-const READING_FUNCTION = /^%(?:load_json|eval|call_user_func|invoke_procedure|retrieve_procedure|set_variable_value)$/iu;
+const INDIRECT_CALL = /%(call_user_func|invoke_\w+|retrieve_procedure)\s*\(/giu;
+const READING_FUNCTION = /^%(?:load_json|eval|call_user_func|invoke_\w+|retrieve_procedure|set_variable_value)$/iu;
 const EVALUATION = /%eval\s*\(/giu;
-const SET_VARIABLE = /%set_variable_value\s*\(/giu;
 export const PACKED_SPRITE = "data:image/png;spm ";
 const PACKED_SPRITES = /data:image\/png;spm /giu;
 const BASE64_IMAGE = /^data:image\/[\w+.-]+;base64,/u;
+/** What PlantUML takes off the start of some lines. */
+const CONTROL_START = /^[\0-\u0020]+/u;
 /** What a line holds when one of its commands or functions can read a file. */
-const MAY_READ = /[!%<]|sprite|skin|data:image/iu;
+const MAY_READ = /[!%<\ue000-\ue0ff]|sprite|skin|data:image/iu;
 const LEAVES_LIBRARY = /\\|(?<![^\\/ ])\.\.(?![^\\/>"{}\s])/gu;
 const END_OF_PACKED_NAME = /[>"{}]/gu;
 
@@ -70,6 +72,10 @@ export interface PlantUmlPlace {
   readonly final?: boolean;
   /** The comments of the lines are taken out again when they run. */
   readonly again?: boolean;
+  /** Which lines run is not known. */
+  readonly partial?: boolean;
+  /** The line was read once already. */
+  readonly queued?: boolean;
 }
 
 export interface PlantUmlNamedRead {
@@ -108,6 +114,7 @@ export class PlantUmlNamedReads {
     private readonly judge: PlantUmlReadJudge,
     private readonly commands: PlantUmlCommands,
     private readonly words: PlantUmlWords,
+    private readonly built: PlantUmlBuiltNames,
     private readonly reader: PlantUmlReader,
   ) {}
 
@@ -121,7 +128,7 @@ export class PlantUmlNamedReads {
     if (!this.mayRead(line)) {
       return undefined;
     }
-    return await this.fileCommand(line, place)
+    return await this.fileCommand(line.replace(CONTROL_START, ""), place)
       ?? await this.styleRead(line, place)
       ?? await this.functionReads(line, place)
       ?? await this.drawnReads(line, place);
@@ -316,13 +323,8 @@ export class PlantUmlNamedReads {
         return this.judge.computed(`%eval(${literal ?? rest()})`);
       }
     }
-    for (const call of line.matchAll(SET_VARIABLE)) {
-      const { literal } = argument(call);
-      if (literal === undefined) {
-        this.words.forgetAll();
-      } else {
-        this.words.define(literal, [null], "deferred");
-      }
+    if (!place.queued) {
+      this.built.set(line);
     }
     return undefined;
   }

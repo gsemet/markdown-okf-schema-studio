@@ -14,6 +14,42 @@ export interface FileReadCase {
   readonly includedAs?: "diagram" | "nowhere";
 }
 
+/**
+ * A small library that is kept in the workspace: it sets variables whose names it builds, and it
+ * reads its own files next to it or on the web, as a setting says.
+ */
+const libraryLayer = (name: string): string =>
+  `!if %variable_exists("LOCAL_SHAPES")\n  !include ./${name}.puml\n!else\n  !include https://example.org/shapes/${name}.puml\n!endif\n`;
+const LIBRARY: Readonly<Record<string, string>> = {
+  "shapes/Base.puml": [
+    '!$ink ?= "#333333"',
+    "!function $saved($kind, $part, $text, $keep)",
+    '  !$slot = "$" + $kind + "Saved" + $part',
+    '  !if ($text == "")',
+    "    !$text = %get_variable_value($slot)",
+    "  !elseif ($keep)",
+    "    %set_variable_value($slot, $text)",
+    "  !endif",
+    "  !return $text",
+    "!endfunction",
+    "!function $emptied($kind, $part)",
+    '  !$slot = "$" + $kind + "Saved" + $part',
+    '  %set_variable_value($slot, "")',
+    '  !return ""',
+    "!endfunction",
+    "!unquoted procedure Marked($mark, $shade=\"\")",
+    '  %set_variable_value("$" + $mark + "Key", %true())',
+    '  !$shade = $saved($mark, "shade", $shade, %true())',
+    "  skinparam rectangle<<$mark>>BackgroundColor $shade",
+    "!endprocedure",
+    "",
+  ].join("\n"),
+  "shapes/Shapes.puml": `${libraryLayer("Base")}!unquoted procedure Shape($id, $label)\nrectangle "$label" as $id\n!endprocedure\n`,
+  // A byte order mark hides the condition from a Java with another character set.
+  "shapes/Flows.puml": `\ufeff${libraryLayer("Shapes")}!unquoted procedure Flow($from, $to)\n$from --> $to\n!endprocedure\n`,
+};
+const LIBRARY_USE = 'Marked(new, "#ffeeaa")\nShape(a, "A")\nShape(b, "B")\nFlow(a, b)';
+
 /** Seven words that each stand for one of two texts. */
 const TWICE_SET = [..."abcdefg"].map((word) => `!define ${word} ${word}1\n!if %true()\n!define ${word} ${word}2\n!endif`).join("\n");
 
@@ -447,5 +483,110 @@ export const FURTHER_CASES: readonly FileReadCase[] = [
     ],
     accepted: [`${TWICE_SET}\nfooter a b c d e f g http://example.org/`, `${TWICE_SET}\ntitle a b c d e f g http://example.org/`],
     precaution: [`${TWICE_SET}\nx a b c d e f g http://example.org/`],
+  },
+  {
+    id: "spec case 29",
+    refused: ['!$d = %invoke_user_func("%load_json", "../outside.json")', '%invoke_void_func("%load_json", "../outside.json")'],
+    accepted: ['!procedure $p($name)\nnote over $name : read\n!endprocedure\n%invoke_procedure("$p", "A")'],
+  },
+  {
+    id: "spec case 49",
+    refused: ["\u0001!include ../outside.puml", "\u0001!theme x from ../..", "\u001f \u0002!include ../outside.puml"],
+    accepted: ["\u0001!include inside.puml", "\u0001!theme x from themes"],
+  },
+  {
+    id: "spec case 53",
+    refused: [
+      "# <img:\ue02e\ue02e/outside.png>",
+      "# \ue03cimg:../outside.png>",
+      "A -> B : \ue03cimg:inside.png>\\nsprite $a ../outside.png",
+      "!define T \ue03cimg:../outside.png>\n# T",
+    ],
+    accepted: ["# <img:\ue073ub/inside.png>", "# \ue03cimg:inside.png>", "A -> B : \ue02e\ue02e/ is a text"],
+  },
+  {
+    id: "further case 25",
+    refused: [
+      '%set_variable_value("U" + "P", "..")\n!include UP/outside.puml',
+      '!$x = "up"\n%set_variable_value("$" + $x, "..")\n!include $up/outside.puml',
+      '!$up = "sub"\n%set_variable_value("$" + "up", "..")\n!include $up/../outside.puml',
+      '!procedure p()\n!include $up/outside.puml\n!endprocedure\n%set_variable_value("$" + "up", "..")\np()',
+      '!while $go\n!include $up/outside.puml\n%set_variable_value("$" + "up", "..")\n!endwhile',
+      '%set_variable_value("$" + "t", "../..")\n!theme x from $t',
+      '%set_variable_value("" + "UP", "..")\n!include UP/outside.puml',
+      '%set_variable_value("$" + "x" == "UP", "..")\n!include UP/outside.puml',
+      '%set_variable_value("$" - "$" + "UP", "..")\n!include UP/outside.puml',
+      '!procedure p($name)\n%set_variable_value($name, "..")\n!endprocedure\np("UP")\n!include UP/outside.puml',
+      '%set_variable_value("sub/x", "..")\n!include sub/x/outside.puml',
+      '!$up = ".."\n%set_variable_value($other, "1")\nA -> B : <img:$up/outside.png>',
+      `${Array.from({ length: 33 }, (_, index) => `%set_variable_value("q${index}" + "x", "1")`).join("\n")}\n%set_variable_value("U" + "P", "..")\n!include UP/outside.puml`,
+    ],
+    accepted: [
+      '!$x = "up"\n%set_variable_value("$" + $x, "..")\n!include sub/inside.puml',
+      '%set_variable_value("$" + %lower("UP") + "_1", "..")\n!include https://example.org/a.puml\n!include <C4/C4_Context>',
+      '!procedure p()\n%set_variable_value("$" + "up", "..")\n!endprocedure\n!include inside.puml\nA -> B : <img:inside.png>',
+    ],
+    precaution: ['%set_variable_value("$" + "up", "sub")\n!include $up/inside.puml'],
+  },
+  {
+    id: "further case 26",
+    refused: [
+      '!$v = "$" + "up"\n%set_variable_value($v, "..")\n!include $up/outside.puml',
+      '!$v = "$" + "a"\n!$v = "UP"\n%set_variable_value($v, "..")\n!include UP/outside.puml',
+      '!$v = "$" + "a"\n%set_variable_value("$v", "UP")\n%set_variable_value($v, "..")\n!include UP/outside.puml',
+      '!$v = "$" + "a"\n%set_variable_value("$v", "UP") %set_variable_value($v, "..")\n!include UP/outside.puml',
+      '!$v = "UP"\n!if %false()\n!$v = "$" + "a"\n!endif\n%set_variable_value($v, "..")\n!include UP/outside.puml',
+      '!$v = "UP"\n!if %false()\n!$v = "$" + "a"\n!else\n%set_variable_value($v, "..")\n!endif\n!include UP/outside.puml',
+      '!$v = "UP"\n!if %false()\n!$v = "$" + "a"\n!elseif %true()\n%set_variable_value($v, "..")\n!endif\n!include UP/outside.puml',
+      '!$v = "UP"\n!$v ?= "$" + "a"\n%set_variable_value($v, "..")\n!include UP/outside.puml',
+      '!procedure c()\n!global $v = "UP"\n!endprocedure\n!$v = "$" + "a"\nc()\n%set_variable_value($v, "..")\n!include UP/outside.puml',
+      '!function c()\n!global $v = "UP"\n!return "x"\n!endfunction\n!$v = "$" + "a"\n!if (c() == "x")\n%set_variable_value($v, "..")\n!endif\n!include UP/outside.puml',
+      '!procedure p()\n!local $v = "UP"\n!global $v = "$" + "a"\n%set_variable_value($v, "..")\n!endprocedure\np()\n!include UP/outside.puml',
+      '!$v = "$" + "a"\n!while $go\n%set_variable_value($v, "..")\n!$v = "UP"\n!endwhile\n!include UP/outside.puml',
+      '!$v = "$" + "a"\n!procedure p()\n%set_variable_value($v, "..")\n!endprocedure\n!$v = "UP"\np()\n!include UP/outside.puml',
+    ],
+    accepted: [
+      '!$v = "$" + "a"\n%set_variable_value($v, "..")\n!include sub/inside.puml',
+      '!$v = "$" + "a"\n!if ($b == "")\n!$b = "x"\n!elseif ($c)\n%set_variable_value($v, "..")\n!endif\n!include inside.puml',
+    ],
+  },
+  {
+    id: "further case 27",
+    refused: [
+      "!while $go\n!define A UP\n!include A/outside.puml\n!define UP ..\n!endwhile",
+      '!while $go\n!$a = UP\nA -> B : <img:$a/outside.png>\n!define UP ..\n!endwhile',
+      '!while $go\n!define A UP\n!include A/outside.puml\n%set_variable_value("UP", "..")\n!endwhile',
+      "!procedure p()\n!define A UP\n!include A/outside.puml\n!endprocedure\n!define UP ..\np()",
+      "!define UP <img:..\n!if $x\n!define UP $x\n!endif\nA -> B : UP/outside.png>",
+      `!while $go\n!define A B\nA -> B : <img:A/outside.png>\n${[..."BCDEF"].map((word, index) => `!define ${word} ${"CDEFG"[index]}`).join("\n")}\n!define G ..\n!endwhile`,
+    ],
+    accepted: [
+      "!while $go\n!define A UP\n!include A/inside.puml\n!define UP sub\n!endwhile",
+      "!procedure p()\n!define A UP\n!include A/inside.puml\n!endprocedure\n!define UP sub\np()",
+      "!define UP <img:sub\n!if $x\n!define UP $x\n!endif\nA -> B : UP/inside.png>",
+    ],
+    precaution: ["!define UP sub\n!if $x\n!define UP $x\n!endif\nA -> B : <img:UP/inside.png>"],
+  },
+  {
+    id: "further case 28",
+    files: { "marked.puml": `\ufeff!if 1\n!define A a/b\n!endif\n!include A/../../outside.puml\n`, "drawn.puml": "\ufeff!if 1\nA -> B : <img:../outside.png>\n!endif\n" },
+    refused: ["!include marked.puml", "!include drawn.puml"],
+    accepted: ["!include shapes/none.puml"],
+  },
+  {
+    id: "a library kept in the workspace",
+    files: { ...LIBRARY, "shapes/Escape.puml": `${libraryLayer("Shapes")}!include ../$newKey/../../outside.puml\n` },
+    refused: [
+      `!include shapes/Flows.puml\n${LIBRARY_USE}\n!include ../outside.puml`,
+      `!include shapes/Flows.puml\n${LIBRARY_USE}\n!include $newKey/outside.puml`,
+      "!include shapes/Escape.puml",
+    ],
+    accepted: [
+      ...["", '!$LOCAL_SHAPES = "."\n', "!define LOCAL_SHAPES .\n"].flatMap((setting) => [
+        `${setting}!include shapes/Flows.puml\n${LIBRARY_USE}`,
+        `${setting}!include shapes/Flows.puml\n!include shapes/Shapes.puml\n!include inside.puml\n${LIBRARY_USE}`,
+        `${setting}!include shapes/Base.puml\nMarked(old)`,
+      ]),
+    ],
   },
 ];

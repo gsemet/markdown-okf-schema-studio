@@ -182,6 +182,18 @@ const HOSTILE: readonly string[] = [
   `{{\n${lines(() => "skin a")}`,
   lines(() => "é : a/b", SIZE / 4),
   `${lines((index) => `!define w${index} a\n!if 1\n!define w${index} b\n!endif`, 7)}\n${lines(() => "footer w0 w1 w2 w3 w4 w5 w6 a/b", SIZE / 4)}`,
+  times("%set_variable_value(\"$\" + "),
+  times("%set_variable_value(\"$\" + $x, 1) "),
+  lines((index) => `%set_variable_value("$q${index}" + "a", 1)`),
+  `%set_variable_value("$"${times(' + "a"')}, 1)`,
+  lines((index) => `!$v${index} = "$" + "a"`),
+  `!if ${times("a")}`,
+  `!if ${times("a ")}`,
+  `# ${times("\ue03c")}`,
+  `# ${times("\ue03cimg:")}`,
+  `${times("\u0001")}!include inside.puml`,
+  `!while $go\n${lines((index) => `!define w${index} w${index + 1}`, SIZE / 4)}\n${lines((index) => `!include w${index}/x`, SIZE / 4)}\n!endwhile`,
+  `!while $go\n${lines((index) => `!define v${index % 6} ${`v${index % 6 + 1} `.repeat(20)}${index}`, 48)}\n${lines(() => "A -> B : v0 v1 v2", SIZE / 8)}\n!endwhile`,
 ];
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S2

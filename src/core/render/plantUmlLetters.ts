@@ -32,6 +32,19 @@ export interface PlantUmlCharacters {
   decode(text: string): string;
 }
 
+/** A byte order mark before a plain `!if`: with another character set the line is a text, not a condition. */
+const MARKED_CONDITION = /^\uFEFF[ \t]*!(?:if|ifdef|ifndef)[ \t][\w \t$%()"=]*(?=\r?\n)/iu;
+
+/**
+ * The text of a file as the JAR may read it. The JAR stops at the `!else` or `!endif` of a condition
+ * hidden by the mark: the line is read as a text and as the condition, so the blocks still match.
+ */
+export function decodedFile(text: string, characters: PlantUmlCharacters): string {
+  const decoded = characters.decode(text);
+  const hidden = decoded.startsWith("\uFEFF") ? undefined : MARKED_CONDITION.exec(text)?.[0];
+  return hidden === undefined ? decoded : `${characters.decode(hidden)}\n${characters.decode(text.slice(1))}`;
+}
+
 /** The text as it is sent and stored. */
 export const WRITTEN_CHARACTERS: PlantUmlCharacters = { letters: EVERY_LETTER, digits: "\\p{Nd}", decode: (text) => text };
 

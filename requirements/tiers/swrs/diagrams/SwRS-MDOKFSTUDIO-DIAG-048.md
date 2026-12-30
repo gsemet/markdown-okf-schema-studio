@@ -78,7 +78,8 @@ When a PlantUML diagram includes a file that leaves the folders the document may
 | an include whose argument uses a `!define` with parameters, a `!definelong` or a word defined twice | refused with the message that the include is computed and cannot be checked, even when it would stay inside |
 | one of the file reads outside the workspace folder listed by the cases of the file-read check (see the verification notes), in the diagram or in an included file | no process is started, and the diagram shows the message that the include is outside the workspace folder, is computed and cannot be checked, or could not be checked |
 | a file read that the check finds and cannot follow, even when it would stay inside | no process is started, and the diagram shows the message that the include is computed and cannot be checked, or could not be checked |
-| ordinary diagrams with procedures, variables, loops, conditions and standard-library names that read no file outside the folder | the diagram is rendered |
+| a path that holds a variable whose name the diagram builds (`%set_variable_value("$" + $name, ...)`) | refused with the message that the include is computed and cannot be checked; a path that no such name can change is checked as written |
+| ordinary diagrams with procedures, variables, loops, conditions and standard-library names, or with a library kept in the workspace that sets variables by names it builds, that read no file outside the folder | the diagram is rendered |
 | the long hostile lines and texts of the file-read check | checked in linear time |
 
 ### Scenario S3 (refusal): An include tree the check cannot read whole
