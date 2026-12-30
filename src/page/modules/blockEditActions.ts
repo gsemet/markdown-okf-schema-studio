@@ -562,7 +562,7 @@ export function insertDropdown(ctx: EditActionContext): TextEdit | undefined {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-131
-/** A fenced Vega-Lite bar chart with inline data, set apart after the paragraph of the selection, its title selected. */
+/** A fenced Vega-Lite bar chart with inline data, set apart after the block of the selection, its title selected. */
 export function insertVegaLite(ctx: EditActionContext): TextEdit | undefined {
   if (!validSelection(ctx)) return undefined;
   return insertBlockAfterSelection(ctx, [
@@ -585,7 +585,7 @@ export function insertVegaLite(ctx: EditActionContext): TextEdit | undefined {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-131
-/** A fenced Vega bar chart with inline data, set apart after the paragraph of the selection, its title selected. */
+/** A fenced Vega bar chart with inline data, set apart after the block of the selection, its title selected. */
 export function insertVega(ctx: EditActionContext): TextEdit | undefined {
   if (!validSelection(ctx)) return undefined;
   return insertBlockAfterSelection(ctx, [
@@ -622,7 +622,7 @@ export function insertVega(ctx: EditActionContext): TextEdit | undefined {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-005
-/** A fenced Mermaid flowchart set apart after the paragraph of the selection, its first node label selected. */
+/** A fenced Mermaid flowchart set apart after the block of the selection, its first node label selected. */
 export function insertMermaid(ctx: EditActionContext): TextEdit | undefined {
   if (!validSelection(ctx)) return undefined;
   return insertBlockAfterSelection(
@@ -630,7 +630,7 @@ export function insertMermaid(ctx: EditActionContext): TextEdit | undefined {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-131
-/** A MyST tab set of two tabs set apart after the paragraph of the selection, the first tab title selected. */
+/** A MyST tab set of two tabs set apart after the block of the selection, the first tab title selected. */
 export function insertTabs(ctx: EditActionContext): TextEdit | undefined {
   if (!validSelection(ctx)) return undefined;
   return insertBlockAfterSelection(ctx, [
@@ -646,7 +646,7 @@ export function insertTabs(ctx: EditActionContext): TextEdit | undefined {
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-131
-/** A fenced PlantUML sequence diagram set apart after the paragraph of the selection, its first message selected. */
+/** A fenced PlantUML sequence diagram set apart after the block of the selection, its first message selected. */
 export function insertPlantUml(ctx: EditActionContext): TextEdit | undefined {
   if (!validSelection(ctx)) return undefined;
   return insertBlockAfterSelection(

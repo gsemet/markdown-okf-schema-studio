@@ -20,15 +20,19 @@ scenarios:
   title: Sample
 - id: S2
   title: Selection
+- id: S3
+  title: Caret inside a container
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/page/modules/blockEditActions.ts
 - src/page/modules/editActionHelpers.ts
+- src/page/modules/sampleBlocks.ts
 tested_in_files:
 - test/page/modules/editActions.test.ts
 - test/page/modules/sampleInsertion.test.ts
+- test/page/modules/slashMenu.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -50,12 +54,21 @@ When the writer presses Collapsible, Markdown OKF Studio SHALL wrap the touched 
 - WHEN Collapsible is pressed
 - THEN the lines become the content of the details element and Summary is selected
 
+### Scenario S3 (boundary): Caret inside a container
+
+- GIVEN the caret in a list item, a quote, a code block or a table, nested or not
+- WHEN Collapsible is pressed
+- THEN the details block is inserted after the whole outermost block, which stays as it was, set apart by blank lines
+
 ### Verification notes
 
 - Method: test/page/modules/editActions.test.ts (T26: details inserts a collapsible sample after the selection, summary selected; details wraps the touched lines and keeps them as content; scenarios sample, selection)
-- Method: test/page/modules/sampleInsertion.test.ts (the sample after the paragraph or the heading, and the places where it stays at the caret); test/page/modules/slashMenu.test.ts (a sample chosen with a query typed in the middle of a paragraph).
+- Method: test/page/modules/sampleInsertion.test.ts (the sample after the block that holds the caret, nested blocks, the places before and after a block, directives and `<details>`); test/page/modules/slashMenu.test.ts (a sample chosen with a query typed in the middle of a paragraph or of a list item).
 - Criteria: The blank line after the summary makes the content render as Markdown.
-- Details: with nothing selected, a sample goes after the last line of the paragraph or heading that holds the caret; before its first character, on a blank line, and in a list item, a quote, a definition list, code, a math block, an HTML block or a table written as Markdown text, it goes at the caret (a table action goes after a table, SwRS-MDOKFSTUDIO-TABLE-015 S4). The paragraph is the one the renderer reads: a block tag line or a math environment such as `\begin{align}` ends it, a `$$` line written directly after its text does not.
+- Details: with nothing selected, a sample goes after the last line of the block that holds the caret, never inside it: a paragraph, a heading, a list, a quote or an alert (its unquoted continuation lines included), a fenced or indented code block or a code directive, a math block, an HTML block or comment, a definition list with all its terms, a table, a footnote definition, a comment line, a horizontal rule or the front matter; with nested blocks, after the outermost one. A block ends where the renderer ends it: `- a` then `* b` are two lists, a block tag line or a math environment such as `\begin{align}` ends a paragraph, a `$$` line written directly after its text does not.
+- Details: a `(label)=` target line is one with the block that follows it: from that line, a blank line under it or that block, the sample goes after the block, so the label stays with it. Reference and footnote definitions between them are passed over. A target that ends a list item, a quote or a directive labels nothing outside it.
+- Details: before the first character of the whole block the sample goes above it; on a blank line between two lines of one block it goes after the block, on any other blank line at the caret.
+- Details: a directive whose body is Markdown is written in, so the sample goes after the outermost block within that body; from its opening, option or closing lines, or when its body is data such as `{list-table}`, after the whole directive. A directive inside a list or a quote is part of it. From the summary or a tag line of `<details>` the sample goes after `</details>`, from its content it stays inside.
 
 <!-- okf:links:start -->
 ### Links

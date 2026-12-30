@@ -12,16 +12,6 @@ import type { TextEdit } from "./textEditing";
 
 /** The table actions bound to the page's table tools. */
 export function createTableEditActions(tableTools: MarkdownTableTools | undefined) {
-  /**
-   * The context with the insert point moved to the end of the table (pipe, `{list-table}` or HTML)
-   * that holds the caret, so a new block never splits it; unchanged outside a table.
-   */
-  function afterTable(ctx: EditActionContext): EditActionContext {
-    const found = anyTableAtCaret(ctx);
-    if (!found || ctx.selectionEnd > found.end) return ctx;
-    return { ...ctx, selectionStart: found.end, selectionEnd: found.end };
-  }
-
   // @implements_req SwRS-MDOKFSTUDIO-TABLE-015
   /** A table of `rows` x `cols` (the header counts as a row) set apart by blank lines. */
   function insertTable(ctx: EditActionContext): TextEdit | undefined {
@@ -35,9 +25,8 @@ export function createTableEditActions(tableTools: MarkdownTableTools | undefine
     const header = row((column) => "Column " + (column + 1));
     const lines = [header, row(() => "---")];
     for (let index = 1; index < rows; index += 1) lines.push(row(() => ""));
-    // The table goes after the paragraph of the selection (after the table that holds the caret), which
-    // stays untouched.
-    return insertBlockAfterSelection(afterTable(ctx), lines.join("\n"), "Column 1");
+    // The table goes after the block of the selection (a table included), which stays untouched.
+    return insertBlockAfterSelection(ctx, lines.join("\n"), "Column 1");
   }
 
   /**
@@ -86,7 +75,7 @@ export function createTableEditActions(tableTools: MarkdownTableTools | undefine
   // @implements_req SwRS-MDOKFSTUDIO-TABLE-018
   /**
    * With the caret in a pipe table, replaces that table's lines with an HTML `<table>`; anywhere
-   * else (or without table tools) inserts a new 2 x 2 HTML table after the paragraph of the selection.
+   * else (or without table tools) inserts a new 2 x 2 HTML table after the block of the selection.
    */
   function htmlTable(ctx: EditActionContext): TextEdit | undefined {
     if (!validSelection(ctx)) return undefined;
@@ -94,7 +83,9 @@ export function createTableEditActions(tableTools: MarkdownTableTools | undefine
     if (found && tableTools) {
       // Text after a row's closing pipe has no place in an HTML table: nothing is converted.
       if (found.model.sourceTails?.some((tail) => tail !== "")) return undefined;
-      const text = tableTools.toHtmlTable(found.model);
+      // The indent of the table is kept: a table inside a list item stays inside it.
+      const indent = /^[ \t]*/u.exec(found.lines[0])![0];
+      const text = tableTools.toHtmlTable(found.model).replace(/^(?=.)/gmu, indent);
       return {
         start: found.start,
         end: found.end,
@@ -108,7 +99,7 @@ export function createTableEditActions(tableTools: MarkdownTableTools | undefine
       "    </tr>", "  </thead>", "  <tbody>", "    <tr>", "      <td></td>", "      <td></td>",
       "    </tr>", "  </tbody>", "</table>",
     ].join("\n");
-    return insertBlockAfterSelection(afterTable(ctx), body, "Column 1");
+    return insertBlockAfterSelection(ctx, body, "Column 1");
   }
 
   /**
@@ -246,15 +237,13 @@ export function createTableEditActions(tableTools: MarkdownTableTools | undefine
     const found = tableAtCaret(ctx);
     const head = ":".repeat(3) + "{table} Caption\n\n";
     if (found) {
-      const text = head + ctx.value.slice(found.start, found.end) + "\n" + ":".repeat(3);
-      return {
-        start: found.start, end: found.end, text,
-        selectionStart: found.start + head.indexOf("Caption"),
-        selectionEnd: found.start + head.indexOf("Caption") + 7,
-      };
+      const indent = /^[ \t]*/u.exec(found.lines[0])![0];
+      const text = indent + head + ctx.value.slice(found.start, found.end) + "\n" + indent + ":".repeat(3);
+      const caption = found.start + indent.length + head.indexOf("Caption");
+      return { start: found.start, end: found.end, text, selectionStart: caption, selectionEnd: caption + 7 };
     }
     const body = head + "| Column 1 | Column 2 |\n| --- | --- |\n|  |  |\n" + ":".repeat(3);
-    return insertBlockAt(afterTable(ctx), body, head.indexOf("Caption"), 7);
+    return insertBlockAt(ctx, body, head.indexOf("Caption"), 7);
   }
 
   return { insertTable, htmlTable, convertTableAtCaret, tableKindAt, alignColumn, tableCaption };

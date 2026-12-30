@@ -2,11 +2,11 @@
 type: SwRS
 id: SwRS-MDOKFSTUDIO-EDIT-126
 uuid: c1497b7b-91bf-4ec8-b5db-eac213db783a
-title: "The Grid form writes a MyST grid of cards after the paragraph"
+title: "The Grid form writes a MyST grid of cards after the block"
 description: "When the writer chooses Grid in the MyST palette or the slash menu,
   Markdown OKF Studio SHALL open a form for the grid columns, gutter, number of cards
   and the header, footer and link of each card and, on Insert, write a grid directive
-  holding that many card directives after the paragraph that holds the caret."
+  holding that many card directives after the block that holds the caret."
 project: markdown-okf-schema-studio
 scope: editing
 req_lifecycle: proposed
@@ -36,17 +36,17 @@ tested_in_files:
 default_owner_email: gaetan@xeberon.net
 ---
 
-## The Grid form writes a MyST grid of cards after the paragraph
+## The Grid form writes a MyST grid of cards after the block
 
 ### Normative behavior
 
-When the writer chooses Grid in the MyST palette or the slash menu, Markdown OKF Studio SHALL open a form for the grid columns, gutter, number of cards and the header, footer and link of each card and, on Insert, write a grid directive holding that many card directives after the paragraph that holds the caret.
+When the writer chooses Grid in the MyST palette or the slash menu, Markdown OKF Studio SHALL open a form for the grid columns, gutter, number of cards and the header, footer and link of each card and, on Insert, write a grid directive holding that many card directives after the block that holds the caret.
 
 ### Scenario S1 (nominal): Open the form and insert
 
 - GIVEN a block editor in the MyST palette mode
 - WHEN the writer presses the Grid button, or chooses Grid in the slash menu (the typed /query is removed first)
-- THEN a form opens under the palette with the fields Columns, Gutter, Cards, Headers, Footers and Links; Insert writes a {grid} directive after the paragraph that holds the caret, with the columns as its argument, a :gutter: option when the gutter is filled, and one {grid-item-card} per requested card, and selects the title of the first card. Headers, Footers and Links hold one entry per card, separated by |: entry N of Links becomes the :link: option of card N, entry N of Headers its header line above a ^^^ separator and entry N of Footers its footer line under a +++ separator after the body (a grid card takes no :header: or :footer: option, unlike the Card form of SwRS-MDOKFSTUDIO-EDIT-125), and an empty or missing entry leaves the option, line or separator out
+- THEN a form opens under the palette with the fields Columns, Gutter, Cards, Headers, Footers and Links; Insert writes a {grid} directive after the block that holds the caret, with the columns as its argument, a :gutter: option when the gutter is filled, and one {grid-item-card} per requested card, and selects the title of the first card. Headers, Footers and Links hold one entry per card, separated by |: entry N of Links becomes the :link: option of card N, entry N of Headers its header line above a ^^^ separator and entry N of Footers its footer line under a +++ separator after the body (a grid card takes no :header: or :footer: option, unlike the Card form of SwRS-MDOKFSTUDIO-EDIT-125), and an empty or missing entry leaves the option, line or separator out
 
 ### Scenario S2 (boundary): Refusals and cancel
 

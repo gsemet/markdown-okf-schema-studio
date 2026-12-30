@@ -4,7 +4,7 @@ id: SwRS-MDOKFSTUDIO-DIAG-005
 uuid: 309dea1a-1462-48cf-a653-8f69219c50c4
 title: "The Mermaid action inserts a starter flowchart in GFM mode"
 description: "When a writer picks Mermaid in the GFM edition palette or slash menu,
-  Markdown OKF Studio SHALL insert a starter flowchart fence after the paragraph that holds the caret,
+  Markdown OKF Studio SHALL insert a starter flowchart fence after the block that holds the caret,
   set apart from the text around it, with the label Start selected."
 project: markdown-okf-schema-studio
 scope: diagrams
@@ -47,7 +47,7 @@ supersedes: []
 
 ### Normative behavior
 
-When a writer picks Mermaid in the GFM edition palette or slash menu, Markdown OKF Studio SHALL insert a starter flowchart fence after the paragraph that holds the caret, set apart from the text around it, with the label Start selected.
+When a writer picks Mermaid in the GFM edition palette or slash menu, Markdown OKF Studio SHALL insert a starter flowchart fence after the block that holds the caret, set apart from the text around it, with the label Start selected.
 
 ### Scenario S1 (nominal): Insert after text
 

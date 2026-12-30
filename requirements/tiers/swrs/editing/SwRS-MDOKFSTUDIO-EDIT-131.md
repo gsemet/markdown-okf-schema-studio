@@ -4,7 +4,7 @@ id: SwRS-MDOKFSTUDIO-EDIT-131
 uuid: 11d93c17-d768-484a-aade-916c06f5365e
 title: "Starter blocks insert a chart, a diagram or content tabs"
 description: "When the writer picks Vega-Lite chart, Vega chart, Content tabs or PlantUML
-  diagram in the palette or the slash menu, Markdown OKF Studio SHALL insert the starter block of that action after the paragraph that holds the caret, set apart from the text around it, with
+  diagram in the palette or the slash menu, Markdown OKF Studio SHALL insert the starter block of that action after the block that holds the caret, set apart from the text around it, with
   its first editable words selected."
 project: markdown-okf-schema-studio
 scope: editing
@@ -43,7 +43,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When the writer picks Vega-Lite chart, Vega chart, Content tabs or PlantUML diagram in the palette or the slash menu, Markdown OKF Studio SHALL insert the starter block of that action after the paragraph that holds the caret, set apart from the text around it, with its first editable words selected.
+When the writer picks Vega-Lite chart, Vega chart, Content tabs or PlantUML diagram in the palette or the slash menu, Markdown OKF Studio SHALL insert the starter block of that action after the block that holds the caret, set apart from the text around it, with its first editable words selected.
 
 ### Scenario S1 (nominal): The chart commands insert a starter chart
 

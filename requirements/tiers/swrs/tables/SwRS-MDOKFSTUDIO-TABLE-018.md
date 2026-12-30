@@ -4,7 +4,7 @@ id: SwRS-MDOKFSTUDIO-TABLE-018
 uuid: af94e509-3c3c-445d-885a-6189b6ab1833
 title: "HTML table converts a pipe table or inserts an HTML table"
 description: "When a writer runs HTML table, Markdown OKF Studio SHALL replace the
-  pipe table at the caret with an HTML table, or insert a new HTML table after the paragraph that holds the caret when the caret is outside a pipe table."
+  pipe table at the caret with an HTML table, or insert a new HTML table after the block that holds the caret when the caret is outside a pipe table."
 project: markdown-okf-schema-studio
 scope: tables
 req_lifecycle: proposed
@@ -50,7 +50,7 @@ default_owner_email: gaetan@xeberon.net
 
 ### Normative behavior
 
-When a writer runs HTML table, Markdown OKF Studio SHALL replace the pipe table at the caret with an HTML table, or insert a new HTML table after the paragraph that holds the caret when the caret is outside a pipe table.
+When a writer runs HTML table, Markdown OKF Studio SHALL replace the pipe table at the caret with an HTML table, or insert a new HTML table after the block that holds the caret when the caret is outside a pipe table.
 
 ### Scenario S1 (nominal): Caret on header, delimiter or last row
 - GIVEN the caret in the header, in the delimiter row and in the last row of a pipe table, in turn, or in a table that follows text
@@ -97,6 +97,7 @@ When a writer runs HTML table, Markdown OKF Studio SHALL replace the pipe table 
 - Method: test/page/modules/markdownTable.test.ts (T25: toHtmlTable writes thead and tbody with escaped text and alignment attributes; T25: toHtmlTable omits tbody without rows and alignment attributes without colons; T25: toHtmlTable keeps a model's unicode and empty cells).
 - Method: test/page/modules/tableRowTailActions.test.ts (HTML table gives no edit on a pipe table whose row has a tail).
 - Method: test/page/modules/sampleInsertion.test.ts (the HTML table with the caret in the middle of a paragraph, and with a selection).
+- Details: the indentation of the converted or wrapped table is kept, so a table inside a list item stays inside it (test/page/modules/sampleInsertion.test.ts).
 - Criteria: The replaced range, the exact HTML text for each case, and the inserted text with the selection of Column 1. The button itself belongs to the palette-slash scope.
 
 ### Related requirements
