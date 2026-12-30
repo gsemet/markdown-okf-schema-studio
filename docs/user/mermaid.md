@@ -89,6 +89,31 @@ an arrow or a group then picks it to comment it, or opens its thread, instead of
 beside every element opens the file, and so does Ctrl or Cmd click anywhere on the drawing. With comments
 hidden or turned off, a click opens the file.
 
+## Edit a text in the drawing
+
+In the reading mode, double-click a box, or an arrow that has a label, of a diagram written in the
+document: a field opens over it with its text. Press **Enter** to save. **Escape**, or a click outside
+the field, leaves the diagram as it was. No button offers this edit, and there is no keyboard way to
+open the field. It works with comments shown, hidden or turned off.
+
+This works on flowchart, sequence, class, state and entity relationship diagrams.
+
+- The field holds the text as it is drawn, without its brackets, bars, colon or quotes. It has one line:
+  a `<br/>` is shown and typed as written.
+- Only that text changes in the source. The id, the shape, the arrow style and the classes are kept, and
+  quotes or `#…;` entities are added where Mermaid needs them to draw what you typed.
+- What you type is drawn as typed: `**bold**` or `$$x$$` shows with its signs, not as bold text or a
+  formula. A label written as a Markdown string (backticks inside quotes) stays Markdown.
+- A box shown with its id, because the source writes no label, gets a label and keeps its id.
+- The comments on the element follow the new text. One undo takes back both.
+- An empty text is refused. So is a text that would change the diagram: the reason shows beside the
+  field, and your text stays in it.
+
+No field opens on a group, an arrow without a label, a note or a title, on a label written over several
+lines, on a diagram of another type or kept in a `.mmd` file, in included content, on the old side of a
+comparison, in the edit mode, or in a preview that cannot write. Members of a class and attributes of an
+entity are not edited: double-click the name of the box.
+
 ## When a diagram cannot be drawn
 
 The message of Mermaid shows in place of the diagram, with the source below it, closed. A file that cannot

@@ -36,6 +36,7 @@ import { PlantUmlController } from "./features/plantUml";
 import { failureMessage, RenderingController } from "./features/rendering";
 import { ScrollSyncController } from "./features/scrollSync";
 import { SourceEditController } from "./features/sourceEdits";
+import { DiagramTextEditController } from "./features/diagramTextEdits";
 import { ViewStateController } from "./features/viewState";
 import { StudioController } from "./studioController";
 import { PageMessageDispatcher, type PageMessageResult, type PageMessageRouter } from "./pageMessages";
@@ -143,6 +144,7 @@ export class PreviewManager {
     this.studio = new StudioController(this);
     for (const controller of [
       this.requests, this.exports, this.history, this.view, this.edits, this.sourceEdits, this.plantUml,
+      new DiagramTextEditController(this),
       this.comments, this.threadChanges, this.links, this.frontmatter, this.rendering, this.scroll,
     ]) {
       controller.register(this.router);

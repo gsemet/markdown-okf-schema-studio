@@ -88,4 +88,43 @@ export const DIAGRAM_STYLES = `/* Diagrams of registered kinds: one drawn image,
   color: var(--studio-errorForeground, #f14c4c);
   font-style: italic;
 }
+
+/* The field over a box or an arrow of a diagram whose text is edited, outside the content. */
+[data-okf-diagram-text] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 1050;
+}
+
+[data-okf-diagram-text-field] {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+[data-okf-diagram-text-field] > input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 3px 6px;
+  border: 1px solid var(--studio-focusBorder, #007fd4);
+  background: var(--studio-input-background, var(--studio-editor-background, Field));
+  color: var(--studio-input-foreground, inherit);
+  font: inherit;
+  text-align: center;
+}
+
+[data-okf-diagram-text-reason] {
+  margin-top: 2px;
+  padding: 3px 6px;
+  border: 1px solid var(--studio-inputValidation-errorBorder, #be1100);
+  background: var(--studio-inputValidation-errorBackground, var(--studio-editorWidget-background, Field));
+  color: var(--studio-editorWidget-foreground, var(--studio-editor-foreground, inherit));
+  font-size: 0.9em;
+}
+
+[data-okf-diagram-text-reason][hidden] {
+  display: none;
+}
 `;

@@ -88,6 +88,7 @@ const EDIT_ONLY: readonly PageToHostType[] = [
 const READING_WRITES: readonly PageToHostType[] = [
   "previewCheckboxToggle", "previewCommentCreate", "previewCommentReply", "previewCommentResolve",
   "previewCommentDelete", "previewCommentRetarget", "previewThreadReply", "previewThreadDelete",
+  "previewDiagramTextEdit",
 ];
 
 // @tests_req SwRS-MDOKFSTUDIO-EMBED-021#S1

@@ -8,6 +8,7 @@
  * Pure module with no host API, no DOM and no parser.
  */
 
+import { bareText, trimmed, type LabelPlace } from "./diagramLabel";
 import {
   SourceReader,
   UNREADABLE,
@@ -58,6 +59,10 @@ interface State {
   pseudo: boolean;
   /** Its first description, which Mermaid draws as its label. */
   title?: { span: Span; quoted: Span };
+  /** Where that description is written; for a blank `state "…" as`, where one is written. */
+  label?: LabelPlace;
+  /** The end of the statement that first names it. */
+  after?: number;
   /** Its first body: a composite state. */
   group?: { name: Span; quoted: Span };
 }
@@ -70,6 +75,8 @@ class Lister {
   private readonly transitions: Found[] = [];
   /** The edges Mermaid numbers: the transitions, and the links of the notes. */
   private edges = 0;
+  /** The states the statement being read names first. */
+  private fresh: State[] = [];
   private direction: Kept = { from: 1, at: 0 };
   /** The last pseudo-state marker of the line that ends at `end`. */
   private marker = { end: -1, from: -1, to: -1 };
@@ -104,7 +111,10 @@ class Lister {
   /** The state of that id, added where it is first written. */
   private mention(id: string, span: Span): State {
     let found = this.states.get(id);
-    if (!found) this.states.set(id, (found = { first: span, drawn: false, pseudo: false }));
+    if (!found) {
+      this.states.set(id, (found = { first: span, drawn: false, pseudo: false }));
+      this.fresh.push(found);
+    }
     return found;
   }
 
@@ -113,9 +123,16 @@ class Lister {
     state.drawn = true;
   }
 
-  private describe(state: State, span: Span, quoted: Span): void {
+  private describe(state: State, span: Span, quoted: Span, label: LabelPlace): void {
     state.pseudo = false;
-    state.title ??= { span, quoted };
+    if (state.title) return;
+    state.title = { span, quoted };
+    state.label = label;
+  }
+
+  /** The label of the `: text` at `span`. */
+  private afterColon([from, to]: Span): LabelPlace {
+    return { span: trimmed(this.reader.text, from + 1, to), syntax: "state" };
   }
 
   /** `:::class`, which names no element. */
@@ -158,7 +175,8 @@ class Lister {
     }
     if (!this.reader.text.startsWith("-->", this.at)) {
       const found = this.description();
-      if (found && !found.blank && first.state) this.describe(first.state, found.span, [first.span[0], found.span[1]]);
+      if (found && !found.blank && first.state)
+        this.describe(first.state, found.span, [first.span[0], found.span[1]], this.afterColon(found.span));
       return;
     }
     const arrow: Span = [this.at, (this.at += 3)];
@@ -174,6 +192,7 @@ class Lister {
       name: `edge${this.edges++}`,
       span: label && !label.blank ? label.span : arrow,
       quoted: [first.span[0], label ? label.span[1] : second.span[1]],
+      ...(label && !label.blank ? { label: this.afterColon(label.span) } : {}),
     });
   }
 
@@ -217,7 +236,9 @@ class Lister {
       const quoted: Span = [keyword, written[0] + alias.length];
       const state = this.mention(id, name);
       this.draw(state);
-      if (this.text(title).slice(1, -1).trim()) this.describe(state, title, quoted);
+      const words = bareText(reader.text, ...title);
+      if (this.text(title).slice(1, -1).trim()) this.describe(state, title, quoted, { span: words, syntax: "title" });
+      else state.label ??= { span: [title[0] + 1, title[1] - 1], syntax: "title", around: ["", ""] };
       this.blanks();
       if (reader.text[this.at] !== "{") return;
       this.at += 1;
@@ -284,15 +305,17 @@ class Lister {
       this.take(SPACES);
       while (this.take(COMMENT)) this.take(SPACES);
       if (this.at >= length) break;
-      if (this.reader.text[this.at] !== "}") this.statement();
-      else if (this.depth > 0) {
+      if (this.reader.text[this.at] !== "}") {
+        this.statement();
+        for (const state of this.fresh.splice(0)) state.after = this.at;
+      } else if (this.depth > 0) {
         this.at += 1;
         this.depth -= 1;
       } else throw UNREADABLE;
     }
     if (this.depth > 0) throw UNREADABLE;
     const found: Found[] = [];
-    for (const [id, { first, drawn, pseudo, title, group }] of this.states) {
+    for (const [id, { first, drawn, pseudo, title, label, after, group }] of this.states) {
       if (group)
         found.push({
           element: "subgraph",
@@ -301,8 +324,11 @@ class Lister {
           span: title?.span ?? group.name,
           quoted: title?.quoted ?? group.quoted,
         });
-      else if (drawn && !pseudo)
-        found.push({ element: "box", id, name: id, span: title?.span ?? first, quoted: title?.quoted ?? first });
+      else if (drawn && !pseudo) {
+        // A state no place describes takes a declaration of its own.
+        const added: LabelPlace = { span: first, syntax: "title", around: ["state \"", `" as ${id}`], ownLine: { after: after! } };
+        found.push({ element: "box", id, name: id, span: title?.span ?? first, quoted: title?.quoted ?? first, label: label ?? added });
+      }
     }
     return [...found, ...this.transitions];
   }

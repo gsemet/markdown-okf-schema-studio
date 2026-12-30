@@ -9,10 +9,12 @@ import type { DiagramTarget } from "../../core/comments/diagramTarget";
 import { isTargetElement } from "../../core/comments/diagramTarget";
 import type { DiagramElement } from "../../core/comments/diagramSource";
 import { readDiagram } from "../../core/comments/readDiagram";
-import { createDrawings, type Drawing, type DrawingPoint, type DrawnElement, sidesOf } from "./diagramElements";
+import { createDrawings, diagramsIn, type Drawing, type DrawingPoint, type DrawnElement, sidesOf } from "./diagramElements";
 import { diagramSourceText } from "./diagramLayout";
 import { type Fit, fitDrawing } from "./diagramOverlay";
 
+/** On a highlight of an element (diagramOverlay.ts). */
+export const HIGHLIGHT = "[data-okf-comment-element]";
 /** How far from the line of an arrow the pointer still names it, in CSS pixels. */
 const REACH = 6;
 /** How many sources keep what was read of them. */
@@ -23,6 +25,8 @@ export interface Spot {
   diagram: Element;
   /** The address of the drawing the spot was read on. */
   drawn: string;
+  /** The source of the diagram the element was read from. */
+  source: string;
   image: Element;
   element: DiagramElement;
   drawing: Drawing;
@@ -68,11 +72,37 @@ function distance(point: DrawingPoint, from: DrawingPoint, to: DrawingPoint): nu
   return Math.hypot(point.x - from.x - along * dx, point.y - from.y - along * dy);
 }
 
+/** The diagram of the document the pointer is on: on its picture, or on a highlight over it. */
+export function diagramUnder(document: Document, target: Element, x: number, y: number): Element | undefined {
+  let image: Element | undefined = target.matches("img") ? target : undefined;
+  if (!image && target.closest(HIGHLIGHT)) {
+    image = document.elementsFromPoint?.(x, y).find((element) => element.matches(".myst-diagram img"));
+  }
+  const diagram = image?.closest(".myst-diagram") ?? undefined;
+  return diagram && diagramsIn(diagram)[0] === diagram ? diagram : undefined;
+}
+
+/** The source line of the block that holds `element`. */
+export const lineOf = (element: Element): number => Number(element.closest("[data-line]")?.getAttribute("data-line"));
+
+/** The lines of the block of a diagram, and its rank in the element of `content` that holds it. */
+export function diagramPlace(diagram: Element, content: Element): { line: number; endLine: number; rank: number } | undefined {
+  const block = diagram.closest("[data-line]");
+  if (!block) return undefined;
+  let top = diagram;
+  while (top.parentElement && top.parentElement !== content) top = top.parentElement;
+  const line = lineOf(diagram);
+  const endLine = Math.max(line, Number(block.getAttribute("data-end-line")) || line);
+  return { line, endLine, rank: diagramsIn(top).indexOf(diagram) + 1 };
+}
+
 export interface DiagramHits {
   /** The element of the diagram at that point of the window. */
   at(diagram: Element, x: number, y: number): Spot | undefined;
   /** The element a target of the diagram names, when the diagram is drawn and holds it. */
   named(diagram: Element, target: DiagramTarget, lower?: boolean): Spot | undefined;
+  /** The source of a Mermaid diagram written in the document, drawn or not. */
+  source(diagram: Element): string | undefined;
 }
 
 export function createDiagramHits(document: Document, window: Window & typeof globalThis): DiagramHits {
@@ -105,11 +135,11 @@ export function createDiagramHits(document: Document, window: Window & typeof gl
     const source = image ? diagramSourceText(diagram) : undefined;
     // Read before the drawing: a diagram of another type has no element, and is not laid out.
     const elements = source === undefined ? [] : elementsOf(source, kind);
-    if (!image || elements.length === 0) return undefined;
+    if (!image || source === undefined || elements.length === 0) return undefined;
     const drawn = image.getAttribute("src") ?? "";
     const drawing = drawings(diagram, image);
     const fit = drawing && fitDrawing(window, image, drawing);
-    return drawing && fit ? { diagram, drawn, image, drawing, fit, elements } : undefined;
+    return drawing && fit ? { diagram, drawn, source, image, drawing, fit, elements } : undefined;
   };
 
   return {
@@ -153,5 +183,7 @@ export function createDiagramHits(document: Document, window: Window & typeof gl
       const found = drawn && (lower ? sidesOf(drawn)[1] ?? drawn : drawn);
       return element && found ? { ...shown, element, found, lower } : undefined;
     },
+    source: (diagram) => diagram.getAttribute("data-diagram-kind") !== "mermaid" || diagram.hasAttribute("data-diagram-file")
+      ? undefined : diagramSourceText(diagram),
   };
 }

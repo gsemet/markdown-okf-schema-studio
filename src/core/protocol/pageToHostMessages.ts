@@ -264,6 +264,16 @@ export interface HostRequestFields {
   editId: string;
 }
 
+/** A new text for a box or an arrow of a diagram, from the field over it (CR 753). */
+export interface PreviewDiagramTextEditMessage extends PageMessageBase<"previewDiagramTextEdit">, HostRequestFields {
+  /** The 1-based lines of the block that holds the diagram. */
+  line: number;
+  endLine: number;
+  /** The element picked, as a thread names one. */
+  target: DiagramTarget;
+  text: string;
+}
+
 /** Raw code of a code block, copied to the clipboard by the host. */
 export interface PreviewCopyTextMessage extends PageMessageBase<"previewCopyText">, HostRequestFields {
   text: string;
@@ -601,6 +611,7 @@ export type PageToHostMessage =
   | PreviewBaselineRequestedMessage
   | PreviewPaletteModeChangedMessage
   | PreviewLabelRenameMessage
+  | PreviewDiagramTextEditMessage
   | PreviewThreadReplyMessage
   | PreviewThreadDeleteMessage
   | PreviewFindReplaceMessage

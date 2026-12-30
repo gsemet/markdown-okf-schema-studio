@@ -51,7 +51,7 @@ const FALLBACK_LINE_HEIGHT = 22;
 const SOURCE_EDIT_TYPES: ReadonlySet<string> = new Set([
   "previewEditSave", "previewFrontmatterSave", "previewCheckboxToggle", "previewLabelRename", "previewFindReplace",
   "previewBlockMove", "previewBlocksCut", "previewBlocksPaste", "previewDropFiles", "previewPasteImage",
-  "previewPasteHtml", "previewEditOpen",
+  "previewPasteHtml", "previewEditOpen", "previewDiagramTextEdit",
 ]);
 
 /**

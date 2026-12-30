@@ -111,7 +111,7 @@ test("each page message type has one gate, which decides on the identifiers it c
       "previewHistoryGo", "previewViewPreferenceChanged", "previewPaletteModeChanged", "previewLabelRename",
       "previewThreadReply", "previewThreadDelete", "previewBlockMove", "previewBlocksCopy", "previewBlocksCut",
       "previewBlocksPaste", "previewListTargets", "previewListCitations", "previewPickDocument",
-      "previewPickImage", "previewPasteImage", "previewPasteHtml",
+      "previewPickImage", "previewPasteImage", "previewPasteHtml", "previewDiagramTextEdit",
     ],
     comment: ["previewCommentCreate", "previewCommentReply", "previewCommentResolve", "previewCommentDelete"],
     document: [

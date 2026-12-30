@@ -54,6 +54,7 @@ export const PAGE_MESSAGE_MODE_CLASSES: { readonly [T in PageToHostType]: ModeCl
   previewBaselineRequested: "read",
   previewPaletteModeChanged: "read",
   previewLabelRename: "edit",
+  previewDiagramTextEdit: "reading-write",
   previewThreadReply: "reading-write",
   previewThreadDelete: "reading-write",
   previewFindReplace: "edit",

@@ -66,6 +66,8 @@ export interface DocumentThread {
   target?: CodeTarget | ImageTarget | DiagramTarget;
   /** The element a diagram target names, for an anchored thread; absent: not found. */
   element?: DiagramElement;
+  /** The line of the diagram of that element, as the parser counts it: from 0. */
+  diagramLine?: number;
   /** A diagram target on a diagram file: its element is found where the file is read, never here. */
   fileDiagram?: true;
   /** Where the code target is found in its block, for an anchored thread; absent: not found. */

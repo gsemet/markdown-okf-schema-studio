@@ -32,6 +32,7 @@ const WELL_FORMED: { readonly [T in HostToPageType]: Record<string, unknown> } =
   previewListCitationsResult: { editId: "h", ok: true, items: [], truncated: false },
   previewPickDocumentResult: { editId: "h", ok: true, path: "a.md" },
   previewCopyTextResult: { editId: "h", ok: true },
+  previewDiagramTextEditResult: { editId: "h", ok: false, reason: "The text cannot be empty." },
   previewExportHtmlResult: { editId: "h", ok: true, fileName: "a.html", missingImages: 1 },
   previewPickImageResult: { editId: "h", ok: true, cancelled: true },
   previewPasteImageResult: { editId: "h", ok: true, fileName: "a.png" },
