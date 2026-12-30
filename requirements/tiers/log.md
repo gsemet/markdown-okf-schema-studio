@@ -18,6 +18,7 @@ Reason: CR-752. With the caret in a list, a quote, code, a math or HTML block, a
 - SwRS-MDOKFSTUDIO-TABLE-015 (proposed): S4 covers a table inside a list or a quote; the normative sentence and S5 say "block" where they said "paragraph".
 - SwRS-MDOKFSTUDIO-EDIT-096, 097, 098, 104, 125, 126, 131, DIAG-005, TABLE-018 and StRS-MDOKFSTUDIO-TABLE-008 (proposed): after the block that holds the caret; the titles of EDIT-125 and 126 say so.
 - SwRS-MDOKFSTUDIO-EDIT-094 (proposed): a detail line says that a `(label)=` target line stays with the block that follows it, past reference and footnote definitions, and within its list item, quote or directive; the sample was written at the caret there.
+- SwRS-MDOKFSTUDIO-EDIT-094 (proposed): the same detail line says that a `(label)=` line written directly under a list, a quote, a table or a footnote definition ends it, so the sample goes before the label, which it took.
 - A fence opened on the line of a definition marker is read as closing where the renderer closes it; the sample could be written far below, or inside a later code block.
 - SwRS-MDOKFSTUDIO-TABLE-017 and TABLE-018 (proposed): a detail line says that converting or captioning the table of a list item keeps its indentation, so it stays in the item.
 - Sources: src/page/modules/sampleBlocks.ts, src/page/modules/editActionHelpers.ts, src/page/modules/tableEditActions.ts.

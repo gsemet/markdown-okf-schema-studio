@@ -18,6 +18,12 @@ export interface LineRange {
 /** Lines MyST reads as a target, a comment or a block break, and the line scan as paragraph lines. */
 const NOT_PARAGRAPH = /^[ \t]*(?:\([^()]*\)=[ \t]*$|%|\+{3,})/u;
 const TARGET = /^[ \t]*\([^()]*\)=/u;
+/**
+ * A target line that ends the list, quote, footnote or table above it. After the indent, a copy of
+ * `TARGET_PATTERN` of the renderer (markdown-it-myst, dist/block.js, not exported); as there,
+ * indented 4 columns it is text.
+ */
+const TARGET_LINE = /^ {0,3}\((?<label>[a-zA-Z0-9|@<>*./_\-+:]{1,100})\)=\s*$/;
 export const REFERENCE_DEFINITION = /^ {0,3}\[[^\]]+\]:/u;
 const DEFINITION_MARKER = /^ {0,3}[:~][ \t]+\S/u;
 /** A definition marker whose line opens a fence or an HTML block, list and quote markers between. */
@@ -111,6 +117,7 @@ function otherBlocks(scan: RawScan): OtherBlock[] {
 function isLazy(scan: RawScan, other: ReadonlySet<number>, row: number): boolean {
   const line = scan.lines[row]!;
   if (line.kind !== "para" || scan.lines[row - 1]!.kind !== "para" || other.has(row - 1) || inCode(scan, row - 1)) return false;
+  if (TARGET_LINE.test(lineText(scan, row))) return false;
   const text = scan.source.slice(line.start + (line.chain.at(-1)?.to ?? 0), line.end);
   return !(opensHtmlBlock(text) && !isLoneTagLine(text)) && amsMathEnd(scan.source, line.start, text) === -1;
 }
@@ -203,24 +210,36 @@ function linesOf(others: readonly LineRange[]): Set<number> {
 }
 
 /**
- * The line scan of `value`. The line scan reads no block after a definition marker, so the closer
- * of a fence opened there would open one: such a marker is scanned as `-`, a list item, which holds
- * its block as a definition does. `opening` holds those lines.
+ * The line scan of `value`, completed in two places. It reads no block after a definition marker,
+ * so the closer of a fence opened there would open one: such a marker is scanned as `-`, a list
+ * item, which holds its block as a definition does; `opening` holds those lines. And it reads a
+ * target line under a table as a row: that line is scanned as blank, which ends the table, and
+ * kept as a paragraph line.
  */
 function scanBlocks(value: string): { scan: RawScan; opening: ReadonlySet<number> } {
   let scan = scanSource(value);
   let scanned = value;
   const opening = new Set<number>();
+  const ending: number[] = [];
+  /** Scans `value` with `text` at `at`: the same length, so every line and offset holds for `value`. */
+  const rescan = (at: number, text: string): void => {
+    scanned = scanned.slice(0, at) + text + scanned.slice(at + text.length);
+    scan = { ...scanSource(scanned), source: value };
+    for (const row of ending) scan.lines[row]!.kind = "para";
+  };
   for (let row = 0; row < scan.lines.length; row += 1) {
+    const { kind, start, end, textFrom } = scan.lines[row]!;
+    if (kind === "table" && TARGET_LINE.test(lineText(scan, row))) {
+      ending.push(row);
+      rescan(start + textFrom, " ".repeat(end - start - textFrom));
+      continue;
+    }
     const found = DEFINITION_BLOCK.exec(lineText(scan, row));
     if (!found) continue;
     // Only under a term or a definition is it a marker.
     const lists = definitionLists(scan, linesOf(otherBlocks(scan)), new Set([...opening, row]));
     if (!lists.some(({ first, last }) => first < row && row <= last)) continue;
-    const at = scan.lines[row]!.start + found[1]!.length;
-    scanned = `${scanned.slice(0, at)}-${scanned.slice(at + 1)}`;
-    // The same length, so every line and offset holds for `value`, whose text is read.
-    scan = { ...scanSource(scanned), source: value };
+    rescan(start + found[1]!.length, "-");
     opening.add(row);
   }
   return { scan, opening };
