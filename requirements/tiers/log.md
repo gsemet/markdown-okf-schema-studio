@@ -64,7 +64,7 @@ Reason: CR-736. A context tag written directly under a line of text is part of t
 
 Reason: CR-751. With an own JAR or command, a diagram whose file read the check cannot follow is refused, as the owner decided. No approved requirement changes.
 
-- SwRS-MDOKFSTUDIO-DIAG-048 (proposed): new rows in S2 and S3, a verification note (what the cases of the file-read check show, and what they do not), and "Known limits" rewritten: a check of the diagram's text, not a sandbox and not a guarantee, with assembled text not covered.
+- SwRS-MDOKFSTUDIO-DIAG-048 (proposed): new rows in S2 and S3 (a variable whose name the diagram builds included), a verification note (what the cases of the file-read check show, and what they do not), and "Known limits" rewritten: a check of the diagram's text, not a sandbox and not a guarantee, with assembled text not covered.
 - Verification: test/core/render/plantUmlFileReads.test.ts.
 
 ### Faster first preview in a large workspace: SwRS-MDOKFSTUDIO-WORK-004 verification notes updated
