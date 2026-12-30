@@ -75,6 +75,7 @@ import { scenarioUndoRestoresCommentMark } from "./tableCommentUndo";
 import { scenarioCommentRetarget, scenarioCommentTextRetarget } from "./codeRetarget";
 import { scenarioCommentFrames, scenarioCommentFramesChange } from "./imageFrames";
 import { scenarioCommentDiagramFile, scenarioCommentDiagramPick, scenarioCommentPlantUml, scenarioCommentSequenceMessage } from "./diagramPick";
+import { scenarioDiagramTextEdit } from "./diagramTextEdit";
 import { scenarioWideTableTab } from "./wideTableTab";
 import { scenarioRevertAfterExternalWriteRendersCell, scenarioUndoUnderCellEditorRendersTable } from "./tableStaleRender";
 import { scenarioFlushBeforeBack, scenarioFlushBeforeLink, scenarioFlushBeforeTabSwitch, scenarioFlushCellAndFrontmatter, scenarioFlushFrontmatterKeptAsTyped } from "./flushBeforeNavigate";
@@ -275,6 +276,7 @@ export async function run(): Promise<void> {
       "comment-sequence-message": () => scenarioCommentSequenceMessage(page),
       "comment-diagram-file": () => scenarioCommentDiagramFile(page),
       "comment-plantuml": () => scenarioCommentPlantUml(page),
+      "diagram-text-edit": () => scenarioDiagramTextEdit(page),
       "find-after-click": () => scenarioFindRightAfterClick(page),
       "find-wide-table": () => scenarioFindWideTable(page),
       "live-chart": () => scenarioLiveChart(page, evidence),
@@ -372,6 +374,8 @@ export async function run(): Promise<void> {
       ["comment-diagram-file", () => scenarioCommentDiagramFile(page)],
       // CR-733: a message and a component of two PlantUML diagrams commented, by real mouse.
       ["comment-plantuml", () => scenarioCommentPlantUml(page)],
+      // CR-753: the text of an arrow and of a box edited in place, by real mouse and keyboard.
+      ["diagram-text-edit", () => scenarioDiagramTextEdit(page)],
       ["table-structure", () => scenarioTableStructure(page)],
       ["table-moves", () => scenarioTableMoves(page)],
       ["list-item-moves", () => scenarioListItemMoves(page)],

@@ -42,6 +42,7 @@ implemented_in_files:
 tested_in_files:
 - test/integration/realInput/diagramPick.ts
 - test/page/diagramPickInChromium.test.ts
+- test/page/diagramTextEditInChromium.test.ts
 - test/page/diagramTypesInChromium.test.ts
 - test/page/plantUmlDrawnByHostInChromium.test.ts
 - test/page/plantUmlPickInChromium.test.ts
@@ -78,6 +79,7 @@ When a reader clicks a box, an arrow or a group of a Mermaid or PlantUML box-and
 - AND on a diagram of a file the file does not open (SwRS-MDOKFSTUDIO-DIAG-036)
 - AND a click elsewhere, **Escape**, a text selection, a new drawing of the diagram, a new render or the edit mode takes the outline and the button away
 - AND a drag or a Shift click picks nothing
+- AND a double-click on a box or a labelled arrow whose text can be edited opens the field of SwRS-MDOKFSTUDIO-EDIT-142, and the outline and the button of its first click are gone
 
 ### Scenario S3 (nominal): Comment writes the thread of the element
 
@@ -94,6 +96,7 @@ When a reader clicks a box, an arrow or a group of a Mermaid or PlantUML box-and
 | edit mode, or a Studio that is read-only | none |
 | comments hidden or turned off (`preview.showComments`) | none |
 | a block editor open, blocks selected, a save in flight or a comment box already open | none |
+| the field of a diagram text open (SwRS-MDOKFSTUDIO-EDIT-142), and the press that closes it | none |
 | a Mermaid or PlantUML diagram of another type than those of S1, another diagram kind, a diagram that failed to draw, written in the document or kept in a file | none |
 | a PlantUML diagram kept in a `.puml` file | none |
 | a drawing of a PlantUML JAR without the element information | none |
@@ -140,6 +143,7 @@ When a reader clicks a box, an arrow or a group of a Mermaid or PlantUML box-and
 - SwRS-MDOKFSTUDIO-REVIEW-010: a click on an element that has a thread.
 - SwRS-MDOKFSTUDIO-REVIEW-084 and SwRS-MDOKFSTUDIO-REVIEW-085: the document changes while the box is open.
 - SwRS-MDOKFSTUDIO-REVIEW-092: moving a thread to a picked element.
+- SwRS-MDOKFSTUDIO-EDIT-142: the double-click that edits the text of an element.
 
 <!-- okf:links:start -->
 ### Links

@@ -147,7 +147,8 @@ the file, as the settings allow, and leave every editor unmoved when none shows 
 | --- | --- |
 | No stored value for markdownOkfSchemaStudio.preview.scrollEditorWithPreview, preview settings read | The setting is true (on by default) |
 | scrollEditorWithPreview set to false and the reader scrolls or clicks in the preview | The editor does not move |
-| The reader double-clicks rendered content outside edit mode | The page posts nothing beyond the reveals of its two clicks; there is no double-click setting (a doubleClickToSwitchToEditor value left in the user settings is not a setting of the extension and has no effect) |
+| The reader double-clicks rendered content outside edit mode, elsewhere than on a diagram element whose text can be edited | No double-click reveals a line or switches to the editor beyond the reveals of its two clicks; there is no double-click setting (a doubleClickToSwitchToEditor value left in the user settings is not a setting of the extension and has no effect) |
+| The reader double-clicks a box or a labelled arrow of a diagram whose text can be edited | The field of SwRS-MDOKFSTUDIO-EDIT-142 opens; the second click reveals no line |
 
 ### Scenario S11 (boundary): Scroll reports carry the selected text, read once
 
@@ -168,7 +169,7 @@ the file, as the settings allow, and leave every editor unmoved when none shows 
 - Method: scenario 8 is checked by the envelope tests of SwRS-MDOKFSTUDIO-TRUST-011 and by reading hasValidStateFields in src/core/protocol/pageToHost.ts (the shape of the two message types is checked in test/core/protocol/pageToHost.test.ts)
 - Method: test/page/pageSettings.test.ts (Defaults): "page settings default to following both ways, without selection marks or double-click reveal"; test/page/runtimeScroll.test.ts (the double click): "executes source and preview synchronization across layout changes" (a dblclick posts nothing more). The click path with scrollEditorWithPreview off has no test (untested); checked by reading revealFromPage and revealEditorLine.
 - Method: test/page/scrollSelection.test.ts (scenario 11: one text for several reports, a changed selection, no text) and, in Chromium in the `visual` CI job, test/page/frameReadsInChromium.test.ts (scenario 11: content hidden by an attribute, a style or a class, typed text and a collapsed properties table under an unmoved selection).
-- Criteria: readPreviewConfiguration returns true for no value of scrollEditorWithPreview; revealEditorLine returns before any reveal when scrollEditorWithPreview is false; the page registers no double-click listener; previewScroll is posted only when the rounded line changed; lastRevealedSourceLine equals the message line; visibleTextEditors is unchanged and the document equals the file on disk when no editor shows the file; revealEditorLine runs only when the resolved paths are equal or no file is named; the zero-based line is between 0 and lineCount - 1.
+- Criteria: readPreviewConfiguration returns true for no value of scrollEditorWithPreview; revealEditorLine returns before any reveal when scrollEditorWithPreview is false; a double-click reveals no line of its own; previewScroll is posted only when the rounded line changed; lastRevealedSourceLine equals the message line; visibleTextEditors is unchanged and the document equals the file on disk when no editor shows the file; revealEditorLine runs only when the resolved paths are equal or no file is named; the zero-based line is between 0 and lineCount - 1.
 - Statement details (scenarios S5, S6, S7): the side of a text diff that is the file counts as the text editor that shows it; a report that names another file moves no editor.
 
 ### Related requirements

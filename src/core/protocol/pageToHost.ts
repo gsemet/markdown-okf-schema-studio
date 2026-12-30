@@ -21,6 +21,7 @@
  */
 
 import { isCodeTarget } from "../comments/codeTarget";
+import { MAX_DIAGRAM_TEXT_LENGTH } from "../comments/diagramLabel";
 import { isDiagramTarget } from "../comments/diagramTarget";
 import { isImageRetarget, isImageTargetRequest } from "../comments/imageTarget";
 import { MAX_BODY_LENGTH } from "../comments/commentModel";
@@ -320,6 +321,12 @@ export const PAGE_TO_HOST_VALIDATORS: { readonly [T in PageToHostType]: MessageV
   // Rename of a MyST label from its anchor icon: the source line of `(oldName)=` and both names.
   previewLabelRename: (message) => isSourceLine(message.line)
     && isValidLabelName(message.oldName) && isValidLabelName(message.newName),
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-142
+  // A new label of a box or an arrow of a diagram: the block's lines, the element and the text. The
+  // host finds the element again and checks the text.
+  previewDiagramTextEdit: (message) => isHostRequest(message) && isLineRange(message)
+    && isDiagramTarget(message.target)
+    && typeof message.text === "string" && message.text.length <= MAX_DIAGRAM_TEXT_LENGTH,
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-031
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-032
   // Inline comment threads (`<!-- THREAD`): reply to or delete the thread at these source lines.

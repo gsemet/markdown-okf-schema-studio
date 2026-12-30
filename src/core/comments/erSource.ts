@@ -6,6 +6,7 @@
  * Pure module with no host API, no DOM and no parser.
  */
 
+import type { LabelPlace } from "./diagramLabel";
 import {
   SourceReader,
   UNREADABLE,
@@ -53,6 +54,13 @@ interface Name {
 interface Entity {
   first: Span;
   alias?: { span: Span; quoted: Span };
+  /** Where the alias is written. */
+  label?: LabelPlace;
+  /** Where the name ends in its last statement of its own. */
+  declared?: number;
+  /** The name as first written, and the end of the statement that first names it. */
+  name: Span;
+  after?: number;
 }
 
 interface Group {
@@ -82,6 +90,8 @@ class Lister {
   private readonly groups = new Map<string, Group>();
   private readonly relationships: Found[] = [];
   private depth = 0;
+  /** The entities the statement being read names first. */
+  private fresh: Entity[] = [];
   private direction: Kept = { from: 1, at: 0 };
   /** The last `~` of the line that ends at `end`. */
   private tilde = { end: -1, at: -1 };
@@ -129,9 +139,12 @@ class Lister {
   }
 
   /** The entity of that name, added where it is first written. */
-  private mention({ id, span }: Name): Entity {
+  private mention({ id, span, from, to }: Name): Entity {
     let found = this.entities.get(id);
-    if (!found) this.entities.set(id, (found = { first: span }));
+    if (!found) {
+      this.entities.set(id, (found = { first: span, name: [from, to] }));
+      this.fresh.push(found);
+    }
     return found;
   }
 
@@ -181,6 +194,8 @@ class Lister {
     this.mention(second);
     const written = this.text([role.from, role.to]);
     const bare = written[0] === '"' && !written.slice(1, -1).trim();
+    const quoted = written[0] === '"' ? 1 : 0;
+    const label: LabelPlace = { span: [role.from + quoted, role.to - quoted], syntax: "er" };
     this.relationships.push({
       element: "arrow",
       from: first.id,
@@ -188,6 +203,7 @@ class Lister {
       name: `id_${first.id}_${second.id}_${this.relationships.length}`,
       span: bare ? [cardinality.from, other.to] : [colon.from, role.to],
       quoted: [first.from, role.to],
+      ...(bare ? {} : { label }),
     });
   }
 
@@ -198,18 +214,28 @@ class Lister {
     if (this.peek().kind === "[") {
       aliased = true;
       const open = this.take();
-      this.name();
+      const alias = this.name();
       const close = this.expect("]");
       const entity = this.mention(name);
-      entity.alias ??= { span: [open.from, close.to], quoted: [name.from, close.to] };
+      if (!entity.alias) {
+        entity.alias = { span: [open.from, close.to], quoted: [name.from, close.to] };
+        entity.label = { span: alias.span, syntax: "er" };
+      }
     }
     this.styled();
     const { kind } = this.peek();
     if (kind === "card" && !aliased) this.relationship(name);
     else {
-      this.mention(name);
+      const entity = this.mention(name);
+      if (!aliased) entity.declared = name.to;
       if (kind === "{") this.attributes();
     }
+  }
+
+  /** Where an entity without an alias takes one: its statement, else one of its own. */
+  private newLabel({ first, declared, name, after }: Entity): LabelPlace {
+    if (declared !== undefined) return { span: [declared, declared], syntax: "er", around: ["[", "]"] };
+    return { span: first, syntax: "er", around: [`${this.text(name)}[`, "]"], ownLine: { after: after! } };
   }
 
   /** `subgraph name`, `subgraph id [title]`. */
@@ -287,19 +313,16 @@ class Lister {
     this.expect("erdiagram");
     while (this.reader.after(SPACES, this.at) < this.reader.text.length) {
       if (!this.skipped()) this.statement();
+      for (const entity of this.fresh.splice(0)) entity.after = this.at;
     }
     if (this.depth > 0) throw UNREADABLE;
     const boxes = [...this.entities]
       .filter(([id]) => !this.groups.has(id))
-      .map(
-        ([id, { first, alias }]): Found => ({
-          element: "box",
-          id,
-          name: id,
-          span: alias?.span ?? first,
-          quoted: alias?.quoted ?? first,
-        }),
-      );
+      .map(([id, entity]): Found => {
+        const { first, alias } = entity;
+        const label = entity.label ?? this.newLabel(entity);
+        return { element: "box", id, name: id, span: alias?.span ?? first, quoted: alias?.quoted ?? first, label };
+      });
     const groups = [...this.groups].map(
       ([id, { name, quoted, title }]): Found => ({
         element: "subgraph",

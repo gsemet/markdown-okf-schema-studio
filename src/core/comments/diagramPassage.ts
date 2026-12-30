@@ -29,7 +29,7 @@ interface PlacedDiagram extends WrittenDiagram {
 const CONTAINER = /^[\s>]*$/u;
 
 /** The first line of `text`, from `from` on, where the lines of `source` are written one after another. */
-function written(text: TextLines, source: readonly string[], from: number): { first: number; indents: number[] } | undefined {
+export function placedSource(text: TextLines, source: readonly string[], from: number): { first: number; indents: number[] } | undefined {
   for (let first = from; first + source.length <= text.lines.length; first += 1) {
     const indents: number[] = [];
     const holds = source.every((line, index) => {
@@ -55,7 +55,7 @@ async function placedDiagrams(source: string): Promise<{ text: TextLines; diagra
     // A diagram of a file writes no source in the document.
     if (diagram.file !== undefined) continue;
     const lines = diagram.source.split("\n");
-    const at = written(text, lines, Math.max(cursor, diagram.line));
+    const at = placedSource(text, lines, Math.max(cursor, diagram.line));
     if (!at) continue;
     cursor = at.first + lines.length;
     const chart = readDiagram(diagram.source, diagram.kind);
@@ -65,7 +65,7 @@ async function placedDiagrams(source: string): Promise<{ text: TextLines; diagra
 }
 
 /** The offset in the document of the start of the character at `column` (a code point, from 1) of a line of the diagram. */
-function offsetOf(text: TextLines, diagram: Pick<PlacedDiagram, "first" | "indents">, line: number, column: number): number {
+export function offsetOf(text: TextLines, diagram: Pick<PlacedDiagram, "first" | "indents">, line: number, column: number): number {
   const at = diagram.first + line - 1;
   const own = text.lines[at]!.slice(diagram.indents[line - 1]);
   return text.starts[at]! + diagram.indents[line - 1]! + [...own].slice(0, column - 1).join("").length;
@@ -131,7 +131,7 @@ export async function followDiagramPassage(
  * The diagrams whose start the lines of `selection` hold (`own`), and those of the element of the
  * content that holds its first line (`element`), the one the page counts its rank in.
  */
-function diagramsAt(diagrams: readonly WrittenDiagram[], { line, endLine }: DiagramPassage["selection"]) {
+export function diagramsAt(diagrams: readonly WrittenDiagram[], { line, endLine }: DiagramPassage["selection"]) {
   const block = Math.max(...diagrams.filter((diagram) => diagram.block < line).map((diagram) => diagram.block));
   return {
     own: diagrams.filter((diagram) => diagram.line >= line - 1 && diagram.line < endLine),

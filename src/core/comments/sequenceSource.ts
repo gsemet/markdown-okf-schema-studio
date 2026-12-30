@@ -7,6 +7,7 @@
  * Pure module with no host API, no DOM and no parser.
  */
 
+import { trimmed, yamlValue, type LabelPlace } from "./diagramLabel";
 import { SourceReader, UNREADABLE, colonLabel, listing, masked, type DiagramListing, type Found, type Span } from "./diagramSource";
 
 /* The rules of the lexer, in the order it tries them. A `#word;` entity never ends anything. */
@@ -39,6 +40,8 @@ const LINE_REST = /(?:#\w+;|[^#\n;])*/y;
 /** A box that draws no frame of its own: no title, and no colour. */
 const UNSEEN_BOX = /^(?:transparent)?\s*(?::?(?:no)?wrap:)?\s*$/i;
 const NO_LABEL = /^:\s*(?::?(?:no)?wrap:)?\s*$/;
+const AS_HEAD = /^as\s*(?::?(?:no)?wrap:)?/;
+const COLON_HEAD = /^:\s*(?::?(?:no)?wrap:)?/;
 
 interface Token {
   /** A keyword in lower case, or what the token is. */
@@ -51,6 +54,14 @@ interface Participant {
   first: Span;
   /** The last declaration that gives the label: what gives it, and the source quoted. */
   labelled?: { span: Span; quoted: Span };
+  /** Where that label is written; none where it cannot be edited. */
+  label?: LabelPlace;
+  /** Where its last declaration takes an `as`. */
+  declared?: number;
+  /** An `as` that names nothing. */
+  unnamed?: number;
+  /** The end of the statement that first names it. */
+  after?: number;
 }
 
 /** The name in the `data-id` of a message, as Mermaid escapes it. */
@@ -67,6 +78,8 @@ class Lister {
   private readonly frames: boolean[] = [];
   private readonly pairs = new Map<string, number>();
   private boxCount = 0;
+  /** The participants the statement being read names first. */
+  private fresh: Participant[] = [];
 
   constructor(private readonly reader: SourceReader) {}
 
@@ -142,7 +155,10 @@ class Lister {
   private mention(span: Span): Participant {
     const name = this.reader.text.slice(...span);
     let participant = this.participants.get(name);
-    if (!participant) this.participants.set(name, (participant = { first: span }));
+    if (!participant) {
+      this.participants.set(name, (participant = { first: span }));
+      this.fresh.push(participant);
+    }
     return participant;
   }
 
@@ -191,11 +207,26 @@ class Lister {
     const { name, config, alias } = this.identifier();
     const participant = this.mention(name);
     const id = reader.text.slice(...name);
-    const label = alias && reader.text.slice(...alias).replace(/^as\s*(?::?(?:no)?wrap:)?/, "").trim();
+    const label = alias && reader.text.slice(...alias).replace(AS_HEAD, "").trim();
+    participant.declared = config ? config[1] : name[1];
     // The alias of `@{ … }` takes the place of an `as` that says nothing but the id.
-    if (config && CONFIG_ALIAS.test(reader.text.slice(...config)) && (label === undefined || label === id))
+    if (config && CONFIG_ALIAS.test(reader.text.slice(...config)) && (label === undefined || label === id)) {
       participant.labelled = { span: config, quoted: [name[0], config[1]] };
-    else if (alias) participant.labelled = label ? { span: alias, quoted: [name[0], alias[1]] } : undefined;
+      const value = yamlValue(reader.text, config, "alias");
+      participant.label = value && { span: value, syntax: "yaml" };
+    } else if (alias) {
+      participant.labelled = label ? { span: alias, quoted: [name[0], alias[1]] } : undefined;
+      const head = AS_HEAD.exec(reader.text.slice(...alias))![0];
+      participant.label = label ? { span: trimmed(reader.text, alias[0] + head.length, alias[1]), syntax: "alias" } : undefined;
+      participant.unnamed = label ? undefined : alias[1];
+    }
+  }
+
+  /** Where a participant no place labels takes a label: its declaration, else one of its own. */
+  private newLabel(name: string, { first, declared, unnamed, after }: Participant): LabelPlace {
+    const at = unnamed ?? declared;
+    if (at !== undefined) return { span: [at, at], syntax: "alias", around: [unnamed === undefined ? " as " : " ", ""] };
+    return { span: first, syntax: "alias", around: [`participant ${name} as `, ""], ownLine: { after: after! } };
   }
 
   private message(first: Token): void {
@@ -229,7 +260,13 @@ class Lister {
       name: `m:${ends}${rank === 1 ? "" : `#${rank}`}`,
       span: bare ? [linkFrom, linkTo] : [text.from, text.to],
       quoted: [first.from, text.to],
+      ...(bare ? {} : { label: this.messageLabel(text) }),
     });
+  }
+
+  private messageLabel({ from, to }: Token): LabelPlace {
+    const head = COLON_HEAD.exec(this.reader.text.slice(from, to))![0];
+    return { span: trimmed(this.reader.text, from + head.length, to), syntax: "message" };
   }
 
   /** The `box …`, `loop …` or `alt …` line: only a box is an element. */
@@ -326,6 +363,7 @@ class Lister {
         } else this.message(token);
       }
     }
+    for (const participant of this.fresh.splice(0)) participant.after = this.at;
     this.expect("eol");
   }
 
@@ -337,15 +375,13 @@ class Lister {
       if (token.kind !== "eol") this.statement(token);
     }
     if (this.frames.length) throw UNREADABLE;
-    const participants = [...this.participants].map(
-      ([name, { first, labelled }]): Found => ({
-        element: "box",
-        id: name,
-        name,
-        span: labelled?.span ?? first,
-        quoted: labelled?.quoted ?? first,
-      }),
-    );
+    const participants = [...this.participants].map(([name, participant]): Found => {
+      const { first, labelled } = participant;
+      // A label that is written but not read, such as a YAML block, gets no second one.
+      const label = labelled ? participant.label : this.newLabel(name, participant);
+      const span = labelled?.span ?? first;
+      return { element: "box", id: name, name, span, quoted: labelled?.quoted ?? first, ...(label ? { label } : {}) };
+    });
     return [...participants, ...this.messages, ...this.boxes];
   }
 }

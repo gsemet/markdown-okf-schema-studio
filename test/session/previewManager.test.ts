@@ -37,7 +37,8 @@ test("every page message type has one handler of a feature controller", () => {
   // CR 600 added previewContentPatchReceived and previewContentPatchFailed (57 -> 59).
   // CR 602 added previewThreadChangeApplied and previewThreadChangeRefused (59 -> 61).
   // CR 671 added previewCommentBoxOpen, previewCommentBoxClose and previewCommentBoxLocate (61 -> 64).
-  assert.equal(types.length, 64);
+  // CR 753 added previewDiagramTextEdit (64 -> 65).
+  assert.equal(types.length, 65);
   const webHostOnly = new Set([
     "previewNoticeAnswer", "previewConfirmAnswer", "previewPickerBrowse", "previewPickerChoice",
     "previewKeyDown", "previewAssetFailed",

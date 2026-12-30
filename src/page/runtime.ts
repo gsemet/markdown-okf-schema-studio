@@ -65,7 +65,9 @@ import { installCodeCopy } from "./modules/codeCopy";
 import { installCommentCompose } from "./modules/commentCompose";
 import { createCommentDrafts } from "./modules/commentDrafts";
 import { installCommentThreads } from "./modules/commentThreads";
+import { createDiagramHits } from "./modules/diagramHit";
 import { type DiagramPick, installDiagramPick } from "./modules/diagramPick";
+import { installDiagramTextEdit } from "./modules/diagramTextEdit";
 import { installCommentsToggle } from "./modules/commentsToggle";
 import { installImageDrawing, type DrawingHandle } from "./modules/imageDrawing";
 import { installContentMorph, morphKey, planKeyedMorph } from "./modules/contentMorph";
@@ -201,9 +203,23 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
     ...fields,
   });
   const commentsEnabled = context.commentsEnabled === true;
-  // The block editor, a save in flight or a block selection: no new comment then.
-  const commentingBusy = (): boolean =>
+  // The block editor, a save in flight or a block selection: nothing new is opened then.
+  const editingBusy = (): boolean =>
     Boolean(editInFlight(state) || state.activeFrontmatterEdit || blockSelection.isActive());
+  // Installed first: the second click of a double-click on a diagram reaches no one else. It asks
+  // the host and closes the threads only on a double-click, once both are there.
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-142
+  const diagramHits = createDiagramHits(document, window);
+  const diagramText = installDiagramTextEdit(document, window, {
+    hits: diagramHits,
+    editing: () => state.editMode,
+    busy: () => editingBusy() || !modeAllowsReadingWrites(state.studioMode),
+    makeWay: () => commentThreads.makeWay(),
+    dropPick: () => diagramPick?.drop(),
+    ask: (payload, done) => hostRequests.ask("previewDiagramTextEdit", payload, { timeoutMs: 20000 }, done),
+  });
+  // An open field of a diagram text counts too: no new comment then.
+  const commentingBusy = (): boolean => editingBusy() || diagramText.isOpen();
   // The typed texts of the comment editors, kept in the saved state of the page until saved or discarded.
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
   const commentDrafts = createCommentDrafts(document, window, {
@@ -212,7 +228,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
     revision: () => context.revision,
     post: postCommentMessage,
   });
-  // Installed first: a drag on a picture draws a comment frame, and its click reaches no one else.
+  // Installed early: a drag on a picture draws a comment frame, and its click reaches no one else.
   const drawing: DrawingHandle | undefined = commentsEnabled ? installImageDrawing(document, window, {
     compose: () => commentCompose,
     popoverOpen: () => commentThreads.isOpen(),
@@ -221,9 +237,10 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
   // Installed before the threads: the element under the pointer decides a click on a diagram.
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-091
   const diagramPick: DiagramPick | undefined = commentsEnabled ? installDiagramPick(document, window, {
+    hits: diagramHits,
     editing: () => state.editMode,
     // A read-only Studio offers no comment on an element.
-    busy: () => commentingBusy() || !modeAllowsReadingWrites(state.studioMode),
+    busy: () => editingBusy() || diagramText.holdsPick() || !modeAllowsReadingWrites(state.studioMode),
     revision: () => context.revision,
     compose: () => commentCompose,
     threads: () => commentThreads,

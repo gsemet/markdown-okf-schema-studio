@@ -20,6 +20,7 @@ import {
   type Kept,
   type Span,
 } from "./diagramSource";
+import { bareText, yamlValue, type LabelPlace } from "./diagramLabel";
 
 export { SourceReader };
 export type { DiagramElement as FlowElement } from "./diagramSource";
@@ -93,6 +94,7 @@ interface Link {
   span: Span;
   id?: string;
   labelled: boolean;
+  label?: LabelPlace;
 }
 
 interface Box {
@@ -101,12 +103,38 @@ interface Box {
   labelled?: Span;
   /** The last `@{…}` block, for a box no place gives a label. */
   annotated?: Span;
+  /** Where that label is written; none where it cannot be edited. */
+  label?: LabelPlace;
 }
 
 /** An `@{…}` block that writes a label that is not empty. */
 function annotationLabels(written: string): boolean {
   const bare = written.replace(/"[^"]*"/gu, (quoted) => quoted.length > 2 ? "x" : "\"\"");
   return /(?:\{|,|\n)[^\S\n]*label[^\S\n]*:(?![^\S\n]*(?:""|''|[,}\n]))/u.test(bare);
+}
+
+/** The label an `@{…}` block writes, or where one is written in a block without one. */
+function annotationLabel(reader: SourceReader, block: Span): LabelPlace | undefined {
+  const value = yamlValue(reader.text, block, "label");
+  if (value) {
+    const empty = /^(?:""|'')$/.test(reader.text.slice(...value));
+    return { span: value, syntax: "yaml", ...(empty ? { around: ["", ""] } : {}) };
+  }
+  const written = reader.text.slice(...block);
+  const bare = written.replace(/"[^"]*"/gu, "\"\"");
+  // A `label:` whose value is not read, such as a block scalar: no second one is written.
+  if (/(?:\{|,|\n)[^\S\n]*["']?label["']?[^\S\n]*:/u.test(bare)) return undefined;
+  const lines = /^@\{[^\S\n]*\n\s*/.exec(written);
+  if (lines) {
+    const key = block[0] + lines[0].length;
+    const comma = /,\s*$/.test(written.slice(0, lines[0].length));
+    return { span: [key, key], syntax: "yaml", around: [comma ? "label: ," : "label: ", ""], ownLine: { after: block[0] + 2 } };
+  }
+  const to = block[1] - 1;
+  const head = written.slice(2, -1).trimEnd();
+  const at = head === "" ? to : block[0] + 2 + head.length;
+  const before = head === "" || head.endsWith(",") ? " label: " : ", label: ";
+  return { span: [at, at], syntax: "yaml", around: [before, ""] };
 }
 
 /** The offset after the quoted string that opens at `at` (a Markdown one holds quotes of its own). */
@@ -126,8 +154,8 @@ function textEnd(reader: SourceReader, at: number, plain: RegExp): number {
   return to;
 }
 
-/** The offset after the shape that opens at `at`, or `undefined` when none does. */
-function shapeEnd(reader: SourceReader, at: number): number | undefined {
+/** The offset after the shape that opens at `at` and where its text stands, or `undefined` when none does. */
+function shapeEnd(reader: SourceReader, at: number): { end: number; text: Span } | undefined {
   const shape = SHAPES.find(([opening]) => reader.text.startsWith(opening, at));
   if (!shape) return undefined;
   const [opening, closings, plain] = shape;
@@ -140,7 +168,7 @@ function shapeEnd(reader: SourceReader, at: number): number | undefined {
   const to = textEnd(reader, from, plain);
   const closing = closings.find((candidate) => reader.text.startsWith(candidate, to));
   if (!closing) throw UNREADABLE;
-  return to + closing.length;
+  return { end: to + closing.length, text: [from, to] };
 }
 
 /** The offset after the `@{…}` block that opens at `at`. */
@@ -152,6 +180,11 @@ function annotationEnd(reader: SourceReader, at: number): number {
     if (reader.text[index] !== "\"") throw UNREADABLE;
     index = quoted(reader, index);
   }
+}
+
+/** Whether a link whose text reads `words` has a label, and where it stands. */
+function linkLabel(reader: SourceReader, words: string, [from, to]: Span, syntax: "node" | "link"): Pick<Link, "labelled" | "label"> {
+  return words === "" ? { labelled: false } : { labelled: true, label: { span: bareText(reader.text, from, to), syntax } };
 }
 
 /**
@@ -173,7 +206,7 @@ function readLink(reader: LinkReader, at: number, spaced: boolean): Link | undef
     const close = textEnd(reader, pipe + 1, PLAIN_TEXT);
     if (reader.text[close] !== "|") throw UNREADABLE;
     const label = reader.text.slice(pipe + 1, close).replace(/["`]/gu, "").trim();
-    return { span: [from, close + 1], labelled: label !== "", ...id };
+    return { span: [from, close + 1], ...linkLabel(reader, label, [pipe + 1, close], "node"), ...id };
   }
   const opening = reader.match(LINK_OPENING, from);
   if (opening === undefined) {
@@ -188,7 +221,7 @@ function readLink(reader: LinkReader, at: number, spaced: boolean): Link | undef
     if (!next) throw UNREADABLE;
     if (next.found !== "\"") {
       const written = reader.text.slice(label, next.index).replace(/["`]/gu, "").trim();
-      return { span: [from, next.index + next.found.length], labelled: written !== "", ...id };
+      return { span: [from, next.index + next.found.length], ...linkLabel(reader, written, [label, next.index], "link"), ...id };
     }
     index = quoted(reader, next.index);
   }
@@ -227,8 +260,16 @@ class Lister {
     while (index < text.length) index = this.reader.after(BLANK_STATEMENTS, this.statement(index));
     if (this.open.length > 0) throw UNREADABLE;
     const boxes = [...this.boxes].filter(([id]) => !this.subgraphNames.has(id))
-      .map(([id, box]): Found => ({ element: "box", id, name: id, span: box.labelled ?? box.annotated ?? box.first }));
-    return [...boxes, ...this.arrows, ...this.subgraphs].sort((left, right) => left.span[0] - right.span[0]);
+      .map(([id, { first, labelled, annotated, label }]): Found => {
+        const span = labelled ?? annotated ?? first;
+        // A box no place labels takes one: in its `@{…}` block, else after the id where it is first written.
+        const added = labelled ? undefined : annotated
+          ? annotationLabel(this.reader, annotated)
+          : { span: [first[1], first[1]] as const, syntax: "node" as const, around: ["[\"", "\"]"] as const };
+        const place = label ?? added;
+        return { element: "box", id, name: id, span, ...(place ? { label: place } : {}) };
+      });
+    return [...boxes, ...this.arrows, ...this.subgraphs];
   }
 
   private statement(at: number): number {
@@ -345,7 +386,8 @@ class Lister {
     if (id !== undefined) this.linkIds.add(id);
     // Mermaid draws no line for an invisible link.
     if (this.reader.text[link.span[0]] === "~") return;
-    this.arrows.push({ element: "arrow", from, to, name, span: link.span, ...(id === undefined ? {} : { id }) });
+    const label = link.label ? { label: link.label } : {};
+    this.arrows.push({ element: "arrow", from, to, name, span: link.span, ...label, ...(id === undefined ? {} : { id }) });
   }
 
   /** The boxes joined by `&`, and the offset after the last. */
@@ -366,12 +408,12 @@ class Lister {
     const id = reader.match(ID, at);
     if (id === undefined || id === "end" || reader.linkId(at) !== undefined) throw UNREADABLE;
     let index = at + id.length;
-    let shaped: Span | undefined;
+    let shaped: { span: Span; text: Span } | undefined;
     let annotated: Span | undefined;
     const shape = shapeEnd(reader, index);
     if (shape !== undefined) {
-      shaped = [index, shape];
-      index = shape;
+      shaped = { span: [index, shape.end], text: shape.text };
+      index = shape.end;
     }
     for (;;) {
       const next = reader.after(SPACES, index);
@@ -389,10 +431,15 @@ class Lister {
     if (annotated && (this.linkIds.has(id) || this.subgraphNames.has(id))) return [id, index];
     let box = this.boxes.get(id);
     if (!box) this.boxes.set(id, box = { first: [at, at + id.length] });
-    if (shaped) box.labelled = shaped;
+    if (shaped) {
+      box.labelled = shaped.span;
+      box.label = { span: bareText(reader.text, ...shaped.text), syntax: "node" };
+    }
     if (annotated) {
-      if (annotationLabels(reader.text.slice(...annotated))) box.labelled = annotated;
-      else box.annotated = annotated;
+      if (annotationLabels(reader.text.slice(...annotated))) {
+        box.labelled = annotated;
+        box.label = annotationLabel(reader, annotated);
+      } else box.annotated = annotated;
     }
     return [id, index];
   }

@@ -8,6 +8,7 @@
  */
 
 import type { CodePosition } from "./codeTarget";
+import { shownLabel, type LabelPlace } from "./diagramLabel";
 
 export type ElementKind = "box" | "arrow" | "subgraph";
 
@@ -29,11 +30,20 @@ export interface DiagramElement {
   offset: number;
   /** The source a comment on it quotes, where the other fields do not say it. */
   quote?: string;
+  /** Its label, where the preview can edit it: none for a subgraph or an arrow without a label. */
+  label?: ElementLabel;
+}
+
+/** Where the label of an element stands, and the text a reader edits there. */
+export interface ElementLabel extends LabelPlace {
+  shown: string;
 }
 
 /** The elements of one diagram. */
 export interface DiagramListing {
   elements: readonly DiagramElement[];
+  /** The same elements as the lister gives them: boxes, arrows and subgraphs, each in Mermaid's order. */
+  drawn: readonly DiagramElement[];
   /** The code points of the source before `position`; past the end for a position outside it. */
   offsetOf(position: CodePosition): number;
   /** Whether `text`, the stored text of an arrow, is a label: a bare link names no arrow. */
@@ -44,9 +54,10 @@ export interface DiagramListing {
 export type Span = readonly [from: number, to: number];
 
 /** An element before its positions are counted. */
-export type Found = Omit<DiagramElement, "text" | "start" | "end" | "offset" | "quote"> & {
+export type Found = Omit<DiagramElement, "text" | "start" | "end" | "offset" | "quote" | "label"> & {
   span: Span;
   quoted?: Span;
+  label?: LabelPlace;
 };
 
 /** Where the last search of a pattern found it, and from where it was searched. */
@@ -202,14 +213,17 @@ export function listing(
   }
   if (found.filter(({ element }) => element === "arrow").length > MAX_ARROWS) return undefined;
   const { points, at, offsetOf } = positions(source);
-  const elements = [...found]
-    .sort((left, right) => left.span[0] - right.span[0])
-    .map(({ span: [from, to], quoted, ...element }): DiagramElement => {
-      const last = to - (to - from > 1 && source.codePointAt(to - 2)! > 0xffff ? 2 : 1);
-      const quote = quoted === undefined ? {} : { quote: source.slice(...quoted) };
-      return { ...element, ...quote, text: source.slice(from, to), start: at(from), end: at(last), offset: points[from]! };
-    });
-  return { elements, offsetOf, labelled };
+  const drawn = found.map(({ span: [from, to], quoted, label, ...element }): DiagramElement => {
+    const last = to - (to - from > 1 && source.codePointAt(to - 2)! > 0xffff ? 2 : 1);
+    const quote = quoted === undefined ? {} : { quote: source.slice(...quoted) };
+    // A label on several lines would not fit the one-line field: it is edited in the source.
+    const written = label === undefined || source.slice(...label.span).includes("\n")
+      ? {}
+      : { label: { ...label, shown: shownLabel(source, label, element.id ?? element.name) } };
+    return { ...element, ...quote, ...written, text: source.slice(from, to), start: at(from), end: at(last), offset: points[from]! };
+  });
+  const elements = [...drawn].sort((left, right) => left.offset - right.offset);
+  return { elements, drawn, offsetOf, labelled };
 }
 
 /** The labels of the arrows of the diagrams other than flowcharts start with their colon. */

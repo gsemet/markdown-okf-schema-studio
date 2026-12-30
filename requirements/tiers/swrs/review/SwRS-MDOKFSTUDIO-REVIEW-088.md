@@ -56,6 +56,7 @@ implemented_in_files:
 - src/core/comments/stateSource.ts
 tested_in_files:
 - test/core/comments/diagramTarget.test.ts
+- test/core/comments/diagramTextEdit.test.ts
 - test/core/comments/elementSources.test.ts
 - test/core/comments/elementSourcesCost.test.ts
 - test/core/comments/flowchartSourceCost.test.ts
@@ -104,6 +105,8 @@ The identity is the id the source writes. An arrow with no id of its own, or who
 | several, none with the stored text | not found |
 
 A reworded message of a sequence diagram, among several between the same two ends, is the last row: the nearest message is never taken instead.
+
+A label reworded in the drawing (SwRS-MDOKFSTUDIO-EDIT-142) is not that row: the same write stores the new text in the target of each thread on the arrow, which therefore keeps it.
 
 ### Scenario S4 (boundary): A renamed end of an arrow
 

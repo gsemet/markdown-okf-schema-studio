@@ -178,6 +178,28 @@ test("previewLabelRename validates the line and both label names", () => {
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S9
+test("previewDiagramTextEdit validates the lines, the element and a bounded text", () => {
+  const target = {
+    kind: "diagram", diagram: 1, element: "box", id: "A", text: "Alpha",
+    start: { line: 1, column: 3 }, end: { line: 1, column: 8 },
+  };
+  const edit = {
+    type: "previewDiagramTextEdit", documentId: "doc", revision: 1, requestId: 1, editId: "diagram-1",
+    line: 3, endLine: 7, target, text: "New",
+  };
+  assert.equal(isRegisteredPreviewMessage(edit), true);
+  // An empty text reaches the host, which answers why it is refused.
+  assert.equal(isRegisteredPreviewMessage({ ...edit, text: "" }), true);
+  assert.equal(isRegisteredPreviewMessage({ ...edit, text: "x".repeat(2000) }), true);
+  for (const patch of [
+    { text: "x".repeat(2001) }, { text: undefined }, { text: 4 }, { editId: "" }, { editId: undefined },
+    { line: 0 }, { endLine: 2 }, { endLine: undefined }, { target: undefined }, { target: { ...target, kind: "code" } },
+  ]) {
+    assert.equal(isRegisteredPreviewMessage({ ...edit, ...patch }), false, JSON.stringify(patch).slice(0, 80));
+  }
+});
+
 test("T30: the list and pick messages carry an edit id and no other payload", () => {
   for (const type of [
     // @tests_req SwRS-MDOKFSTUDIO-EDIT-107#S5

@@ -50,6 +50,7 @@ derived_by:
 - SwRS-MDOKFSTUDIO-EDIT-051
 - SwRS-MDOKFSTUDIO-EDIT-052
 - SwRS-MDOKFSTUDIO-EDIT-071
+- SwRS-MDOKFSTUDIO-EDIT-142
 - SwRS-MDOKFSTUDIO-TRUST-003
 - SwRS-MDOKFSTUDIO-TRUST-012
 - SwRS-MDOKFSTUDIO-TRUST-013
@@ -166,6 +167,7 @@ sequenceDiagram
   - [SwRS-MDOKFSTUDIO-EDIT-051](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-051.md): Typing or pasting in a blank-line block replaces that blank line
   - [SwRS-MDOKFSTUDIO-EDIT-052](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-052.md): Removing a blank-line block removes that one blank line
   - [SwRS-MDOKFSTUDIO-EDIT-071](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-071.md): An edit too big to save from the preview is refused with a message
+  - [SwRS-MDOKFSTUDIO-EDIT-142](../../swrs/editing/SwRS-MDOKFSTUDIO-EDIT-142.md): A double-click edits the text of a Mermaid box or arrow
   - [SwRS-MDOKFSTUDIO-TRUST-003](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-003.md): The host handles page messages the same whatever the trust
   - [SwRS-MDOKFSTUDIO-TRUST-012](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-012.md): The page accepts only registered host messages for its render
   - [SwRS-MDOKFSTUDIO-TRUST-013](../../swrs/trust/SwRS-MDOKFSTUDIO-TRUST-013.md): A page message reaches its handler only if the gate of its type passes

@@ -33,6 +33,17 @@ Reason: CR-752. With the caret in a list, a quote, code, a math or HTML block, a
 - Sources: src/page/modules/sampleBlocks.ts, src/page/modules/editActionHelpers.ts, src/page/modules/tableEditActions.ts.
 - Verification: test/page/modules/sampleInsertion.test.ts and test/page/modules/slashMenu.test.ts.
 
+### A double-click edits the text of a Mermaid box or arrow: SwRS-MDOKFSTUDIO-EDIT-142
+
+Reason: CR-753. A label of a drawn diagram could only be changed by editing its source. No approved requirement changes; StRS-MDOKFSTUDIO-EDIT-009 gets the new requirement in its generated links only.
+
+- SwRS-MDOKFSTUDIO-EDIT-142 (proposed, new), derived from StRS-MDOKFSTUDIO-EDIT-009: the field, where it opens, how the label is written, the threads that follow it and the refusals.
+- SwRS-MDOKFSTUDIO-EDIT-009 (proposed): S1 lists the refusal of this edit while a block edit is open.
+- SwRS-MDOKFSTUDIO-WORK-019 (proposed): S10 says what a double-click on a diagram label does; the criterion that the page registers no double-click listener, already untrue for inline threads and image targets, now says that a double-click reveals no line of its own.
+- SwRS-MDOKFSTUDIO-REVIEW-091 (proposed): S2 and S4 say how the double-click and the open field meet the pick.
+- SwRS-MDOKFSTUDIO-REVIEW-088 (proposed): S3 says that a label reworded in the drawing keeps its threads.
+- Verification: test/core/comments/diagramTextEdit.test.ts, test/core/protocol/pageToHost.test.ts, test/session/diagramTextEdit.test.ts, test/page/diagramTextEditInChromium.test.ts, test/page/diagramTextInChromium.test.ts and test/integration/realInput/diagramTextEdit.ts.
+
 ## 2026-12-29
 
 ### A closing context tag under a line of text shows nothing: SwRS-MDOKFSTUDIO-MYST-005 S4 and S10

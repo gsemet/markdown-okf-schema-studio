@@ -175,6 +175,7 @@ export interface PreviewBlocksResultMessage extends RenderMessage<"previewBlocks
 /** The page message types that are host round trips answered by `<type>Result`. */
 export type HostRequestType =
   | "previewCopyText"
+  | "previewDiagramTextEdit"
   | "previewExportHtml"
   | "previewThreadReply"
   | "previewThreadDelete"
@@ -663,6 +664,7 @@ export function createHostMessageFilter(): HostMessageFilter {
     previewBlocksResult: render,
     // Host round trips, matched by edit id by the page's pending requests.
     previewCopyTextResult: ownId,
+    previewDiagramTextEditResult: ownId,
     // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-065
     previewExportHtmlResult: ownId,
     previewThreadReplyResult: ownId,

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: in reading mode, a double-click on a box or a labelled arrow of a Mermaid diagram written in the document (flowchart, sequence, class, state or ER) opens a field to edit its text: Enter writes it, Escape cancels, the comment threads stay on the element, and a text that cannot be written without changing the diagram is refused with its reason (CR-753 edit-the-text-of-a-mermaid-box-or-arrow)
 - fix: the frontmatter check now treats a field or schema name like a built-in member of an object (`constructor`, `toString`, `__proto__`) like any other name, and applies a keyword written beside a `$dynamicRef` under `not`, so it can judge a document differently than before (CR-755 carry-the-four-dependabot-updates-in-the)
 - chore: math is now rendered with KaTeX 0.19.4, and Vega charts with Vega 6.4.5 and vega-interpreter 2.3.5 (CR-755 carry-the-four-dependabot-updates-in-the)
 - feat: a comment can name a box, an arrow or a group of a PlantUML sequence, class, state, component, use case or deployment diagram written in the document, as on a Mermaid diagram: a click on an element comments it, and it is highlighted and found again when the diagram changes; a diagram kept in a `.puml` file takes a comment on the whole diagram only; comments on an element are checked with the built-in engine only, and with a PlantUML JAR of your own that counts the lines in another way a click can land on a neighbouring element; version 0.2 of CFM defines these targets (CR-733 comment-an-element-of-a-plantuml-box-and)

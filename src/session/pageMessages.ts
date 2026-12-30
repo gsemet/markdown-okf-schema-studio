@@ -72,6 +72,7 @@ export const PAGE_MESSAGE_GATES: { readonly [T in PageToHostType]: PageMessageGa
   previewBaselineRequested: "render",
   previewPaletteModeChanged: "render",
   previewLabelRename: "render",
+  previewDiagramTextEdit: "render",
   previewThreadReply: "render",
   previewThreadDelete: "render",
   previewFindReplace: "render",
@@ -294,6 +295,7 @@ export class PageMessageDispatcher {
         return;
       case "previewThreadReply":
       case "previewThreadDelete":
+      case "previewDiagramTextEdit":
       case "previewFindReplace":
       case "previewListTargets":
       case "previewListCitations":

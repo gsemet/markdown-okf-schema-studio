@@ -89,12 +89,20 @@ function readElements({ svg, areaOf, areaOfAll, arrow }: Measures): Map<string, 
   const labelAreaOf = (edge: Element, name: string): DrawingArea | undefined => areaOfAll(edge.classList.contains("message")
     ? Array.from(edge.querySelectorAll(":scope > text.messageText"))
     : [labels.get(name)].flatMap((label) => label ?? []));
+  /** The rows of a class box or of an entity, each as wide as its box. */
+  const rowsOf = (element: Element, box: DrawingArea): DrawingArea[] =>
+    Array.from(element.querySelectorAll("text.member, text.annotation, text[class^=\"attribute-\"], g[class^=\"row-rect\"]"))
+      .flatMap((row) => {
+        const area = areaOf(row);
+        return area && area.height > 0 ? [{ x: box.x, y: area.y, width: box.width, height: area.height }] : [];
+      });
   for (const [kind, elements] of [["box", boxes], ["subgraph", subgraphs]] as const) {
     for (const [name, element] of elements) {
       const area = element ? areaOf(element) : undefined;
       const second = kind === "box" ? lower.get(name) : undefined;
       const twin = second ? areaOf(second) : undefined;
-      if (area) found.set(`${kind}\n${name}`, { area, ...(twin ? { twin } : {}) });
+      const rows = area && kind === "box" ? rowsOf(element!, area) : [];
+      if (area) found.set(`${kind}\n${name}`, { area, ...(rows.length > 0 ? { rows } : {}), ...(twin ? { twin } : {}) });
     }
   }
   for (const [name, element] of arrows) {

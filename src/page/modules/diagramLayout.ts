@@ -23,6 +23,8 @@ export interface DrawingPoint {
 export interface DrawnElement {
   /** The area of the element; of an arrow, its line and its label. */
   area: DrawingArea;
+  /** The rows of a class box or of an entity under its name: its members or attributes. */
+  rows?: ReadonlyArray<DrawingArea>;
   /** The area of the second drawing of the element: a participant is drawn above and below its lifeline. */
   twin?: DrawingArea;
   /**

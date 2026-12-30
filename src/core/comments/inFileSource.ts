@@ -359,7 +359,7 @@ function findElements(
     if (!charts.has(index)) charts.set(index, readDiagram(diagram.source, diagram.kind));
     const chart = charts.get(index);
     const element = chart && findDiagramTarget(chart, target);
-    if (element) thread.element = element;
+    if (element) Object.assign(thread, { element, diagramLine: diagrams[index]!.line });
   }
 }
 

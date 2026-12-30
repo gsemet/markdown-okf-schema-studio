@@ -17,7 +17,9 @@ import { linesRect, type Rect } from "./commentEditorParts";
 import { MARK } from "./commentPlan";
 import type { PageCommentThread } from "./commentThreadData";
 import { diagramsBetween, diagramsIn, sidesOf } from "./diagramElements";
-import { createDiagramHits, elementQuote, type Spot, spotRect } from "./diagramHit";
+import {
+  type DiagramHits, diagramPlace, diagramUnder, elementQuote, HIGHLIGHT, lineOf, type Spot, spotRect,
+} from "./diagramHit";
 import { placeOverElement } from "./diagramOverlay";
 import { createElementSetTarget, ELEMENT_RETARGET } from "./diagramSetTarget";
 import { CONTENT_ID, DRAG, overlayLayer, watchPictures } from "./imagePictures";
@@ -27,8 +29,6 @@ const OUTLINE = "data-okf-comment-pick-outline";
 const STATE = "data-okf-comment-pick-state";
 const CREATE = "data-okf-comment-create";
 const OWN_BUTTON = `[${CREATE}="element"]`;
-/** On a highlight of an element (diagramOverlay.ts). */
-const HIGHLIGHT = "[data-okf-comment-element]";
 // The Comment button: how high above the element it sits, and how wide it is.
 const ABOVE = 32;
 const WIDTH = 90;
@@ -55,12 +55,16 @@ export interface DiagramPick {
   pending(key: string | undefined): boolean;
   /** Feeds a `previewCommentResult` of a retarget; true when it answered "Set target". */
   result(message: { threadId?: unknown; ok?: unknown; reason?: unknown }): boolean;
+  /** Takes away the outline, the pick and its buttons. */
+  drop(): void;
 }
 
 export function installDiagramPick(
   document: Document,
   window: Window & typeof globalThis,
   hooks: {
+    /** Shared with the other readers of a diagram: a drawing is laid out once for all of them. */
+    hits: DiagramHits;
     editing(): boolean;
     /** A block editor, a save in flight, a block selection or a read-only Studio: no new comment then. */
     busy(): boolean;
@@ -77,7 +81,7 @@ export function installDiagramPick(
     send(threadId: string, target: DiagramTarget): void;
   },
 ): DiagramPick {
-  const hits = createDiagramHits(document, window);
+  const { hits } = hooks;
   let hover: Spot | undefined;
   let pick: Picked | undefined;
   let boxed: Picked | undefined;
@@ -98,22 +102,11 @@ export function installDiagramPick(
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-091
   const offered = (): boolean => !hooks.editing() && !hooks.busy() && !hidden() && hooks.compose()?.isOpen() === false;
   const content = (): HTMLElement | null => document.getElementById?.(CONTENT_ID) ?? null;
-  const lineOf = (element: Element): number => Number(element.closest("[data-line]")?.getAttribute("data-line"));
   const threadOn = (spot: Spot): string | undefined =>
     hooks.threads().threadOn(spot.diagram, spot.element.element, spot.element.name);
   const textSelected = (): boolean => {
     const selection = window.getSelection?.();
     return !!selection && !selection.isCollapsed && selection.toString().trim() !== "";
-  };
-
-  /** The diagram of the document the pointer is on: on its picture, or on a highlight over it. */
-  const diagramUnder = (target: Element, x: number, y: number): Element | undefined => {
-    let image: Element | undefined = target.matches("img") ? target : undefined;
-    if (!image && target.closest(HIGHLIGHT)) {
-      image = document.elementsFromPoint?.(x, y).find((element) => element.matches(".myst-diagram img"));
-    }
-    const diagram = image?.closest(".myst-diagram") ?? undefined;
-    return diagram && diagramsIn(diagram)[0] === diagram ? diagram : undefined;
   };
 
   /** Where a picked element stands now, its diagram found again after a patch of the page. */
@@ -285,7 +278,7 @@ export function installDiagramPick(
   const press = (event: MouseEvent, target: Element): void => {
     const before = pressed;
     drop();
-    const diagram = diagramUnder(target, event.clientX, event.clientY);
+    const diagram = diagramUnder(document, target, event.clientX, event.clientY);
     const halt = (): void => {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -306,7 +299,8 @@ export function installDiagramPick(
     const spot = hits.at(diagram, event.clientX, event.clientY);
     const block = diagram.closest("[data-line]");
     const root = content();
-    if (!spot || !block || !root) return;
+    const place = root ? diagramPlace(diagram, root) : undefined;
+    if (!spot || !block || !place) return;
     const highlight = target.closest(HIGHLIGHT);
     const thread = threadOn(spot);
     if (thread !== undefined) {
@@ -324,13 +318,9 @@ export function installDiagramPick(
       halt();
       hooks.reveal(block);
     }
-    let top = diagram;
-    while (top.parentElement && top.parentElement !== root) top = top.parentElement;
-    const line = lineOf(diagram);
-    const endLine = Math.max(line, Number(block.getAttribute("data-end-line")) || line);
     pick = {
-      line, endLine, diagram, spot, lower: spot.lower, revision: hooks.revision(), quote: elementQuote(spot.element),
-      target: diagramTargetOf(spot.element, diagramsIn(top).indexOf(diagram) + 1),
+      line: place.line, endLine: place.endLine, diagram, spot, lower: spot.lower, revision: hooks.revision(),
+      quote: elementQuote(spot.element), target: diagramTargetOf(spot.element, place.rank),
     };
     offerTarget(pick, diagram, before?.thread);
     paint();
@@ -340,7 +330,7 @@ export function installDiagramPick(
     const last = moved;
     moved = undefined;
     if (!last) return;
-    const diagram = offered() ? diagramUnder(last.target, last.x, last.y) : undefined;
+    const diagram = offered() ? diagramUnder(document, last.target, last.x, last.y) : undefined;
     const spot = diagram ? hits.at(diagram, last.x, last.y) : undefined;
     const same = spot && pick?.spot && spot.diagram === pick.spot.diagram && spot.element.offset === pick.spot.element.offset;
     const next = spot && !same && threadOn(spot) === undefined ? spot : undefined;
@@ -416,5 +406,6 @@ export function installDiagramPick(
     },
     pending: (key) => setTarget.pending(key),
     result: (message) => setTarget.result(message),
+    drop,
   };
 }

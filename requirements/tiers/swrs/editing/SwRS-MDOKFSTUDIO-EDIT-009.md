@@ -52,6 +52,7 @@ implemented_in_files:
 - src/page/modules/inlineThread.ts
 - src/page/modules/labelRename.ts
 - src/session/features/blockEdits.ts
+- src/session/features/diagramTextEdits.ts
 - src/session/features/sourceEdits.ts
 - src/session/features/viewState.ts
 tested_in_files:
@@ -73,6 +74,7 @@ tested_in_files:
 - test/page/runtimeRadioGroups.test.ts
 - test/page/runtimeSaveEnds.test.ts
 - test/session/blockReq.requirements.test.ts
+- test/session/diagramTextEdit.test.ts
 - test/session/renderReq.labelRename.requirements.test.ts
 - test/session/reviewReqThreads.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -108,6 +110,7 @@ The page refuses with the open editor's status line unless the row says otherwis
 | Rename a label (`previewLabelRename`) | block edit held by the host | host | Nothing changes; the answer carries the reason "Save or cancel the open Markdown edit before renaming a label." |
 | Reply or Delete thread of an inline thread | block editor or field (frontmatter) editor | page | Nothing is sent; the message "Save or cancel the open edit before changing a thread." is shown and the typed reply text is kept |
 | Reply or delete of an inline thread | block edit held by the host | host | The answer is "Save or cancel the open Markdown edit before changing a thread." and the document is unchanged; the host answers before it reads the document |
+| Edit the text of a diagram element (`previewDiagramTextEdit`, SwRS-MDOKFSTUDIO-EDIT-142) | block edit held by the host | host | Nothing changes; the answer carries the reason "Save or cancel the open Markdown edit before editing a diagram text." |
 | Task-list checkbox click | block editor or field (frontmatter) editor | page | The toggle is cancelled, no `previewCheckboxToggle` is posted and the editor status shows "Save or cancel this edit before toggling a checkbox." |
 | Radio option press and click (SwRS-MDOKFSTUDIO-MDEXT-006) | block editor or field (frontmatter) editor | page | The guard runs on the press (mousedown, capture phase), before the editor's blur: the press is prevented, so the focus and the caret stay in the editor and nothing is committed; the click sends no `previewCheckboxToggle`, the editor stays open and its status shows "Save or cancel this edit before choosing an option." |
 | Task-list checkbox toggle (`previewCheckboxToggle`) | block edit held by the host | host | The checkbox answer carries the error "Save or cancel the open Markdown edit before toggling a checkbox." |

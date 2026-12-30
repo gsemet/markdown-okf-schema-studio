@@ -8,6 +8,7 @@
  * Pure module with no host API, no DOM and no parser.
  */
 
+import { bareText, trimmed, type LabelPlace } from "./diagramLabel";
 import {
   SourceReader,
   UNREADABLE,
@@ -53,6 +54,13 @@ interface Name {
 interface ClassBox {
   first: Span;
   labelled?: { span: Span; quoted: Span };
+  /** Where that label is written; for an empty one, where one is written. */
+  label?: LabelPlace;
+  /** Where the name ends in its last `class` statement. */
+  declared?: number;
+  /** The name as first written, and the end of the statement that first names it. */
+  name: Span;
+  after?: number;
 }
 
 interface Namespace {
@@ -92,6 +100,8 @@ class Lister {
   /** The namespaces left open. */
   private readonly open: Path[] = [];
   private interfaces = 0;
+  /** The classes the statement being read names first. */
+  private fresh: ClassBox[] = [];
   private direction: Kept = { from: 1, at: 0 };
 
   constructor(private readonly reader: SourceReader) {}
@@ -155,9 +165,12 @@ class Lister {
   }
 
   /** The class of that name, added where it is first written. */
-  private mention({ id, span }: Name): ClassBox {
+  private mention({ id, span, from, end }: Name): ClassBox {
     let found = this.classes.get(id);
-    if (!found) this.classes.set(id, (found = { first: span }));
+    if (!found) {
+      this.classes.set(id, (found = { first: span, name: [from, end] }));
+      this.fresh.push(found);
+    }
     return found;
   }
 
@@ -181,7 +194,13 @@ class Lister {
     const name = this.name();
     const found = this.mention(name);
     const label = this.label();
-    if (label) found.labelled = label[1] - label[0] > 4 ? { span: label, quoted: [name.from, label[1]] } : undefined;
+    found.declared = name.end;
+    if (label) {
+      const span = bareText(this.reader.text, label[0] + 1, label[1] - 1);
+      const empty = label[1] - label[0] <= 4;
+      found.labelled = empty ? undefined : { span: label, quoted: [name.from, label[1]] };
+      found.label = { span, syntax: "string", ...(empty ? { around: ["", ""] } : {}) };
+    }
     if (this.peek().kind === ":::") {
       this.take();
       this.expect("word");
@@ -205,6 +224,13 @@ class Lister {
       found = next;
     }
     return found;
+  }
+
+  /** Where a class no place labels takes a label: its `class` statement, else one of its own. */
+  private newLabel({ first, declared, name, after }: ClassBox): LabelPlace {
+    const around = ["[\"", "\"]"] as const;
+    if (declared !== undefined) return { span: [declared, declared], syntax: "string", around };
+    return { span: first, syntax: "string", around: [`class ${this.text(name)}${around[0]}`, around[1]], ownLine: { after: after! } };
   }
 
   private namespaceStatement(): void {
@@ -271,6 +297,7 @@ class Lister {
       name: `id_${from}_${to}_${this.relations.length + 1}`,
       span: bare ? [linkFrom, linkTo] : [label.from, labelTo!],
       quoted: [first.from, labelTo ?? second.end],
+      ...(bare ? {} : { label: { span: trimmed(this.reader.text, label.from + 1, labelTo!), syntax: "relation" } }),
     });
   }
 
@@ -312,6 +339,7 @@ class Lister {
         } else if (["style", "classDef", "cssClass", "callback", "link", "click"].includes(token.kind)) this.skipLine();
         else this.nameStatement();
     }
+    for (const found of this.fresh.splice(0)) found.after = this.at;
     const next = this.peek().kind;
     if (next !== "eol" && !(next === "}" && this.open.length)) throw UNREADABLE;
   }
@@ -349,15 +377,11 @@ class Lister {
       } else this.statement(token);
     }
     if (this.open.length) throw UNREADABLE;
-    const boxes = [...this.classes].map(
-      ([id, { first, labelled }]): Found => ({
-        element: "box",
-        id,
-        name: id,
-        span: labelled?.span ?? first,
-        quoted: labelled?.quoted ?? first,
-      }),
-    );
+    const boxes = [...this.classes].map(([id, found]): Found => {
+      const { first, labelled } = found;
+      const label = found.label ?? this.newLabel(found);
+      return { element: "box", id, name: id, span: labelled?.span ?? first, quoted: labelled?.quoted ?? first, label };
+    });
     const groups = this.namespaces.map(({ id, opened }): Found => {
       const { name, quoted, label } = opened!;
       return { element: "subgraph", id, name: id, span: label?.span ?? name, quoted: label?.quoted ?? quoted };
