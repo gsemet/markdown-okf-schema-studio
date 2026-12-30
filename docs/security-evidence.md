@@ -152,9 +152,12 @@ What the preview reads and runs is narrowed:
   `test/node-services/processRunner.test.ts`). A document with restricted reads follows the include
   rules of the built-in engine (SwRS-MDOKFSTUDIO-DIAG-048, `test/core/render/plantUmlRenderer.test.ts`).
 - An include, an image tag or a `sprite` path that leaves the workspace folder is refused before the
-  process starts, and an `http(s)` URL in an include or an image is passed to PlantUML. Deeper
-  preprocessor forms, such as procedures, variables and indirect calls, are not covered
-  (SwRS-MDOKFSTUDIO-DIAG-048, `test/core/render/plantUmlJarIncludes.test.ts`).
+  process starts, and an `http(s)` URL in an include or an image is passed to PlantUML. A file read
+  that the check finds and cannot follow is refused too, even when it would stay inside
+  (SwRS-MDOKFSTUDIO-DIAG-048, `test/core/render/plantUmlJarIncludes.test.ts`,
+  `test/core/render/plantUmlFileReads.test.ts`). This is a check of the diagram's text, not a sandbox
+  and not a guarantee: PlantUML runs with the rights of the user. A read that the diagram assembles
+  from text while it runs is a known limit, and other forms that the check does not know may exist.
 - Input, output, running time and process lifetime are bounded (SwRS-MDOKFSTUDIO-DIAG-018,
   `test/node-services/processRunner.test.ts`).
 

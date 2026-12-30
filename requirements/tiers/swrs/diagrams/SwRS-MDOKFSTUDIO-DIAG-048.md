@@ -32,7 +32,9 @@ exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/render/plantUmlIncludes.ts
+- src/core/render/plantUmlStrictReads.ts
 tested_in_files:
+- test/core/render/plantUmlFileReads.test.ts
 - test/core/render/plantUmlJarIncludes.test.ts
 - test/core/render/plantUmlRenderer.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -74,6 +76,10 @@ When a PlantUML diagram includes a file that leaves the folders the document may
 | a definition read from a file that PlantUML may not open (`!includeurl`, a directive with no space, a `scheme:`, `::` or unclosed `<` name) | cannot make a path accepted: the paths are checked with these definitions and without them |
 | a very long line of image tag starts, of any form, with no end of tag, a long run of `~`, or of spaces after a directive (`!includeurl` included) | checked in linear time |
 | an include whose argument uses a `!define` with parameters, a `!definelong` or a word defined twice | refused with the message that the include is computed and cannot be checked, even when it would stay inside |
+| one of the file reads outside the workspace folder listed by the cases of the file-read check (see the verification notes), in the diagram or in an included file | no process is started, and the diagram shows the message that the include is outside the workspace folder, is computed and cannot be checked, or could not be checked |
+| a file read that the check finds and cannot follow, even when it would stay inside | no process is started, and the diagram shows the message that the include is computed and cannot be checked, or could not be checked |
+| ordinary diagrams with procedures, variables, loops, conditions and standard-library names that read no file outside the folder | the diagram is rendered |
+| the long hostile lines and texts of the file-read check | checked in linear time |
 
 ### Scenario S3 (refusal): An include tree the check cannot read whole
 | Input | Outcome |
@@ -86,6 +92,7 @@ When a PlantUML diagram includes a file that leaves the folders the document may
 | a 5 MiB file read again after each of 256 definitions | refused with the same message: at most 8 MiB of included text is scanned, a file read again counting again |
 | a file that uses a word before it defines it, included twice | scanned again the second time: the include the word now stands for is checked |
 | an include of a file that does not exist | passed to the JAR, which reports it |
+| a diagram nested too deeply for the check to follow | refused with the message that the includes could not be checked |
 
 ### Scenario S4 (refusal): The JAR for a file outside a workspace folder
 | Input | Outcome |
@@ -100,7 +107,8 @@ When a PlantUML diagram includes a file that leaves the folders the document may
 - Method: test/core/render/plantUmlJarIncludes.test.ts scenarios S2 to S4 (each escaping form refused and its inside counterpart rendered; a file read again after a changed definition, the definition in a comment, the URL rows and the long hostile line; the chain, file-count, size and unreadable rows; the dot-folder and home-folder rows with restricted reads), test/core/render/plantUmlRenderer.test.ts (the include rules handed to the JAR) and test/core/render/plantUmlEngine.test.ts (the pipeline hands restricted reads to the renderer). The JAR semantics the check follows (comments, continuations, !define, # in a name, !theme from, <img:>) are taken from the security report, not proved here: a Verifier confirms them against a real JAR.
 - Method, the other forms that read a file (`!includeurl`, a directive with no space, `<img>` with a space or `src=`, `sprite`): test/core/render/plantUmlJarIncludes.test.ts shows each outside path refused and its inside, computed, URL and `file:` counterparts, the `scheme:` names checked as paths and the tag starts inside a tag; no process is started for the outside path of any of these forms. The forms come from the source of PlantUML 1.2026.8, and a run of its JAR outside the tests, which run no JAR, showed which of them it reads. With the PlantUML 1.2026.8 JAR, `!includeurl`, the unquoted includes with no space, the image forms and `sprite` are read; the quoted includes with no space and `!import` were not seen to read a file and are refused as a precaution.
 - Method, names PlantUML reads in its own way (`~` in an image path, `~/` and `::` in an include): the same test file, from the same source; the tests run no JAR here either.
-- Known limits: deeper preprocessor forms, such as procedures, variables and indirect calls, are not covered. A standard library include or theme followed by a `'` note, or by a block comment closed on a later line, may be refused because of that text (a `%`, a `$` or a `..` path), or when reads are restricted in a broad folder.
+- Method, the file-read check: test/core/render/plantUmlFileReads.test.ts (each case refused with no process started, in the diagram and in an included file, in a workspace folder and with restricted reads, with its harmless counterpart rendered or listed as refused as a precaution; hostile texts; ordinary diagrams; the depth row of S3). The cases come from a reading of the source of PlantUML 1.2026.8, and the tests run no JAR: they show that the listed cases are refused, not that no other form exists. A step that the check knows and cannot follow refuses the diagram that reads through it, and a case that the source and a run on one platform cannot settle is refused as a precaution, not settled.
+- Known limits: this is a check of the diagram's text that refuses what it finds and cannot follow; it is not a sandbox and not a guarantee, and PlantUML runs with the rights of the user. A read that the diagram assembles from text while it runs is not covered, nor is what a program started by PlantUML reads; other forms that the check does not know may exist. A standard library include or theme followed by a `'` note, or by a block comment closed on a later line, may be refused because of that text (a `%`, a `$` or a `..` path), or when reads are restricted in a broad folder.
 - Criteria: no process starts for a diagram whose include leaves the allowed folders or cannot be checked; an include inside the folder, an `http(s)` URL and a standard-library name pass; the diagram shows the message.
 
 ### Related requirements
