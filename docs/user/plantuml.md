@@ -59,6 +59,13 @@ a URL) are refused, so they do not work with the JAR either. The profile is Plan
 it is not a guarantee that every include path stays in the workspace. The `plantuml` command from
 PATH needs a recent PlantUML to honour the profile.
 
+Before it starts either one, the extension checks the text of the diagram and of the files it
+includes. It refuses the diagram when it finds a read of a file outside the workspace folder, or a
+file read it cannot follow, even when that file is inside the folder: write such a path out in full.
+This is a check of the text, not a sandbox and not a guarantee: PlantUML runs with your own rights,
+and a path that the diagram puts together while it runs can pass the check. Use your own JAR or
+command only with diagrams you trust.
+
 If you already set `plantuml.jarPath`, the preview now uses the built-in engine until you tick
 `plantuml.useJar`; your path is kept and used again as soon as you do. A relative path you had
 set must now be made absolute.

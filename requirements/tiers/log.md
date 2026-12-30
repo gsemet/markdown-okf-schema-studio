@@ -60,6 +60,13 @@ Reason: CR-736. A context tag written directly under a line of text is part of t
 - SwRS-MDOKFSTUDIO-MYST-005 (proposed): S10 is new, for the closing tag whose opening tag is a line of a paragraph above it in the same container; S4 points to it.
 - Verification: test/core/render/mystScenarios.test.ts, test/core/render/linearScans.test.ts, test/core/render/contextTagDepth.test.ts and test/core/comments/inFilePlacement.test.ts.
 
+### Harden the file-read check of PlantUML diagrams: SwRS-MDOKFSTUDIO-DIAG-048
+
+Reason: CR-751. With an own JAR or command, a diagram whose file read the check cannot follow is refused, as the owner decided. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-DIAG-048 (proposed): new rows in S2 and S3, a verification note (what the cases of the file-read check show, and what they do not), and "Known limits" rewritten: a check of the diagram's text, not a sandbox and not a guarantee, with assembled text not covered.
+- Verification: test/core/render/plantUmlFileReads.test.ts.
+
 ### Faster first preview in a large workspace: SwRS-MDOKFSTUDIO-WORK-004 verification notes updated
 
 Reason: the first preview of a small Markdown file in a large workspace waited for costs that do not depend on the file. No normative behaviour and no scenario changes.

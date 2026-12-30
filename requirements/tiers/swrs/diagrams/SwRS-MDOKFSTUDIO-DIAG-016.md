@@ -42,6 +42,7 @@ implemented_in_files:
 - src/core/configuration/plantUmlConfiguration.ts
 - src/core/render/plantUmlIncludes.ts
 - src/core/render/plantUmlRenderer.ts
+- src/core/render/plantUmlStrictReads.ts
 - src/session/restrictedSettings.ts
 tested_in_files:
 - test/core/configuration/plantUmlConfiguration.test.ts
