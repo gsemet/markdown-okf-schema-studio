@@ -520,6 +520,63 @@ test("a definition between a `(label)=` line and its block is passed over, as th
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("a `(label)=` line directly under a block is no line of it: the sample goes between the two", async () => {
+  const blocks = [
+    "- one t|wo\n- three",
+    "> one t|wo",
+    "> [!NOTE]\n> one t|wo",
+    "| a |\n| - |\n| b‸b |",
+    "| a | c |\n| - | - |\n| b‸b | d |",
+    "x[^1]\n\n[^1]: a no|te",
+    "Term\n: Defi|nition",
+    "- one t|wo\n\n  :::{note}\n  in\n  :::",
+    "- > qu|ote",
+    "> - one t|wo",
+    "> :::{note}\n> te|xt",
+  ];
+  for (const marked of blocks) {
+    for (const label of ["(x)=", " (x)="]) {
+      const rest = `\n${label}\n# Head\n`;
+      assertAfterBlock(HELPERS, marked, rest);
+      const value = marked.replace(caretMark(marked), "") + rest;
+      const caret = marked.indexOf(caretMark(marked));
+      for (const [id, arg] of HELPERS) {
+        const { html } = await renderMyst(apply(id, value, caret, caret, arg).result);
+        assert.match(html, /<h1[^>]* id="x"/u, `${id} on ${JSON.stringify(marked + rest)}: the label names the heading`);
+      }
+    }
+  }
+  // In a directive too, and with a table action or the caret in the text below the label.
+  assertAfterBlock(HELPERS, ":::{note}\n- one t|wo", "\n(x)=\n# Head\n:::\n");
+  assertAfterBlock(HELPERS, ":::{note}\n| a |\n| - |\n| b‸b |", "\n(x)=\n# Head\n:::\n");
+  assertAfterBlock([["table", "2x2"], ["htmlTable"], ["tableCaption"]], "| a | c |\n| - | - |\n| b‸b | d |", "\n(x)=\n# Head\n");
+  assertPlaces("| a |\n| - |\n| b |\n(x|)=\n# Head§", "| a |\n| - |\n| b |\n(x)=\nfo|o§");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("a `(label)=` line indented into a list item, or into a line of text, stays with the block above", () => {
+  assertPlaces(
+    "- one t|wo\n  (x)=§\n# Head",
+    "- > qu|ote\n  (x)=§\n# Head",
+    "- | a |\n  | - |\n  | b‸b |\n  (x)=§\n# Head",
+    "[^1]: a no|te\n    (x)=§\n# Head",
+    "> qu|ote\n    (x)=§\n# Head",
+  );
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("a line the renderer reads as no target stays in the list item, quote or table above it", () => {
+  for (const line of ["(x y)=", "(x, y)=", "(été)=", "()="]) {
+    assertPlaces(
+      `- one t|wo\n${line}§\n# Head`,
+      `> one t|wo\n${line}§\n# Head`,
+      `> [!NOTE]\n> one t|wo\n${line}§\n# Head`,
+      `| a |\n| - |\n| b‸b |\n${line}§\n# Head`,
+    );
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
 test("a `(label)=` line that ends a list item or a quote labels nothing after it", () => {
   assertPlaces(
     "- item\n\n  (a|)=§\n\nfoo",
