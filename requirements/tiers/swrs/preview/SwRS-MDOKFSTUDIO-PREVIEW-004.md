@@ -25,6 +25,8 @@ scenarios:
   title: Leave wikilink syntax untouched where it is not text
 - id: S4
   title: A long line that closes no wikilink
+- id: S5
+  title: A document with wikilinks renders without an error
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -75,11 +77,18 @@ code, an existing link, an image, math, raw HTML or an embed.
 - THEN the work to find the wikilinks grows in proportion to the line
 - AND the text stays as written
 
+### Scenario S5 (boundary): A document with wikilinks renders without an error
+
+- GIVEN a document that holds a wikilink in plain text
+- WHEN it is rendered
+- THEN the render ends without an error and the wikilink is a link
+
 ### Verification notes
 
 - Method: Unit test "wikilinks render as lazy note targets without changing code or existing links" in test/core/render/mystFeatures.test.ts (nominal, boundary label, refusal inline code and embed)
 - Method: Unit test "wikilink syntax inside a link, an image, math, raw HTML or an embed is not converted" in test/core/render/renderReq.coreRows.requirements.test.ts (refusal: existing link, image, math, an HTML block and an embed; the text between two inline HTML tags is converted)
 - Method: Unit test in test/core/render/wikiCitationCost.test.ts counts, without a clock, the characters that the search for wikilinks reads for each character of a line of `[`, at two sizes, and that count stays the same when the line doubles; a comparison test in test/core/render/scanEquivalence.test.ts gives the wikilinks of the former search on generated texts (S4).
+- Method: Unit tests "wikilink document B renders without an error" and "wikilink document B2 renders without an error" in test/core/render/mystFeatures.test.ts (S5).
 - Criteria: Each wikilink form yields the expected link target and text. Wikilinks are converted only in plain text.
 - Forms: [[Note]], [[Folder/Note#Heading|Label]] and [[#Section]]; a note target is a wiki: URL and a heading-only target is an in-page slug anchor; an embed is written ![[...]].
 
