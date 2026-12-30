@@ -1,5 +1,15 @@
 # Update Log
 
+## 2026-12-30
+
+### Documents with context tags or wikilinks render without an error: SwRS-MDOKFSTUDIO-MYST-005 S11, PREVIEW-004 S5
+
+Reason: CR-750. Tests now guard two earlier fixes of the preview. No behaviour and no approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-MYST-005 (proposed): S11 is new.
+- SwRS-MDOKFSTUDIO-PREVIEW-004 (proposed): S5 is new.
+- Verification: test/core/render/contextTagDepth.test.ts and test/core/render/mystFeatures.test.ts.
+
 ## 2026-12-29
 
 ### A closing context tag under a line of text shows nothing: SwRS-MDOKFSTUDIO-MYST-005 S4 and S10

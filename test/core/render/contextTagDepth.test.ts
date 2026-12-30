@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { loadEngine } from "../../../src/core/render/mystEngine";
 import { normalizeContextTagContainers, repairGroupedContextTagHtml } from "../../../src/core/render/mystContextTags";
 import { MAX_TREE_DEPTH, type MystNode } from "../../../src/core/render/mystNode";
+import { renderMyst } from "../../../src/core/render/mystRenderer";
 import { renderPreviewDocument } from "../../../src/core/render/renderPipeline";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
 import { findElements, hasClass, parseHtml } from "./dom";
@@ -94,3 +95,14 @@ test("tag pairs that are siblings in the tree make panels down to the depth the 
   assert.equal(panels, MAX_TREE_DEPTH);
   assert.equal(node.type, "paragraph", "the pairs below stay text");
 });
+
+const DOCUMENT_A = `${"<context>\n\n".repeat(3500)}Text.${"\n\n</context>".repeat(3500)}`;
+const DOCUMENT_A2 = `- ${DOCUMENT_A.split("\n").map((line, index) => (index ? `  ${line}` : line)).join("\n")}`;
+
+// @tests_req SwRS-MDOKFSTUDIO-MYST-005#S11
+for (const [name, source] of [["A", DOCUMENT_A], ["A2", DOCUMENT_A2]] as const) {
+  test(`context tag document ${name} renders without an error`, { timeout: 60_000 }, async () => {
+    const { html } = await renderMyst(source);
+    assert.match(html, /myst-context-admonition/u);
+  });
+}

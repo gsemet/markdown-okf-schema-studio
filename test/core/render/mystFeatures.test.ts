@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "node:test";
 
+import { renderMyst } from "../../../src/core/render/mystRenderer";
 import { renderPreviewDocument } from "../../../src/core/render/renderPipeline";
 import { createEditActions } from "../../../src/page/modules/editActions";
 import { rewriteSphinxHtml } from "../../../src/core/security/html-sanitizer";
@@ -35,6 +36,17 @@ test("wikilinks render as lazy note targets without changing code or existing li
   assert.match(result.html, /\[\[Code\]\]/u);
   assert.match(result.html, /\[\[Fenced\]\]/u);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-004#S5
+for (const [name, source] of [
+  ["B", "<context>\n[[w]]\n:::{div}\n:::\n</context>"],
+  ["B2", ":::{div}\n:::\n\n[[w]]"],
+] as const) {
+  test(`wikilink document ${name} renders without an error`, async () => {
+    const { html } = await renderMyst(source);
+    assert.match(html, /href="wiki:w"/u);
+  });
+}
 
 // @tests_req SwRS-MDOKFSTUDIO-GFM-005#S1
 // @tests_req SwRS-MDOKFSTUDIO-GFM-005#S2
