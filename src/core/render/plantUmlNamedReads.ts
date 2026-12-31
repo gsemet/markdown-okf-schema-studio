@@ -16,7 +16,7 @@ import { type PlantUmlReadJudge } from "./plantUmlReadJudge";
 import { type PlantUmlWords } from "./plantUmlWords";
 
 /** One optional quote on each side of the name, none inside. */
-const STYLE_IMPORT = new RegExp(`^<style${COMMAND_SPACE}*\\w+${COMMAND_SPACE}*=${COMMAND_SPACE}*(.*)>$`, "isu");
+const STYLE_IMPORT = new RegExp(`^<style${COMMAND_SPACE}*\\w+${COMMAND_SPACE}*=${COMMAND_SPACE}*(?!${COMMAND_SPACE})(.*)>$`, "isu");
 const STYLE_QUOTE = "'\u2018\u2019\"\u201c\u201d\ue121";
 const STYLE_NAME = new RegExp(`^[${STYLE_QUOTE}]?([^${STYLE_QUOTE}]*)[${STYLE_QUOTE}]?$`, "u");
 const INDIRECT_CALL = /%(call_user_func|invoke_\w+|retrieve_procedure)\s*\(/giu;

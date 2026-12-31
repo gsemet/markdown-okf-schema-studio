@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
+import { Worker } from "node:worker_threads";
 import { findEscapingPlantUmlInclude } from "../../../src/core/render/plantUmlIncludes";
 import { renderPlantUmlDiagrams } from "../../../src/core/render/plantUmlRenderer";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
 import { EVALUATE, type FileReadCase, FILE_READ_CASES, FURTHER_CASES, GUARD_CASE, LINKED_CASE } from "./plantUmlFileReadCases";
-import { withinAsync } from "../../shared/hostileInputs";
 import { fakeRunner, hostOf } from "./plantUmlFakes";
 
 /** The last one is how restricted reads refuse a name by their own rules. */
@@ -125,6 +126,8 @@ test(`the file-read check: ${LINKED_CASE.id}`, async () => {
 });
 
 const SIZE = 20_000;
+/* Long enough that a cost growing with the square of a line is several times the limit. */
+const LONG = 100_000;
 const times = (piece: string): string => piece.repeat(SIZE);
 const lines = (line: (index: number) => string, count = SIZE): string => Array.from({ length: count }, (_, index) => line(index)).join("\n");
 
@@ -194,15 +197,19 @@ const HOSTILE: readonly string[] = [
   `${times("\u0001")}!include inside.puml`,
   `!while $go\n${lines((index) => `!define w${index} w${index + 1}`, SIZE / 4)}\n${lines((index) => `!include w${index}/x`, SIZE / 4)}\n!endwhile`,
   `!while $go\n${lines((index) => `!define v${index % 6} ${`v${index % 6 + 1} `.repeat(20)}${index}`, 48)}\n${lines(() => "A -> B : v0 v1 v2", SIZE / 8)}\n!endwhile`,
+  `!function w()${" \t".repeat(LONG / 2)}x`,
+  `<style a=${" ".repeat(LONG)}x`,
+  `!theme x from ${"/".repeat(LONG)}y`,
 ];
 
 // @tests_req SwRS-MDOKFSTUDIO-DIAG-048#S2
 test("the file-read check: hostile lines and texts stay fast", async () => {
   await withWorkspace({ id: "speed", refused: [], accepted: [] }, async (root) => {
-    for (const [index, input] of HOSTILE.entries()) {
-      const source = diagramOf(input);
-      await withinAsync(1000, () => findEscapingPlantUmlInclude(createNodeFileSystem(), source, root, false), `hostile input ${index + 1}`);
-    }
+    const worker = new Worker(path.join(__dirname, "plantUmlFileReadTimer.js"), { workerData: { root, sources: HOSTILE.map(diagramOf) } });
+    const messages: unknown[] = [];
+    worker.on("message", (message: unknown) => messages.push(message));
+    const [code] = await once(worker, "exit");
+    assert.deepEqual({ messages, code }, { messages: ["done"], code: 0 }, "the timing did not finish");
   });
 });
 
