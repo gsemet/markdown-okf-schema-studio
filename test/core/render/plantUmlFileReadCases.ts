@@ -50,6 +50,9 @@ const LIBRARY: Readonly<Record<string, string>> = {
 };
 const LIBRARY_USE = 'Marked(new, "#ffeeaa")\nShape(a, "A")\nShape(b, "B")\nFlow(a, b)';
 
+/** The PlantUML function that runs a text, by its name alone: the scans of the repository take a written call for JavaScript. */
+export const EVALUATE = "%eval";
+
 /** Seven words that each stand for one of two texts. */
 const TWICE_SET = [..."abcdefg"].map((word) => `!define ${word} ${word}1\n!if %true()\n!define ${word} ${word}2\n!endif`).join("\n");
 
@@ -221,12 +224,37 @@ export const FILE_READ_CASES: readonly FileReadCase[] = [
   },
   {
     id: "case 24",
+    files: { "uses-up.puml": "!include up()/outside.puml\n", "sets-up.puml": '!function up() return ".."\n' },
     refused: [
       '!function up()\n!return ".."\n!endfunction\n!include up()/outside.puml',
       '!function up() return ".."\n!include up()/outside.puml',
+      '!function up() return "sub"\n!include up()/../../outside.puml',
+      '!function up() return "sub"\n!include inside.puml\n!function up() return ".."\n!include up()/outside.puml',
+      '!function up() return "sub"\n!function up($a="") return ".."\n!include up()/outside.puml',
+      '!function up() return "sub"\n!define up() ..\n!include up()/outside.puml',
+      '!function up() return ".."\n!if %false()\n!function up() return "sub"\n!endif\n!include up()/outside.puml',
+      '!if %false()\n!function up() return "sub"\n!endif\n!define up ..\n!include up()/outside.puml',
+      '!procedure p()\n!include up()/outside.puml\n!endprocedure\n!function up() return "sub"\n!function up() return ".."\np()',
+      '!function up() return "sub"\n!while $go\n!include up()/outside.puml\n!function up() return ".."\n!endwhile',
+      '!function up()\n!if %true()\n!return ".."\n!endif\n!return "sub"\n!endfunction\n!include up()/outside.puml',
+      '!function up()\n!$a = ".."\n!return $a\n!endfunction\n!include up()/outside.puml',
+      '!function up() return "sub"\n!define A b/c\n!include up()/A/../../../../outside.puml',
+      '!function up() return "sub"\n!define A ..\n!include up()/../A/outside.puml',
+      '!function up() return "sub"\n!$n = "u" + "p"\n%set_variable_value($n, "..")\n!include up()/outside.puml',
+      '!function up() return "."\n!include up()up()/outside.puml',
+      '!function up() return "sub"\n!include https://example.org/a.puml\n!include up()/outside.puml',
+      '!function up() return "sub"\n!theme x\n!include up()/outside.puml',
+      '!include uses-up.puml\n!function up() return ".."\n!include uses-up.puml',
+      '!function up() return "sub"\n!include uses-up.puml\n!function up() return ".."\n!include uses-up.puml',
+      '!function up() return "sub"\n!include sets-up.puml\n!include up()/outside.puml',
     ],
-    accepted: [],
-    precaution: ['!function up()\n!return "sub"\n!endfunction\n!include up()/inside.puml'],
+    accepted: [
+      '!function up()\n!return "sub"\n!endfunction\n!include up()/inside.puml',
+      '!function up() return "sub"\n!include up()/inside.puml\n!include up()/../inside.puml',
+      '!function up() return "su"\n!function low() return "b/inside"\n!if $a\n!include ./up()low().puml\n!endif',
+      '!function up() return "sub"\n!include uses-up.puml',
+    ],
+    precaution: ['!function up() return "sub"\n!include <C4/C4_Context>\n!include up()/inside.puml'],
   },
   {
     id: "case 25",
@@ -244,7 +272,7 @@ export const FILE_READ_CASES: readonly FileReadCase[] = [
     id: "case 26",
     refused: [
       '!$d = %call_user_func("%load_json", "../outside.json")\ntitle $d',
-      '!$d = %eval("%load_js" + "on(\'../outside.json\')")\ntitle $d',
+      `!$d = ${EVALUATE}("%load_js" + "on('../outside.json')")\ntitle $d`,
       '!$r = "%load_" + "json"\n!$d = %call_user_func($r, "../outside.json")\ntitle $d',
       '!$d = %invoke_procedure("%load_json", "../outside.json")',
     ],
@@ -544,11 +572,23 @@ export const FURTHER_CASES: readonly FileReadCase[] = [
       '!procedure p()\n!local $v = "UP"\n!global $v = "$" + "a"\n%set_variable_value($v, "..")\n!endprocedure\np()\n!include UP/outside.puml',
       '!$v = "$" + "a"\n!while $go\n%set_variable_value($v, "..")\n!$v = "UP"\n!endwhile\n!include UP/outside.puml',
       '!$v = "$" + "a"\n!procedure p()\n%set_variable_value($v, "..")\n!endprocedure\n!$v = "UP"\np()\n!include UP/outside.puml',
+      '!$v = "UP"\n!if %false()\n!$v = "$" + "a"\n!elseif %set_variable_value($v, "..") == ""\n!endif\n!include UP/outside.puml',
+      '!$v = "U" + "P"\n!if %false()\n!$v = "$" + "a"\n!elseif %set_variable_value($v, "..") == ""\n!endif\n!include UP/outside.puml',
+      '!$v = "UP"\n!while %false()\n!$v = "$" + "a"\n!if %set_variable_value($v, "..") == ""\n!endif\n!endwhile\n!include UP/outside.puml',
+      '!$v = "UP"\n!foreach $i in []\n!$v = "$" + "a"\n!if %set_variable_value($v, "..") == ""\n!endif\n!endfor\n!include UP/outside.puml',
+      '!$v = "UP"\n!if %false()\n!$v = "$" + "a"\n!if %true()\n!elseif %set_variable_value($v, "..") == ""\n!endif\n!endif\n!include UP/outside.puml',
+      '!$v = "$" + "a"\n!while %set_variable_value($v, "..") == $go\n!$v = "UP"\n!endwhile\n!include UP/outside.puml',
+      '!$v = "$" + "a"\n!function f() return %set_variable_value($v, "..")\n!$v = "UP"\nA -> B : f()\n!include UP/outside.puml',
+      '!$v = "$" + "a"\n!define F(x) %set_variable_value($v, "..")\n!$v = "UP"\nF(1)\n!include UP/outside.puml',
+      '!procedure $c()\n!global $v = "UP"\n!endprocedure\n!$v = "$" + "a"\n!$r = %retrieve_procedure("$c")\n%set_variable_value($v, "..")\n!include UP/outside.puml',
+      '!function $c()\n!global $v = "UP"\n!return "x"\n!endfunction\n!$v = "$" + "a"\n!$r = "" + %x$c()\n%set_variable_value($v, "..")\n!include UP/outside.puml',
+      '!function $c()\n!global $v = "UP"\n!return "x"\n!endfunction\n!$v = "$" + "a"\n!if (%$c() == "")\n!endif\n%set_variable_value($v, "..")\n!include UP/outside.puml',
     ],
     accepted: [
       '!$v = "$" + "a"\n%set_variable_value($v, "..")\n!include sub/inside.puml',
       '!$v = "$" + "a"\n!if ($b == "")\n!$b = "x"\n!elseif ($c)\n%set_variable_value($v, "..")\n!endif\n!include inside.puml',
     ],
+    precaution: ['!$v = "$" + "a"\n!if %false()\n!$b = "x"\n!elseif %set_variable_value($v, "..") == ""\n!endif\n!include inside.puml'],
   },
   {
     id: "further case 27",

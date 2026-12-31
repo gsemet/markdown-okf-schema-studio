@@ -10,6 +10,7 @@
 import * as path from "../path/hostPath";
 import { PlantUmlBuiltNames } from "./plantUmlBuiltNames";
 import { commandsOf, type PlantUmlCommands } from "./plantUmlCommands";
+import { PlantUmlConstantFunctions } from "./plantUmlConstantFunctions";
 import { drawnPieces } from "./plantUmlDrawnText";
 import { decodedFile, noteUnusual, otherCharacters, type PlantUmlCharacters, type UnusualCharacters, WRITTEN_CHARACTERS } from "./plantUmlLetters";
 import { COMPUTED_NAME, COMPUTED_URL_NAME, FILE_URL } from "./plantUmlLineReads";
@@ -149,6 +150,7 @@ class StrictReading implements PlantUmlReader {
   public readonly namesDiagrams: boolean;
   private readonly words: PlantUmlWords;
   private readonly built: PlantUmlBuiltNames;
+  private readonly constants: PlantUmlConstantFunctions;
   private readonly named: PlantUmlNamedReads;
   private readonly judge: PlantUmlReadJudge;
   private readonly commands: PlantUmlCommands;
@@ -172,7 +174,8 @@ class StrictReading implements PlantUmlReader {
     this.namesDiagrams = context.namesDiagrams;
     this.words = new PlantUmlWords(context.characters);
     this.built = new PlantUmlBuiltNames(this.words, this.commands);
-    this.named = new PlantUmlNamedReads(this.judge, this.commands, this.words, this.built, this);
+    this.constants = new PlantUmlConstantFunctions(this.words);
+    this.named = new PlantUmlNamedReads(this.judge, this.commands, this.words, this.built, this.constants, this);
   }
 
   public async diagram(block: PlantUmlDiagramBlock, uncertain: boolean): Promise<string | undefined> {
@@ -217,9 +220,12 @@ class StrictReading implements PlantUmlReader {
       }
       this.step += 1;
       const followed = texts.length === 1 && !place.partial && !this.broken && !this.open.inValue && !this.open.value;
-      if (!followed) {
+      if (followed) {
+        this.built.reach(line, this.frames.length);
+      } else {
         this.built.forget();
       }
+      this.constants.follow(line, followed && !place.uncertain && !place.later, deferred, this.frames.length);
       for (const [index, text] of texts.entries()) {
         const does = index === 0 ? effect : this.effectAgain(text);
         if (deferred && !place.later) {
@@ -338,7 +344,7 @@ class StrictReading implements PlantUmlReader {
       const name = match[1] as string;
       const close = line.indexOf(")", match[0].length);
       const params = this.parameters(line.slice(match[0].length, close < 0 ? undefined : close));
-      this.words.functions.add(name);
+      this.constants.declare(name);
       return { ...EFFECT, params, deferred: true, apply: () => this.words.define(name, [null], "deferred") };
     }
     match = this.commands.longDefine.exec(line);
@@ -349,7 +355,7 @@ class StrictReading implements PlantUmlReader {
       const params = open < 0 || close < open ? [] : this.parameters(line.slice(open + 1, close));
       this.start({ kind: "definelong", params }, line, match);
       this.broken ||= NOT_ASCII.test(name);
-      this.words.functions.add(name);
+      this.constants.declare(name);
       return { ...BLOCK_EFFECT, params, deferred: true, apply: () => this.words.define(name, [null], "deferred") };
     }
     match = this.commands.define.exec(line);
@@ -383,7 +389,7 @@ class StrictReading implements PlantUmlReader {
     const { commands } = this;
     let match = commands.callable.exec(line);
     if (match) {
-      this.words.functions.add(match[2] as string);
+      this.constants.declare(match[2] as string);
       const open = line.indexOf("(", match[0].length);
       const inline = (match[1] as string).toLowerCase() === "function" ? INLINE_RETURN.exec(line) : null;
       const close = inline ? inline.index : line.lastIndexOf(")");

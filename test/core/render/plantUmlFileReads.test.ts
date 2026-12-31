@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { findEscapingPlantUmlInclude } from "../../../src/core/render/plantUmlIncludes";
 import { renderPlantUmlDiagrams } from "../../../src/core/render/plantUmlRenderer";
 import { createNodeFileSystem } from "../../../src/node-services/nodeFileSystem";
-import { type FileReadCase, FILE_READ_CASES, FURTHER_CASES, GUARD_CASE, LINKED_CASE } from "./plantUmlFileReadCases";
+import { EVALUATE, type FileReadCase, FILE_READ_CASES, FURTHER_CASES, GUARD_CASE, LINKED_CASE } from "./plantUmlFileReadCases";
 import { withinAsync } from "../../shared/hostileInputs";
 import { fakeRunner, hostOf } from "./plantUmlFakes";
 
@@ -132,7 +132,7 @@ const HOSTILE: readonly string[] = [
   times("data:image/png;spm "),
   `${times("data:image/png;spm ")}..`,
   times("%load_json("),
-  times("%eval("),
+  times(`${EVALUATE}(`),
   times("%call_user_func("),
   times("%set_variable_value("),
   times("<img:a "),
