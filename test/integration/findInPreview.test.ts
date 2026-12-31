@@ -16,6 +16,10 @@ import { pinStoredWorkspaceChoices } from "./storedChoices";
 import { ensureTestWindowFocused, waitForActiveSourceEditor } from "./windowFocus";
 import { setViewport } from "./realWindowViewport";
 
+/** The errors of a read or an action on a preview frame that the webview replaced meanwhile. */
+const REPLACED_FRAME =
+  /frame.*detach|execution context was destroyed|cannot find context with specified id|no visible Studio webview frame/iu;
+
 async function waitFor(
   description: string,
   predicate: () => boolean | Promise<boolean>,
@@ -23,11 +27,18 @@ async function waitFor(
   explain?: () => Promise<string>,
 ): Promise<void> {
   const deadline = Date.now() + timeoutMs;
+  let lost = "";
   while (Date.now() < deadline) {
-    if (await predicate()) return;
+    try {
+      if (await predicate()) return;
+    } catch (error) {
+      // The webview may replace its frame while it is read or acted on: try again until the deadline.
+      if (!REPLACED_FRAME.test(String(error))) throw error;
+      lost = ` Last frame error: ${String(error)}`;
+    }
     await new Promise<void>((resolve) => setTimeout(resolve, 25));
   }
-  throw new Error(`Timed out waiting for ${description}.${explain ? ` State: ${await explain()}` : ""}`);
+  throw new Error(`Timed out waiting for ${description}.${lost}${explain ? ` State: ${await explain()}` : ""}`);
 }
 
 /** The first Studio webview frame that is showing now (the page may re-render between steps). */
@@ -41,6 +52,20 @@ async function liveFrame(page: Page): Promise<Frame> {
     }
   }
   throw new Error("no visible Studio webview frame");
+}
+
+/**
+ * One read or action on the live frame, again on a fresh one when the webview replaced it meanwhile.
+ * No caller keeps a frame from one step to the next. An input already sent may be sent again on the
+ * fresh page, and the run can still pass.
+ */
+async function onLiveFrame<T>(page: Page, use: (live: Frame) => Promise<T>, timeoutMs?: number): Promise<T> {
+  let done: { value: T } | undefined;
+  await waitFor("a Studio webview frame that stays", async () => {
+    done = { value: await use(await liveFrame(page)) };
+    return true;
+  }, timeoutMs);
+  return done!.value;
 }
 
 /**
@@ -137,7 +162,7 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
     await page.mouse.move(5, 5);
     await page.screenshot({ path: path.join(shotDirectory, `${before ? "before" : "after"}-${name}.png`) });
   };
-  const openPreview = async (mode: "cream" | "dark", hostTheme: string, shown = notes): Promise<Frame> => {
+  const openPreview = async (mode: "cream" | "dark", hostTheme: string, shown = notes): Promise<void> => {
     await storeWorkspaceChoicesForTests({ previewThemeMode: mode, toolbarCollapsed: false, paletteMode: "myst" });
     await workbench.update("colorTheme", hostTheme, vscode.ConfigurationTarget.Workspace);
     await setViewport(page, { width: 1100, height: 760 });
@@ -152,7 +177,6 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
       const frame = await liveFrame(page).catch(() => undefined);
       return frame !== undefined && await frame.locator("html").getAttribute("data-sphinx-preview-theme-mode") === mode;
     }, 30_000);
-    return liveFrame(page);
   };
   const closePreview = async (): Promise<void> => {
     disposeActivePreviewForTests();
@@ -166,8 +190,11 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
   // it alone does not mean an editor is open: the page fields say that.
   const pageState = async (): Promise<string> => {
     const preview = getActivePreviewForTests();
-    const host = { storedEditMode: storedEditModeForTests(), blockEditOpen: preview?.blockEditOpen, pageEditorOpen: preview?.pageEditorOpen };
-    const view = await liveFrame(page).then((live) => live.evaluate(() => {
+    const host = {
+      storedEditMode: storedEditModeForTests(), blockEditOpen: preview?.blockEditOpen,
+      pageEditorOpen: preview?.pageEditorOpen, htmlAssignments: preview?.htmlAssignments,
+    };
+    const view = await onLiveFrame(page, (live) => live.evaluate(() => {
       const name = (element: Element | null | undefined): string => {
         if (!element) return "none";
         const data = Array.from(element.attributes).filter((attribute) => attribute.name.startsWith("data-"))
@@ -193,11 +220,25 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
         tableMenu: menu ? { x: menu.x, y: menu.y, width: menu.width, height: menu.height } : null,
         trace: diagnostics?.trace().slice(-12),
       };
-    })).catch((error: unknown) => `unreadable: ${String(error)}`);
+    }), 2_000).catch((error: unknown) => `unreadable: ${String(error)}`);
     return JSON.stringify({ host, page: view });
   };
   const settle = (description: string, predicate: () => boolean | Promise<boolean>, timeoutMs?: number): Promise<void> =>
     waitFor(description, predicate, timeoutMs, pageState);
+  const click = (selector: string): Promise<void> => onLiveFrame(page, (live) => live.locator(selector).click());
+  const clickTitle = (): Promise<void> => onLiveFrame(page, (live) => live.locator("h1").first().click());
+  const fill = (selector: string, value: string): Promise<void> =>
+    onLiveFrame(page, (live) => live.locator(selector).fill(value));
+  const setEditMode = async (mode: "on" | "off"): Promise<void> => {
+    // The mode is read and the toggle clicked on one frame, only when needed: a retry cannot undo it.
+    await onLiveFrame(page, async (live) => {
+      if (await live.locator("html").getAttribute("data-sphinx-preview-edit-mode") !== mode) {
+        await live.locator("[data-sphinx-preview-edit-toggle]").click();
+      }
+    });
+    await settle(`edit mode ${mode}`, async () =>
+      await (await liveFrame(page)).locator("html").getAttribute("data-sphinx-preview-edit-mode") === mode);
+  };
   // CR 169: this test may run in edit mode (a document opens in preview mode, but an earlier step can
   // have turned it on), where a click on the title opens its block editor. That editor gets its source
   // after a round trip to the host and takes the focus when it does: a Cmd/Ctrl+F pressed before then
@@ -205,13 +246,9 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
   // Markdown source) and stayed open (replace refused "Save or cancel the open edit"). The click
   // now waits for the editor to hold the focus and closes it with Escape (nothing changed, nothing
   // saved): the frame keeps the keyboard focus and no editor is open or on its way.
-  const focusPageWithoutEdit = async (live: Frame): Promise<void> => {
-    if (await live.locator("html").getAttribute("data-sphinx-preview-edit-mode") !== "on") {
-      await live.locator("[data-sphinx-preview-edit-toggle]").click();
-      await settle("edit mode", async () =>
-        await (await liveFrame(page)).locator("html").getAttribute("data-sphinx-preview-edit-mode") === "on");
-    }
-    await live.locator("h1").first().click();
+  const focusPageWithoutEdit = async (): Promise<void> => {
+    await setEditMode("on");
+    await clickTitle();
     await settle("the title's block editor to hold the focus", async () => await (await liveFrame(page)).evaluate(() =>
       document.hasFocus() && document.activeElement?.tagName === "TEXTAREA"
       && document.activeElement.closest("[data-sphinx-preview-block-editor]") !== null));
@@ -226,13 +263,9 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
   // page takes the key and opens the bar without waiting for the host: every typed key ends in the
   // query, none in the text box, and the Markdown is unchanged (the unchanged editor closes when
   // its text box loses the focus to the find field).
-  const findFromBlockEditor = async (live: Frame): Promise<void> => {
-    if (await live.locator("html").getAttribute("data-sphinx-preview-edit-mode") !== "on") {
-      await live.locator("[data-sphinx-preview-edit-toggle]").click();
-      await settle("edit mode", async () =>
-        await (await liveFrame(page)).locator("html").getAttribute("data-sphinx-preview-edit-mode") === "on");
-    }
-    await live.locator("h1").first().click();
+  const findFromBlockEditor = async (): Promise<void> => {
+    await setEditMode("on");
+    await clickTitle();
     await settle("the title's block editor to hold the focus", async () => await (await liveFrame(page)).evaluate(() =>
       document.hasFocus() && document.activeElement?.tagName === "TEXTAREA"
       && document.activeElement.closest("[data-sphinx-preview-block-editor]") !== null));
@@ -245,11 +278,11 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
       document.querySelector("[data-sphinx-preview-block-editor]") === null));
     // A late host find command for the same key changes nothing: the query is kept.
     await new Promise<void>((resolve) => setTimeout(resolve, 300));
-    const after = await (await liveFrame(page)).evaluate(() => ({
+    const after = await onLiveFrame(page, (live) => live.evaluate(() => ({
       query: document.querySelector<HTMLInputElement>("[data-find-input]")?.value,
       focused: document.activeElement?.hasAttribute("data-find-input") === true,
       bars: document.querySelectorAll("[data-sphinx-preview-find]").length,
-    }));
+    })));
     assert.deepEqual(after, { query: "studio", focused: true, bars: 1 }, `find bar after the key; state: ${await pageState()}`);
     assert.equal(notes.getText(), SOURCE, "the Markdown is unchanged: no typed key reached it");
     await page.keyboard.press("Escape");
@@ -257,8 +290,8 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
       !(await (await liveFrame(page)).locator("[data-sphinx-preview-find]").isVisible()));
   };
   const assertReplaceAllowed = async (): Promise<void> => {
-    const toggle = (await liveFrame(page)).locator("[data-find-toggle-replace]");
-    assert.equal(await toggle.getAttribute("aria-disabled"), null, `the replace toggle is enabled; state: ${await pageState()}`);
+    const disabled = await onLiveFrame(page, (live) => live.locator("[data-find-toggle-replace]").getAttribute("aria-disabled"));
+    assert.equal(disabled, null, `the replace toggle is enabled; state: ${await pageState()}`);
   };
   // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S9
   // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-043#S8
@@ -269,8 +302,8 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
     const zebraPath = path.join(directory, "zebras.md");
     fs.writeFileSync(zebraPath, ZEBRAS);
     const zebras = await vscode.workspace.openTextDocument(vscode.Uri.file(zebraPath));
-    const shown = async (): Promise<{ count: string; paragraph: string; inWindow: boolean }> =>
-      await (await liveFrame(page)).evaluate(() => {
+    const shown = (): Promise<{ count: string; paragraph: string; inWindow: boolean }> =>
+      onLiveFrame(page, (live) => live.evaluate(() => {
         const range = Array.from(CSS.highlights.get("studio-find-current") ?? [])[0] as Range | undefined;
         const box = range?.getBoundingClientRect();
         return {
@@ -278,7 +311,7 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
           paragraph: range?.startContainer.textContent ?? "",
           inWindow: box !== undefined && box.height > 0 && box.top >= 0 && box.bottom <= window.innerHeight,
         };
-      });
+      }));
     const shows = async (count: string, paragraph: string): Promise<void> => {
       const expected = { count, paragraph, inWindow: true };
       const matches = async (): Promise<boolean> => JSON.stringify(await shown()) === JSON.stringify(expected);
@@ -296,29 +329,30 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
       () => editorShows(paragraph), 15_000, async () => JSON.stringify(vscode.window.visibleTextEditors.map((editor) =>
         ({ path: editor.document.uri.path, ranges: editor.visibleRanges.map((range) => [range.start.line, range.end.line]) }))));
     try {
-      await focusPageWithoutEdit(await openPreview("cream", LIGHT_THEME, zebras));
+      await openPreview("cream", LIGHT_THEME, zebras);
+      await focusPageWithoutEdit();
       // The reader has read the page: it has a reading place, which the next render starts from.
-      await (await liveFrame(page)).evaluate(() => new Promise<void>((resolve) => {
+      await onLiveFrame(page, (live) => live.evaluate(() => new Promise<void>((resolve) => {
         window.scrollTo(0, 200);
         setTimeout(() => { window.scrollTo(0, 0); setTimeout(resolve, 400); }, 400);
-      }));
+      })));
       await page.keyboard.press(find);
       await settle("the find bar", async () =>
         await (await liveFrame(page)).locator("[data-sphinx-preview-find]").isVisible());
       await page.keyboard.type("zebra");
       await shows("1 of 3", "zebra one.");
       assert.equal(editorShows("zebra two."), false, "the next match starts out of the text editor's view");
-      await (await liveFrame(page)).locator("[data-find-toggle-replace]").click();
-      await (await liveFrame(page)).locator("[data-find-replace-input]").fill("horse");
-      await (await liveFrame(page)).locator("[data-find-replace-input]").press("Enter");
+      await click("[data-find-toggle-replace]");
+      await fill("[data-find-replace-input]", "horse");
+      await onLiveFrame(page, (live) => live.locator("[data-find-replace-input]").press("Enter"));
       const replaced = ZEBRAS.replace("zebra one.", "horse one.");
       await settle("the document to change", () => zebras.getText() === replaced);
       await shows("1 of 2", "zebra two.");
       await editorReaches("zebra two.");
       assert.equal(editorShows("zebra three."), false, "the match after it is out of the text editor's view");
       const version = zebras.version;
-      await (await liveFrame(page)).locator("[data-find-replace-input]").fill("zebra");
-      await (await liveFrame(page)).locator("[data-find-replace]").click();
+      await fill("[data-find-replace-input]", "zebra");
+      await click("[data-find-replace]");
       await shows("2 of 2", "zebra three.");
       await editorReaches("zebra three.");
       assert.equal(zebras.getText(), replaced, "a Replace by the same text leaves the document as it is");
@@ -332,9 +366,9 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
   };
   try {
     // Cream: the find bar over the page.
-    let frame = await openPreview("cream", LIGHT_THEME);
-    if (before) await frame.locator("h1").first().click();
-    else await focusPageWithoutEdit(frame);
+    await openPreview("cream", LIGHT_THEME);
+    if (before) await clickTitle();
+    else await focusPageWithoutEdit();
     await settle("the preview frame to hold the keyboard focus", async () =>
       await (await liveFrame(page)).evaluate(() => document.hasFocus()));
     await page.keyboard.press(find);
@@ -344,8 +378,8 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
       await new Promise<void>((resolve) => setTimeout(resolve, 600));
       await shoot("cream-find");
       await closePreview();
-      frame = await openPreview("dark", DARK_THEME);
-      await frame.locator("h1").first().click();
+      await openPreview("dark", DARK_THEME);
+      await clickTitle();
       await page.keyboard.press(find);
       await page.keyboard.type("studio");
       await new Promise<void>((resolve) => setTimeout(resolve, 600));
@@ -359,13 +393,14 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
     await settle("the find bar", async () => await bar(await liveFrame(page)).isVisible());
     await settle("the find field to hold the focus", findFieldFocused);
     await page.keyboard.type("studio");
-    const count = async (): Promise<string> => (await (await liveFrame(page)).locator("[data-find-count]").textContent()) ?? "";
+    const count = async (): Promise<string> =>
+      (await onLiveFrame(page, (live) => live.locator("[data-find-count]").textContent())) ?? "";
     // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S1
     // Headline, paragraph x2, admonition, table, link, math, last words: "studio" in any case.
     await settle("the match count", async () => /^1 of \d+$/u.test(await count()));
     const total = Number((await count()).split(" of ")[1]);
     assert.ok(total >= 7, `matches in rendered text (tables, admonitions, links): ${total}`);
-    assert.equal(await (await liveFrame(page)).evaluate(() => CSS.highlights.get("studio-find")?.size ?? 0), total);
+    assert.equal(await onLiveFrame(page, (live) => live.evaluate(() => CSS.highlights.get("studio-find")?.size ?? 0)), total);
     await page.keyboard.press("Enter");
     assert.equal(await count(), `2 of ${total}`);
     await page.keyboard.press("Shift+Enter");
@@ -378,9 +413,9 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
 
     // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S5
     // Match case narrows the matches; Escape closes the bar.
-    await (await liveFrame(page)).locator("[data-find-case]").click();
+    await click("[data-find-case]");
     await settle("a narrower count", async () => Number((await count()).split(" of ")[1]) < total);
-    await (await liveFrame(page)).locator("[data-find-case]").click();
+    await click("[data-find-case]");
     await page.keyboard.press("Escape");
     await settle("the bar to close", async () => !(await bar(await liveFrame(page)).isVisible()));
 
@@ -388,8 +423,7 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
     // "ge", the query matches "page" above the section; the last letter is the one that goes there.
     // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-042#S2
     // @tests_req SwRS-MDOKFSTUDIO-WORK-020#S4
-    frame = await liveFrame(page);
-    await frame.locator("h2", { hasText: "Details" }).locator("[data-okf-fold-toggle]").click();
+    await onLiveFrame(page, (live) => live.locator("h2", { hasText: "Details" }).locator("[data-okf-fold-toggle]").click());
     await settle("the section to fold", async () =>
       await (await liveFrame(page)).locator("h2", { hasText: "Details" }).getAttribute("data-okf-fold") === "closed");
     await page.keyboard.press(find);
@@ -397,14 +431,14 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
     await settle("the section to unfold", async () =>
       await (await liveFrame(page)).locator("h2", { hasText: "Details" }).getAttribute("data-okf-fold") === "open");
     assert.equal(await count(), "1 of 1");
-    const matchBox = async (): Promise<{ top: number; bottom: number; document: number; window: number }> =>
-      await (await liveFrame(page)).evaluate(() => {
+    const matchBox = (): Promise<{ top: number; bottom: number; document: number; window: number }> =>
+      onLiveFrame(page, (live) => live.evaluate(() => {
         const box = (Array.from(CSS.highlights.get("studio-find-current") ?? [])[0] as Range).getBoundingClientRect();
         return { top: box.top, bottom: box.bottom, document: box.top + window.scrollY, window: window.innerHeight };
-      });
+      }));
     // Read once the page has drawn past the settling pass of the unfolding: a scroll taken back by it
     // leaves the match far below the window.
-    await (await liveFrame(page)).evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 500)));
+    await onLiveFrame(page, (live) => live.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 500))));
     const match = await matchBox();
     assert.ok(match.document > 760, `the match is more than a window below the top: ${JSON.stringify(match)}`);
     assert.ok(match.top >= 0 && match.bottom <= match.window,
@@ -415,13 +449,13 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
     // Replace all: the matched spans only, one undo step. The link label is replaced and its target
     // kept; a match split by markup is skipped (the math is no searchable text: KaTeX's output is
     // hidden from the find index).
-    await (await liveFrame(page)).locator("[data-find-input]").fill("studio");
-    await (await liveFrame(page)).locator("[data-find-case]").click();
+    await fill("[data-find-input]", "studio");
+    await click("[data-find-case]");
     await assertReplaceAllowed();
-    await (await liveFrame(page)).locator("[data-find-toggle-replace]").click();
-    await (await liveFrame(page)).locator("[data-find-replace-input]").fill("atelier");
+    await click("[data-find-toggle-replace]");
+    await fill("[data-find-replace-input]", "atelier");
     await shoot("cream-replace");
-    await (await liveFrame(page)).locator("[data-find-replace-all]").click();
+    await click("[data-find-replace-all]");
     await settle("the document to change", () => notes.getText() !== SOURCE);
     const replaced = SOURCE
       .replace("and the studio keeps", "and the atelier keeps")
@@ -449,17 +483,17 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
     await replaceThenNextMatch();
 
     // Dark.
-    frame = await openPreview("dark", DARK_THEME);
-    await findFromBlockEditor(frame);
-    await focusPageWithoutEdit(await liveFrame(page));
+    await openPreview("dark", DARK_THEME);
+    await findFromBlockEditor();
+    await focusPageWithoutEdit();
     await page.keyboard.press(find);
     await settle("the find bar", async () => await bar(await liveFrame(page)).isVisible());
     await settle("the find field to hold the focus", findFieldFocused);
     await page.keyboard.type("studio");
     await settle("the match count", async () => /^1 of \d+$/u.test(await count()));
     await assertReplaceAllowed();
-    await (await liveFrame(page)).locator("[data-find-toggle-replace]").click();
-    await (await liveFrame(page)).locator("[data-find-replace-input]").fill("atelier");
+    await click("[data-find-toggle-replace]");
+    await fill("[data-find-replace-input]", "atelier");
     await shoot("dark-find");
 
     // Leave the window as found: the bar closed (nothing replaced), and edit mode off again when it
@@ -468,9 +502,9 @@ export async function scenarioFindInPreview(page: Page, options: FindScenarioOpt
     await settle("the bar to close", async () => !(await bar(await liveFrame(page)).isVisible()));
     assert.equal(notes.getText(), SOURCE, "the replace typed in the dark preview was not applied");
     if (editModeBefore !== true) {
-      await (await liveFrame(page)).locator("[data-sphinx-preview-edit-toggle]").click();
-      await settle("edit mode off", async () =>
-        await (await liveFrame(page)).locator("html").getAttribute("data-sphinx-preview-edit-mode") === "off");
+      const mode = await onLiveFrame(page, (live) => live.locator("html").getAttribute("data-sphinx-preview-edit-mode"));
+      assert.equal(mode, "on", "edit mode is still on before it is turned off");
+      await setEditMode("off");
     }
   } finally {
     disposeActivePreviewForTests();
