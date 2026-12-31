@@ -22,8 +22,8 @@ const MAX_STARTS = 64;
 const CALL = /(?<![$%\p{L}\p{N}_\u{10000}-\u{10FFFF}])([$%\p{L}\p{N}_\u{10000}-\u{10FFFF}]+)\s*\(/gu;
 /** The word of a command, up to the condition of a `!if (`. */
 const COMMAND_WORD = /^[^!]*!\s*\w+/u;
-/** The functions of PlantUML change no variable, except these. */
-const OTHER_CHANGE = /^(?!%)|^%(?:eval|call_|invoke_)/iu;
+/** The functions of PlantUML that change no variable; any other call may change one. */
+const CHANGES_NOTHING = /^%(?!eval$|call_|invoke_|retrieve_)\w+$/iu;
 const SCOPE = /^(?:local|global)$/iu;
 
 /** The index after the `)` of the call opened just before `from`; -1 when it does not close in time. */
@@ -78,11 +78,13 @@ function startOfJoined(text: string, from: number, end: "," | undefined): string
 }
 
 /** Whether a call of the line, other than the ones that set a variable, may change a variable. */
-const callsOther = (line: string): boolean => [...line.matchAll(CALL)].some((call) => OTHER_CHANGE.test(call[1] as string));
+const callsOther = (line: string): boolean => [...line.matchAll(CALL)].some((call) => !CHANGES_NOTHING.test(call[1] as string));
 
 export class PlantUmlBuiltNames {
   /** How the text of a variable starts, while nothing since its assignment can have changed it, and the blocks open then. */
   private readonly starts = new Map<string, { readonly start: string; readonly depth: number }>();
+  /** The line being read runs after the lines above it, once. */
+  private inOrder = false;
 
   constructor(
     private readonly words: PlantUmlWords,
@@ -92,6 +94,7 @@ export class PlantUmlBuiltNames {
   /** Nothing is known of the lines run before the next one. */
   forget(): void {
     this.starts.clear();
+    this.inOrder = false;
   }
 
   /** Notes the variables a line sets by `%set_variable_value`. */
@@ -106,7 +109,7 @@ export class PlantUmlBuiltNames {
         this.words.define(name, [null], "deferred");
       } else {
         const written = name?.includes("\\") ? "" : name;
-        this.words.reserve(written ?? startOfJoined(line, from, ",") ?? (first ? this.startOfVariable(line, from) : undefined));
+        this.words.reserve(written ?? startOfJoined(line, from, ",") ?? (first && this.inOrder ? this.startOfVariable(line, from) : undefined));
       }
       first = false;
     }
@@ -121,22 +124,33 @@ export class PlantUmlBuiltNames {
     return name === undefined || callsOther(line) ? undefined : this.starts.get(name)?.start;
   }
 
+  /**
+   * Before a line is read: whether it can rely on the known starts, and which ones it ends; `depth`: the blocks
+   * open after it. Only drawn lines and assignments are sure to run in the order they are written.
+   */
+  reach(line: string, depth: number): void {
+    this.inOrder = !line.includes("!") || this.commands.assignment.test(line);
+    if (this.inOrder) {
+      return;
+    }
+    const otherwise = this.commands.otherwise.test(line);
+    for (const [name, known] of this.starts) {
+      if (known.depth > depth || (otherwise && known.depth === depth)) {
+        this.starts.delete(name);
+      }
+    }
+  }
+
   /** Follows what a line that was run does to the known starts; `depth`: the blocks open after it. */
   follow(line: string, depth: number): void {
     const { commands } = this;
     if (!trimmedLine(line)) {
       return;
     }
-    const otherwise = commands.otherwise.test(line);
     const assigned = commands.assignment.exec(line);
-    if (callsOther(assigned ? line : line.replace(COMMAND_WORD, "")) || !(otherwise || assigned || commands.condition.test(line) || commands.endCondition.test(line))) {
+    if (callsOther(assigned ? line : line.replace(COMMAND_WORD, "")) || !(assigned || [commands.condition, commands.otherwise, commands.endCondition].some((command) => command.test(line)))) {
       this.starts.clear();
       return;
-    }
-    for (const [name, known] of this.starts) {
-      if (known.depth > depth || (otherwise && known.depth === depth)) {
-        this.starts.delete(name);
-      }
     }
     if (assigned) {
       const name = assigned[1] as string;

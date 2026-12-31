@@ -6,6 +6,7 @@
  */
 import { type PlantUmlBuiltNames } from "./plantUmlBuiltNames";
 import { COMMAND_SPACE, type PlantUmlCommands } from "./plantUmlCommands";
+import { type PlantUmlConstantFunctions } from "./plantUmlConstantFunctions";
 import {
   createFinder, DRAWN_SPRITE, imageArguments, IMAGE_URL, LOAD_JSON_CALL, LOAD_JSON_LITERAL, SPRITE_LINE, spriteNames, WEB_URL,
   withoutTrailingComment,
@@ -20,7 +21,7 @@ const STYLE_QUOTE = "'\u2018\u2019\"\u201c\u201d\ue121";
 const STYLE_NAME = new RegExp(`^[${STYLE_QUOTE}]?([^${STYLE_QUOTE}]*)[${STYLE_QUOTE}]?$`, "u");
 const INDIRECT_CALL = /%(call_user_func|invoke_\w+|retrieve_procedure)\s*\(/giu;
 const READING_FUNCTION = /^%(?:load_json|eval|call_user_func|invoke_\w+|retrieve_procedure|set_variable_value)$/iu;
-const EVALUATION = /%eval\s*\(/giu;
+const EVALUATION = /%(eval)\s*\(/giu;
 export const PACKED_SPRITE = "data:image/png;spm ";
 const PACKED_SPRITES = /data:image\/png;spm /giu;
 const BASE64_IMAGE = /^data:image\/[\w+.-]+;base64,/u;
@@ -115,6 +116,7 @@ export class PlantUmlNamedReads {
     private readonly commands: PlantUmlCommands,
     private readonly words: PlantUmlWords,
     private readonly built: PlantUmlBuiltNames,
+    private readonly constants: PlantUmlConstantFunctions,
     private readonly reader: PlantUmlReader,
   ) {}
 
@@ -153,6 +155,7 @@ export class PlantUmlNamedReads {
   private async fileCommand(line: string, place: Place): Promise<string | undefined> {
     const theme = this.commands.theme.exec(line);
     if (theme) {
+      this.constants.giveUp();
       return this.theme(withoutLeadingSpace(line.slice(theme[0].length)), place);
     }
     if (this.reader.namesDiagrams && this.commands.includeDefinition.test(line)) {
@@ -165,9 +168,13 @@ export class PlantUmlNamedReads {
       return undefined;
     }
     const what = trimmedLine(withoutLeadingSpace(line.slice(match[0].length)));
-    const { texts, refusal } = this.replaced(what, place);
+    const called = include && !place.later ? this.constants.textOf(what, place.params) : undefined;
+    const { texts, refusal } = called === undefined ? this.replaced(what, place) : { texts: [called] };
     if (!texts) {
       return refusal;
+    }
+    if (!include && !part) {
+      this.constants.giveUp();
     }
     for (const text of texts) {
       const replaced = text !== what;
@@ -195,6 +202,9 @@ export class PlantUmlNamedReads {
 
   /** A name that may be of the standard library. */
   private async library(name: string, read: Read, place: Place): Promise<string | undefined> {
+    if (isLibraryName(name) || WEB_URL.test(name)) {
+      this.constants.giveUp();
+    }
     if (isLibraryName(name)) {
       return leavesLibrary(name.slice(1, -1)) ? this.judge.outside(name) : undefined;
     }
@@ -320,7 +330,7 @@ export class PlantUmlNamedReads {
     for (const call of line.matchAll(EVALUATION)) {
       const { literal, rest } = argument(call);
       if (literal === undefined || literal.includes("%")) {
-        return this.judge.computed(`%eval(${literal ?? rest()})`);
+        return this.judge.computed(`%${call[1] as string}(${literal ?? rest()})`);
       }
     }
     if (!place.queued) {

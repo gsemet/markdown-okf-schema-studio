@@ -84,7 +84,7 @@ export class PlantUmlWords {
   }
 
   /** Whether a name the diagram builds can stand in the text. */
-  private mayBeBuilt(text: string): boolean {
+  mayBeBuilt(text: string): boolean {
     return this.lost || this.reserved.some((start) => text.includes(start));
   }
 

@@ -47,7 +47,7 @@ default_owner_email: gaetan@xeberon.net
 When a PlantUML diagram includes a file that leaves the folders the document may read, or that Markdown OKF Studio cannot check, Markdown OKF Studio SHALL start no process and show a message instead of the picture.
 
 ### Scenario S1 (refusal): Include leaves the workspace folder
-- GIVEN a diagram with an include directive naming ../outside.puml, an absolute path into a sibling folder whose name starts with the workspace folder name, a symbolic link that points out of the folder, a file that itself includes such a path, or a path computed by a function or variable
+- GIVEN a diagram with an include directive naming ../outside.puml, an absolute path into a sibling folder whose name starts with the workspace folder name, a symbolic link that points out of the folder, a file that itself includes such a path, or a path computed by a variable, or by a function other than the ones of S2
 - WHEN the preview is rendered
 - THEN no process is started for that diagram, which shows a message that the include is outside the workspace folder (or is computed and cannot be checked), and a warning is reported
 - AND includes inside the folder, `http(s)` URLs and standard-library names are passed to the process unchanged
@@ -79,6 +79,7 @@ When a PlantUML diagram includes a file that leaves the folders the document may
 | one of the file reads outside the workspace folder listed by the cases of the file-read check (see the verification notes), in the diagram or in an included file | no process is started, and the diagram shows the message that the include is outside the workspace folder, is computed and cannot be checked, or could not be checked |
 | a file read that the check finds and cannot follow, even when it would stay inside | no process is started, and the diagram shows the message that the include is computed and cannot be checked, or could not be checked |
 | a path that holds a variable whose name the diagram builds (`%set_variable_value("$" + $name, ...)`) | refused with the message that the include is computed and cannot be checked; a path that no such name can change is checked as written |
+| an include path that calls a function without parameters, defined once in the diagram, that only returns a written text | checked with that text in place of the call: refused as outside when it leaves the folder, rendered when it stays inside; refused with the message that the include is computed and cannot be checked when the text is in any doubt |
 | ordinary diagrams with procedures, variables, loops, conditions and standard-library names, or with a library kept in the workspace that sets variables by names it builds, that read no file outside the folder | the diagram is rendered |
 | the long hostile lines and texts of the file-read check | checked in linear time |
 
