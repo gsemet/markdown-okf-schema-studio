@@ -4,8 +4,8 @@
  * lib/vocabularies/applicator (properties, patternProperties, additionalProperties) and lib/vocabularies/unevaluated/unevaluatedProperties.ts.
  * The licence texts are in THIRD-PARTY-NOTICES.md at the root of the repository.
  */
-import { markAllProps, markProp, mergeKind } from "./evaluated";
-import { pointerSegment } from "./helpers";
+import { markAllProps, markProp, mergeKind, propSet } from "./evaluated";
+import { fieldValue, pointerSegment } from "./helpers";
 import { RULE_KEYWORDS } from "./ruleNames";
 import { run } from "./kwApplicator";
 import { usePattern } from "./kwValue";
@@ -18,8 +18,7 @@ import type { Check, Compiled, KCtx, KeywordDef } from "./types";
  * the properties each one evaluated.
  */
 
-const schemaKeys = (schema: unknown): string[] =>
-  schema ? Object.keys(schema as object).filter((key) => key !== "__proto__") : [];
+const schemaKeys = (schema: unknown): string[] => (schema ? Object.keys(schema as object) : []);
 
 const properties: KeywordDef = {
   schemaType: "object",
@@ -41,7 +40,7 @@ const properties: KeywordDef = {
     if (subs.length === 0) return undefined;
     return (data, path, rt) => {
       for (const { name, sub } of subs) {
-        const value = (data as Record<string, unknown>)[name];
+        const value = fieldValue(data, name);
         if (value === undefined) continue;
         const before = rt.errors.length;
         run(sub, value, path + pointerSegment(name), rt, undefined);
@@ -81,7 +80,7 @@ const patternProperties: KeywordDef = {
       if (noLoop && !rt.quick) return;
       const start = rt.errors.length;
       // The tracking code creates its set before looking at any key.
-      if (tracked && !mayBeUndefined && ev && ev.props !== true) ev.props ??= {};
+      if (tracked && !mayBeUndefined && ev && ev.props !== true) ev.props ??= propSet();
       let lastValid = true;
       for (const { rx, sub } of entries) {
         lastValid = true;
@@ -149,7 +148,6 @@ const unevaluatedProperties: KeywordDef = {
     const { it } = c;
     const schema = c.schema as unknown;
     const kind = it.props;
-    const raw = it.propsRaw;
     let check: Check | undefined;
     if (kind !== true) {
       const sub: Compiled | undefined =
@@ -159,8 +157,7 @@ const unevaluatedProperties: KeywordDef = {
         if (kind === "dynamic" && set === true) return;
         for (const key in data as object) {
           if (kind === "dynamic") {
-            const looked = set === undefined && !raw && !ev?.propsLost ? {} : (set as Record<string, true>);
-            if (looked?.[key]) continue;
+            if ((set as Record<string, true> | undefined)?.[key]) continue;
           } else if (kind === "static" && set && Object.prototype.hasOwnProperty.call(set, key)) continue;
           const before = rt.errors.length;
           if (schema === false) {

@@ -1,5 +1,14 @@
 # Update Log
 
+## 2026-12-31
+
+### A field named like a built-in member of an object is validated like any other: SwRS-MDOKFSTUDIO-FM-018 S11
+
+Reason: CR-755. The reference validator of the parity test, ajv 8.21, corrected cases the schema interpreter had reproduced from ajv 8.20: a field named `constructor`, `toString` or `__proto__` counted as evaluated or as no duplicate, a `const` or `enum` check of a value holding `toString` or `valueOf` threw, and no keyword beside a passing `$dynamicRef` applied under `not`. The same class of names is fixed where ajv still reads an inherited member: `required`, `properties` and dependencies see only the document's own fields (the reference of the parity test now runs with `ownProperties`), a value holding `constructor` is equal to the same value, and a `$ref`, an anchor or a `format` of such a name is looked up like any other. A key `__proto__` is no longer skipped by `properties`, `patternProperties` and `dependencies` (ajv skips it), and it stays a key when the references of a schema file are resolved (it replaced the prototype of the copy, so the schema was reported invalid). No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-FM-018 (proposed): S11 is new.
+- Verification: test/core/frontmatter/schemaValidatorBuiltinNames.test.ts and test/core/frontmatter/schemaValidatorParity.test.ts.
+
 ## 2026-12-30
 
 ### Documents with context tags or wikilinks render without an error: SwRS-MDOKFSTUDIO-MYST-005 S11, PREVIEW-004 S5

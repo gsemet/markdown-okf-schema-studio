@@ -4,7 +4,7 @@
  * The licence texts are in THIRD-PARTY-NOTICES.md at the root of the repository.
  */
 /** Every keyword the interpreter treats as a rule: a schema object with none of them accepts everything. */
-export const RULE_KEYWORDS: Record<string, true> = {};
+export const RULE_KEYWORDS: Record<string, true> = Object.create(null);
 for (const name of [
   "$dynamicAnchor", "$dynamicRef", "$recursiveAnchor", "$recursiveRef", "$comment", "id", "$ref",
   "maximum", "minimum", "exclusiveMaximum", "exclusiveMinimum", "multipleOf", "maxLength", "minLength",

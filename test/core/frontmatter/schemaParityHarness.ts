@@ -94,6 +94,8 @@ function newAjv(): Ajv2020 {
     allErrors: true,
     addUsedSchema: false,
     strict: false,
+    // A field the document does not hold is absent, `constructor` included (Ajv's default reads it).
+    ownProperties: true,
     // The warning of an unknown format is the one accepted difference: it is not printed.
     logger: false,
     code: { regExp: boundedRegExp as never },

@@ -55,9 +55,15 @@ export function mergeIntoIt(
   return merge;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-FM-018
+/** An empty set of property names: it has no prototype, so `constructor` is in it only once added. */
+export function propSet(): Record<string, true> {
+  return Object.create(null) as Record<string, true>;
+}
+
 export function markProp(ev: Evaluated | undefined, key: string): void {
   if (!ev || ev.props === true) return;
-  ((ev.props ??= {}) as Record<string, true>)[key] = true;
+  ((ev.props ??= propSet()) as Record<string, true>)[key] = true;
 }
 
 export function markAllProps(ev: Evaluated | undefined): void {
@@ -76,7 +82,7 @@ export function markAllItems(ev: Evaluated | undefined): void {
 export function mergeProps(to: Evaluated | undefined, from: Evaluated): void {
   if (!to || to.props === true || from.props === undefined) return;
   if (from.props === true) to.props = true;
-  else Object.assign((to.props ??= {}) as Record<string, true>, from.props);
+  else Object.assign((to.props ??= propSet()) as Record<string, true>, from.props);
 }
 
 export function mergeItems(to: Evaluated | undefined, from: Evaluated): void {

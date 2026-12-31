@@ -19,11 +19,9 @@ export interface ValidationError {
 
 /** What a schema evaluated on the current value, for `unevaluatedProperties` and `unevaluatedItems`. */
 export interface Evaluated {
-  // A plain object on purpose: a key is looked up with its inherited names, as the previous validator did.
+  // The set has no prototype (see `propSet`): a name of a built-in member is in it only once evaluated.
   props?: Record<string, true> | true;
   items?: number | true;
-  // The run-time set of the properties was never created (a condition stopped before its tracking code).
-  propsLost?: true;
 }
 
 /** The state of one top-level validation. */
@@ -69,8 +67,9 @@ export interface Registry {
 
 /** A schema compiled as one unit: the root, a referenced schema or a dynamic anchor. */
 export class Env {
-  refs: Record<string, SchemaObject | boolean | Env> = {};
-  dynamicAnchors: Record<string, true> = {};
+  // Looked up by a name a schema writes: no prototype, so `constructor` is in one only once set.
+  refs: Record<string, SchemaObject | boolean | Env> = Object.create(null);
+  dynamicAnchors: Record<string, true> = Object.create(null);
   validate: ValidateNode | undefined;
   evaluated: { props: Kind; items: Kind } | undefined;
   root: Env;

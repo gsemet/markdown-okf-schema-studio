@@ -68,7 +68,7 @@ function errorsText(errors: ValidationError[]): string {
 }
 
 function run(env: Env, data: unknown): { ok: boolean; errors: ValidationError[] } {
-  const rt: Runtime = { errors: [], quick: false, dynamicAnchors: {} };
+  const rt: Runtime = { errors: [], quick: false, dynamicAnchors: Object.create(null) };
   const ok = (env.validate as NonNullable<Env["validate"]>)(data, "", rt, undefined);
   return { ok, errors: rt.errors };
 }

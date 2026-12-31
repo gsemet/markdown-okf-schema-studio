@@ -119,12 +119,7 @@ function dynamicRef(c: KCtx, text: string): Check {
   const registered = Boolean(it.env.root.dynamicAnchors[anchor]);
   const own = lazyValidate(it.env);
   const call = callUnit(it, it.env, (rt) => (registered ? (rt.dynamicAnchors[anchor] ?? own()) : own()), it.env.isAsync);
-  return (data, path, rt, ev) => {
-    const quick = rt.quick;
-    call(data, path, rt, ev);
-    // The previous validator opened a block it never closed there: nothing after runs in a quick schema.
-    if (quick) return "stop";
-  };
+  return call;
 }
 
 export const refKeywords: Record<string, KeywordDef> = {

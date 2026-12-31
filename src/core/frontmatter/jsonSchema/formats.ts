@@ -22,8 +22,8 @@ interface FormatObject {
   compare?: (a: string, b: string) => number;
 }
 
-// A plain object on purpose: the lookup then behaves as the one the previous validator did.
-const FORMATS: Record<string, unknown> = {};
+// No prototype: `constructor` or `valueOf` is an unknown format like any other.
+const FORMATS: Record<string, unknown> = Object.create(null);
 for (const name of Object.keys(fullFormats)) {
   FORMATS[name] = (fullFormats as unknown as Record<string, unknown>)[name];
 }
@@ -34,7 +34,7 @@ export const formatKeyword: KeywordDef = {
     const name = c.schema as string;
     // The previous validator compiled its meta-schemas without format validation.
     if (c.it.env.meta) return undefined;
-    const def = name === "__proto__" ? undefined : FORMATS[name];
+    const def = FORMATS[name];
     if (!def || def === true) return undefined;
     let type = "string";
     let validate: (data: unknown) => boolean;

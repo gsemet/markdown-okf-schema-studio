@@ -1,6 +1,6 @@
 /*
  * Written for this project from RFC 3986. Its normalisations reproduce what fast-uri 3.1.9
- * (https://github.com/fastify/fast-uri, BSD-3-Clause) does for ajv 8.20.0; no code of fast-uri is copied.
+ * (https://github.com/fastify/fast-uri, BSD-3-Clause) does for ajv 8.21.0; no code of fast-uri is copied.
  * The licence texts are in THIRD-PARTY-NOTICES.md at the root of the repository.
  */
 /**

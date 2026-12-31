@@ -16,7 +16,9 @@ import type { UriParts } from "./uri";
 /**
  * Where a `$ref` points: the identifiers and anchors of a schema, the lookup of a reference and
  * the decision to compile its target on its own or to inline it. It follows the order of
- * resolution of the previous validator, so that the same references resolve, or fail, alike.
+ * resolution of the previous validator, so that the same references resolve, or fail, alike, except
+ * for a name only inherited from Object, such as `constructor`, which finds nothing here. (The
+ * keywords of properties and dependencies also apply a key `__proto__`, which that validator skips.)
  */
 
 type Target = Env | SchemaObject | boolean;
@@ -34,46 +36,17 @@ export function getFullPath(id = "", normalize?: boolean): string {
   return fullPathOf(parseUri(text));
 }
 
-// Plain objects on purpose: they are tested with `in`, as the schema walker did.
-const ARRAY_KEYWORDS: Record<string, true> = { items: true, allOf: true, anyOf: true, oneOf: true };
-const PROPS_KEYWORDS: Record<string, true> = {
-  $defs: true,
-  definitions: true,
-  properties: true,
-  patternProperties: true,
-  dependencies: true,
-};
-const SCHEMA_KEYWORDS: Record<string, true> = {
-  additionalItems: true,
-  items: true,
-  contains: true,
-  additionalProperties: true,
-  propertyNames: true,
-  not: true,
-  if: true,
-  then: true,
-  else: true,
-};
-const SKIP_KEYWORDS: Record<string, true> = {
-  default: true,
-  enum: true,
-  const: true,
-  required: true,
-  maximum: true,
-  minimum: true,
-  exclusiveMaximum: true,
-  exclusiveMinimum: true,
-  multipleOf: true,
-  maxLength: true,
-  minLength: true,
-  pattern: true,
-  format: true,
-  maxItems: true,
-  minItems: true,
-  uniqueItems: true,
-  maxProperties: true,
-  minProperties: true,
-};
+// Sets, so that a schema key named like a built-in member, such as `constructor`, is in none of them.
+const ARRAY_KEYWORDS = new Set(["items", "allOf", "anyOf", "oneOf"]);
+const PROPS_KEYWORDS = new Set(["$defs", "definitions", "properties", "patternProperties", "dependencies"]);
+const SCHEMA_KEYWORDS = new Set([
+  "additionalItems", "items", "contains", "additionalProperties", "propertyNames", "not", "if", "then", "else",
+]);
+const SKIP_KEYWORDS = new Set([
+  "default", "enum", "const", "required", "maximum", "minimum", "exclusiveMaximum", "exclusiveMinimum", "multipleOf",
+  "maxLength", "minLength", "pattern", "format", "maxItems", "minItems", "uniqueItems", "maxProperties",
+  "minProperties",
+]);
 
 type Visit = (sch: SchemaObject, ptr: string, parentPtr: string | undefined) => void;
 
@@ -87,14 +60,14 @@ function traverse(schema: any, ptr: string, visit: Visit, parentPtr?: string): v
   for (const key in schema) {
     const sch = schema[key];
     if (Array.isArray(sch)) {
-      if (key in ARRAY_KEYWORDS) {
+      if (ARRAY_KEYWORDS.has(key)) {
         for (let i = 0; i < sch.length; i++) traverse(sch[i], `${ptr}/${key}/${i}`, visit, ptr);
       }
-    } else if (key in PROPS_KEYWORDS) {
+    } else if (PROPS_KEYWORDS.has(key)) {
       if (sch && typeof sch === "object") {
         for (const prop in sch) traverse(sch[prop], `${ptr}/${key}/${escapePtr(prop)}`, visit, ptr);
       }
-    } else if (key in SCHEMA_KEYWORDS || !(key in SKIP_KEYWORDS)) {
+    } else if (SCHEMA_KEYWORDS.has(key) || !SKIP_KEYWORDS.has(key)) {
       traverse(sch, `${ptr}/${key}`, visit, ptr);
     }
   }
@@ -112,7 +85,8 @@ export function getSchemaRefs(
   const schId = normalizeId(schema.$id || baseId);
   const baseIds: Record<string, string> = { "": schId };
   const pathPrefix = getFullPath(schId, false);
-  const localRefs: Record<string, SchemaObject> = {};
+  // Looked up by reference: no prototype, so `$ref: "constructor"` finds nothing.
+  const localRefs: Record<string, SchemaObject> = Object.create(null);
   const schemaRefs = new Set<string>();
   const ambiguous = (ref: string): Error => new Error(`reference "${ref}" resolves to more than one schema`);
   const checkAmbiguous = (a: unknown, b: unknown, ref: string): void => {
@@ -178,8 +152,10 @@ function getJsonPointer(reg: Registry, parsed: UriParts, env: Env): Env | undefi
   let { baseId, schema } = env;
   for (const part of parsed.fragment.slice(1).split("/")) {
     if (typeof schema === "boolean") return undefined;
-    const partSchema = (schema as SchemaObject)[unescapeFragment(part)];
-    if (partSchema === undefined) return undefined;
+    const name = unescapeFragment(part);
+    const partSchema = (schema as SchemaObject)[name];
+    // A name the schema does not hold, such as `#/$defs/constructor`, leads nowhere.
+    if (partSchema === undefined || !Object.hasOwn(schema as object, name)) return undefined;
     schema = partSchema;
     const schId = typeof schema === "object" && (schema as SchemaObject).$id;
     if (!PREVENT_SCOPE_CHANGE.has(part) && schId) baseId = resolveUrl(baseId, schId);

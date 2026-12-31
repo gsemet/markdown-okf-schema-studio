@@ -5,7 +5,7 @@
  * The licence texts are in THIRD-PARTY-NOTICES.md at the root of the repository.
  */
 import { boundedRegExp } from "../patternGuard";
-import { deepEqual, ucs2Length } from "./helpers";
+import { deepEqual, fieldValue, ucs2Length } from "./helpers";
 import { getSchemaTypes, matchesType } from "./typeCheck";
 import { error } from "./types";
 import type { Check, KCtx, KeywordDef } from "./types";
@@ -76,7 +76,7 @@ function uniqueItems(): KeywordDef {
         let i = list.length;
         if (!(i > 1)) return;
         if (optimize) {
-          const indices: Record<string, unknown> = {};
+          const indices = Object.create(null) as Record<string, unknown>;
           for (; i--; ) {
             let item = list[i] as any; // eslint-disable-line @typescript-eslint/no-explicit-any
             if (!itemTypes.some((t) => matchesType(t, item))) continue;
@@ -110,7 +110,7 @@ function required(): KeywordDef {
       if (names.length === 0) return undefined;
       return (data, path, rt) => {
         for (const name of names) {
-          if ((data as Record<string, unknown>)[name] === undefined) {
+          if (fieldValue(data, name) === undefined) {
             rt.errors.push(
               error(path, "required", `must have required property '${name}'`, { missingProperty: name }),
             );
