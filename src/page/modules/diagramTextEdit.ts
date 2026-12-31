@@ -97,12 +97,16 @@ export function installDiagramTextEdit(
     makeWay(): boolean;
     /** Takes away the pick and its buttons. */
     dropPick(): void;
+    /** The revision of the document the page shows. */
+    revision(): number;
     ask(payload: { line: number; endLine: number; target: DiagramTarget; text: string }, done: (result: HostResult) => void): void;
   },
 ): DiagramTextEdit {
   const { hits } = hooks;
   let pressed: Press | undefined;
   let closedByPress = false;
+  /** The revision a text was written on: until the page shows a later one, its diagrams are out of date. */
+  let outdated: number | undefined;
   let field: Field | undefined;
   let layer: HTMLElement | undefined;
   let stop: (() => void) | undefined;
@@ -113,7 +117,8 @@ export function installDiagramTextEdit(
 
   /** The press at that point, when it is on the label of a box or an arrow that can be edited. */
   const pressAt = (target: Element, x: number, y: number): Press | undefined => {
-    if (hooks.editing() || hooks.busy()) return undefined;
+    // A field opened on the source before the last write could never be saved.
+    if (hooks.editing() || hooks.busy() || hooks.revision() === outdated) return undefined;
     const diagram = diagramUnder(document, target, x, y);
     const root = content();
     // Only a Mermaid diagram written in the document is edited here: no PlantUML one, and no file.
@@ -208,7 +213,9 @@ export function installDiagramTextEdit(
     // Read-only, not disabled: the field keeps the focus, and the keys stay in it.
     open.input.readOnly = true;
     say(open, "");
+    const revision = hooks.revision();
     hooks.ask({ line: open.line, endLine: open.endLine, target: open.target, text }, (result) => {
+      if (result.ok === true && result.unchanged !== true) outdated = revision;
       if (field !== open) return;
       if (result.ok === true) {
         close();

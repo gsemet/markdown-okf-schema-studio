@@ -60,7 +60,7 @@ interface Participant {
   declared?: number;
   /** An `as` that names nothing. */
   unnamed?: number;
-  /** The end of the statement that first names it. */
+  /** The end of the statement that creates it. */
   after?: number;
 }
 
@@ -151,7 +151,7 @@ class Lister {
     return this.reader.text.slice(from, to);
   }
 
-  /** The participant of that name, added where it is first written. */
+  /** The participant of that name, added where a statement that creates it first names it. */
   private mention(span: Span): Participant {
     const name = this.reader.text.slice(...span);
     let participant = this.participants.get(name);
@@ -303,11 +303,10 @@ class Lister {
         this.declare();
         break;
       case "destroy":
-        this.identifier();
-        break;
       case "activate":
       case "deactivate":
-        this.mention(this.identifier().name);
+        // They name a participant, and create none: Mermaid places it where another statement names it.
+        this.identifier();
         break;
       case "box":
       case "loop":

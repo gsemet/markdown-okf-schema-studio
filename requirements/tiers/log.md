@@ -9,6 +9,13 @@ Reason: CR-755. The reference validator of the parity test, ajv 8.21, corrected 
 - SwRS-MDOKFSTUDIO-FM-018 (proposed): S11 is new.
 - Verification: test/core/frontmatter/schemaValidatorBuiltinNames.test.ts and test/core/frontmatter/schemaValidatorParity.test.ts.
 
+### No field on a drawing that is out of date: SwRS-MDOKFSTUDIO-EDIT-142 S4
+
+Reason: CR-753. After a text was written, a double-click before the new render opened a field on the old source, which could never be saved. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-EDIT-142 (proposed): S4 says that no field opens until the page shows the text just written; the criteria give the contrast of the field and of a refusal.
+- Verification: test/page/diagramTextEditInChromium.test.ts and test/session/diagramTextEdit.test.ts.
+
 ## 2026-12-30
 
 ### Documents with context tags or wikilinks render without an error: SwRS-MDOKFSTUDIO-MYST-005 S11, PREVIEW-004 S5

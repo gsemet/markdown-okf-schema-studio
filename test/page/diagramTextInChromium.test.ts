@@ -31,6 +31,7 @@ const HARD = ["a \"b\"", "a ] b [", "a | b", "a; b", "a # b", "a #x; b", "a: b :
   "100%% {yes}", "wrap: it", "`tick`", "a~T~", "o'clock (1)", "one<br/>two", "é 🎉",
   // What reads as Markdown or as a formula.
   "**bold** x", "_it_ y", "(__u__)", "x*y*z", "snake_case", "- item", "* item<br/>- b", "a<br/>---", "- [ ] task", "[link](url)",
+  "\"`md`\"", "\"`one<br/>two`\"", "\"`**md**` x\"",
   "a\\*b\\*", "$$x^2$$", "a $$ b $$", "~~~"];
 
 const POSITIONS: ReadonlyArray<readonly [diagram: string, element: "box" | "arrow", name: string]> = [
@@ -59,6 +60,17 @@ const ADDED: readonly Case[] = [
   { diagram: lines("sequenceDiagram", "  B->>A: x", "  A->>C: y"), element: "box", name: "A", text: "Added Ann" },
   { diagram: lines("sequenceDiagram", "  A->>B: x", "  B-->>C: y", "  participant D"), element: "box", name: "B", text: "Added Bea" },
   { diagram: lines("sequenceDiagram", "  alt ok", "    A->>B: x", "  end", "  B->>A: y"), element: "box", name: "A", text: "Added Al" },
+  // Mermaid creates no participant at `activate`, `deactivate` or `destroy`: it does at the others.
+  { diagram: lines("sequenceDiagram", "  activate B", "  A->>B: x", "  B-->>A: y", "  deactivate B"), element: "box", name: "B", text: "Added active" },
+  { diagram: lines("sequenceDiagram", "  rect rgb(200, 200, 200)", "    activate B", "  end", "  A->>B: x", "  deactivate B"),
+    element: "box", name: "B", text: "Added in rect" },
+  { diagram: lines("sequenceDiagram", "  A->>B: x", "  activate C", "  B->>D: y", "  D->>C: z", "  deactivate C"),
+    element: "box", name: "C", text: "Added later" },
+  { diagram: lines("sequenceDiagram", "  A->>B: x", "  destroy C", "  D->>C: y"), element: "box", name: "C", text: "Added destroyed" },
+  { diagram: lines("sequenceDiagram", "  B->>A: x", "  activate C", "  deactivate C"), element: "box", name: "A", text: "Added beside" },
+  { diagram: lines("sequenceDiagram", "  note over B: x", "  A->>B: y"), element: "box", name: "B", text: "Added in a note" },
+  ...["link B: Docs @ https://a.example", "links B: {\"Docs\": \"https://a.example\"}", "properties B: {\"a\": \"b\"}", "details B: more"]
+    .map((menu): Case => ({ diagram: lines("sequenceDiagram", `  ${menu}`, "  A->>B: x"), element: "box", name: "B", text: "Added menu" })),
   { diagram: lines("classDiagram", "  A --> B", "  A --> C"), element: "box", name: "B", text: "Added B" },
   { diagram: lines("classDiagram", "  A : +int x", "  class B~T~"), element: "box", name: "B", text: "Added generic", drawn: "Added generic<T>" },
   { diagram: lines("stateDiagram-v2", "  s --> t", "  t --> u"), element: "box", name: "t", text: "Added state" },
@@ -118,6 +130,7 @@ test("CR 753 C2 C13: Mermaid draws the typed text, and keeps the order of the bo
   assert.deepEqual(wrong, []);
   cases.forEach(({ diagram }, index) => {
     if (!diagram.startsWith("sequenceDiagram")) return;
+    // The order Mermaid draws once the label is written is the one listed before.
     const listed = readDiagram(diagram)!.drawn.filter(({ element }) => element === "box").map(({ name }) => name);
     assert.deepEqual(drawn[index]!.order, listed, sources[index]);
   });

@@ -83,7 +83,7 @@ function setup(source: string, options: Options = {}) {
     await Promise.all(pending);
   };
   const answers = (): unknown[] => posted.map((message) => [message.type, message.editId, message.ok, message.reason]);
-  return { store, document, preview, ask, answers };
+  return { store, document, preview, posted, ask, answers };
 }
 
 const ok = [["previewDiagramTextEditResult", "diagram-1", true, undefined]];
@@ -147,6 +147,7 @@ test("CR 753 C6: an unchanged text writes nothing", async () => {
   const t = setup(fenced(chart));
   await t.ask(chart, element(chart, "A"), "Old");
   assert.deepEqual(t.answers(), ok);
+  assert.equal(t.posted[0]!.unchanged, true, "the page is told that no render follows");
   assert.deepEqual(t.store.applied, []);
 });
 

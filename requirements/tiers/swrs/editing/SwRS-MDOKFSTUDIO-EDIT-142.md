@@ -100,6 +100,7 @@ When a reader double-clicks a box or a labelled arrow of a Mermaid diagram of th
 | a diagram kept in a `.mmd` file, included content, the old side of a comparison card | no field |
 | a label written over several source lines, or longer than 2000 characters | no field |
 | a popover that holds a reply that is not sent | no field, the reply is kept |
+| a text of a diagram was just written, and the page does not show the document with it yet | no field until the page shows it |
 
 ### Scenario S5 (nominal): Mermaid draws what was typed
 
@@ -147,7 +148,7 @@ In each case the document is left byte for byte. A change elsewhere in the docum
 ### Verification notes
 
 - Method: test. `test/page/diagramTextEditInChromium.test.ts` (S1 to S4), `test/core/comments/diagramTextEdit.test.ts` (S5 to S8), `test/page/diagramTextInChromium.test.ts` (S5, S6, drawn by Mermaid), `test/session/diagramTextEdit.test.ts` (S7, S8), `test/core/protocol/pageToHost.test.ts` (S9) and `test/integration/realInput/diagramTextEdit.ts` (S1, S2, S7, in VS Code).
-- Criteria: Each row of S2, S4, S8 and S9 gives the outcome written; a saved text is the drawn text of the element, the other elements unchanged; the field is over its element within 3 CSS pixels.
+- Criteria: Each row of S2, S4, S8 and S9 gives the outcome written; a saved text is the drawn text of the element, the other elements unchanged; the field is over its element within 3 CSS pixels; the text of the field and of a refusal has a contrast of at least 4.5:1 on its background, in every page theme and on a light and a dark host.
 - Detail: There is no keyboard way to open the field. A participant of a sequence diagram whose name holds a space and has no alias cannot take a label: the save is refused.
 
 ### Related requirements

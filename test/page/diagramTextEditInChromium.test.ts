@@ -16,6 +16,7 @@ import { serializeThreadBlock } from "../../src/core/comments/inFileFormat";
 import { readDiagram } from "../../src/core/comments/readDiagram";
 import { STALE_REQUEST } from "../../src/core/protocol/staleRequest";
 import { appState, callStudio, launchHost, openHostPage, startStudio } from "../host-web/hostPage";
+import { luminanceOf } from "../shared/diagramPictures";
 import { TIMEOUT_MS } from "./chromiumPage";
 
 const lines = (...all: string[]): string => all.join("\n");
@@ -64,7 +65,12 @@ const BOX = "[data-okf-comment-compose]";
 const POPOVER = "[data-okf-comment-popover]";
 const REPLY = "[data-okf-comment-reply-input]";
 
+/** The load hint of the toolbar, and the rows that roll up after it: they move the page. */
+const TOOLBAR_MOVES = "[data-sphinx-preview-toolbar-hint], [data-sphinx-preview-toolbar-animating]";
+
 interface Point { x: number; y: number }
+/** The renders the page has not received yet, while a test holds them back. */
+interface Held { __held?: MessageEvent[] }
 type Identity = { documentId: string; revision: number; requestId: number };
 
 const settle = (frame: Frame): Promise<unknown> => frame.evaluate(() =>
@@ -150,7 +156,8 @@ async function still(frame: Frame, images = 6): Promise<void> {
 }
 
 async function inStudio(t: Parameters<typeof launchHost>[0], mode: "readwrite" | "readonly",
-  run: (page: Page, frame: Frame) => Promise<void>, shown = { text: DOCUMENT, images: 6 }): Promise<void> {
+  run: (page: Page, frame: Frame) => Promise<void>,
+  shown: { text: string; images: number; theme?: "light" | "dark" } = { text: DOCUMENT, images: 6 }): Promise<void> {
   const browser = await launchHost(t);
   if (!browser) return;
   try {
@@ -163,10 +170,20 @@ async function inStudio(t: Parameters<typeof launchHost>[0], mode: "readwrite" |
             (window as unknown as { __identity: unknown }).__identity = data;
           }
         });
+        // Before the listener of the page: a render waits here while a test holds them back.
+        window.addEventListener("message", (event) => {
+          const held = (window as Held).__held;
+          if (!held || (event.data as { type?: unknown } | null)?.type !== "previewContentPatch") return;
+          event.stopImmediatePropagation();
+          held.push(event);
+        });
       });
     });
     try {
-      const frame = await startStudio(page, { text: shown.text, mode, files: { "doc.md": shown.text, "flow.mmd": MMD } });
+      const frame = await startStudio(page, { text: shown.text, mode, theme: shown.theme ?? "light", files: { "doc.md": shown.text, "flow.mmd": MMD } });
+      // The hint starts two frames after the load.
+      await settle(frame);
+      await frame.waitForFunction((moves) => !document.querySelector(moves), TOOLBAR_MOVES, { timeout: TIMEOUT_MS });
       await still(frame, shown.images);
       await run(page, frame);
     } finally {
@@ -188,15 +205,32 @@ async function showComments(page: Page, frame: Frame, shown: boolean): Promise<v
   await settle(frame);
 }
 
+const holdRenders = (frame: Frame): Promise<void> => frame.evaluate(() => { (window as Held).__held = []; });
+const heldRenders = (frame: Frame): Promise<number> => frame.evaluate(() => (window as Held).__held?.length ?? 0);
+const releaseRenders = (frame: Frame): Promise<void> => frame.evaluate(() => {
+  const held = (window as Held).__held ?? [];
+  delete (window as Held).__held;
+  for (const { data, origin, source, ports } of held) {
+    window.dispatchEvent(new MessageEvent("message", { data, origin, source, ports: [...ports] }));
+  }
+});
+
+const fences = (text: string): string[] =>
+  [...text.matchAll(/^```mermaid\n([\s\S]*?)\n```$/gmu)].map((fence) => fence[1]!);
+
 const changes = async (page: Page): Promise<number> => (await appState(page)).changes.length;
 
-/** The document after the next change. */
+/** The document after the next change, once the page shows it. */
 async function changed(page: Page, frame: Frame, before: number, images = 6): Promise<string> {
   for (let step = 0; step < 100; step += 1) {
     const heard = (await appState(page)).changes;
     if (heard.length > before) {
+      const text = heard[heard.length - 1]!;
+      // The render comes after the write: until then the diagrams on the page are the ones before it.
+      await frame.waitForFunction((sources) => sources.every((source) => document.body.textContent!.includes(source)),
+        fences(text), { timeout: TIMEOUT_MS });
       await still(frame, images);
-      return heard[heard.length - 1]!;
+      return text;
     }
     await frame.waitForTimeout(100);
   }
@@ -205,7 +239,7 @@ async function changed(page: Page, frame: Frame, before: number, images = 6): Pr
 
 /** The labels of the `rank`th mermaid fence of a document. */
 const labels = (text: string, rank: number): string[] =>
-  readDiagram([...text.matchAll(/^```mermaid\n([\s\S]*?)\n```$/gmu)][rank]![1]!)!.elements
+  readDiagram(fences(text)[rank]!)!.elements
     .flatMap((element) => element.label ? [element.label.shown] : []);
 
 const evidence = async (frame: Frame, name: string): Promise<void> => {
@@ -462,6 +496,75 @@ test("CR 753 C5: no field in a Studio that cannot write", { timeout: 4 * TIMEOUT
     }
   }));
 
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S4
+test("CR 753 C4: no field opens on the drawing from before the text just written, and one opens on the next drawing",
+  { timeout: 4 * TIMEOUT_MS }, async (t) => inStudio(t, "readwrite", async (page, frame) => {
+    await opened(page, frame, await at(frame, 0, LABELLED), "the arrow");
+    await frame.fill(INPUT, "walk");
+    await holdRenders(frame);
+    await frame.press(INPUT, "Enter");
+    await frame.waitForSelector(FIELD, { state: "detached", timeout: TIMEOUT_MS });
+    assert.equal(await changes(page), 1, "the text is written");
+    await doubleClick(page, frame, await at(frame, 0, BOX_C));
+    assert.equal(await count(frame, FIELD), 0, "no field on a drawing that is out of date");
+    await frame.press("body", "Escape");
+    for (let step = 0; step < 100 && await heldRenders(frame) === 0; step += 1) await frame.waitForTimeout(100);
+    assert.ok(await heldRenders(frame) > 0, "the render was held back");
+    await releaseRenders(frame);
+    await changed(page, frame, 0);
+
+    // On the new drawing the field opens, and what it writes is taken.
+    assert.equal(await opened(page, frame, await at(frame, 0, BOX_C), "box C"), "C");
+    await frame.fill(INPUT, "Third");
+    await frame.press(INPUT, "Enter");
+    const text = await changed(page, frame, 1);
+    assert.ok(labels(text, 0).includes("walk") && labels(text, 0).includes("Third"), text);
+  }));
+
+/** The contrast of the text of `selector` on its own background, both opaque. */
+async function contrast(frame: Frame, selector: string): Promise<number> {
+  const colours = await frame.evaluate((wanted) => {
+    const style = getComputedStyle(document.querySelector(wanted)!);
+    return [style.color, style.backgroundColor];
+  }, selector);
+  for (const colour of colours) assert.match(colour, /^rgb\(/u, `${selector}: an opaque colour`);
+  const [dark, light] = colours.map(luminanceOf).sort((a, b) => a - b);
+  return (light! + 0.05) / (dark! + 0.05);
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S8
+test("CR 753 C6: the field and the reason of a refusal are readable in every page theme, on a light and a dark host",
+  { timeout: 8 * TIMEOUT_MS }, async (t) => {
+    for (const theme of ["light", "dark"] as const) {
+      await inStudio(t, "readwrite", async (page, frame) => {
+        const modes: string[] = [];
+        const poor: string[] = [];
+        for (let turn = 0; turn < 4; turn += 1) {
+          const mode = await frame.evaluate(() => document.documentElement.getAttribute("data-sphinx-preview-theme-mode") ?? "");
+          modes.push(mode);
+          await opened(page, frame, await at(frame, 0, BOX_A), `${theme} host, ${mode} page`);
+          await frame.fill(INPUT, "");
+          await frame.press(INPUT, "Enter");
+          await frame.waitForSelector(REASON, { timeout: TIMEOUT_MS });
+          // Whatever colour transition the theme change started is over.
+          await frame.waitForFunction(() => document.getAnimations().every((one) => one.playState !== "running"),
+            undefined, { timeout: TIMEOUT_MS });
+          for (const selector of [REASON, INPUT]) {
+            const ratio = await contrast(frame, selector);
+            if (ratio < 4.5) poor.push(`${theme} host, ${mode} page, ${selector}: ${ratio.toFixed(2)}`);
+          }
+          await escape(frame);
+          await frame.dispatchEvent("[data-sphinx-preview-theme-toggle]", "click");
+          await frame.waitForFunction((last) => document.documentElement.getAttribute("data-sphinx-preview-theme-mode") !== last,
+            mode, { timeout: TIMEOUT_MS });
+          await still(frame, 1);
+        }
+        assert.deepEqual([...modes].sort(), ["cream", "current", "dark", "white"]);
+        assert.deepEqual(poor, []);
+      }, { text: lines("# Colours", "", fenced(FLOW), ""), images: 1, theme });
+    }
+  });
+
 const TWIN = fenced(lines("flowchart TD", "  A[Alpha] --> B"));
 const TWINS = lines("# Twins", "", TWIN, "", "Between.", "", TWIN, "");
 
@@ -499,8 +602,6 @@ const TWIN_MESSAGES = lines("# Twin messages", "", fenced(PINGS), "");
 test("CR 753 C5: a twin message that moved onto the place of the edited one is not written",
   { timeout: 4 * TIMEOUT_MS }, async (t) => inStudio(t, "readwrite", async (page, frame) => {
     const second = readDiagram(PINGS)!.elements.filter((one) => one.element === "arrow")[1]!.name;
-    // The header of a short page closes a moment after its diagram stands still, and moves it.
-    await frame.waitForTimeout(1000);
     assert.equal(await opened(page, frame, await at(frame, 0, `g.message[data-id="${second}"] > text`), "the second ping"), "ping");
     await frame.fill(INPUT, "Typed");
     // One message before both: the first ping now stands where the second one stood.

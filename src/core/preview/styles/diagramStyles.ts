@@ -110,7 +110,7 @@ export const DIAGRAM_STYLES = `/* Diagrams of registered kinds: one drawn image,
   padding: 3px 6px;
   border: 1px solid var(--studio-focusBorder, #007fd4);
   background: var(--studio-input-background, var(--studio-editor-background, Field));
-  color: var(--studio-input-foreground, inherit);
+  color: var(--studio-input-foreground, var(--studio-editor-foreground, FieldText));
   font: inherit;
   text-align: center;
 }
@@ -119,8 +119,8 @@ export const DIAGRAM_STYLES = `/* Diagrams of registered kinds: one drawn image,
   margin-top: 2px;
   padding: 3px 6px;
   border: 1px solid var(--studio-inputValidation-errorBorder, #be1100);
-  background: var(--studio-inputValidation-errorBackground, var(--studio-editorWidget-background, Field));
-  color: var(--studio-editorWidget-foreground, var(--studio-editor-foreground, inherit));
+  background: var(--studio-editorWidget-background, var(--studio-editor-background, Field));
+  color: var(--studio-editorWidget-foreground, var(--studio-editor-foreground, FieldText));
   font-size: 0.9em;
 }
 

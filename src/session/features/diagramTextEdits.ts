@@ -26,7 +26,7 @@ export class DiagramTextEditController {
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-142
   // @implements_req SwRS-MDOKFSTUDIO-EDIT-009
   private async handle(preview: PreviewSession, message: PageMessageOf<"previewDiagramTextEdit">): Promise<void> {
-    const answer = (result: { ok: true } | { ok: false; reason: string }): void =>
+    const answer = (result: { ok: true; unchanged?: boolean } | { ok: false; reason: string }): void =>
       this.manager.requests.postHostResult(preview, message, result);
     if (preview.edits.active) {
       answer({ ok: false, reason: EDIT_OPEN });
@@ -49,8 +49,12 @@ export class DiagramTextEditController {
         answer({ ok: false, reason: plan.refused });
         return;
       }
-      const applied = plan.edits.length === 0
-        || await applyWrittenEdits(this.manager.host.documents, document, plan.edits, { ownUndoStep: true });
+      if (plan.edits.length === 0) {
+        // No render follows: the page must not wait for one.
+        answer({ ok: true, unchanged: true });
+        return;
+      }
+      const applied = await applyWrittenEdits(this.manager.host.documents, document, plan.edits, { ownUndoStep: true });
       answer(applied ? { ok: true } : { ok: false, reason: NOT_APPLIED });
     } catch (error) {
       // A read-only file rejects with its reason (see `applyWrittenEdits`).
