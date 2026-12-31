@@ -37,9 +37,16 @@ const read = <T>(page: Page, action: (frame: Frame) => Promise<T>): Promise<T> =
 
 const row = (name: string): string => `tr[data-okf-field="${name}"]`;
 
+/** The text of the element of `selector` in this frame, trimmed. */
+const textIn = async (frame: Frame, selector: string): Promise<string> =>
+  (await frame.locator(selector).allTextContents()).join("\n").trim();
+
 /** The text of the element of `selector` in the page, trimmed. */
-const textOf = (page: Page, selector: string): Promise<string> =>
-  read(page, async (frame) => (await frame.locator(selector).allTextContents()).join("\n").trim());
+const textOf = (page: Page, selector: string): Promise<string> => read(page, (frame) => textIn(frame, selector));
+
+/** The request id of the render this frame shows. */
+const requestIdIn = (frame: Frame): Promise<string | null> =>
+  frame.evaluate(() => document.documentElement.getAttribute("data-sphinx-preview-request-id"));
 
 const waitForText = (page: Page, selector: string, expected: string): Promise<string> =>
   waitForState(`${selector} to read ${JSON.stringify(expected)}`,
@@ -109,23 +116,30 @@ type WalkWindow = Window & { walkMark?: string; walkSeen?: Appearance };
 async function showsAChangedValueBeforeTheNextRender(page: Page): Promise<void> {
   await withPreviewOf(GROUP, { "release.md": slowDocument(RELEASE_FRONTMATTER) }, "release.md", async (source) => {
     await waitForText(page, value("owner"), "platform");
-    const renderIdentity = (): Promise<string | null> => read(page, (frame) =>
-      frame.evaluate(() => document.documentElement.getAttribute("data-sphinx-preview-request-id")));
     // The next render waits until the table has been read: how long a render takes decides nothing.
     // A second render of the open can still be on its way, so the renders are held in the step that
     // finds the page showing the last one: no render can change `before` once it is read.
+    // From the hold to the release the page is read through the frame taken here, never through
+    // `read`: it accepts only a page that shows the host's latest version and request, which a held
+    // render does not bring. A page loaded again loses the mark and the observer set below.
     let hold: ReturnType<typeof holdRendersForTests> | undefined;
-    await waitForState("an idle preview, its next renders then held", () => {
+    let taken: Frame | undefined;
+    await waitForState("an idle preview, its next renders then held", async () => {
+      const loads = previewState()?.htmlAssignments;
+      taken = await read(page, async (frame) => frame);
       const state = previewState();
-      if (showsCurrentRender(source, state) && !state?.deferredWorkPending) hold = holdRendersForTests();
+      if (showsCurrentRender(source, state) && !state?.deferredWorkPending && state?.htmlAssignments === loads) {
+        hold = holdRendersForTests();
+      }
       return state;
     }, () => hold !== undefined);
     const held = hold!;
+    const shown = taken!;
     try {
-      const before = await renderIdentity();
+      const before = await requestIdIn(shown);
       assert.ok(before, "the page shows no render");
       // The page records its render and its mark in the change that brings the new value.
-      await read(page, (frame) => frame.evaluate(() => {
+      await shown.evaluate(() => {
         const walk = window as WalkWindow;
         walk.walkMark = "set before the edit";
         const observer = new MutationObserver(() => {
@@ -138,18 +152,20 @@ async function showsAChangedValueBeforeTheNextRender(page: Page): Promise<void> 
           observer.disconnect();
         });
         observer.observe(document.body, { subtree: true, childList: true, characterData: true });
-      }));
+      });
 
       await replaceInDocument(source, "owner: platform", "owner: documentation");
 
-      await waitForText(page, value("owner"), "documentation");
-      const seen = await read(page, (frame) => frame.evaluate(() => (window as WalkWindow).walkSeen));
+      await waitForState('the owner to read "documentation" before the render',
+        () => textIn(shown, value("owner")), (text) => text === "documentation");
+      const seen = await shown.evaluate(() => (window as WalkWindow).walkSeen);
       assert.ok(seen, "the page was loaded again when the value changed");
       assert.equal(seen.render, before, "the table changed after the document was rendered again");
       assert.equal(seen.mark, "set before the edit");
       await waitForState("a render to be held", () => held.held(), (count) => count > 0);
       held.release();
-      const after = await waitForState("the render of the edit", renderIdentity, (render) => render !== before);
+      const after = await waitForState("the render of the edit", () => read(page, requestIdIn),
+        (render) => render !== before);
       console.log(`FM-001 S2 in VS Code: render ${before} before the edit and ${seen.render} when the new value `
         + `appeared, then ${after}`);
     } finally {

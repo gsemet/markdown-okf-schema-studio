@@ -9,6 +9,7 @@ import * as vscode from "vscode";
 import { webviewFrames } from "../../shared/webviewFrames";
 import { waitFor, withCurrentFrame } from "../realInput/harness";
 import { step } from "../stepWatchdog";
+import { windowFocusReport } from "../windowFocus";
 import { waitForState } from "./support";
 
 export const CONTENT = "#sphinx-myst-preview-content";
@@ -52,13 +53,33 @@ export const showsText = (page: Page, text: string): Promise<string> =>
 
 /** The cursor at the start of a line (1-based) of the text editor in the first column, which holds the keyboard. */
 export async function typeAt(page: Page, document: vscode.TextDocument, line: number): Promise<void> {
-  const editor = await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
   const at = new vscode.Position(line - 1, 0);
-  editor.selection = new vscode.Selection(at, at);
-  editor.revealRange(new vscode.Range(at, at));
-  await vscode.commands.executeCommand("workbench.action.focusActiveEditorGroup");
-  await waitFor("the text editor to hold the keyboard", () =>
-    page.evaluate(() => globalThis.document.activeElement?.closest(".monaco-editor") !== null));
+  const ask = async (): Promise<void> => {
+    const editor = await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+    editor.selection = new vscode.Selection(at, at);
+    editor.revealRange(new vscode.Range(at, at));
+    await vscode.commands.executeCommand("workbench.action.focusActiveEditorGroup");
+  };
+  await ask();
+  // A preview that has just opened reports its focus 250 ms late and takes the keyboard back:
+  // ask again until the editor has held it for longer than that.
+  let since: number | undefined;
+  try {
+    await waitFor("the text editor to hold the keyboard", async () => {
+      const held = vscode.window.tabGroups.activeTabGroup.viewColumn === vscode.ViewColumn.One
+        && await page.evaluate(() => globalThis.document.activeElement?.closest(".monaco-editor") != null);
+      if (!held) {
+        since = undefined;
+        await ask();
+        return false;
+      }
+      since ??= Date.now();
+      return Date.now() - since >= 500;
+    });
+  } catch (error) {
+    const report = await windowFocusReport(page).catch((failure: unknown) => `no focus report: ${String(failure)}`);
+    throw new Error(`${String(error)} ${report}`);
+  }
 }
 
 export type Path = readonly [name: string, walk: (page: Page) => Promise<void>];

@@ -13,6 +13,7 @@ import * as vscode from "vscode";
 import type { WindowKind } from "../../shared/acceptanceCampaign";
 import { closeAllEditors, openSidePreview, waitFor } from "../realInput/harness";
 import { step } from "../stepWatchdog";
+import { typeAt } from "./previewWalk";
 import { prepareWorkbench } from "./support";
 
 export const windowKind: WindowKind = "trusted";
@@ -139,16 +140,6 @@ async function preview(page: Page, folder: Folder, name: string, title: string):
   await shows(page, title);
   await ready(page);
   return document;
-}
-
-/** Puts the reader's cursor at the start of a line of the text editor, with the keyboard in it. */
-async function typeAt(page: Page, source: vscode.TextDocument, line: number): Promise<void> {
-  const editor = await vscode.window.showTextDocument(source, vscode.ViewColumn.One);
-  const at = new vscode.Position(line - 1, 0);
-  editor.selection = new vscode.Selection(at, at);
-  await vscode.commands.executeCommand("workbench.action.focusActiveEditorGroup");
-  await waitFor("the text editor to hold the keyboard", () =>
-    page.evaluate(() => document.activeElement?.closest(".monaco-editor") !== null));
 }
 
 // @accepts_req StRS-MDOKFSTUDIO-WORK-002#S1
