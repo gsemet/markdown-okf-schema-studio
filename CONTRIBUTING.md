@@ -631,7 +631,9 @@ required `checks` job: `ci-security`,
 `ci-static` (in the four jobs above), `ci-equality`, `ci-visual` (in four jobs:
 Playwright/Chromium against a mock host, and in part 1 then the page tests that need Chromium, run
 with `STUDIO_REQUIRE_CHROMIUM=1` so that a Chromium that cannot start fails them; the `static` jobs
-have no Chromium and skip those tests; their report is under `out/reports/breakout/`. The table and
+have no Chromium and skip those tests; their report is under `out/reports/breakout/`. The page tests of the
+`.puml` diagrams, long ones, run with Chromium required in part 2 (`test:breakout-2`, report under
+`out/reports/breakout-2/`). The table and
 code block breakout width tests assert the widths and the owner's verdicts on Windows, the
 reference, and are report-only on Linux CI: they print the widths and the verdicts and name each
 difference from Windows, and never fail on one. The tests of the aligned-float layout, of the style

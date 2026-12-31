@@ -11,8 +11,8 @@ import { SHIPPED } from "../page/editEqualityCorpus";
 /**
  * The scope list of the visual stage (`scripts/visual-scope-paths.txt`) covers everything the stage
  * imports. The stage is `npm run bundle` (`node esbuild.mjs`), `visual:render`
- * (`out/test/visual/renderFixtures.js`), `capture.py`, the page tests of `test:breakout` and the use
- * case walks of `test:walks` (every `test/walks/*.test.ts`); this test bundles each entry with esbuild (every package left external) and reads the repository files
+ * (`out/test/visual/renderFixtures.js`), `capture.py`, the page tests of `test:breakout` and
+ * `test:breakout-2` and the use case walks of `test:walks` (every `test/walks/*.test.ts`); this test bundles each entry with esbuild (every package left external) and reads the repository files
  * of the metafile. A file that no entry of the list covers fails the test, with the entry it came from.
  * The list of the equality tests (`scripts/equality-scope-paths.txt`) holds their shipped documents
  * and itself.
@@ -107,11 +107,11 @@ function webHostBuild(): BuildOptions {
   return { ...options, alias };
 }
 
-/** The `test:breakout` files of package.json (`out/test/page/<name>.test.js` is `test/page/<name>.test.ts`). */
-function breakoutTests(): string[] {
-  const script = (JSON.parse(read("package.json")) as { scripts: Record<string, string> }).scripts["test:breakout"];
+/** The files a page test script of package.json lists (`out/test/page/<name>.test.js` is `test/page/<name>.test.ts`). */
+function breakoutTests(name: "test:breakout" | "test:breakout-2"): string[] {
+  const script = (JSON.parse(read("package.json")) as { scripts: Record<string, string> }).scripts[name];
   const files = [...script.matchAll(/out\/(test\/[\w./-]+)\.js\b/gu)].map((match) => `${match[1]}.ts`);
-  assert.ok(files.length > 0, "test:breakout lists its files");
+  assert.ok(files.length > 0, `${name} lists its files`);
   return files;
 }
 
@@ -193,7 +193,8 @@ test("the scope list covers every repository file that the visual stage imports"
   const entries: { name: string; options: BuildOptions }[] = [
     ...COVERED_BUILDS.map((item) => ({ name: `${item.entry} (esbuild.mjs)`, options: item.options })),
     { name: "test/visual/renderFixtures.ts (visual:render)", options: nodeOptions("test/visual/renderFixtures.ts") },
-    ...breakoutTests().map((file) => ({ name: `${file} (test:breakout)`, options: nodeOptions(file) })),
+    ...(["test:breakout", "test:breakout-2"] as const).flatMap((script) =>
+      breakoutTests(script).map((file) => ({ name: `${file} (${script})`, options: nodeOptions(file) }))),
     ...walkTests().map((file) => ({ name: `${file} (test:walks)`, options: nodeOptions(file) })),
     { name: "src/host-web/index.ts (bundle:web-host)", options: webHostBuild() },
     ...BUILD_TOOLS.map((file) => ({ name: `${file} (build tool)`, options: { entryPoints: [file], platform: "node" as const } })),
@@ -233,7 +234,7 @@ const READ_WITHOUT_IMPORT: Record<string, string> = {
   "test/visual/external-img/markdown-logo.png": "capture_layout_checks.py reads it (the figures reach external-img/ with a relative path)",
   "test/visual/capture.py": "`uv run python test/visual/capture.py` is the last step of test:visual",
   "test/visual/merge_parts.py": "ci-visual runs it to merge the parts",
-  "package.json": "npm runs the scripts that start the stage, test:breakout names its files and the walk bench reads the save key binding",
+  "package.json": "npm runs the scripts that start the stage, test:breakout and test:breakout-2 name their files and the walk bench reads the save key binding",
   "test/integration/fixtures/acceptance/trust-security/offline.md": "test/walks/bench.ts reads the fixtures of a walk",
   "package-lock.json": "npm ci installs the packages the bundles import",
   "pyproject.toml": "uv installs the Python groups of the capture drivers",
