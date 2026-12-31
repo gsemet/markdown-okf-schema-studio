@@ -6,6 +6,7 @@
  */
 import { mergeEvaluated, mergeIntoIt, mergeItems, mergeProps } from "./evaluated";
 import type { Merge } from "./evaluated";
+import { fieldValue } from "./helpers";
 import { error } from "./types";
 import type { Check, Compiled, Evaluated, It, KCtx, KeywordDef, Runtime } from "./types";
 
@@ -184,10 +185,6 @@ const ifKeyword: KeywordDef = {
       const ifOk = inQuick(rt, () => run(ifSub, data, path, rt, ifScratch));
       rt.errors.length = start;
       if (ev && ifScratch) {
-        const isObject = typeof data === "object" && data !== null && !Array.isArray(data);
-        if (ifSub.props === "dynamic" && !ifSub.propsRaw && ifScratch.props === undefined && isObject) {
-          ev.propsLost = true;
-        }
         if (!clauseProps) mergeProps(ev, ifScratch);
         if (!clauseItems) mergeItems(ev, ifScratch);
       }
@@ -242,10 +239,6 @@ const propertyNames: KeywordDef = {
   },
 };
 
-function has(data: unknown, key: string): boolean {
-  return (data as Record<string, unknown>)[key] !== undefined;
-}
-
 function dependencyMessage(deps: string[], property: string): string {
   return `must have ${deps.length === 1 ? "property" : "properties"} ${deps.join(", ")} when property ${property} is present`;
 }
@@ -257,9 +250,9 @@ function propertyDeps(keyword: string, deps: Record<string, string[]>): Check | 
   if (Object.keys(deps).length === 0) return undefined;
   return (data, path, rt) => {
     for (const [property, list] of entries) {
-      if (!has(data, property)) continue;
+      if (fieldValue(data, property) === undefined) continue;
       for (const dep of list) {
-        if ((data as Record<string, unknown>)[dep] === undefined) {
+        if (fieldValue(data, dep) === undefined) {
           rt.errors.push(
             error(path, keyword, dependencyMessage(list, property), {
               property,
@@ -284,7 +277,7 @@ function schemaDeps(c: KCtx, deps: Record<string, unknown>): Check | undefined {
   if (items.length === 0) return undefined;
   return (data, path, rt, ev) => {
     for (const { property, sub, merged } of items) {
-      if (!has(data, property)) continue;
+      if (fieldValue(data, property) === undefined) continue;
       const before = rt.errors.length;
       const { ok, scratch } = runBranch(sub, merged, data, path, rt, ev);
       if (ok && scratch && ev) mergeEvaluated(ev, scratch);
@@ -308,10 +301,10 @@ function combine(...checks: Array<Check | undefined>): Check | undefined {
 const dependencies: KeywordDef = {
   schemaType: "object",
   build(c: KCtx): Check | undefined {
-    const props: Record<string, string[]> = {};
-    const schemas: Record<string, unknown> = {};
+    // No prototype: writing the key `__proto__` must add it, not replace the prototype.
+    const props: Record<string, string[]> = Object.create(null);
+    const schemas: Record<string, unknown> = Object.create(null);
     for (const key in c.schema as object) {
-      if (key === "__proto__") continue;
       const value = (c.schema as Record<string, unknown>)[key];
       if (Array.isArray(value)) props[key] = value as string[];
       else schemas[key] = value;

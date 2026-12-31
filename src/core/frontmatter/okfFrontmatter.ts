@@ -318,11 +318,8 @@ export function resolveSchemaRefs(
     if (keys.length === 1 && keys[0] === "$ref" && typeof record.$ref === "string") {
       return inlineRef(record.$ref);
     }
-    const result: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(record)) {
-      result[key] = walk(value);
-    }
-    return result;
+    // `fromEntries` keeps a key `__proto__` as a key; an assignment would set the copy's prototype.
+    return Object.fromEntries(Object.entries(record).map(([key, value]) => [key, walk(value)]));
   };
   return walk(schema) as Record<string, unknown>;
 }

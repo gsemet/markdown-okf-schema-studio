@@ -34,11 +34,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## ajv 8.20.0 (MIT)
+## ajv 8.20.0 and 8.21.0 (MIT)
 
 Source: https://github.com/ajv-validator/ajv. Used for: the behaviour, error texts, order of errors,
 schema resolution and tracking of evaluated properties that the interpreter in
-`src/core/frontmatter/jsonSchema/` reproduces, and the code it derives from (see its file headers).
+`src/core/frontmatter/jsonSchema/` reproduces (8.21.0 with its `ownProperties` option, except that
+a name only inherited from Object is never found and a written `__proto__` is not ignored), and the
+code it derives from 8.20.0 (see its file headers).
 
 ```text
 The MIT License (MIT)
@@ -93,7 +95,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## fast-deep-equal 3.1.3 (MIT)
+## fast-deep-equal 3.1.5 (MIT)
 
 Source: https://github.com/epoberezkin/fast-deep-equal. Used for: the deep equality of
 `src/core/frontmatter/jsonSchema/helpers.ts`.

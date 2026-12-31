@@ -37,13 +37,17 @@ scenarios:
   title: Marked name cell in edit mode
 - id: S10
   title: Marked rows in a forced preview mode
+- id: S11
+  title: Built-in member names and dynamic references
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/core/frontmatter/frontmatterValidate.ts
 - src/core/frontmatter/jsonSchema/build.ts
+- src/core/frontmatter/jsonSchema/evaluated.ts
 - src/core/frontmatter/jsonSchema/formats.ts
+- src/core/frontmatter/jsonSchema/helpers.ts
 - src/core/frontmatter/jsonSchema/index.ts
 - src/core/frontmatter/jsonSchema/keywords.ts
 - src/core/frontmatter/jsonSchema/kwApplicator.ts
@@ -62,6 +66,7 @@ tested_in_files:
 - test/core/frontmatter/propertiesTable.test.ts
 - test/core/frontmatter/schemaInterpreterEvalFree.test.ts
 - test/core/frontmatter/schemaValidator.holes.test.ts
+- test/core/frontmatter/schemaValidatorBuiltinNames.test.ts
 - test/core/frontmatter/schemaValidatorParity.test.ts
 - test/core/preview/fieldIssueStyles.test.ts
 - test/visual/scenarioDefinitions2.ts
@@ -143,8 +148,24 @@ When the frontmatter is validated against its schema, Markdown OKF Studio SHALL 
 - WHEN the preview is rendered
 - THEN the name, its background and the underline of the value take their colours from the palette of the mode, whatever the VS Code theme: the background is as light or as dark as the page, the name has a contrast of at least 3:1 against what is painted behind it, and the row looks the same on both VS Code themes
 
+### Scenario S11 (boundary): Built-in member names and dynamic references
+
+| Input | Outcome |
+| --- | --- |
+| a schema with unevaluatedProperties and a document with an undeclared field named constructor, toString, valueOf, hasOwnProperty or __proto__ | the field is judged like any other undeclared field |
+| a const or an enum, and a value holding a field named toString or valueOf | the value is compared field by field: a different value is reported, an equal one is not, and the check does not stop |
+| uniqueItems on a list of strings that holds __proto__ twice | the duplicate is reported |
+| a not holding a $dynamicRef that passes and a const | the const is applied too |
+| a required, or a dependency, naming constructor, toString, valueOf, hasOwnProperty or __proto__, and a document without that field | the field is missing: required and a dependency on it report it, and its own dependencies are not triggered |
+| a property declared with one of these names, and a document without that field | no value is checked and no violation is reported |
+| a const, an enum or uniqueItems comparing two values that hold the same object in a field named constructor | the two values are equal |
+| a $ref naming a definition the schema does not hold, such as #/$defs/constructor | the reference cannot be resolved, like any missing one |
+| an $anchor, a $dynamicAnchor or a format named after a built-in member, or an anchor written under dependentSchemas of a property of such a name | the anchor is found like any other and the format is ignored like any unknown one |
+| a schema file declaring __proto__ under properties, patternProperties, dependencies, dependentRequired or dependentSchemas, and a document writing that field | the schema loads and the rule applies to the field, like to any other name |
+
 ### Verification notes
 
+- Method: test/core/frontmatter/schemaValidatorBuiltinNames.test.ts, and the comparison with the reference validator in test/core/frontmatter/schemaValidatorParity.test.ts (built-in member names and dynamic references).
 - Method: test/core/frontmatter/okfFrontmatter.test.ts (violations mark their field rows; 2020-12 keywords and formats, probed against the analysis; missing required field; closed schema; strict setting; cases without an issue).
 - Method: test/core/frontmatter/propertiesTable.test.ts, test T25 `the section flags a schema that forbids additional properties` (closed schema, section flag; cases without an issue, flag absent).
 - Method: test/integration/previewEditing.test.ts (closed schema).
