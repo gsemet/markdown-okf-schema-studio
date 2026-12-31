@@ -216,6 +216,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
     busy: () => editingBusy() || !modeAllowsReadingWrites(state.studioMode),
     makeWay: () => commentThreads.makeWay(),
     dropPick: () => diagramPick?.drop(),
+    revision: () => context.revision,
     ask: (payload, done) => hostRequests.ask("previewDiagramTextEdit", payload, { timeoutMs: 20000 }, done),
   });
   // An open field of a diagram text counts too: no new comment then.

@@ -85,6 +85,10 @@ test("CR 753 C1 C13: every written form of a sequence label", async () => {
       "  participant A@{ \"type\": \"database\", \"alias\": \"New text\" }\n  A->>A: hi"],
     ["box A", "  participant A@{ \"type\": \"database\" }\n  A->>A: hi", "  participant A@{ \"type\": \"database\" } as New text\n  A->>A: hi"],
     ["box B", "  A->>B: hi\n  B-->>A: ho", "  A->>B: hi\n  participant B as New text\n  B-->>A: ho"],
+    // `activate` creates no participant: the label is written after the statement that does.
+    ["box B", "  activate B\n  A->>B: hi\n  deactivate B", "  activate B\n  A->>B: hi\n  participant B as New text\n  deactivate B"],
+    ["box B", "  rect red\n    activate B\n  end\n  A->>B: hi", "  rect red\n    activate B\n  end\n  A->>B: hi\n  participant B as New text"],
+    ["box B", "  link B: Docs @ url\n  A->>B: hi", "  link B: Docs @ url\n  participant B as New text\n  A->>B: hi"],
     ["arrow A>B", "  A->>B: Old words", "  A->>B: New text"],
     ["arrow A>B", "  A->>+B:wrap:Old", "  A->>+B:wrap:New text"],
     ["arrow A>B#2", "  A->>B: one\n  A->>B: two", "  A->>B: one\n  A->>B: New text"],
@@ -125,7 +129,7 @@ test("CR 753 C1 C13: every written form of a class, state and ER label", async (
 
 /** What the grammars give a meaning to. */
 const HARD = ["a \"b\"", "a ] b [", "a | b", "a; b", "a # b", "a #x; b", "a: b :: c:", "end", "x --> y", "<b>&amp;</b>", "a\\nb",
-  "100%% {yes}", "wrap: it", "`tick`", "a~T~", "o'clock (1)", "one<br/>two", "é 🎉"];
+  "100%% {yes}", "wrap: it", "`tick`", "\"`md`\"", "a~T~", "o'clock (1)", "one<br/>two", "é 🎉"];
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S5
 test("CR 753 C2: a grammar character is written so that the diagram reads it back, or is refused", async () => {
@@ -172,7 +176,12 @@ test("CR 753 C2: what a state or an ER diagram reads as Markdown, and a formula 
     ["box A", "  A[Old]", "  A[#36;#36;x#36;#36; **y** - z]", "$$x$$ **y** - z"],
     ["box A", "  A[Old]", "  A[\"~~~\"]", "~~~"],
   ]);
-  await each("sequenceDiagram", [["arrow A>B", "  A->>B: go", "  A->>B: #36;#36;x#36;#36;", "$$x$$"]]);
+  await each("sequenceDiagram", [
+    ["arrow A>B", "  A->>B: go", "  A->>B: #36;#36;x#36;#36;", "$$x$$"],
+    ["arrow A>B", "  A->>B: go", "  A->>B: #quot;`md`\"", "\"`md`\""],
+    ["box A", "  participant A as Old\n  A->>A: hi", "  participant A as #quot;`md`\"\n  A->>A: hi", "\"`md`\""],
+  ]);
+  await each("classDiagram", [["arrow A>B", "  A --> B : uses", "  A --> B : #quot;`md`\"", "\"`md`\""]]);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S8

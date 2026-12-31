@@ -8,6 +8,9 @@
 
 import type { Span } from "./diagramSource";
 
+/** The longest new label the page sends (CR 753). */
+export const MAX_DIAGRAM_TEXT_LENGTH = 2000;
+
 /**
  * The grammar position of a label. `node`: the text of a flowchart shape or between the bars of a
  * link; `link`: the text inside a link; `yaml`: a value of an `@{…}` block, its quotes included;
@@ -15,9 +18,6 @@ import type { Span } from "./diagramSource";
  * `state`: after the colon of a state diagram; `title`: inside the `"…"` of a state declaration;
  * `string`: inside another `"…"`; `er`: an ER name or role.
  */
-/** The longest new label the page sends (CR 753). */
-export const MAX_DIAGRAM_TEXT_LENGTH = 2000;
-
 export type LabelSyntax = "node" | "link" | "yaml" | "message" | "alias" | "relation" | "state" | "title" | "string" | "er";
 
 /** Where a label is written, or where one is written for a box that shows its id. */
@@ -177,6 +177,9 @@ function erText(source: string, place: LabelPlace, text: string): string {
 /** A sequence text that starts as a wrapping mark is one: its colon is written as an entity. */
 const unwrapped = (text: string): string => text.replace(/^(:?(?:no)?wrap):/i, "$1#58;").replace(/^:((?:no)?wrap)/i, "#58;$1");
 
+/** An unquoted text that starts as a Markdown string is one, whose quotes are not drawn. */
+const unmarkdown = (text: string): string => text.replace(/^"(?=`)/, "#quot;");
+
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-142
 /** What is written over the span of `place` so that Mermaid draws `text` there. */
 export function writtenLabel(source: string, place: LabelPlace, text: string): string {
@@ -197,7 +200,10 @@ export function writtenLabel(source: string, place: LabelPlace, text: string): s
       break;
     case "message":
     case "alias":
-      written = unwrapped(entities(text, FORBIDDEN[syntax], old));
+      written = unmarkdown(unwrapped(entities(text, FORBIDDEN[syntax], old)));
+      break;
+    case "relation":
+      written = unmarkdown(entities(text, FORBIDDEN.relation, old));
       break;
     default:
       // In a state diagram two colons, or one at an end, would not be read as text.
