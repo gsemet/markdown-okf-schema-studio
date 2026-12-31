@@ -246,13 +246,86 @@ Should these two buttons look the same?
 -->
 ````
 
-Where the markers go. Around words of a paragraph, a heading, a table cell, a list item, a quote or
-an admonition, the markers go right around them. A marker never begins a line of text: a passage that
-starts at the first character of a line (a list item, a table row, a line of a note) has its start
-marker at the end of the line of text before it, before any trailing spaces or backslash, which is the
-header row for the first body row of a table. The first line of a note or an alert with no title is
-the exception: its start marker goes on a line of its own just before the container, never after
-`:::{note}` or `> [!NOTE]`, where it would take the place of the title or stop the alert. A marker
+A thread on one box, arrow or group of a Mermaid flowchart, sequence, class, state or ER diagram (a
+`mermaid` fence, a `{mermaid}` directive that holds its source, or a `.mmd` file shown by a `{mermaid}`
+directive, an image link alone in its paragraph or a figure), or of a PlantUML sequence, class, state,
+component, use case or deployment diagram (a `plantuml` fence, or a `{plantuml}` or `{uml}` directive
+that holds its source, or a `.puml` file shown by such a directive with a path, an image link alone in
+its paragraph or a figure). The diagram holds no marker: the markers
+stand around the whole block that writes it or names its file, and one `target` element, before the
+first message, names the element. `diagram` is the rank of the diagram among the diagrams between the
+markers (1 for one diagram; a diagram file counts, an empty directive does not), `element` is `box`,
+`arrow` or `subgraph`, `id` is the id the source writes (a flowchart subgraph written without one and
+a sequence `box` have none; an arrow has one only when a flowchart writes `e1@-->`), and an arrow also
+has `from` and `to`, the ids of its two ends. A box is a node, a participant, a class, a simple state
+or an entity; an arrow is a link, a message, a relation, a transition or a relationship; a `subgraph`
+is a subgraph, a sequence `box` with a title or colour, a `namespace` or a composite state. Notes,
+sequence blocks and the start, end, choice, fork and join points of a state diagram take none. In
+PlantUML, a box is also a component, a use case or a node without braces, a `subgraph` a frame with
+braces, and no arrow has an `id`; notes, `return`, points, ports, what an include or a macro writes,
+a class `diamond`, the outer frame of `namespace N.sub` and a relation cut by an association class
+take none. The body
+is the source of the element without what the attributes say (`[Review]`, `-->|yes|`, a subgraph
+title; `as Alice` of a participant, `: Hello` with the colon of a labelled arrow, the link of a bare
+one; the id of a box written with no label), with `&`, `<` and `>` escaped, and `start` and `end` are the `line:column` of its
+first and last character, counted from 1 in the source of the diagram, without its fence (in a `.mmd`
+or `.puml` file, in the file, from its line 1).
+
+````markdown
+<!-- COMMENT:t_9c8d7e6f:start -->
+
+```mermaid
+flowchart LR
+  A[Request] --> B[Review]
+  B -->|yes| C[Merge]
+```
+
+<!-- COMMENT:t_9c8d7e6f:end -->
+
+<!-- COMMENT:t_9c8d7e6f:thread
+<target kind="diagram" diagram="1" element="box" id="B" start="2:19" end="2:26">
+[Review]
+</target>
+<comment id="c_1f2e3d4c" name="Ada" date="2026-12-25T13:00:00.000Z">
+Who reviews here?
+</comment>
+-->
+````
+
+Two threads in a row, the second on the first item of a list that follows the first thread:
+
+````markdown
+The <!-- COMMENT:t_1a2b3c4d:start -->first words<!-- COMMENT:t_1a2b3c4d:end --> are firm.
+
+<!-- COMMENT:t_1a2b3c4d:thread
+<comment id="c_1a2b3c4d" name="Ada" date="2026-12-11T13:00:00.000Z">
+Are they?
+</comment>
+-->
+
+- <!-- COMMENT:t_5e6f7a8b:start -->
+  Second item<!-- COMMENT:t_5e6f7a8b:end -->
+
+<!-- COMMENT:t_5e6f7a8b:thread
+<comment id="c_5e6f7a8b" name="Bo" date="2026-12-11T14:00:00.000Z">
+And this one?
+</comment>
+-->
+````
+
+Where the markers go. The end marker is right after the last selected character. A start marker
+never begins a line of text followed by text, and goes where the word allows. A word that does not
+open its line: right before it. A word after a sign of its line: right after the sign, on the same
+line (`## <!-- COMMENT:t_1a2b3c4d:start -->Title`, the first pipe of a table row, the box of a task
+item written with two spaces after it, a word of a note's or card's title). A word that opens a line of
+text (a paragraph, a quote, a note or alert body, a later paragraph of an item): the marker alone on
+the line above it, in the same block, with the prefix of that line (under `:::{note}` and its option
+lines, under `> [!NOTE]`, after the `> `). The first word of a list item or of a footnote: the marker
+alone after the item's mark or the footnote's (`2. <!-- COMMENT:t_1a2b3c4d:start -->`), the text
+moving to the next line, indented to the item's text (example below). A word that opens a line
+continuing the paragraph above: the marker at the end of the line before, before any trailing spaces
+or backslash. The same holds after a thread block: a start marker is never written on the line of the
+`-->` that closes it, but on a line of its own before the block it opens. A marker
 never goes inside a code span, a role, inline math, an image, a URL (`<https://...>`, bare or an
 email address) or an `<img>` tag: a passage that starts or ends in one takes the whole construct,
 with its marker just outside it: before the first character of the construct (the opening backtick,
@@ -444,7 +517,8 @@ encoding:
 
 ### Vega treemap
 
-The `treemap` transform; each category takes a palette colour:
+The `treemap` transform; each category takes a palette colour. Text on a coloured mark needs its own
+colour, so the labels set `fill`:
 
 ````markdown
 ```vega
@@ -485,12 +559,15 @@ marks:
         x: {field: x0, offset: 6}
         y: {field: y0, offset: 14}
         text: {field: name}
+        fill: {value: black}
 ```
 ````
 
 ### Vega tree
 
-The `tree` transform and `linkpath`; the links take the muted colour:
+The `tree` transform and `linkpath`; the links take the muted colour. Nodes drawn with `x` and `y`
+swapped, as here, need the same swap in `linkpath`. The label of a node with children sits above it,
+so no link crosses it:
 
 ````markdown
 ```vega
@@ -513,7 +590,13 @@ data:
     source: tree
     transform:
       - {type: treelinks}
-      - {type: linkpath, orient: horizontal, shape: diagonal}
+      - type: linkpath
+        orient: horizontal
+        shape: diagonal
+        sourceX: source.y
+        sourceY: source.x
+        targetX: target.y
+        targetY: target.x
 marks:
   - type: path
     from: {data: links}
@@ -531,10 +614,13 @@ marks:
     from: {data: tree}
     encode:
       enter:
-        x: {field: y, offset: 10}
+        x: {field: y}
         y: {field: x}
+        dx: {signal: "datum.children ? 0 : 10"}
+        dy: {signal: "datum.children ? -10 : 0"}
+        align: {signal: "datum.children ? 'center' : 'left'"}
+        baseline: {signal: "datum.children ? 'bottom' : 'middle'"}
         text: {field: name}
-        baseline: {value: middle}
 ```
 ````
 

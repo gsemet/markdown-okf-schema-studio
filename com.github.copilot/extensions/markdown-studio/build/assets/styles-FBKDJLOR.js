@@ -874,7 +874,9 @@ html[data-sphinx-preview-block-editing="true"] .sphinx-preview-insert-point .sph
   display: none;
 }
 
-.sphinx-preview-move-status {
+/* The reason of a refused move, and of a refused file drop (features/fileDrop.ts). */
+.sphinx-preview-move-status,
+.sphinx-preview-drop-notice {
   position: absolute;
   left: 4.2em;
   top: -0.9em;
@@ -888,6 +890,12 @@ html[data-sphinx-preview-block-editing="true"] .sphinx-preview-insert-point .sph
   font-size: 0.85em;
 }
 
+/* The bar of an empty document holds the "Start writing" button: the drop notice goes under it. */
+.sphinx-preview-insert-point--start .sphinx-preview-drop-notice {
+  left: 0;
+  top: 100%;
+}
+
 /* The delete button: the down arrow ends at 2.6em (1.2em + its 1.4em width). */
 .sphinx-preview-insert-point button.sphinx-preview-delete {
   left: 2.6em;
@@ -895,6 +903,17 @@ html[data-sphinx-preview-block-editing="true"] .sphinx-preview-insert-point .sph
 
 html[data-sphinx-preview-block-editing="true"] .sphinx-preview-insert-point .sphinx-preview-delete {
   display: none;
+}
+
+/* In front of a horizontal rule, the buttons end above the zone where the rule takes clicks. A glyph's text box is
+   taller than such a button and takes the pointer too, so it is cut at the outer edge of the border (1px past the
+   padding box); the bottom padding lifts the glyph, which would else reach that edge. */
+.sphinx-preview-insert-point[data-sphinx-before-rule] button.sphinx-preview-move,
+.sphinx-preview-insert-point[data-sphinx-before-rule] button.sphinx-preview-delete {
+  height: 0.8em;
+  padding-bottom: 0.14em;
+  overflow: clip;
+  overflow-clip-margin: 1px;
 }
 
 [data-okf-blank-runs] {
@@ -3184,6 +3203,30 @@ main#sphinx-myst-preview-content[data-okf-aligned-float]::before {
   padding-inline-start: 2em;
 }
 
+/* The indent of a list is on its own starting side. An item of the other direction (an Arabic item
+   in an English list) has its bullet on the other side, so it gets the indent there too. The lists of
+   the properties table draw their own dash inside the item. */
+#sphinx-myst-preview-content :is(ul, ol):not(.okf-list-preview):dir(ltr) > li:dir(rtl),
+#sphinx-myst-preview-content :is(ul, ol):not(.okf-list-preview):dir(rtl) > li:dir(ltr) {
+  margin-inline-start: 2em;
+}
+
+/* A block that stays left-to-right in a right-to-left item (code, a table) stays on the left too. An
+   aligned figure or picture keeps its own margins: the gap between a float and the text beside it. */
+#sphinx-myst-preview-content li:dir(rtl) > [dir="ltr"]:where(:not(:is(img, figure):is(.align-left, .align-right))) {
+  margin-right: auto;
+}
+
+#sphinx-myst-preview-content li:dir(rtl) > img[dir="ltr"] {
+  display: block;
+}
+
+/* Code and formulas read left to right in right-to-left text too, else their punctuation moves. */
+#sphinx-myst-preview-content :is(pre, code, .math, .math-inline, .math-display):dir(rtl) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
 #sphinx-myst-preview-content li {
   margin: 0.2em 0;
 }
@@ -3201,7 +3244,8 @@ main#sphinx-myst-preview-content[data-okf-aligned-float]::before {
 #sphinx-myst-preview-content input.myst-checkbox {
   width: 1em;
   height: 1em;
-  margin: 0 0.35em 0 0;
+  margin: 0;
+  margin-inline-end: 0.35em;
   vertical-align: -0.125em;
   accent-color: var(--studio-focusBorder, #007fd4);
   cursor: pointer;
@@ -3228,7 +3272,8 @@ main#sphinx-myst-preview-content[data-okf-aligned-float]::before {
   box-sizing: border-box;
   width: 1em;
   height: 1em;
-  margin: 0 0.35em 0 0;
+  margin: 0;
+  margin-inline-end: 0.35em;
   vertical-align: -0.125em;
   border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
   border-radius: 50%;
@@ -3801,6 +3846,120 @@ html[data-okf-incoming-changes="false"] [data-sphinx-preview-sbs-toggle] {
   cursor: pointer;
 }
 
+/* The highlights of the elements of a diagram, in a layer of their own: a box or a subgraph has
+   the border of a frame, an arrow a wide stroke along its line, and its label. */
+[data-okf-comment-elements] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 4;
+}
+
+[data-okf-comment-element] {
+  position: absolute;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+[data-okf-comment-element="box"],
+[data-okf-comment-element="subgraph"] {
+  border: 4px solid var(--studio-editor-findMatchHighlightBackground, rgba(234, 92, 0, 0.33));
+}
+
+[data-okf-comment-element="box"][data-okf-comment-resolved="true"],
+[data-okf-comment-element="subgraph"][data-okf-comment-resolved="true"] {
+  border: 2px dotted var(--studio-descriptionForeground, currentColor);
+}
+
+/* A press beside the line of an arrow goes to what is under it. */
+[data-okf-comment-element="arrow"] {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+[data-okf-comment-element="arrow"] svg {
+  position: absolute;
+  max-width: none;
+  overflow: visible;
+}
+
+[data-okf-comment-element="arrow"] path {
+  fill: none;
+  stroke: var(--studio-editor-findMatchHighlightBackground, rgba(234, 92, 0, 0.33));
+  stroke-width: 12px;
+  pointer-events: stroke;
+}
+
+[data-okf-comment-element="arrow"] rect {
+  fill: var(--studio-editor-findMatchHighlightBackground, rgba(234, 92, 0, 0.33));
+  pointer-events: all;
+}
+
+[data-okf-comment-element="arrow"][data-okf-comment-resolved="true"] path {
+  stroke: var(--studio-descriptionForeground, currentColor);
+  stroke-width: 2px;
+  stroke-dasharray: 2 3;
+}
+
+[data-okf-comment-element="arrow"][data-okf-comment-resolved="true"] rect {
+  fill: none;
+  stroke: var(--studio-descriptionForeground, currentColor);
+  stroke-width: 2px;
+  stroke-dasharray: 2 3;
+  vector-effect: non-scaling-stroke;
+}
+
+[data-okf-comment-element]:focus-visible {
+  outline: 2px solid var(--studio-focusBorder, Highlight);
+}
+
+/* The outline of an element of a diagram under the pointer, or picked: it takes no press, so the
+   click goes to the drawing or to the highlight under it. */
+[data-okf-comment-pick] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+[data-okf-comment-pick-outline] {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+[data-okf-comment-pick-outline="box"],
+[data-okf-comment-pick-outline="subgraph"] {
+  border: 2px dotted var(--studio-focusBorder, #007fd4);
+}
+
+[data-okf-comment-pick-outline="arrow"] {
+  overflow: hidden;
+}
+
+[data-okf-comment-pick-outline="arrow"] svg {
+  position: absolute;
+  max-width: none;
+  overflow: visible;
+}
+
+[data-okf-comment-pick-outline="arrow"] path,
+[data-okf-comment-pick-outline="arrow"] rect {
+  fill: none;
+  stroke: var(--studio-focusBorder, #007fd4);
+  stroke-width: 2px;
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+
+html[data-sphinx-preview-comments="off"] [data-okf-comment-elements],
+html[data-okf-show-comments="false"] [data-okf-comment-elements],
+html[data-sphinx-preview-comments="off"] [data-okf-comment-pick],
+html[data-okf-show-comments="false"] [data-okf-comment-pick],
 html[data-sphinx-preview-comments="off"] [data-okf-comment-frames],
 html[data-okf-show-comments="false"] [data-okf-comment-frames],
 html[data-sphinx-preview-comments="off"] [data-okf-comment-drafts],
@@ -4010,6 +4169,12 @@ html[data-okf-comment-text-dragging] [data-okf-comment-popover] {
   visibility: hidden;
 }
 
+/* While a grip is dragged the pointer reads the text under it, not the grip that follows it (a grip is
+   outside the block, so its place under the pointer would read as a pointer outside the block). */
+html[data-okf-comment-text-dragging] span[data-okf-comment-text-grip] {
+  pointer-events: none;
+}
+
 /* While a grip is dragged the popover leaves the code under it to be seen and read by the pointer. */
 html[data-okf-grip-dragging],
 html[data-okf-grip-dragging] * {
@@ -4148,6 +4313,7 @@ html[data-okf-frame-dragging] [data-okf-comment-popover] {
 }
 
 [data-okf-comment-compose] [data-okf-comment-actions],
+[data-okf-comment-popover] [data-okf-comment-actions],
 [data-okf-comment-popover] [data-okf-comment-reply] {
   display: flex;
   flex-wrap: wrap;
@@ -4159,6 +4325,13 @@ html[data-okf-frame-dragging] [data-okf-comment-popover] {
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px solid var(--studio-editorWidget-border, rgba(128, 128, 128, 0.4));
+}
+
+/* The popover of a thread that is gone starts with the reply: no message above it to separate. */
+[data-okf-comment-popover] [data-okf-comment-reply]:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 
 [data-okf-comment-popover] [data-okf-comment-reply] textarea {
@@ -4176,6 +4349,7 @@ html[data-okf-frame-dragging] [data-okf-comment-popover] {
 }
 
 [data-okf-comment-compose] button,
+[data-okf-comment-popover] [data-okf-comment-actions] button,
 [data-okf-comment-popover] [data-okf-comment-reply] button,
 [data-okf-comment-popover] [data-okf-comment-discard] button {
   padding: 2px 10px;
@@ -4188,6 +4362,8 @@ html[data-okf-frame-dragging] [data-okf-comment-popover] {
 }
 
 [data-okf-comment-compose] button[data-okf-comment-compose-save],
+[data-okf-comment-compose] button[data-okf-comment-select-again],
+[data-okf-comment-popover] button[data-okf-comment-select-again],
 [data-okf-comment-popover] button[data-okf-comment-reply-send] {
   background: var(--studio-button-background);
   color: var(--studio-button-foreground);
@@ -4224,6 +4400,8 @@ html[data-okf-frame-dragging] [data-okf-comment-popover] {
   color: var(--studio-button-foreground);
 }
 
+/* Why a comment or a reply was not written: the text stays above it, to edit or to place again. */
+[data-okf-comment-compose] [data-okf-comment-error],
 [data-okf-comment-popover] [data-okf-comment-action-error],
 [data-okf-comment-popover] [data-okf-comment-error] {
   flex: 1 1 100%;
@@ -4399,6 +4577,9 @@ html[data-sphinx-preview-edit-mode="on"] #sphinx-myst-preview-content .okf-html-
 /* Read mode: the nested list of links; a document without headings shows nothing. */
 #sphinx-myst-preview-content nav.okf-toc { margin: 0.6em 0; }
 #sphinx-myst-preview-content nav.okf-toc ul { margin: 0.2em 0; padding-inline-start: 1.4em; }
+/* An entry of the other direction than its list has its bullet on the other side. */
+#sphinx-myst-preview-content nav.okf-toc ul:dir(ltr) > li:dir(rtl),
+#sphinx-myst-preview-content nav.okf-toc ul:dir(rtl) > li:dir(ltr) { margin-inline-start: 1.4em; }
 #sphinx-myst-preview-content nav.okf-toc.okf-toc--empty { display: none; }
 
 /* Edit mode shows the block like an admonition, titled with its literal marker; the list is not
@@ -4875,27 +5056,11 @@ html[data-sphinx-preview-theme-mode="white"] #sphinx-myst-preview-content :not(p
   margin-inline: auto;
 }
 
-/*
- * Where Mermaid measures a diagram before the page shows it as an image (see mermaidFont.ts). The
- * policy blocks Mermaid's own style sheet here, so this rule gives the labels the font and size
- * the image draws them with, and nothing of the page (inherited size, line height, spacing).
- * Hidden, out of the flow and off screen: it only lives while Mermaid draws. A node label is a
- * paragraph, and the image gives it no margin (Mermaid's own sheet: \`p { margin: 0 }\`): without
- * the same here the browser's paragraph margin is measured into the label box, which then is
- * taller than the text it holds and the text sits off the middle of its shape.
- */
-.myst-mermaid-measure {
-  all: initial;
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: -100000px;
-  visibility: hidden;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Ubuntu, "Helvetica Neue", Arial, sans-serif;
-  font-size: 20px;
-}
-
-.myst-mermaid-measure p {
-  margin: 0;
+@media (forced-colors: active) {
+  #sphinx-myst-preview-content .myst-mermaid-image {
+    forced-color-adjust: none;
+    background: var(--studio-editor-background);
+  }
 }
 
 #sphinx-myst-preview-content details.myst-mermaid-source {
@@ -5136,6 +5301,45 @@ html[data-sphinx-preview-theme-mode="white"] #sphinx-myst-preview-content :not(p
 #sphinx-myst-preview-content .myst-diagram-file-message {
   color: var(--studio-errorForeground, #f14c4c);
   font-style: italic;
+}
+
+/* The field over a box or an arrow of a diagram whose text is edited, outside the content. */
+[data-okf-diagram-text] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 1050;
+}
+
+[data-okf-diagram-text-field] {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+[data-okf-diagram-text-field] > input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 3px 6px;
+  border: 1px solid var(--studio-focusBorder, #007fd4);
+  background: var(--studio-input-background, var(--studio-editor-background, Field));
+  color: var(--studio-input-foreground, var(--studio-editor-foreground, FieldText));
+  font: inherit;
+  text-align: center;
+}
+
+[data-okf-diagram-text-reason] {
+  margin-top: 2px;
+  padding: 3px 6px;
+  border: 1px solid var(--studio-inputValidation-errorBorder, #be1100);
+  background: var(--studio-editorWidget-background, var(--studio-editor-background, Field));
+  color: var(--studio-editorWidget-foreground, var(--studio-editor-foreground, FieldText));
+  font-size: 0.9em;
+}
+
+[data-okf-diagram-text-reason][hidden] {
+  display: none;
 }
 
 
