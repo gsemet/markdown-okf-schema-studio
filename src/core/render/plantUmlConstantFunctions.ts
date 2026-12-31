@@ -10,7 +10,7 @@ import { type PlantUmlWords } from "./plantUmlWords";
 
 const TEXT = '"([\\w./-]+)"';
 /** A function without parameters: its first line, or the whole of it with its text. */
-const FUNCTION_LINE = new RegExp(`^[ \\t]*!function[ \\t]+([A-Za-z_]\\w*)\\(\\)[ \\t]*(?:!?return[ \\t]+${TEXT})?[ \\t]*$`, "u");
+const FUNCTION_LINE = new RegExp(`^[ \\t]*!function[ \\t]+([A-Za-z_]\\w*)\\(\\)[ \\t]*(?:!?return[ \\t]+${TEXT}[ \\t]*)?$`, "u");
 const RETURN_LINE = new RegExp(`^[ \\t]*!return[ \\t]+${TEXT}[ \\t]*$`, "u");
 const END_LINE = /^[ \t]*!endfunction[ \t]*$/u;
 /** A path of plain names, some of them called without an argument. */

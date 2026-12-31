@@ -153,7 +153,7 @@ function includeNames(argument: string): string[] {
   return first === second ? [first] : [first, second];
 }
 
-const themeFolder = (argument: string): string => unquoted(argument.trim()).replace(/[\\/]+$/u, "");
+const themeFolder = (argument: string): string => unquoted(argument.trim()).replace(/(?<![\\/])[\\/]+$/u, "");
 
 /** The part of an include or theme argument that says whether it names the standard library. */
 const libraryArgument = (argument: string): string =>
