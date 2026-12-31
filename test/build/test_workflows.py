@@ -344,7 +344,9 @@ def _ci_visual(tmp_path: Path, part: str, red: str = "", recipe: str = "ci-visua
 
 
 PART_1_CALLS = ["npm run test:visual -- --part 1 chromium=", "npm run test:breakout chromium=1"]
-PART_2_CALLS, PART_3_CALLS, PART_4_CALLS = ([f"npm run test:visual -- --part {n} chromium="] + ["npm run test:walks chromium=1"] * (n == 3) for n in (2, 3, 4))
+# The Chromium tests a part runs after its visual scenarios.
+PART_2_CALLS, PART_3_CALLS, PART_4_CALLS = ([f"npm run test:visual -- --part {n} chromium="] + [f"npm run {script} chromium=1" for script in after]
+                                            for n, after in ((2, ["test:breakout-2"]), (3, ["test:walks"]), (4, [])))
 MERGE_CALL = "uv run --no-sync --group docs python test/visual/merge_parts.py"
 
 
@@ -382,10 +384,13 @@ def test_ci_visual_runs_the_table_breakout_width_tests_with_chromium_required(
         for name in ("tableBreakout", "codeBlockBreakout", "codeBlockRightMargin", "gfmLayoutInChromium", "alignedFloatLayout", "commentRestyle", "insertHoverInChromium", "blockEditorInChromium", "frameReadsInChromium", "readerScrollInChromium", "ownScrollInChromium", "findBarReadsInChromium",
                      "longPageInChromium", "commentThreadActionInChromium", "renderWorkerInChromium", "standaloneFrameInChromium",
                      "standaloneEnginesInChromium", "standaloneThemeInChromium", "contentPatchDeltaInChromium", "figureSizesInChromium", "editCostInChromium", "commentEscapeInChromium", "percentCommentLineInChromium", "rawCopyChromeInChromium",
-                     "flowchartElementsInChromium", "diagramElementsInChromium", "diagramPickInChromium", "diagramTypesInChromium", "diagramTextInChromium", "diagramTextEditInChromium", "plantUmlTiesInChromium", "plantUmlPickInChromium", "plantUmlDrawnByHostInChromium", "plantUmlFileInChromium", "localPathsInChromium",
+                     "flowchartElementsInChromium", "diagramElementsInChromium", "diagramPickInChromium", "diagramTypesInChromium", "diagramTextInChromium", "diagramTextEditInChromium", "plantUmlTiesInChromium", "plantUmlPickInChromium", "plantUmlDrawnByHostInChromium", "localPathsInChromium",
                      "stickyBandInChromium", "themeHostsInChromium", "tocColumnInChromium", "toolbarPlaceInChromium", "listDirectionInChromium", "dropNoticeInChromium")]
     chromium_files += [f"out/test/host-web/{name}.test.js" for name in ("studioInChromium", "hostBridgeInChromium", "fieldUndoInChromium", "longPageInChromium", "commentThenEditInChromium", "commentEscapeInChromium", "findReplaceInChromium")]
     assert scripts["test:breakout"].endswith(" ".join(chromium_files))
+    # Part 2 runs the `.puml` page tests, which part 1 therefore does not: each Chromium file runs once.
+    assert scripts["test:breakout-2"] == ("npm run bundle:web-host && node scripts/node-test.mjs breakout-2 "
+                                          "out/test/page/plantUmlFileInChromium.test.js")
     # The walks run by `test:walks` alone: no walk file anywhere in `test:breakout`.
     assert "out/test/walks" not in scripts["test:breakout"]
     assert scripts["test:equality"].startswith("npm run bundle:web-host && ") and "editEquality" not in scripts["test:breakout"]
@@ -396,8 +401,9 @@ def test_ci_visual_runs_the_table_breakout_width_tests_with_chromium_required(
 
 
 # @tests_req SwRS-MDOKFSTUDIO-DELIV-035#S5
-def test_ci_visual_runs_every_step_and_fails_when_one_is_red(tmp_path: Path) -> None:
-    result, calls = _ci_visual(tmp_path, "", red="--part 1")
+@pytest.mark.parametrize("red", ["--part 1", "test:breakout-2"])
+def test_ci_visual_runs_every_step_and_fails_when_one_is_red(tmp_path: Path, red: str) -> None:
+    result, calls = _ci_visual(tmp_path, "", red=red)
     assert calls == [*PART_1_CALLS, *PART_2_CALLS, *PART_3_CALLS, *PART_4_CALLS, MERGE_CALL]
     assert result.returncode == 1 and "ci-visual: FAILED" in result.stderr
 

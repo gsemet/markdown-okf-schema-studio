@@ -15,6 +15,14 @@ Reason: CR-753. After a text was written, a double-click before the new render o
 
 - SwRS-MDOKFSTUDIO-EDIT-142 (proposed): S4 says that no field opens until the page shows the text just written; the criteria give the contrast of the field and of a refusal.
 - Verification: test/page/diagramTextEditInChromium.test.ts and test/session/diagramTextEdit.test.ts.
+
+### Part 2 of the visual stage runs the page tests of the `.puml` diagrams: SwRS-MDOKFSTUDIO-DELIV-035 S5
+
+Reason: CR-734. Its `.puml` page tests made the CI job `visual` pass its 12 minute limit. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-DELIV-035 (proposed): S5, `just ci-visual 2` also runs `test/page/plantUmlFileInChromium.test.ts`, with Chromium required, and part 1 no longer does.
+- Verification: test/build/test_workflows.py and test/build/visualScope.test.ts.
+
 ### An element of a PlantUML diagram kept in a .puml file takes a comment: SwRS-MDOKFSTUDIO-REVIEW-087 to REVIEW-091, DIAG-036
 
 Reason: CR-734. A `.puml` file took a comment on the whole diagram only. No approved requirement changes: StRS-MDOKFSTUDIO-REVIEW-002 already says "a Mermaid or PlantUML box-and-arrow diagram".
