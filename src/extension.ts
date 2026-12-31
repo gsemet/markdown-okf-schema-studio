@@ -21,6 +21,7 @@ export {
   holdEditSourcesForTests,
   holdBlockEditAppliesForTests,
   holdLinkEnrichmentForTests,
+  holdRendersForTests,
   listCitationKeysForTests,
   listDocumentTargetsForTests,
   pinPreviewForTests,

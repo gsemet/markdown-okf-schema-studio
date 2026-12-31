@@ -4,8 +4,12 @@ import * as path from "node:path";
 import type { Page } from "playwright-core";
 import * as vscode from "vscode";
 
-import { COMMAND_ID, disposeActivePreviewForTests, getActivePreviewForTests } from "./extensionApi";
+import {
+  COMMAND_ID, disposeActivePreviewForTests, getActivePreviewForTests, getActivePreviewPanelForTests,
+  previewGroupUnlocksSettledForTests,
+} from "./extensionApi";
 import { connectWorkbench, MOD, openSidePreview, typeText, waitFor as waitForState, withCurrentFrame } from "./realInput/harness";
+import { windowFocusReport } from "./windowFocus";
 
 async function waitFor(description: string, predicate: () => boolean | Promise<boolean>): Promise<void> {
   await waitForState(description, predicate, 20_000);
@@ -31,9 +35,65 @@ async function waitForHighlights(page: Page, expected: readonly string[]): Promi
     === JSON.stringify(expected));
 }
 
+/**
+ * Closes the preview, then every editor. The group of a closed preview is unlocked with focus
+ * commands that run after the close: waited for, or they take the focus from the next keys.
+ */
 async function closeEverything(): Promise<void> {
   disposeActivePreviewForTests();
+  await previewGroupUnlocksSettledForTests();
   await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+}
+
+/** Where the focus is, for the message of an action that did not happen. */
+async function focusState(page: Page): Promise<string> {
+  return `active tab group column ${vscode.window.tabGroups.activeTabGroup.viewColumn}, `
+    + `preview panel active: ${getActivePreviewPanelForTests()?.active}; `
+    + await windowFocusReport(page).catch((error: unknown) => `no focus report: ${String(error)}`);
+}
+
+/**
+ * Runs an action that goes to the focused part of the window (Ctrl+S, `undo`) on the source editor
+ * of `source`. A preview webview can report its focus late and take it back, and the action is then
+ * lost: until `done()`, show the editor, wait until it has the focus, act, and do it all again when
+ * nothing happened after a moment, within one timeout. An action is never asked once `done()` holds.
+ */
+async function actInSourceEditor(
+  page: Page,
+  source: vscode.TextDocument,
+  description: string,
+  act: () => PromiseLike<unknown>,
+  done: () => boolean,
+): Promise<void> {
+  const deadline = Date.now() + 20_000;
+  let lastError: unknown = "none";
+  // False once the time is up or the predicate throws; what it threw is kept for the timeout below.
+  const within = (ms: number, predicate: () => boolean | Promise<boolean>): Promise<boolean> =>
+    waitForState(description, async () => {
+      try {
+        return await predicate();
+      } catch (error) {
+        lastError = error;
+        throw error;
+      }
+    }, Math.max(0, Math.min(ms, deadline - Date.now()))).then(() => true, () => false);
+  const hasFocus = async (): Promise<boolean> =>
+    vscode.window.tabGroups.activeTabGroup.viewColumn === vscode.ViewColumn.One
+    && await page.evaluate(() => document.activeElement?.closest(".monaco-editor") != null);
+  let asked = 0;
+  while (!done()) {
+    if (Date.now() >= deadline) {
+      throw new Error(`Timed out waiting for ${description} (asked ${asked} times, last error: ${String(lastError)}); `
+        + await focusState(page));
+    }
+    await vscode.window.showTextDocument(source, { viewColumn: vscode.ViewColumn.One, preserveFocus: false });
+    await vscode.commands.executeCommand("workbench.action.focusActiveEditorGroup");
+    if (await within(2_000, hasFocus) && !done()) {
+      await act();
+      asked += 1;
+      await within(2_000, done);
+    }
+  }
 }
 
 /** The thread written in the document itself. */
@@ -87,8 +147,8 @@ async function keepsThreadsOnTheirText(page: Page, directory: string): Promise<v
   assert.equal(fs.readFileSync(sidecarPath, "utf8"), initial);
 
   // A save writes nothing to the comments file; the page keeps the threads on their moved lines.
-  await page.keyboard.press(`${MOD}+s`);
-  await waitFor("the document to be saved", () => !document.isDirty);
+  await actInSourceEditor(page, document, "the document to be saved",
+    () => page.keyboard.press(`${MOD}+s`), () => !document.isDirty);
   await pause(700);
   assert.equal(fs.readFileSync(sidecarPath, "utf8"), initial, "a save writes no comments file");
   assert.deepEqual([liveLines().t1, liveLines().t2], [4, 7]);
@@ -122,8 +182,7 @@ async function keepsAThreadOnALineWithARole(directory: string): Promise<void> {
   await vscode.commands.executeCommand(COMMAND_ID);
   await waitFor("the role thread", () => getActivePreviewForTests()?.comments.last?.length === 1);
   assert.equal(getActivePreviewForTests()?.comments.last?.[0].orphaned, false, "not orphaned at its own line");
-  disposeActivePreviewForTests();
-  await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+  await closeEverything();
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-022#S3
@@ -144,13 +203,12 @@ async function leavesTheCommentsFileAlone(directory: string): Promise<void> {
   await plainDocument.save();
   await pause(700);
   assert.equal(fs.readFileSync(path.join(directory, "plain.comments.json"), "utf8"), "{bad");
-  disposeActivePreviewForTests();
-  await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+  await closeEverything();
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-019#S8
 /** The threads are checked again after an undo of the buffer. */
-async function placesAThreadAgainAfterAnUndo(directory: string): Promise<void> {
+async function placesAThreadAgainAfterAnUndo(page: Page, directory: string): Promise<void> {
   // A row the thread quotes is deleted, then the delete is undone: the thread is orphaned while the
   // quote is gone and placed again on its line after the undo (SwRS REVIEW-019); nothing is written.
   const undoPath = path.join(directory, "undo.md");
@@ -163,22 +221,24 @@ async function placesAThreadAgainAfterAnUndo(directory: string): Promise<void> {
   await vscode.commands.executeCommand(COMMAND_ID);
   await waitFor("the thread", () => getActivePreviewForTests()?.comments.last?.length === 1);
   assert.equal(getActivePreviewForTests()?.comments.last?.[0].orphaned, false);
+  // The page is shown and done with its first render before the test leaves it.
+  await waitForHighlights(page, ["beta"]);
+  const original = undoDocument.getText();
   const deleteRow = new vscode.WorkspaceEdit();
   deleteRow.delete(vscode.Uri.file(undoPath), new vscode.Range(5, 0, 6, 0));
   assert.equal(await vscode.workspace.applyEdit(deleteRow), true);
   await waitFor("the orphan", () => getActivePreviewForTests()?.comments.last?.[0]?.orphaned === true);
-  // The preview panel took the focus when it opened, and the `undo` command runs on the focused
-  // part: show the source editor first, or the undo goes to the webview and is lost.
-  await vscode.window.showTextDocument(undoDocument, vscode.ViewColumn.One);
-  await vscode.commands.executeCommand("undo");
-  await waitFor("the undo to restore the buffer", () => undoDocument.getText().includes("| beta | 2 |"));
+  // The delete is the only edit of this document: an undo asked twice has nothing more to undo.
+  await actInSourceEditor(page, undoDocument, "the undo to restore the buffer",
+    () => vscode.commands.executeCommand("undo"), () => undoDocument.getText().includes("| beta | 2 |"));
+  assert.equal(undoDocument.getText(), original, "the undo restores the document as it was");
   await waitFor("the thread placed again", () => {
     const last = getActivePreviewForTests()?.comments.last?.[0];
     return last?.orphaned === false && last.anchor.line === 6;
   });
   assert.equal(fs.readFileSync(undoSidecar, "utf8"), undoText, "the comments file is not written");
-  disposeActivePreviewForTests();
-  await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+  assert.equal(undoDocument.getText(), original, "nothing undone after the restore");
+  await closeEverything();
 }
 
 // @accepts_req StRS-MDOKFSTUDIO-REVIEW-003#S2
@@ -255,7 +315,7 @@ export async function run(): Promise<void> {
     await keepsThreadsOnTheirText(page, directory);
     await keepsAThreadOnALineWithARole(directory);
     await leavesTheCommentsFileAlone(directory);
-    await placesAThreadAgainAfterAnUndo(directory);
+    await placesAThreadAgainAfterAnUndo(page, directory);
     await renameTakesTheCommentsAlong(page, directory);
     await renameNeverOverwritesACommentsFile(directory);
   } finally {

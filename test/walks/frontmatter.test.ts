@@ -115,26 +115,34 @@ test("FM-001 S2, a value changed in the text editor shows before the document is
   if (!walk) return;
   const { page } = walk;
   await textIs(value(page, "owner"), "platform");
-  const before = await renderIdentity(page);
-  assert.ok(before, "the page shows a render");
-  await page.evaluate(() => { (window as Window & { walkMark?: string }).walkMark = "set before the edit"; });
-  // Read by the page in the frame where the new value appears.
-  const appears = page.waitForFunction(() => {
-    const shown = document.querySelector('tr[data-okf-field="owner"] [data-okf-value-display]')?.textContent;
-    return shown?.trim() === "documentation" && {
-      render: document.documentElement.getAttribute("data-sphinx-preview-request-id"),
-      mark: (window as Window & { walkMark?: string }).walkMark,
-    };
-  }, undefined, { timeout: TIMEOUT_MS, polling: "raf" });
+  // The next render waits until the table has been read: how long a render takes decides nothing.
+  const held = walk.holdRenders();
+  try {
+    const before = await renderIdentity(page);
+    assert.ok(before, "the page shows a render");
+    await page.evaluate(() => { (window as Window & { walkMark?: string }).walkMark = "set before the edit"; });
+    // Read by the page in the frame where the new value appears.
+    const appears = page.waitForFunction(() => {
+      const shown = document.querySelector('tr[data-okf-field="owner"] [data-okf-value-display]')?.textContent;
+      return shown?.trim() === "documentation" && {
+        render: document.documentElement.getAttribute("data-sphinx-preview-request-id"),
+        mark: (window as Window & { walkMark?: string }).walkMark,
+      };
+    }, undefined, { timeout: TIMEOUT_MS, polling: "raf" });
 
-  await walk.replaceInEditor("owner: platform", "owner: documentation");
+    await walk.replaceInEditor("owner: platform", "owner: documentation");
 
-  const seen = await (await appears).jsonValue() as { render: string | null; mark: string | undefined };
-  assert.equal(seen.render, before, "the table changed before the document was rendered again");
-  assert.equal(seen.mark, "set before the edit", "the page was not loaded again");
-  await until("the render of the edit", async () => await renderIdentity(page) !== before);
-  console.log(`FM-001 S2 on the bench: render ${before} before the edit and ${seen.render} when the new value `
-    + `appeared, then ${await renderIdentity(page)}`);
+    const seen = await (await appears).jsonValue() as { render: string | null; mark: string | undefined };
+    assert.equal(seen.render, before, "the table changed before the document was rendered again");
+    assert.equal(seen.mark, "set before the edit", "the page was not loaded again");
+    await until("the render of the edit to be held", () => held.held() === 1);
+    held.release();
+    await until("the render of the edit", async () => await renderIdentity(page) !== before);
+    console.log(`FM-001 S2 on the bench: render ${before} before the edit and ${seen.render} when the new value `
+      + `appeared, then ${await renderIdentity(page)}`);
+  } finally {
+    held.release();
+  }
   await textIs(value(page, "owner"), "documentation");
   assert.equal(await page.evaluate(() => (window as Window & { walkMark?: string }).walkMark), "set before the edit");
 });

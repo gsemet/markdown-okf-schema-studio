@@ -16,6 +16,7 @@ export const {
   holdEditSourcesForTests,
   holdBlockEditAppliesForTests,
   holdLinkEnrichmentForTests,
+  holdRendersForTests,
   listCitationKeysForTests,
   listDocumentTargetsForTests,
   noteKeystrokeForTests,

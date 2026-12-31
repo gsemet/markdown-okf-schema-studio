@@ -61,7 +61,7 @@ import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { nodeHostPaths } from "../../src/node-services/paths";
 import { nodeSchemaFiles } from "../../src/node-services/schemaFiles";
 import { PreviewManager } from "../../src/session/previewManager";
-import type { PreviewSession } from "../../src/session/previewSession";
+import { holdRenders, type PreviewSession } from "../../src/session/previewSession";
 import { closePages, fileBrowser, TIMEOUT_MS } from "../page/chromiumPage";
 import { createPlatformMemoryFileSystem } from "../shared/memoryHostPaths";
 import { liesIn, openPageServer } from "./pageServer";
@@ -184,6 +184,12 @@ export interface Walk {
   pageHtml(): string;
   /** How many times the preview's content was built since the preview opened: the page assigned or patched. */
   renders(): number;
+  /**
+   * Holds the start of the preview's next renders until `release()`: the render hook the window tests
+   * use, so that a walk looks at the page between an edit and its render. `held()` counts the renders
+   * that wait.
+   */
+  holdRenders(): { held(): number; release(): void };
   /** The text of a file in memory. */
   textOf(file: string): Promise<string>;
   /** The bytes of a file in memory. */
@@ -771,6 +777,7 @@ export async function openWalk(t: TestContext, setup: WalkSetup): Promise<Walk |
       restrictedReads: () => preview.restrictedReads,
       pageHtml: () => html,
       renders: () => preview.probe.htmlAssignments + preview.probe.contentPatches,
+      holdRenders: () => holdRenders(preview),
       textOf: async (file) => new TextDecoder().decode(await files.readFile(pathOf(file))),
       bytesOf: (file) => files.readFile(pathOf(file)),
       documentText: () => document.getText(),
