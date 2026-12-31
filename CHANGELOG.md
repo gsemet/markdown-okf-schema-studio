@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: the Copilot canvas plugin now carries js-yaml 4.3.3 (it was 4.3.2), which fixes the advisory GHSA-2xrw-5p2q-h55j: some YAML text could make js-yaml use all the memory of its process; the VS Code extension and the embedded Studio do not carry js-yaml (CR-754 update-js-yaml-past-its-advisory-so-ci-p)
 - fix: a closing context tag such as `</context>` no longer shows as text when its opening tag is written directly under a line of text; the content shows as before, with no panel (CR-736 context-tags-leave-stray-source-by-an-al)
 - fix: in a full Vega chart, a text mark with no colour of its own now takes the text colour of the theme instead of black, so tree labels can be read on a dark theme; such labels drawn on coloured marks change colour too, and `fill: {value: black}` on the text mark keeps them black. The Vega tree example of the writing skill now draws links that reach their nodes and cross no label (CR-749 vega-tree-diagrams-are-hard-to-read-and)
 - fix: in edit mode, in front of a horizontal rule, the Delete block and move buttons of the insert bar now end above the zone of the rule, so a click just above its line opens the rule instead of moving or deleting the block above (CR-746 fix-three-editing-gaps-rule-button-sampl)
