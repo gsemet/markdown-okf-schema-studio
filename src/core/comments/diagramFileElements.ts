@@ -8,7 +8,7 @@ import { renderMyst, type MystRenderContext } from "../render/mystRenderer";
 import { findDiagramTarget } from "./diagramTarget";
 import type { DiagramListing } from "./diagramSource";
 import type { ThreadSource } from "./inFileSource";
-import { readDiagram } from "./readDiagram";
+import { listsElements, readDiagram } from "./readDiagram";
 import { diagramsByThread } from "./shownCode";
 
 /** Whether an element a thread is about stands in a file: such a read is only good while the file is. */
@@ -36,10 +36,12 @@ export async function findFileElements(source: string, read: ThreadSource, conte
   for (const thread of read.threads) {
     if (!thread.fileDiagram || thread.target?.kind !== "diagram") continue;
     const diagram = shown.get(thread.id)?.[thread.target.diagram - 1];
-    if (diagram?.kind !== "mermaid") continue;
+    if (!diagram || !listsElements(diagram.kind)) continue;
     const text = diagram.source!;
-    if (!charts.has(text)) charts.set(text, readDiagram(text, diagram.kind));
-    const chart = charts.get(text);
+    // The same text read in two languages lists different elements.
+    const key = `${diagram.kind}\n${text}`;
+    if (!charts.has(key)) charts.set(key, readDiagram(text, diagram.kind));
+    const chart = charts.get(key);
     const element = chart && findDiagramTarget(chart, thread.target);
     if (element) thread.element = element;
   }

@@ -47,7 +47,7 @@ or in GitHub Copilot App open the file in the `markdown-studio` canvas and guide
 | README HTML | `<div align>`, `<p align>`, `<img width>`, `<picture>`, `<details>`, `<kbd>`, `<sub>`, `<sup>` |
 | Choices | two or more items of a Markdown list (each line starts with `- `) whose items start with `( )` or `(x)`: a radio group; the reader's click moves the `x` in the file (see "Radio groups" below) |
 | Metadata | YAML front matter shows as a properties table (OKF, validated by OKF-Schema) |
-| Review | `<!-- TODO: text -->` shows as a chip; a review thread is `<!-- COMMENT:<id>:start -->` and `<!-- COMMENT:<id>:end -->` around a passage plus a hidden `<!-- COMMENT:<id>:thread` block, shown as a highlight, with a `<target>` element for a passage of a code block, frames on a picture or an element of a Mermaid or PlantUML diagram written in the document, or of a `.mmd` file (see "Review threads" below); never write `<!-- THREAD ... -->` any more (older ones still show as chips) |
+| Review | `<!-- TODO: text -->` shows as a chip; a review thread is `<!-- COMMENT:<id>:start -->` and `<!-- COMMENT:<id>:end -->` around a passage plus a hidden `<!-- COMMENT:<id>:thread` block, shown as a highlight, with a `<target>` element for a passage of a code block, frames on a picture or an element of a Mermaid or PlantUML diagram written in the document, or of a `.mmd` or `.puml` file (see "Review threads" below); never write `<!-- THREAD ... -->` any more (older ones still show as chips) |
 
 The palette mode (Strict, GFM, MyST, Full) only chooses the buttons of the reader's editing
 palette. Every syntax above renders in every mode: write MyST freely, never downgrade to GFM.

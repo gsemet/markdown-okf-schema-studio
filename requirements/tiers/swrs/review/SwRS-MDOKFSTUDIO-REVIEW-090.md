@@ -60,7 +60,7 @@ A diagram file that cannot be read keeps its rank: the badge of a thread on one 
 
 ### Scenario S2 (failure): The diagram fails to draw
 
-- GIVEN a thread whose element is in the source of a diagram that fails to draw
+- GIVEN a thread whose element is in the source of a diagram that fails to draw, or that is not available (PlantUML where the settings or the host keep it from being drawn, a source too large, an include it cannot follow)
 - WHEN the page shows it
 - THEN the thread has a badge below the diagram and its popover shows the line; a diagram not drawn yet gets neither
 
@@ -72,7 +72,7 @@ A diagram file that cannot be read keeps its rank: the badge of a thread on one 
 
 ### Verification notes
 
-- Method: test. `test/page/modules/commentDiagramTargets.test.ts` (S1, S2), `test/session/diagramComments.test.ts` (S1) and `test/page/diagramElementsInChromium.test.ts` (S1 to S3) and `test/page/plantUmlDrawnByHostInChromium.test.ts` (S3).
+- Method: test. `test/page/modules/commentDiagramTargets.test.ts` (S1, S2), `test/session/diagramComments.test.ts` (S1) and `test/page/diagramElementsInChromium.test.ts` (S1 to S3) and `test/page/plantUmlDrawnByHostInChromium.test.ts` (S2, S3) and `test/page/plantUmlFileInChromium.test.ts` (S2).
 - Criteria: Each row gives its badge and line; no case lists the thread as orphaned or changes the document.
 
 ### Related requirements

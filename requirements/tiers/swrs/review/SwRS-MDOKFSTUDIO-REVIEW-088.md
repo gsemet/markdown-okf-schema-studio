@@ -67,6 +67,7 @@ tested_in_files:
 - test/page/diagramPickInChromium.test.ts
 - test/page/diagramTypesInChromium.test.ts
 - test/page/flowchartElementsInChromium.test.ts
+- test/page/plantUmlFileInChromium.test.ts
 - test/session/commentWorkerHosts.test.ts
 - test/session/diagramFileComments.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -148,17 +149,18 @@ Never an element: notes and the links that tie them; the `alt`, `loop`, `opt` an
 
 ### Scenario S8 (boundary): A diagram kept in a file
 
-- GIVEN a thread on an element of a diagram of the stored rank that a `.mmd` file holds (a `{mermaid}` directive with a path, an image link alone in its paragraph, the picture of a figure or an image)
+- GIVEN a thread on an element of a diagram of the stored rank that a `.mmd` or `.puml` file holds (a `{mermaid}`, `{plantuml}` or `{uml}` directive with a path, an image link alone in its paragraph, the picture of a figure or an image)
 - WHEN the document is read, or the file changes
 - THEN the element is looked for as above in the text of the file, read under the include rules (SwRS-MDOKFSTUDIO-DIAG-035)
 - AND a file that is missing, outside the folders or too large leaves the element not found, the thread anchored, with no log and no warning, and a file that is back gives the element again
+- AND a `.puml` file is read as S9 and S10 say, its byte order mark left out and its lines counted from the first line of the file; no file that it includes is read to list its elements
 
 ### Scenario S9 (nominal): The elements of a PlantUML diagram
 
-- GIVEN a PlantUML sequence, class, state, component, use case or deployment diagram written in the document
+- GIVEN a PlantUML sequence, class, state, component, use case or deployment diagram written in the document or kept in a `.puml` file
 - WHEN its source is listed
 - THEN the boxes, arrows and groups are those of the table below, as the source writes them, apart from those of S10
-- AND the type is the first of sequence, class, state and description (component, use case, deployment) that reads the source, the order in which the engine tries its types; only the first page of the first `@startuml` block is read
+- AND the type is the first of sequence, class, state and description (component, use case, deployment) that reads the source, the order in which the engine tries its types; nothing above the first line that begins with `@start` is read, and only the first page of the first `@startuml` block is read
 - AND a diagram of another type, an object diagram (a source that declares an `object`, a `map` or a `json`), another `@start` word, a source that cannot be read or one with more than 500 arrows gives no element at all
 
 | Type | `box` | `arrow` | `subgraph` (any group) |
@@ -174,6 +176,7 @@ The id is the name the engine gives the element, without the signs around it and
 
 | Written | Element |
 | --- | --- |
+| anything above the first line that begins with `@start` (comments, `skinparam`, `!define`, `!include`), and after the first page of the first block | none; the elements of the first page keep their lines in the whole source |
 | a note, with or without a name, and its links | none |
 | `alt`, `loop`, `opt` and other blocks, `ref`, separators, activation bars, lifelines, titles, headers, footers, legends | none |
 | `return` | none |

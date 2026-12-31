@@ -313,6 +313,9 @@ export async function createWebStudioParts(
       files.refresh();
       manager.prepareRefresh(preview);
       manager.startRender(preview, document);
+      // The render of an unchanged source keeps the page's drawings: the files they include are read again when told.
+      // @implements_req SwRS-MDOKFSTUDIO-DIAG-012
+      manager.plantUml.notifyIncludesChanged(preview);
     },
     // @implements_req SwRS-MDOKFSTUDIO-EMBED-012
     dispose() {

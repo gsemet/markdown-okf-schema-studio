@@ -8,6 +8,7 @@
 import { lfText } from "./codeTarget";
 import type { DiagramTarget } from "./diagramTarget";
 import { isTargetElement } from "./diagramTarget";
+import { withoutByteOrderMark } from "./plantUmlSource";
 import { readDiagram } from "./readDiagram";
 import type { DiagramElement, DiagramListing } from "./diagramSource";
 import { type FollowFailure, followRange, followSelection, type TextLines, textLines } from "./followPassage";
@@ -185,19 +186,21 @@ export async function followFileDiagram(
   if (!found) return "doubtful";
   const diagram = target.diagram + now.element.indexOf(found) - before.element.indexOf(picked);
   if (oldFile === undefined || oldFile === newFile) return { selection: moved.selection, target: { ...target, diagram } };
-  // Only a Mermaid diagram file has elements.
-  const element = readDiagram(oldFile, "mermaid")?.elements.find((candidate) => isTargetElement(candidate, target));
+  // The positions of a PlantUML element count without a byte order mark, as its reading does.
+  const read = (text: string): string => (picked.kind === "plantuml" ? withoutByteOrderMark(text) : text);
+  const [was, is] = [read(oldFile), read(newFile)];
+  const element = readDiagram(was, picked.kind)?.elements.find((candidate) => isTargetElement(candidate, target));
   if (!element) return "doubtful";
-  const old = textLines(oldFile);
-  const range = followRange(oldFile, newFile, {
+  const old = textLines(was);
+  const range = followRange(was, is, {
     start: offsetOf(old, fileSource(old), element.start.line, element.start.column),
     end: offsetOf(old, fileSource(old), element.end.line, element.end.column + 1),
   });
   if (typeof range === "string") return range;
-  const current = textLines(newFile);
+  const current = textLines(is);
   const start = positionOf(current, fileSource(current), range.start, false);
   const end = positionOf(current, fileSource(current), range.end, true);
   const same = (candidate: DiagramElement): boolean => isTargetElement(candidate, { ...target, start, end });
-  if (!readDiagram(newFile, "mermaid")?.elements.some(same)) return "changed";
+  if (!readDiagram(is, picked.kind)?.elements.some(same)) return "changed";
   return { selection: moved.selection, target: { ...target, diagram, start, end } };
 }

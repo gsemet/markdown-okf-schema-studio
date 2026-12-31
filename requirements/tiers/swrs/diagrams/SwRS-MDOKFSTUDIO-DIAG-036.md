@@ -33,6 +33,7 @@ tested_in_files:
 - test/page/diagramPickInChromium.test.ts
 - test/page/drawioClick.test.ts
 - test/page/excalidrawClick.test.ts
+- test/page/plantUmlFileInChromium.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -45,7 +46,7 @@ When the writer clicks a diagram read from a file, Markdown OKF Studio SHALL ope
 ### Scenario S1 (nominal): Reading mode follows the link
 
 - GIVEN a diagram read from a file, in the preview in reading mode
-- WHEN the writer clicks the drawing where no element takes a comment or has a thread: beside every element, on a diagram with no element to name (another diagram kind or Mermaid type), with comments hidden or turned off, or anywhere with Ctrl or Cmd
+- WHEN the writer clicks the drawing where no element takes a comment or has a thread: beside every element, on a diagram with no element to name (another diagram kind, another Mermaid or PlantUML type, or a drawing of a PlantUML JAR without the element information), with comments hidden or turned off, or anywhere with Ctrl or Cmd
 - THEN the file opens in the editor VS Code uses for it
 
 ### Scenario S2 (boundary): Edit mode keeps the source editor
@@ -56,11 +57,11 @@ When the writer clicks a diagram read from a file, Markdown OKF Studio SHALL ope
 | Ctrl or Cmd click | the file opens |
 | a diagram written in the page | the source editor of the block opens (no file) |
 
-The click is the same for every kind of diagram read from a file (Mermaid, PlantUML, Vega-Lite, Vega, Excalidraw), drawn or not yet drawn, on the picture (`img` or `svg`) inside the link, but for the elements of S3, which only a Mermaid box-and-arrow diagram has.
+The click is the same for every kind of diagram read from a file (Mermaid, PlantUML, Vega-Lite, Vega, Excalidraw), drawn or not yet drawn, on the picture (`img` or `svg`) inside the link, but for the elements of S3, which only a Mermaid or PlantUML box-and-arrow diagram has.
 
 ### Scenario S3 (boundary): A click on an element of a diagram of a file
 
-In reading mode, on a drawn Mermaid box-and-arrow diagram read from a `.mmd` file, with comments shown:
+In reading mode, on a drawn Mermaid or PlantUML box-and-arrow diagram read from a `.mmd` or `.puml` file, with comments shown:
 
 | Click | Outcome |
 | --- | --- |
@@ -72,7 +73,7 @@ In reading mode, on a drawn Mermaid box-and-arrow diagram read from a `.mmd` fil
 
 ### Verification notes
 
-- Method: test/page/diagramPickInChromium.test.ts (S3), test/page/diagramFileClick.test.ts (the link carries the navigation attribute through the sanitizer; reading and edit clicks, for a test kind and for the Mermaid, PlantUML and chart diagrams), test/page/excalidrawClick.test.ts and test/page/drawioClick.test.ts (the real runtime and the shipped drawer in Chromium: reading click, Ctrl+click and plain click in edit mode, for a drawing of a file and one written in the document); a click in a real VS Code window (reading mode, then edit mode, on a Mermaid diagram read from a file) is walked by the acceptance of path S3 of StRS-MDOKFSTUDIO-DIAG-007 (test/integration/acceptance/diagrams.acceptance.ts)
+- Method: test/page/diagramPickInChromium.test.ts and test/page/plantUmlFileInChromium.test.ts (S3), test/page/diagramFileClick.test.ts (the link carries the navigation attribute through the sanitizer; reading and edit clicks, for a test kind and for the Mermaid, PlantUML and chart diagrams), test/page/excalidrawClick.test.ts and test/page/drawioClick.test.ts (the real runtime and the shipped drawer in Chromium: reading click, Ctrl+click and plain click in edit mode, for a drawing of a file and one written in the document); clicks in a real VS Code window are walked by the acceptance of path S3 of StRS-MDOKFSTUDIO-DIAG-007 (test/integration/acceptance/diagrams.acceptance.ts): reading mode, then edit mode, on a Mermaid diagram read from a file; then, in reading mode, on a PlantUML diagram read from a `.puml` file, a click on an element (a comment is offered and the file does not open) and a click beside the elements (the file opens)
 - Criteria: the file opens on a reading click and on Ctrl or Cmd click.
 
 ### Related requirements

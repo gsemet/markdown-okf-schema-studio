@@ -15,6 +15,18 @@ Reason: CR-753. After a text was written, a double-click before the new render o
 
 - SwRS-MDOKFSTUDIO-EDIT-142 (proposed): S4 says that no field opens until the page shows the text just written; the criteria give the contrast of the field and of a refusal.
 - Verification: test/page/diagramTextEditInChromium.test.ts and test/session/diagramTextEdit.test.ts.
+### An element of a PlantUML diagram kept in a .puml file takes a comment: SwRS-MDOKFSTUDIO-REVIEW-087 to REVIEW-091, DIAG-036
+
+Reason: CR-734. A `.puml` file took a comment on the whole diagram only. No approved requirement changes: StRS-MDOKFSTUDIO-REVIEW-002 already says "a Mermaid or PlantUML box-and-arrow diagram".
+
+- SwRS-MDOKFSTUDIO-REVIEW-087 (proposed): the positions of a `.puml` file count from its first line, its byte order mark left out.
+- SwRS-MDOKFSTUDIO-REVIEW-088 (proposed): S8 and S9 cover a `.puml` file; S9 and S10 say that nothing above the first line that begins with `@start` is read, in a file as in the document.
+- SwRS-MDOKFSTUDIO-REVIEW-089 (proposed): S1, S5 and S6 cover a `.puml` file and the included files read next to it.
+- SwRS-MDOKFSTUDIO-REVIEW-090 (proposed): S2 covers a diagram that is not available, not only one that fails to draw. An element thread on such a diagram had no badge.
+- SwRS-MDOKFSTUDIO-REVIEW-091 (proposed): S1 and S6 cover a `.puml` file; the S4 row that offered nothing on one is removed.
+- SwRS-MDOKFSTUDIO-DIAG-036 and StRS-MDOKFSTUDIO-DIAG-007 (proposed): a click on an element of a `.puml` file that takes a comment or has a thread goes to the element.
+- SwRS-MDOKFSTUDIO-EMBED-011 (proposed): S1, the `refresh()` of the embedded Studio also draws again the PlantUML diagrams that include files. It left the old drawing (found while writing CR-734, also for a diagram written in the document).
+- Verification: test/session/dependencyWatch.test.ts, test/host-web/webStudio.test.ts, test/page/plantUmlFileInChromium.test.ts, test/session/diagramFileComments.test.ts, test/core/comments/plantUmlSources.test.ts, test/page/plantUmlDrawnByHostInChromium.test.ts, test/walks/diagrams.test.ts and test/integration/acceptance/diagrams.acceptance.ts.
 
 ## 2026-12-30
 

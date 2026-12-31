@@ -2,8 +2,9 @@
  * CR-728: the comment actions with the render worker. Each runs twice, in the worker and in the host:
  * the page is told the same, the document is written the same, and with the worker the host parses no
  * whole document. An edit made while a plan runs is planned again, and a listing for an old text or a
- * closed preview ends without a word. CR-732: the threads on an element of a diagram file also read
- * that file, so they run in the Node worker, in a web worker and in the host, with the same results.
+ * closed preview ends without a word. CR-732 and CR-734: the threads on an element of a diagram file
+ * (`.mmd`, `.puml`) also read that file, so they run in the Node worker, in a web worker and in the
+ * host, with the same results.
  */
 
 import * as assert from "node:assert/strict";
@@ -17,6 +18,7 @@ import { serializeSidecar } from "../../src/core/comments/commentModel";
 import { type DiagramTarget, diagramTargetOf } from "../../src/core/comments/diagramTarget";
 import { readFlowchart } from "../../src/core/comments/flowchartSource";
 import { markerText, serializeThreadBlock } from "../../src/core/comments/inFileFormat";
+import { readDiagram } from "../../src/core/comments/readDiagram";
 import {
   COMMENT_PASSAGE_CHANGED_ALERT as CHANGED,
 } from "../../src/core/protocol/commentMessages";
@@ -119,6 +121,12 @@ const onPicture = "# Title\n\nLook at ![A](a.png) here.\n";
 const onDiagram = `# Title\n\n\`\`\`mermaid\n${flow}\n\`\`\`\n\nAfter the diagram.\n`;
 fs.writeFileSync(path.join(root, "flow.mmd"), `${flow}\n`);
 const onDiagramFile = "# Title\n\n```{mermaid} flow.mmd\n```\n\nAfter the diagram.\n";
+const uml = (...all: string[]): string => ["@startuml", ...all, "@enduml", ""].join("\n");
+const pumlElement = (text: string, body: string): DiagramTarget =>
+  diagramTargetOf(readDiagram(body, "plantuml")!.elements.find((one) => one.text === text)!, 1);
+const puml = uml("participant Request", "participant Review", "Request -> Review : yes");
+fs.writeFileSync(path.join(root, "flow.puml"), puml);
+const onPumlFile = "# Title\n\n```{uml} flow.puml\n```\n\nAfter the diagram.\n";
 const frontMatter = `---\ntitle: T\n---\n\n${onText}`;
 const included = `# Title\n\n\`\`\`{include} part.md\n\`\`\`\n\nAlpha beta gamma delta.\n`;
 const noted = "# Title\n\n:::{note}\nAlpha beta gamma delta.\n:::\n";
@@ -168,14 +176,15 @@ const overlapping = [
   serializeThreadBlock("t_3", false, [{ id: "c_3", author: "Ada", createdAt: DATE, body: "third" }], "\n"), "",
 ].join("\n");
 
-const boxThenAnother = (text: string, lines: [number, number]): Case => ({
+const boxThenAnother = (text: string, lines: [number, number],
+  [first, then] = [element("[Review]"), element("[Request]")]): Case => ({
   text,
   act: async (host) => {
-    await create(block(...lines), element("[Review]"))(host);
+    await create(block(...lines), first)(host);
     await idle(host);
     const threadId = added(host);
     await applied(host);
-    await host.request("previewCommentRetarget", { threadId, target: element("[Request]") });
+    await host.request("previewCommentRetarget", { threadId, target: then });
   },
 });
 
@@ -212,6 +221,8 @@ const CASES: Record<string, Case> = {
   },
   "a comment on a diagram box, then another box": boxThenAnother(onDiagram, [3, 6]),
   "a comment on a box of a diagram file, then another box": boxThenAnother(onDiagramFile, [3, 4]),
+  "a comment on a box of a .puml file, then another box":
+    boxThenAnother(onPumlFile, [3, 4], [pumlElement("Review", puml), pumlElement("Request", puml)]),
   "a refused retarget": {
     text: onCode,
     act: async (host) => {
@@ -305,31 +316,65 @@ const webRenderer = tracked(createEndpointRenderer(createNodeFileSystem(), () =>
 // @tests_req SwRS-MDOKFSTUDIO-WORK-004#S4
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S4
 test("CR-732: a comment on a diagram file with a web worker whose host answers the file queries: the same answer", async () => {
-  const value = CASES["a comment on a box of a diagram file, then another box"]!;
-  const inWorker = await run(value, webRenderer, "B");
-  const inHost = await run(value, undefined, "I");
-  assert.deepEqual(inWorker.results, [[true, undefined], [true, undefined]]);
-  assert.equal(inWorker.seen, inHost.seen);
-  assert.match(inHost.seen, /"name":"B"/u, "the element is found in the file");
+  for (const [file, name] of [["diagram file", "B"], [".puml file", "Request"]] as const) {
+    const value = CASES[`a comment on a box of a ${file}, then another box`]!;
+    const inWorker = await run(value, webRenderer, "B");
+    const inHost = await run(value, undefined, "I");
+    assert.deepEqual(inWorker.results, [[true, undefined], [true, undefined]], file);
+    assert.equal(inWorker.seen, inHost.seen, file);
+    assert.match(inHost.seen, new RegExp(`"name":"[^"]*${name}`, "u"), `the element is found in the ${file}`);
+  }
 });
 
 /** The three places the comment work and the renders of a preview run. */
 const PLACES = [["node", renderer], ["web", webRenderer], ["host", undefined]] as const;
 
-/** A diagram file that changes on disk, with a box, an arrow and its two ends. */
+/** A kind of diagram file that changes on disk, with a box, an arrow and its two ends. */
+interface FileKind {
+  file: string;
+  directive: string;
+  live: string;
+  /** `live` with a statement written above its elements. */
+  moved: string;
+  /** `live` with another id for the box, its text kept. */
+  renamed: string;
+  /** A diagram that holds none of the elements. */
+  other: string;
+  /** The start of a comment line. */
+  comment: string;
+  element: (text: string, body?: string) => DiagramTarget;
+  box: string;
+  arrow: string;
+  otherBox: string;
+  otherEnd: string;
+}
+
 const LIVE = "flowchart LR\n  A[Request] --> B[Review]\n  B -->|yes| C\n";
-/** `LIVE` with a statement written above its elements. */
-const MOVED = LIVE.replace("\n", "\n  Z --> A\n");
-const onLive = "# Title\n\n```{mermaid} live.mmd\n```\n\nAfter the diagram.\n";
-const liveElement = (text: string, body = LIVE): DiagramTarget =>
-  diagramTargetOf(readFlowchart(body)!.elements.find((one) => one.text === text)!, 1);
+const MERMAID_FILE: FileKind = {
+  file: "live.mmd", directive: "{mermaid}", live: LIVE, moved: LIVE.replace("\n", "\n  Z --> A\n"),
+  renamed: LIVE.replace(/\bB\b/gu, "E"), other: "flowchart TB\n  X --> Y\n", comment: "%% ",
+  element: (text, body = LIVE) => diagramTargetOf(readFlowchart(body)!.elements.find((one) => one.text === text)!, 1),
+  box: "[Review]", arrow: "-->|yes|", otherBox: LIVE.replace("[Review]", "[Check]"), otherEnd: LIVE.replace("| C", "| D"),
+};
+const LIVE_PUML = uml("participant Alice", "participant \"Review\" as B", "Alice -> B : yes");
+const PLANTUML_FILE: FileKind = {
+  file: "live.puml", directive: "{uml}", live: LIVE_PUML,
+  // Lines above the block and a byte order mark too: the box and the save follow the element over them.
+  moved: `\uFEFF' notes\n${LIVE_PUML.replace("participant Alice", "participant Zed\nparticipant Alice")}`,
+  renamed: LIVE_PUML.replace(/\bB\b/gu, "E"), other: uml("Xavier -> Yann"), comment: "' ",
+  element: (text, body = LIVE_PUML) => pumlElement(text, body),
+  box: "\"Review\"", arrow: ": yes", otherBox: LIVE_PUML.replace("\"Review\"", "\"Check\""),
+  otherEnd: uml("participant Alice", "participant \"Review\" as B", "participant Carol", "Alice -> Carol : yes"),
+};
+const FILE_KINDS = [MERMAID_FILE, PLANTUML_FILE] as const;
+
 /** Writes `content` into the file `name` of the document's folder; undefined: removes it. */
 function onDisk(name: string, content: string | undefined): void {
   if (content === undefined) fs.rmSync(path.join(root, name), { force: true });
   else fs.writeFileSync(path.join(root, name), content);
 }
 /** A diagram file of `size` bytes. */
-const sized = (size: number): string => `${LIVE}%% `.padEnd(size, "x");
+const sized = ({ live, comment }: FileKind, size: number): string => `${live}${comment}`.padEnd(size, "x");
 const targetWritten = (text: string): string | undefined => /<target [\s\S]*?<\/target>/u.exec(text)?.[0];
 
 /** What the host warned or logged. */
@@ -345,15 +390,15 @@ function complaintsOf(host: Fixture): unknown[] {
 }
 
 /** What the page is told of a thread on a box of a diagram file, at each state of the file. */
-async function fileStates(previewRenderer: PreviewRenderer | undefined, mark: string) {
-  const small = "flowchart TB\n  X --> Y\n";
+async function fileStates(kind: FileKind, previewRenderer: PreviewRenderer | undefined, mark: string) {
+  const small = MERMAID_FILE.other;
   onDisk("big-a.mmd", small);
   onDisk("big-b.mmd", small);
-  onDisk("live.mmd", undefined);
+  onDisk(kind.file, undefined);
   const source = [
     "# Title", "", "```{mermaid} big-a.mmd", "```", "", "```{mermaid} big-b.mmd", "```", "",
-    markerText("t_9", "start"), "", "```{mermaid} live.mmd", "```", "", markerText("t_9", "end"), "",
-    serializeThreadBlock("t_9", false, [{ id: "c_9", author: "Ada", createdAt: DATE, body: "why" }], "\n", liveElement("[Review]")),
+    markerText("t_9", "start"), "", `\`\`\`${kind.directive} ${kind.file}`, "```", "", markerText("t_9", "end"), "",
+    serializeThreadBlock("t_9", false, [{ id: "c_9", author: "Ada", createdAt: DATE, body: "why" }], "\n", kind.element(kind.box)),
     "", `Run ${mark}.`, "",
   ].join("\n");
   const host = hosted({ text: source }, previewRenderer);
@@ -367,22 +412,22 @@ async function fileStates(previewRenderer: PreviewRenderer | undefined, mark: st
   const states: Record<string, unknown[]> = {};
   for (const [state, content] of [
     ["missing", undefined],
-    ["appeared", LIVE],
-    ["moved", MOVED],
-    ["renamed", LIVE.replace(/\bB\b/gu, "E")],
-    ["deleted", small],
-    ["restored", LIVE],
+    ["appeared", kind.live],
+    ["moved", kind.moved],
+    ["renamed", kind.renamed],
+    ["deleted", kind.other],
+    ["restored", kind.live],
     ["removed", undefined],
-    ["back", LIVE],
-    ["too large", sized(MAX_INCLUDED_FILE_BYTES + 1)],
-    ["small again", LIVE],
+    ["back", kind.live],
+    ["too large", sized(kind, MAX_INCLUDED_FILE_BYTES + 1)],
+    ["small again", kind.live],
   ] as const) {
-    onDisk("live.mmd", content);
+    onDisk(kind.file, content);
     states[state] = await told();
   }
   // Two files of the largest size a diagram file has use up the include budget of a render.
-  onDisk("big-a.mmd", sized(MAX_INCLUDED_FILE_BYTES));
-  onDisk("big-b.mmd", sized(MAX_INCLUDED_FILE_BYTES));
+  onDisk("big-a.mmd", sized(MERMAID_FILE, MAX_INCLUDED_FILE_BYTES));
+  onDisk("big-b.mmd", sized(MERMAID_FILE, MAX_INCLUDED_FILE_BYTES));
   states["over the budget"] = await told();
   onDisk("big-a.mmd", small);
   onDisk("big-b.mmd", small);
@@ -396,23 +441,25 @@ async function fileStates(previewRenderer: PreviewRenderer | undefined, mark: st
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-088#S8
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-047#S8
 test("CR-732: a diagram file changed on disk: the same threads from the Node worker, the web worker and the host", async () => {
-  const states = [];
-  for (const [mark, previewRenderer] of PLACES) states.push(await fileStates(previewRenderer, mark));
-  const [first, ...others] = states;
-  for (const other of others) assert.deepEqual(other, first);
-  const name = first!.appeared![2];
-  assert.ok(name);
-  assert.ok(first!.renamed![2] && first!.renamed![2] !== name, "told with its new name");
-  const found = [false, false, name];
-  const lost = [true, false, null];
-  assert.deepEqual(first, {
-    missing: lost, appeared: found, moved: found, renamed: [false, false, first!.renamed![2]], deleted: lost,
-    restored: found, removed: lost, back: found, "too large": lost, "small again": found,
-    "over the budget": lost, "within the budget": found,
-  });
+  for (const kind of FILE_KINDS) {
+    const states = [];
+    for (const [mark, previewRenderer] of PLACES) states.push(await fileStates(kind, previewRenderer, mark));
+    const [first, ...others] = states;
+    for (const other of others) assert.deepEqual(other, first, kind.file);
+    const name = first!.appeared![2];
+    assert.ok(name, kind.file);
+    assert.ok(first!.renamed![2] && first!.renamed![2] !== name, `${kind.file}: told with its new name`);
+    const found = [false, false, name];
+    const lost = [true, false, null];
+    assert.deepEqual(first, {
+      missing: lost, appeared: found, moved: found, renamed: [false, false, first!.renamed![2]], deleted: lost,
+      restored: found, removed: lost, back: found, "too large": lost, "small again": found,
+      "over the budget": lost, "within the budget": found,
+    }, kind.file);
+  }
 });
 
-/** A new-comment box on an element of `LIVE`, and what the file holds when the box is saved. */
+/** A new-comment box on an element of a file, and what the file holds when the box is saved. */
 interface BoxCase {
   name: string;
   element: string;
@@ -423,14 +470,14 @@ interface BoxCase {
   notRedrawn?: true;
 }
 
-const BOX_CASES: readonly BoxCase[] = [
-  { name: "a moved box", element: "[Review]", now: MOVED },
-  { name: "a moved arrow in a moved block", element: "-->|yes|", now: MOVED, movedBlock: true },
-  { name: "another text", element: "[Review]", now: LIVE.replace("[Review]", "[Check]") },
-  { name: "another id", element: "[Review]", now: LIVE.replace("B[Review]", "E[Review]") },
-  { name: "another end of the arrow", element: "-->|yes|", now: LIVE.replace("| C", "| D") },
-  { name: "a removed file", element: "[Review]", now: undefined },
-  { name: "another text, not drawn again", element: "[Review]", now: LIVE.replace("[Review]", "[Check]"), notRedrawn: true },
+const boxCases = (kind: FileKind): readonly BoxCase[] => [
+  { name: "a moved box", element: kind.box, now: kind.moved },
+  { name: "a moved arrow in a moved block", element: kind.arrow, now: kind.moved, movedBlock: true },
+  { name: "another text", element: kind.box, now: kind.otherBox },
+  { name: "another id", element: kind.box, now: kind.renamed },
+  { name: "another end of the arrow", element: kind.arrow, now: kind.otherEnd },
+  { name: "a removed file", element: kind.box, now: undefined },
+  { name: "another text, not drawn again", element: kind.box, now: kind.otherBox, notRedrawn: true },
 ];
 
 /** The preview renders the document and its diagram files as they are now, where its renders run. */
@@ -448,18 +495,19 @@ async function draw(host: Fixture, previewRenderer: PreviewRenderer | undefined)
 }
 
 /** Opens the box, changes the file, then does what a reloaded page and its Save do. */
-async function savedBox(one: BoxCase, previewRenderer: PreviewRenderer | undefined, mark: string) {
-  onDisk("live.mmd", LIVE);
+async function savedBox(kind: FileKind, one: BoxCase, previewRenderer: PreviewRenderer | undefined, mark: string) {
+  onDisk(kind.file, kind.live);
+  const onLive = `# Title\n\n\`\`\`${kind.directive} ${kind.file}\n\`\`\`\n\nAfter the diagram.\n`;
   const host = hosted({ text: `${onLive}\nRun ${mark}.\n` }, previewRenderer);
   const complaints = complaintsOf(host);
   await draw(host, previewRenderer);
   await host.request("previewCommentBoxOpen", { boxId: "box-1" });
-  onDisk("live.mmd", one.now);
+  onDisk(kind.file, one.now);
   if (one.movedBlock) await host.store.applyEdits(host.document, [{ start: 0, end: 0, text: "New words.\n\n" }]);
   if (!one.notRedrawn) await draw(host, previewRenderer);
   const before = host.document.getText();
   // The lines the page picked, on the text the box was opened on.
-  const passage = { boxId: "box-1", selection: block(3, 4), target: liveElement(one.element) };
+  const passage = { boxId: "box-1", selection: block(3, 4), target: kind.element(one.element) };
   await host.request("previewCommentBoxLocate", passage);
   await host.request("previewCommentCreate", { ...passage, body: "why?" });
   await idle(host);
@@ -477,27 +525,30 @@ async function savedBox(one: BoxCase, previewRenderer: PreviewRenderer | undefin
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-084#S5
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-085#S2
 test("CR-732: a diagram file changed while the box is open: the same save from the Node worker, the web worker and the host", async () => {
-  for (const one of BOX_CASES) {
-    const saved = [];
-    for (const [mark, previewRenderer] of PLACES) saved.push(await savedBox(one, previewRenderer, mark));
-    const [first, ...others] = saved;
-    for (const other of others) assert.deepEqual(other, first, one.name);
-    const line = one.movedBlock ? 5 : 3;
-    if (one.now === MOVED) {
-      const expected = serializeThreadBlock("t_0", false, [], "\n", liveElement(one.element, MOVED));
-      assert.deepEqual(first, {
-        located: { line, conflict: false, reason: undefined }, results: [[true, undefined, false]],
-        target: targetWritten(expected), untouched: false, complaints: [],
-      }, one.name);
-    } else {
-      // Until the preview draws the file again, the box stays where it is: the Save tells.
-      const located = one.notRedrawn
-        ? { line, conflict: false, reason: undefined }
-        : { line: undefined, conflict: true, reason: CHANGED };
-      assert.deepEqual(first, {
-        located, results: [[false, CHANGED, true]], target: undefined, untouched: true,
-        complaints: [`Could not save the comment: ${CHANGED}`],
-      }, one.name);
+  for (const kind of FILE_KINDS) {
+    for (const one of boxCases(kind)) {
+      const when = `${kind.file}: ${one.name}`;
+      const saved = [];
+      for (const [mark, previewRenderer] of PLACES) saved.push(await savedBox(kind, one, previewRenderer, mark));
+      const [first, ...others] = saved;
+      for (const other of others) assert.deepEqual(other, first, when);
+      const line = one.movedBlock ? 5 : 3;
+      if (one.now === kind.moved) {
+        const expected = serializeThreadBlock("t_0", false, [], "\n", kind.element(one.element, kind.moved));
+        assert.deepEqual(first, {
+          located: { line, conflict: false, reason: undefined }, results: [[true, undefined, false]],
+          target: targetWritten(expected), untouched: false, complaints: [],
+        }, when);
+      } else {
+        // Until the preview draws the file again, the box stays where it is: the Save tells.
+        const located = one.notRedrawn
+          ? { line, conflict: false, reason: undefined }
+          : { line: undefined, conflict: true, reason: CHANGED };
+        assert.deepEqual(first, {
+          located, results: [[false, CHANGED, true]], target: undefined, untouched: true,
+          complaints: [`Could not save the comment: ${CHANGED}`],
+        }, when);
+      }
     }
   }
 });
@@ -507,14 +558,16 @@ test("CR-732: a diagram file changed while the box is open: the same save from t
 test("CR-732: with the worker no listing, plan or box location on a diagram file parses on the host thread", async (t) => {
   const count = await counting(t);
   const before = count();
-  await fileStates(renderer, "counted files");
-  assert.equal(count() - before, 0, "listing");
-  for (const one of BOX_CASES) {
-    await savedBox(one, renderer, "counted box");
-    assert.equal(count() - before, 0, one.name);
+  for (const kind of FILE_KINDS) {
+    await fileStates(kind, renderer, `counted ${kind.file}`);
+    assert.equal(count() - before, 0, `listing ${kind.file}`);
+    for (const one of boxCases(kind)) {
+      await savedBox(kind, one, renderer, "counted box");
+      assert.equal(count() - before, 0, `${kind.file}: ${one.name}`);
+    }
   }
   // The count does see the work when the host does it.
-  await savedBox(BOX_CASES[0]!, undefined, "counted in the host");
+  await savedBox(MERMAID_FILE, boxCases(MERMAID_FILE)[0]!, undefined, "counted in the host");
   assert.ok(count() > before);
 });
 

@@ -470,7 +470,7 @@ test("CR 733 C3: a thread finds its element again by its id or ends, then its te
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-087#S5
-test("CR 733 C3: a stored thread on a PlantUML element is read in a fence and a directive, and none in a diagram file", async () => {
+test("CR 733 C3: a stored thread on a PlantUML element is read in a fence and a directive, and left to the render in a diagram file", async () => {
   const source = uml("Alice -> Bob : Hello");
   const target = diagramTargetOf(element(source, { element: "arrow" }), 1);
   assert.deepEqual(target.start, { line: 2, column: 14 });
@@ -487,5 +487,51 @@ test("CR 733 C3: a stored thread on a PlantUML element is read in a fence and a 
   }
   const [file] = (await readThreadSource(around("![a](one.puml)"))).threads;
   assert.equal(file!.element, undefined);
-  assert.equal(file!.fileDiagram, undefined);
+  assert.equal(file!.fileDiagram, true);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-088#S9
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-087#S5
+test("CR 734 C6: what stands above @startuml and a byte order mark leave the elements and their places in the whole text", () => {
+  const source = uml("class Foo", "Foo --> Bar : uses");
+  const listed = (text: string): string[] | undefined => readDiagram(text, "plantuml")?.elements.map(shown);
+  const expected = (down: number): string[] => [
+    `box Foo "Foo" ${2 + down}:7-${2 + down}:9`,
+    `box Bar "Bar" ${3 + down}:9-${3 + down}:11`,
+    `arrow Foo>Bar ": uses" ${3 + down}:13-${3 + down}:18`,
+  ];
+  assert.deepEqual(listed(source), expected(0));
+  for (const above of [
+    ["", ""],
+    ["' a comment", "", "skinparam monochrome true", "words the engine never reads"],
+    ["!define Foo Other", "!definelong Bar()", "!procedure $p()", "!$v = {", "!include other.puml", "newpage"],
+    ["/' a comment that is not closed", "!function $f()", "class Never \\"],
+  ]) {
+    const text = lines(...above, source);
+    assert.deepEqual(listed(text), expected(above.length), above.join(" | "));
+    // Nothing above is read: it includes nothing and defines no name.
+    const { includes, macros } = readPlantUml(text)!.shape;
+    assert.deepEqual([includes, macros.size], [false, 0], above.join(" | "));
+  }
+  assert.deepEqual(listed(`\uFEFF${source}`), expected(0), "a byte order mark");
+  assert.deepEqual(listed(`\uFEFF\n\n${source}`), expected(2), "a byte order mark and blank lines");
+  assert.deepEqual(listed("\uFEFFclass Foo\nFoo --> Bar : uses"), [
+    "box Foo \"Foo\" 1:7-1:9", "box Bar \"Bar\" 2:9-2:11", "arrow Foo>Bar \": uses\" 2:13-2:18",
+  ], "no @startuml");
+  // Only the first block and its first page are drawn.
+  assert.deepEqual(listed(lines(source, uml("class Second", "Foo --> Second"))), expected(0), "a second block");
+  assert.deepEqual(listed(uml("class Foo", "Foo --> Bar : uses", "newpage", "class Second")), expected(0), "a second page");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-088#S9
+test("CR 734 C6: a thread on an element of a fence is found with lines above @startuml", async () => {
+  const source = uml("class Foo", "Foo --> Bar : uses");
+  const above = lines("!define Foo Other", "!include other.puml", source);
+  const id = "t_9c8d7e6f";
+  const comment = { id: "c_1f2e3d4c", author: "Ada", createdAt: "2026-12-29T10:00:00.000Z", body: "Why?" };
+  const block = serializeThreadBlock(id, false, [comment], "\n", diagramTargetOf(element(above, { element: "box", id: "Foo" }), 1));
+  const [thread] = (await readThreadSource(
+    lines(markerText(id, "start"), "", "```plantuml", above, "```", "", markerText(id, "end"), "", block, ""),
+  )).threads;
+  assert.ok(thread!.element);
 });

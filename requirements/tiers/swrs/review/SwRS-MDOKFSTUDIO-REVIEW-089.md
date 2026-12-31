@@ -43,9 +43,12 @@ tested_in_files:
 - test/page/diagramTypesInChromium.test.ts
 - test/page/modules/commentDiagramTargets.test.ts
 - test/page/plantUmlDrawnByHostInChromium.test.ts
+- test/page/plantUmlFileInChromium.test.ts
 - test/page/plantUmlPickInChromium.test.ts
 - test/page/plantUmlTieCost.test.ts
 - test/page/plantUmlTiesInChromium.test.ts
+- test/session/dependencyWatch.test.ts
+- test/session/diagramFileComments.test.ts
 - test/visual/diagramPickScenarios.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -58,7 +61,7 @@ When the page shows a thread whose element is drawn, Markdown OKF Studio SHALL h
 
 ### Scenario S1 (nominal): The highlight stands over the drawn element
 
-- GIVEN threads on a box, an arrow and a group of a flowchart, sequence, class, state or ER diagram, written in the document or kept in a `.mmd` file, of a PlantUML diagram of SwRS-MDOKFSTUDIO-REVIEW-088 S9 written in the document, and on a box of a diagram with `:width:`
+- GIVEN threads on a box, an arrow and a group of a flowchart, sequence, class, state or ER diagram, written in the document or kept in a `.mmd` file, of a PlantUML diagram of SwRS-MDOKFSTUDIO-REVIEW-088 S9 written in the document or kept in a `.puml` file, and on a box of a diagram with `:width:`
 - WHEN the page shows them, at 100%, zoomed out and zoomed in
 - THEN each highlight stands within 1.5 CSS pixels of its element as the browser draws it: a frame around a box or a group, a wide stroke along an arrow and the fill of its label
 - AND a participant of a sequence diagram, drawn above and below its lifeline, has its highlight on both drawings, and each opens the thread
@@ -103,6 +106,8 @@ Each element of a PlantUML source is tied to one thing drawn, from the names and
 
 A drawing of the built-in engine says that the engine drew it. A drawing of a JAR or of the `plantuml` command is read the same way; one that holds no element information ties nothing. A JAR that counts the lines in another way can tie an element to its neighbour: nothing detects it.
 
+In a `.puml` file the lines are those of the file, the blank lines at its top counted.
+
 ### Scenario S6 (boundary): A PlantUML box an include and the diagram both write
 
 | The diagram, with an included file that holds `class Foo` | `Foo`, built-in engine |
@@ -112,11 +117,11 @@ A drawing of the built-in engine says that the engine drew it. A drawing of a JA
 | declares or names `Foo`, then includes, the included `Foo` on another line number | the box |
 | the same, the included file holding `Foo` on the same line number | none: the drawing does not say which text made it |
 
-An included text that the page does not hold is a doubt: none. For a drawing of a JAR, which gives the page no included text, the name and the line alone are compared, so a box the include makes can be tied to the box of that name in the diagram.
+An included text that the page does not hold is a doubt: none. For a `.puml` file the included texts are those read next to the file. For a drawing of a JAR, which gives the page no included text, the name and the line alone are compared, so a box the include makes can be tied to the box of that name in the diagram.
 
 ### Verification notes
 
-- Method: test. `test/page/plantUmlTiesInChromium.test.ts` (S5, S6), `test/page/plantUmlDrawnByHostInChromium.test.ts` (S1, S6), `test/page/plantUmlPickInChromium.test.ts` (S1, S2), `test/page/diagramElementsInChromium.test.ts` (S1 to S4), `test/page/diagramTypesInChromium.test.ts` (S1), `test/page/modules/commentDiagramTargets.test.ts` (S3, the diagrams that are not the document's).
+- Method: test. `test/page/plantUmlTiesInChromium.test.ts` (S5, S6), `test/page/plantUmlDrawnByHostInChromium.test.ts` (S1, S6), `test/page/plantUmlPickInChromium.test.ts` (S1, S2), `test/page/plantUmlFileInChromium.test.ts` (S1, S2, S5, S6), `test/page/diagramElementsInChromium.test.ts` (S1 to S4), `test/page/diagramTypesInChromium.test.ts` (S1), `test/page/modules/commentDiagramTargets.test.ts` (S3, the diagrams that are not the document's).
 - Criteria: The highlights stand on their elements at each zoom and open their thread, and the content of the page is unchanged.
 - Detail: The highlights are drawn in a layer after the content, as the frames of a picture are, so a copy and an export hold no highlight. The drawing is a picture whose elements cannot be reached: a copy of its SVG, without styles, scripts and picture addresses, is laid out once, hidden, to read where they stand.
 

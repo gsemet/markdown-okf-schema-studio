@@ -69,16 +69,23 @@ function opened(text: string, depth: number): number {
 
 const BLANKS = /\s*/y;
 
-/** The lines of `source` without their comments; an empty one is left out. */
+/**
+ * The lines of `source` without their comments; an empty one is left out. Nothing above the first
+ * line that begins with `@start` is read: the engine looks for that line before it reads comments,
+ * definitions or includes, and applies none of what stands above it.
+ */
 function uncommented(source: string): PlantUmlLine[] {
+  const rows = source.split("\n");
+  const begin = Math.max(0, rows.findIndex((raw) => raw.trimStart().startsWith("@start")));
   const lines: PlantUmlLine[] = [];
   let block = false;
   let offset = 0;
   let lead: number | undefined;
-  for (const [index, raw] of source.split("\n").entries()) {
+  for (const [index, raw] of rows.entries()) {
     const at = offset;
     offset += raw.length + 1;
     if (lead === undefined && raw.trim() !== "") lead = index;
+    if (index < begin) continue;
     let start = raw.length - raw.trimStart().length;
     let comment = false;
     while (block || raw.startsWith("/'", start)) {

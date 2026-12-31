@@ -20,51 +20,12 @@ import {
   answer, BOX, changed, click, COMMENT, comment, count, evidence, highlight, HOVER, hover, inHost, opens, PICKED, posted, type Rect,
   settle, stands,
 } from "./diagramPickPage";
-import { arrow, composite, drawn, frame, head, label, measure, node, type Part, tail } from "./plantUmlDrawnPage";
+import { arrow, type Case, CASES, drawn, frame, head, type Kind, label, measure, node, type Part, tail } from "./plantUmlDrawnPage";
 
 const lines = (...all: string[]): string => all.join("\n");
 const uml = (...all: string[]): string => lines("@startuml", ...all, "@enduml");
 const fenced = (source: string): string => `\`\`\`plantuml\n${source}\n\`\`\``;
 
-type Kind = "box" | "arrow" | "subgraph";
-/** Of each diagram: a box, a labelled arrow and a group, with the source a comment on each quotes. */
-interface Case {
-  source: string;
-  box: [part: Part, quote: string];
-  arrow: [text: string, quote: string];
-  subgraph: [part: Part, quote: string];
-}
-
-const CASES: readonly Case[] = [
-  {
-    source: uml("box \"Team\"", "participant Alice", "participant Bob", "end box", "participant Carol", "participant Dan",
-      "Alice -> Bob : Hello", "alt ok", "  Carol -> Dan : Ship it", "end", "note over Dan : a note"),
-    box: [head("Alice"), "Alice"], arrow: ["Hello", ": Hello"],
-    // The frame of a `box` is the rectangle before its title.
-    subgraph: [{ selector: "g > rect", text: "Team", group: true }, "\"Team\""],
-  },
-  {
-    source: uml("package Shapes {", "  class Square", "  class Circle", "}", "Square --> Circle : turns", "note right of Circle : round"),
-    box: [node("Shapes.Square"), "Square"], arrow: ["turns", ": turns"], subgraph: [frame("Shapes"), "Shapes"],
-  },
-  {
-    source: uml("[*] --> Idle", "state Working {", "  Busy --> Waiting : wait", "}", "Idle --> Working : start",
-      "note right of Idle : hi"),
-    box: [node("Idle"), "Idle"], arrow: ["wait", ": wait"], subgraph: [composite("Working"), "Working"],
-  },
-  {
-    source: uml("package Front {", "  [Web]", "}", "[Web] --> [Api] : calls"),
-    box: [node("Api"), "Api"], arrow: ["calls", ": calls"], subgraph: [frame("Front"), "Front"],
-  },
-  {
-    source: uml("left to right direction", "actor Reader", "rectangle Shop {", "  usecase Pay", "}", "Reader --> Pay : buys"),
-    box: [node("Reader"), "Reader"], arrow: ["buys", ": buys"], subgraph: [frame("Shop"), "Shop"],
-  },
-  {
-    source: uml("node Server {", "  artifact app", "}", "database Store", "app --> Store : writes"),
-    box: [node("Store"), "Store"], arrow: ["writes", ": writes"], subgraph: [frame("Server"), "Server"],
-  },
-];
 const documentOf = (cases: readonly Case[]): string => lines("# Review", "",
   ...cases.flatMap(({ source }, index) => [`## Diagram ${index + 1}`, "", fenced(source), ""]), "A closing paragraph.", "");
 
@@ -219,15 +180,15 @@ test("CR 733 C5: a highlighted element opens its thread also when the preview of
   });
 
 /** The diagrams that offer no element, then one that does: the page is one that offers. */
-const NOT_OFFERED = ["object diagram", "activity diagram", "mind map", "failed diagram", ".puml file", "included content"];
+const NOT_OFFERED = ["object diagram", "activity diagram", "mind map", "failed diagram", "included content"];
 const NEVER = lines("# Review", "",
   fenced(uml("object Left", "object Right", "Left --> Right : has")), "",
   fenced(uml("start", ":work;", "stop")), "",
   fenced(lines("@startmindmap", "* Root", "** Leaf", "@endmindmap")), "",
   fenced(uml("class Broken", "this is no statement ???")), "",
-  "```{uml} shapes.puml", "```", "",
   "```{include} part.md", "```", "",
-  fenced(uml("class Offered")), "");
+  fenced(uml("class Offered")), "",
+  "```{uml} shapes.puml", "```", "");
 const NEVER_FILES = {
   "shapes.puml": uml("class Kept", "Kept --> Other : points"),
   "part.md": `${fenced(uml("class Carried"))}\n`,
@@ -270,15 +231,20 @@ async function offersNothing(page: Page, rank: number, when: string): Promise<vo
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S4
-test("CR 733 C14: other types, a failed diagram, a .puml file, included content and edit mode offer nothing",
+test("CR 733 C14: other types, a failed diagram, included content and edit mode offer nothing; a .puml file offers",
   { timeout: 16 * TIMEOUT_MS }, async (t) => {
     const page = await preview(t, NEVER, NEVER_FILES);
     if (!page) return;
     const shown = page.mainFrame();
-    assert.equal(await count(shown, ".myst-plantuml-diagram"), NOT_OFFERED.length + 1);
+    assert.equal(await count(shown, ".myst-plantuml-diagram"), NOT_OFFERED.length + 2);
     for (const [rank, when] of NOT_OFFERED.entries()) await offersNothing(page, rank, when);
-    assert.ok((await posted(page)).some((message) => message.type === "previewLink"), "a click on the .puml diagram still opens its file");
 
+    const filed = await count(shown, ".myst-diagram img") - 1;
+    await click(page, shown, (await drawn(shown, filed, node("Kept"))).middle);
+    assert.equal(await count(shown, COMMENT), 1, "a .puml file offers its elements");
+    assert.ok(!(await posted(page)).some((message) => message.type === "previewLink"), "and a click on one keeps the file closed");
+    await shown.press("body", "Escape");
+    await settle(shown);
     const [offered] = await pointsOver(shown, NOT_OFFERED.length).then((points) => [points[12]!]);
     await click(page, shown, offered);
     assert.equal(await count(shown, COMMENT), 1, "the same page does offer");

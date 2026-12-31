@@ -1,22 +1,28 @@
 /**
- * A PlantUML JAR or `plantuml` command of the user's own (CR 733 C13, C25). No real one is run: a
- * test program in its place returns a drawing of the built-in engine, with or without what it says of
+ * A PlantUML JAR or `plantuml` command of the user's own (CR 733 C13, C25; CR 734 C11 for `.puml`
+ * files). No real one is run: a test program in its place returns a drawing of the built-in engine, with or without what it says of
  * its elements, through the host's renderer onto the real preview page in Chromium. Skipped, with a
  * message, when no Chromium starts (`STUDIO_REQUIRE_CHROMIUM=1` makes that a failure).
  */
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { test, type TestContext } from "node:test";
 
 import type { Page } from "playwright-core";
 
 import { type DiagramTarget, diagramTargetOf } from "../../src/core/comments/diagramTarget";
+import { findFileElements } from "../../src/core/comments/diagramFileElements";
 import { type CommentSelection, markerText, serializeThreadBlock } from "../../src/core/comments/inFileFormat";
 import { planNewThread } from "../../src/core/comments/inFilePlacement";
+import { readThreadSource } from "../../src/core/comments/inFileSource";
 import { readDiagram } from "../../src/core/comments/readDiagram";
 import { applyTextEdits } from "../../src/core/edits/textEdit";
+import { createMystRenderContext } from "../../src/core/render/mystRenderContext";
 import { renderPlantUmlDiagrams } from "../../src/core/render/plantUmlRenderer";
+import type { MystRenderContext } from "../../src/core/render/mystTypes";
+import { createNodeFileSystem } from "../../src/node-services/nodeFileSystem";
 import { postedDocumentThreads } from "../../src/session/features/documentComments";
 import { exited, fakeRunner, hostOf } from "../core/render/plantUmlFakes";
 import { openPreviewPage } from "./chartPage";
@@ -33,11 +39,29 @@ const PARTS = uml("package Front {", "  [Web]", "}", "[Web] --> [Api] : calls");
 const WRONG = uml("!include inc.puml", "Foo --> Bar");
 const INCLUDED = lines("' shapes", "", "class Foo", "");
 const INCLUDED_LOWER = lines("' shapes", "", "", "class Foo", "");
-const DOCUMENT = lines("# Review", "", "Before the charts.", "", fenced(PARTS), "", fenced(WRONG), "", "After the charts.", "");
+/** A document with the two diagrams: what shows each, the files beside it and the source of each. */
+interface Shape {
+  readonly name: string;
+  readonly document: string;
+  readonly shown: readonly [string, string];
+  readonly files: Readonly<Record<string, string>>;
+  readonly sources: readonly [string, string];
+}
+
+function shapeOf(name: string, shown: readonly [string, string], files: Record<string, string>, sources: readonly [string, string]): Shape {
+  return { name, shown, files, sources, document: lines("# Review", "", "Before the charts.", "", shown[0], "", shown[1], "", "After the charts.", "") };
+}
+
+const FENCES = shapeOf("fences", [fenced(PARTS), fenced(WRONG)], {}, [PARTS, WRONG]);
+/** The same two diagrams kept in files, the first one under two blank lines. */
+const PARTS_FILE = `\n\n${PARTS}\n`;
+const WRONG_FILE = `${WRONG}\n`;
+const PUML = shapeOf(".puml files", ["```{uml} parts.puml\n```", "```{uml} wrong.puml\n```"],
+  { "parts.puml": PARTS_FILE, "wrong.puml": WRONG_FILE }, [PARTS_FILE, WRONG_FILE]);
 
 /** The drawings the built-in engine makes of the document's two diagrams. */
-async function builtinDrawings(t: TestContext, included: string): Promise<string[] | undefined> {
-  const opened = await openPreviewPage(DOCUMENT, { "inc.puml": included }, "light", undefined, "plantuml",
+async function builtinDrawings(t: TestContext, included: string, shape = FENCES): Promise<string[] | undefined> {
+  const opened = await openPreviewPage(shape.document, { ...shape.files, "inc.puml": included }, "light", undefined, "plantuml",
     { beforeLoad: answerIncludes({ "inc.puml": included }) });
   if (!opened) {
     assert.notEqual(process.env.STUDIO_REQUIRE_CHROMIUM, "1", "Chromium is required (STUDIO_REQUIRE_CHROMIUM=1) and cannot start");
@@ -55,8 +79,8 @@ async function builtinDrawings(t: TestContext, included: string): Promise<string
 
 /** The preview of the document whose diagrams a program of the host drew: the JAR, or the `plantuml` command. */
 async function openDrawnByHost(t: TestContext, program: "jar" | "command", svgs: readonly string[], included: string,
-  text = DOCUMENT): Promise<Page> {
-  const opened = await openPreviewPage(text, { "inc.puml": included }, "light", undefined, "plantuml", {
+  shape = FENCES, text = shape.document): Promise<Page> {
+  const opened = await openPreviewPage(text, { ...shape.files, "inc.puml": included }, "light", undefined, "plantuml", {
     pageRuntime: true,
     comments: true,
     hostDrawings: async (html, workspaceRoot) => {
@@ -95,8 +119,8 @@ async function save(page: Page): Promise<Posted> {
 }
 
 /** The target of the element of the diagram of rank `rank` (0 based) whose source text is `text`. */
-function expected(rank: number, text: string): DiagramTarget {
-  const found = readDiagram([PARTS, WRONG][rank]!, "plantuml")!.elements.find((one) => one.text === text);
+function expected(rank: number, text: string, shape = FENCES): DiagramTarget {
+  const found = readDiagram(shape.sources[rank]!, "plantuml")!.elements.find((one) => one.text === text);
   assert.ok(found, text);
   // The rank is that of the diagram in the passage a new comment wraps: its own fence.
   return diagramTargetOf(found, 1);
@@ -118,25 +142,36 @@ async function commentOn(page: Page, rank: number, part: Part, when: string): Pr
   return { at, message: await save(page) };
 }
 
-/** The document with the comment the page posted, as the host writes it: only markers and a thread are added. */
-async function written(message: Posted, id: string): Promise<string> {
-  const placed = await planNewThread(DOCUMENT, message.selection as CommentSelection, {
-    id, resolved: false, ...(message.target ? { target: message.target as DiagramTarget } : {}),
-    comments: [{ id: "c_1f2e3d4c", author: "Ada", createdAt: "2026-12-29T10:00:00.000Z", body: "Who reviews here?" }],
-  });
-  assert.ok("edits" in placed, JSON.stringify(placed));
-  return applyTextEdits(DOCUMENT, placed.edits);
+/** What the host reads the files beside the document with. */
+function contextOf(t: TestContext, shape: Shape, included: string): MystRenderContext {
+  const folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "drawn-by-host-")));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  for (const [name, text] of Object.entries({ ...shape.files, "inc.puml": included })) fs.writeFileSync(path.join(folder, name), text);
+  return createMystRenderContext({ documentPath: path.join(folder, "chart.md"), workspaceRoot: folder, restrictedReads: false }, createNodeFileSystem());
 }
 
-/** Sends the threads of `text` to the page, as the host does. */
-const postThreads = async (page: Page, text: string): Promise<void> =>
-  answer(page, "previewComments", { threads: await postedDocumentThreads(text) });
+/** The document with the comment the page posted, as the host writes it: only markers and a thread are added. */
+async function written(message: Posted, id: string, shape = FENCES, context?: MystRenderContext): Promise<string> {
+  const placed = await planNewThread(shape.document, message.selection as CommentSelection, {
+    id, resolved: false, ...(message.target ? { target: message.target as DiagramTarget } : {}),
+    comments: [{ id: "c_1f2e3d4c", author: "Ada", createdAt: "2026-12-29T10:00:00.000Z", body: "Who reviews here?" }],
+  }, context);
+  assert.ok("edits" in placed, JSON.stringify(placed));
+  return applyTextEdits(shape.document, placed.edits);
+}
 
-/** `DOCUMENT` with a stored thread on `target`, a diagram of the document between its markers. */
-function stored(target: DiagramTarget, source: string, id: string): string {
+/** Sends the threads of `text` to the page, as the host does, the elements found in the files included. */
+const postThreads = async (page: Page, text: string, context?: MystRenderContext): Promise<void> =>
+  answer(page, "previewComments", {
+    threads: await postedDocumentThreads(text, async (source) => findFileElements(source, await readThreadSource(source), context)),
+  });
+
+/** The document of `shape` with a stored thread on `target`, its diagram of rank `rank` between the markers. */
+function stored(target: DiagramTarget, id: string, shape = FENCES, rank = 0): string {
   const block = serializeThreadBlock(id, false,
     [{ id: "c_1f2e3d4c", author: "Ada", createdAt: "2026-12-29T10:00:00.000Z", body: "Stored before" }], "\n", target);
-  return DOCUMENT.replace(fenced(source), () => [markerText(id, "start"), "", fenced(source), "", markerText(id, "end"), "", block].join("\n"));
+  const shown = shape.shown[rank]!;
+  return shape.document.replace(shown, () => [markerText(id, "start"), "", shown, "", markerText(id, "end"), "", block].join("\n"));
 }
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S1
@@ -157,7 +192,7 @@ test("CR 733 C13, C25: on a drawing of a JAR or of a plantuml command, a box, an
       const text = await written(foo!, "t_9c8d7e6f");
       assert.match(text, /element="box" id="Foo" start="3:1" end="3:3"/u);
       assert.ok(text.includes(fenced(WRONG)), "no byte of the diagram changes");
-      const commented = await openDrawnByHost(t, program, svgs, INCLUDED, text);
+      const commented = await openDrawnByHost(t, program, svgs, INCLUDED, FENCES, text);
       await postThreads(commented, text);
       await commented.waitForSelector(highlight("t_9c8d7e6f"), { timeout: TIMEOUT_MS });
       const shown = commented.mainFrame();
@@ -178,17 +213,92 @@ test("CR 733 C25: with Foo on another line of the included file, the drawing of 
     assert.deepEqual((await commentOn(page, 1, node("Bar"), "Bar")).message.target, expected(1, "Bar"));
   });
 
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-090#S3
-test("CR 733 C13: a drawing with no element information offers no element and keeps the comment on the whole diagram",
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S1
+test("CR 734 C11: on the drawing a JAR or a plantuml command makes of a .puml file, a box, an arrow and a group are picked on the right element",
   { timeout: 16 * TIMEOUT_MS }, async (t) => {
-    const svgs = await builtinDrawings(t, INCLUDED);
+    const svgs = await builtinDrawings(t, INCLUDED, PUML);
     if (!svgs) return;
-    const informed = await openDrawnByHost(t, "jar", svgs, INCLUDED);
+    const context = contextOf(t, PUML, INCLUDED);
+    for (const program of ["jar", "command"] as const) {
+      const page = await openDrawnByHost(t, program, svgs, INCLUDED, PUML);
+      let foo: Posted | undefined;
+      for (const [rank, part, text] of PICKS) {
+        const { message } = await commentOn(page, rank, part, `${program}: ${text}`);
+        assert.deepEqual(message.target, expected(rank, text, PUML), `${program}: ${text}`);
+        // The rows count from the first line of the file, its two blank lines included.
+        if (text === "Api") assert.equal((message.target as DiagramTarget).start.line, 7, `${program}: the row of Api`);
+        if (text === "Foo") foo = message;
+      }
+      const text = await written(foo!, "t_9c8d7e6f", PUML, context);
+      assert.match(text, /element="box" id="Foo" start="3:1" end="3:3"/u);
+      const commented = await openDrawnByHost(t, program, svgs, INCLUDED, PUML, text);
+      await postThreads(commented, text, context);
+      await commented.waitForSelector(highlight("t_9c8d7e6f"), { timeout: TIMEOUT_MS });
+      const shown = commented.mainFrame();
+      await drawn(shown, 1, node("Foo"));
+      await stands(shown, highlight("t_9c8d7e6f"), await measure(shown, 1, node("Foo")), `${program}: the highlight of Foo`);
+    }
+  });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-090#S2
+test("CR 734 C11: with useJar on in Restricted Mode, nothing is drawn or offered for a .puml file and a stored thread does not change",
+  { timeout: 8 * TIMEOUT_MS }, async (t) => {
+    const before = stored(expected(0, ": calls", PUML), "t_1a2b3c4d", PUML);
+    const opened = await openPreviewPage(before, { ...PUML.files, "inc.puml": INCLUDED }, "light", undefined, "plantuml", {
+      pageRuntime: true,
+      comments: true,
+      hostDrawings: async (html, workspaceRoot) => {
+        const jarPath = path.join(workspaceRoot, "plantuml.jar");
+        fs.writeFileSync(jarPath, "fake JAR");
+        const runner = fakeRunner(() => assert.fail("no program runs in Restricted Mode"));
+        const result = await renderPlantUmlDiagrams(html, { workspaceRoot, trusted: false, jarPath, ...hostOf(runner) });
+        assert.deepEqual(result.diagrams.map((one) => one.status), ["unavailable", "unavailable"]);
+        return result.diagrams;
+      },
+    });
+    if (!opened) {
+      assert.notEqual(process.env.STUDIO_REQUIRE_CHROMIUM, "1", "Chromium is required (STUDIO_REQUIRE_CHROMIUM=1) and cannot start");
+      t.skip("no Chromium can start here (run `just dev` to install it)");
+      return;
+    }
+    t.after(opened.close);
+    const { page } = opened;
+    await page.waitForFunction(() => (window as unknown as { __posted: unknown[] }).__posted.length > 0, undefined, { timeout: TIMEOUT_MS });
+    await settle(page.mainFrame());
+    await postThreads(page, before, contextOf(t, PUML, INCLUDED));
+    await settle(page.mainFrame());
+    // The thread stays reachable: its badge stands below the diagram that is not drawn.
+    await page.click("button[data-okf-comment-badge=\"t_1a2b3c4d\"]", { timeout: TIMEOUT_MS });
+    assert.match(await page.innerText("[data-okf-comment-popover]"), /Target not found/u);
+    await page.keyboard.press("Escape");
+    const shown = page.mainFrame();
+    assert.equal(await shown.locator(".myst-diagram img, .myst-diagram svg g.entity").count(), 0, "nothing is drawn");
+    const diagrams = shown.locator(".myst-diagram");
+    assert.equal(await diagrams.count(), 2);
+    for (const diagram of await diagrams.all()) {
+      await diagram.hover();
+      await diagram.click();
+      await settle(shown);
+      assert.equal(await count(shown, `[data-okf-comment-pick-outline], ${COMMENT}, [data-okf-comment-element]`), 0, "nothing offered");
+    }
+    assert.equal((await posted(page)).filter((message) => /^previewComment(?:Create|Retarget|Edit)/u.test(message.type)).length, 0,
+      "nothing is written");
+  });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-090#S3
+for (const [named, shape] of [["CR 733 C13", FENCES], ["CR 734 C11: in .puml files,", PUML]] as const) {
+  test(`${named} a drawing with no element information offers no element and keeps the comment on the whole diagram`,
+    { timeout: 16 * TIMEOUT_MS }, async (t) => {
+    const svgs = await builtinDrawings(t, INCLUDED, shape);
+    if (!svgs) return;
+    const context = contextOf(t, shape, INCLUDED);
+    const informed = await openDrawnByHost(t, "jar", svgs, INCLUDED, shape);
     const points: Array<[number, Drawn]> = [];
     for (const [rank, part] of PICKS) points.push([rank, await drawn(informed.mainFrame(), rank, part)]);
     // The same drawings, without the marks that say what is an element.
     const unmarked = svgs.map((svg) => svg.replace(/ (?:class|data-[\w-]+)="[^"]*"/gu, ""));
-    const page = await openDrawnByHost(t, "jar", unmarked, INCLUDED);
+    const page = await openDrawnByHost(t, "jar", unmarked, INCLUDED, shape);
     const shown = page.mainFrame();
     for (const [index, [rank]] of points.entries()) {
       const at = await drawn(informed.mainFrame(), rank, PICKS[index]![1]);
@@ -198,9 +308,9 @@ test("CR 733 C13: a drawing with no element information offers no element and ke
       assert.equal(await count(shown, `[data-okf-comment-pick-outline], ${COMMENT}`), 0, `${PICKS[index]![2]}: nothing offered`);
     }
 
-    const before = stored(expected(0, ": calls"), PARTS, "t_1a2b3c4d");
-    const commented = await openDrawnByHost(t, "jar", unmarked, INCLUDED, before);
-    await postThreads(commented, before);
+    const before = stored(expected(0, ": calls", shape), "t_1a2b3c4d", shape);
+    const commented = await openDrawnByHost(t, "jar", unmarked, INCLUDED, shape, before);
+    await postThreads(commented, before, context);
     await commented.click("button[data-okf-comment-badge=\"t_1a2b3c4d\"]", { timeout: TIMEOUT_MS });
     assert.match(await commented.innerText("[data-okf-comment-popover]"), /Target not found/u);
     assert.equal(await count(commented.mainFrame(), "[data-okf-comment-element]"), 0, "nothing is highlighted");
@@ -220,5 +330,8 @@ test("CR 733 C13: a drawing with no element information offers no element and ke
     await page.click("button[data-okf-comment-create]");
     const whole = await save(page);
     assert.equal(whole.target, undefined, "the comment names no element");
-    assert.match(await written(whole, "t_5e6f7a8b"), /<!-- COMMENT:t_5e6f7a8b:start -->[\s\S]*?```plantuml[\s\S]*?<!-- COMMENT:t_5e6f7a8b:end -->/u);
+    const text = await written(whole, "t_5e6f7a8b", shape, context);
+    const places = [":start -->", shape.shown[0], shape.shown[1], ":end -->"].map((words) => text.indexOf(words));
+    assert.ok(places.every((at, index) => at > (places[index - 1] ?? -1)), `the markers stand around both diagrams: ${text}`);
   });
+}

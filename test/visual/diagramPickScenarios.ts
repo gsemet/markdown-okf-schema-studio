@@ -148,59 +148,66 @@ const TYPED_SCENARIOS: ScenarioDefinition[] = TYPED.flatMap(({ type, line, box, 
 DIAGRAM_PICK_SCENARIOS.push(...TYPED_SCENARIOS);
 
 /**
- * The same state diagram written in the document and kept in a `.mmd` file (CR 732), on
- * `110-diagram-file-elements`: the box `Resolved` of each highlighted for its thread, and an arrow of the
- * diagram of the file picked.
+ * The same state diagram written in the document and kept in a file: a `.mmd` file (CR 732), on
+ * `110-diagram-file-elements`, and a `.puml` file (CR 734), on `112-plantuml-file-elements`. The box
+ * `Resolved` of each diagram is highlighted for its thread, and an arrow of the diagram of the file is picked.
  */
-const FILED = [
-  { id: "t_visual_written", line: 7, endLine: 10 },
-  { id: "t_visual_filed", line: 18, endLine: 19 },
-] as const;
-
-const FILED_THREADS_MESSAGE = {
-  data: {
-    type: "previewComments",
-    threads: FILED.map(({ id, line, endLine }) => ({
-      id,
-      source: "document",
-      orphaned: false,
-      anchor: { line, endLine, quote: "", prefix: "", suffix: "" },
-      resolved: false,
-      createdAt: "2 days ago",
-      comments: [{ id: `c_${id}`, author: "Marie Dubois", createdAt: "2 days ago", body: "Is this one still needed?" }],
-      target: { kind: "diagram", diagram: 1, element: "box", name: "Resolved" },
-    })),
-  },
-};
-
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S1
-// @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S2
-const FILED_SCENARIOS = (["light", "dark"] as const).map((theme, at): ScenarioDefinition => {
-  const drawn = (line: number): string => `${MAIN} figure[data-sphinx-source-line="${line}"] .myst-mermaid-diagram`;
+const filedScenarios = (filed: {
+  readonly fixture: string;
+  /** The rank of the light scenario; the dark one follows. */
+  readonly first: number;
+  readonly id: string;
+  readonly engine: "mermaid" | "plantuml";
+  /** The name the drawing gives the box `Resolved`. */
+  readonly box: string;
+  readonly threads: ReadonlyArray<{ readonly id: string; readonly line: number; readonly endLine: number }>;
+}): ScenarioDefinition[] => (["light", "dark"] as const).map((theme, at): ScenarioDefinition => {
+  const [written, kept] = [filed.threads[0]!, filed.threads[1]!];
+  const drawn = (line: number): string => `${MAIN} figure[data-sphinx-source-line="${line}"] .myst-${filed.engine}-diagram`;
   const mark = (id: string): string => `[data-okf-comment-element][data-okf-comment-thread="${id}"]`;
   const picked = `${OUTLINE}[data-okf-comment-pick-state="picked"]`;
   return {
-    id: `review-annotations/v${67 + at}-file-diagram-element-${theme}-900`,
-    fixture: "110-diagram-file-elements",
+    id: `review-annotations/v${filed.first + at}-${filed.id}-${theme}-900`,
+    fixture: filed.fixture,
     theme,
+    ...(filed.engine === "plantuml" ? { plantumlExpectation: "builtin" as const } : {}),
     ...WIDE,
-    scroll: { kind: "selector" as const, value: drawn(FILED[0].line), offset: 120 },
-    render: { commentsEnabled: true as const, hostMessages: [FILED_THREADS_MESSAGE] },
-    pageActions: [{ click: `${drawn(FILED[1].line)} img`, waitMs: 500 }],
+    scroll: { kind: "selector" as const, value: drawn(written.line), offset: 120 },
+    render: { commentsEnabled: true as const, hostMessages: [{
+      data: {
+        type: "previewComments",
+        threads: filed.threads.map(({ id, line, endLine }) => ({
+          id,
+          source: "document",
+          orphaned: false,
+          anchor: { line, endLine, quote: "", prefix: "", suffix: "" },
+          resolved: false,
+          createdAt: "2 days ago",
+          comments: [{ id: `c_${id}`, author: "Marie Dubois", createdAt: "2 days ago", body: "Is this one still needed?" }],
+          target: { kind: "diagram", diagram: 1, element: "box", name: filed.box },
+        })),
+      },
+    }] },
+    pageActions: [{ click: `${drawn(kept.line)} img`, waitMs: 500 }],
     contentAssertions: [
-      ...FILED.map(({ id }): ContentAssertion => ({ message: `the box of ${id} is highlighted`, count: 1, visible: true, selector: mark(id) })),
+      ...filed.threads.map(({ id }): ContentAssertion => ({ message: `the box of ${id} is highlighted`, count: 1, visible: true, selector: mark(id) })),
       { message: "the two highlights have the same size", selector: MAIN,
-        expr: `(() => { const [a, b] = ['${FILED[0].id}', '${FILED[1].id}'].map((id) => document.querySelector('[data-okf-comment-element][data-okf-comment-thread="' + id + '"]').getBoundingClientRect()); return Math.abs(a.width - b.width) <= 1 && Math.abs(a.height - b.height) <= 1; })()` },
+        expr: `(() => { const [a, b] = ['${written.id}', '${kept.id}'].map((id) => document.querySelector('[data-okf-comment-element][data-okf-comment-thread="' + id + '"]').getBoundingClientRect()); return Math.abs(a.width - b.width) <= 1 && Math.abs(a.height - b.height) <= 1; })()` },
       { message: "an arrow is picked", count: 1, visible: true, selector: `${picked}[data-okf-comment-pick-outline="arrow"]` },
       { message: "it is in the diagram of the file", selector: MAIN,
-        expr: `(() => { const image = document.querySelector('figure[data-sphinx-source-line="${FILED[1].line}"] img').getBoundingClientRect(); const box = document.querySelector('${picked}').getBoundingClientRect(); return box.top >= image.top - 1 && box.bottom <= image.bottom + 1; })()` },
+        expr: `(() => { const image = document.querySelector('figure[data-sphinx-source-line="${kept.line}"] img').getBoundingClientRect(); const box = document.querySelector('${picked}').getBoundingClientRect(); return box.top >= image.top - 1 && box.bottom <= image.bottom + 1; })()` },
       { message: "the Comment button is shown", selector: COMMENT, count: 1, visible: true, text: "Comment" },
     ],
     description: `A state diagram written in the document and the same one kept in a file show their highlighted box, and the one of the file a picked arrow, ${theme} theme.`,
   };
 });
 
-DIAGRAM_PICK_SCENARIOS.push(...FILED_SCENARIOS);
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S2
+DIAGRAM_PICK_SCENARIOS.push(...filedScenarios({
+  fixture: "110-diagram-file-elements", first: 67, id: "file-diagram-element", engine: "mermaid", box: "Resolved",
+  threads: [{ id: "t_visual_written", line: 7, endLine: 10 }, { id: "t_visual_filed", line: 18, endLine: 19 }],
+}));
 
 /**
  * The six PlantUML types (CR 733), on `111-plantuml-diagram-elements`: the box of each highlighted for its
@@ -258,3 +265,10 @@ const PLANTUML_SCENARIOS: ScenarioDefinition[] = PLANTUML.flatMap(({ type, line,
   }));
 
 DIAGRAM_PICK_SCENARIOS.push(...PLANTUML_SCENARIOS);
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S1
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S2
+DIAGRAM_PICK_SCENARIOS.push(...filedScenarios({
+  fixture: "112-plantuml-file-elements", first: 81, id: "plantuml-file-element", engine: "plantuml", box: "box:Resolved",
+  threads: [{ id: "t_visual_puml_written", line: 7, endLine: 13 }, { id: "t_visual_puml_filed", line: 21, endLine: 22 }],
+}));

@@ -26,7 +26,9 @@ does the same. The file can also be an image link on a line of its own:
 `![The sequence](diagrams/flow.puml)`. The directive takes the options shared with Mermaid and the
 charts, and shows them: `:alt:`, `:width:`, `:align:`, `:caption:` (a numbered caption) and `:label:`
 (or `:name:`, for `{ref}`). An unknown option is ignored with a warning. A diagram of a file is a link to
-it: a click opens the file (in the edit mode, Ctrl or Cmd click). The extension reads
+it: a click opens the file (in the edit mode, Ctrl or Cmd click). In reading mode, a click on an
+element that [takes a comment](review-comments.md#comments-on-an-element-of-a-diagram) picks it, or
+opens its thread, and does not open the file. The extension reads
 the file with the rules of `{include}`: a path relative to the document, inside the workspace (only
 the document's folder and below in Restricted Mode), at most 5 MiB. A missing file or a path
 outside those folders shows a message instead of the diagram.
@@ -48,8 +50,9 @@ settings only: a value in a workspace or folder settings file is ignored, and th
 diagram), and `java` and `plantuml` are always looked up on the PATH of Visual Studio Code and run
 from their full path, never from the document's folder; a name not found there shows a message and
 starts nothing. [Comments on an element of a diagram](review-comments.md#with-your-own-plantuml-jar)
-are checked with the built-in engine only: with your JAR they work when its drawing carries the element
-information. The JAR runs only in a trusted workspace, and the process gets only the usual
+are checked with the built-in engine only, in a document and in a `.puml` file: with your JAR they
+work when its drawing carries the element information, and with a JAR that counts the lines in
+another way a click can land on a neighbouring element. The JAR runs only in a trusted workspace, and the process gets only the usual
 variables a Java program needs (`PATH`, `JAVA_HOME`, the home and temporary folders, the locale and,
 on Windows, the system ones) plus the PlantUML ones the extension sets; `JAVA_TOOL_OPTIONS`,
 `_JAVA_OPTIONS` and your other variables are not passed on.

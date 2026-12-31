@@ -153,7 +153,7 @@ export function createDiagramOverlay(
   /** The drawing of a diagram and its image; `failed`: it could not be drawn; undefined: not drawn yet. */
   const drawingOf = (diagram: Element): { drawing: Drawing; image: Element } | "failed" | undefined => {
     const state = diagram.getAttribute("data-render-state");
-    if (state === "error") return "failed";
+    if (state === "error" || state === "unavailable") return "failed";
     const image = state === "rendered" ? diagram.querySelector("img") : null;
     if (!image) return undefined;
     const drawing = drawings(diagram, image);

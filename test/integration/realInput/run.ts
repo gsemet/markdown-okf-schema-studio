@@ -74,7 +74,9 @@ import { scenarioColumnMoveKeepsBlockIdAtRowEnd, scenarioTailedTableMovesAndOpen
 import { scenarioUndoRestoresCommentMark } from "./tableCommentUndo";
 import { scenarioCommentRetarget, scenarioCommentTextRetarget } from "./codeRetarget";
 import { scenarioCommentFrames, scenarioCommentFramesChange } from "./imageFrames";
-import { scenarioCommentDiagramFile, scenarioCommentDiagramPick, scenarioCommentPlantUml, scenarioCommentSequenceMessage } from "./diagramPick";
+import {
+  scenarioCommentDiagramFile, scenarioCommentDiagramPick, scenarioCommentPlantUml, scenarioCommentPlantUmlFile, scenarioCommentSequenceMessage,
+} from "./diagramPick";
 import { scenarioDiagramTextEdit } from "./diagramTextEdit";
 import { scenarioWideTableTab } from "./wideTableTab";
 import { scenarioRevertAfterExternalWriteRendersCell, scenarioUndoUnderCellEditorRendersTable } from "./tableStaleRender";
@@ -276,6 +278,7 @@ export async function run(): Promise<void> {
       "comment-sequence-message": () => scenarioCommentSequenceMessage(page),
       "comment-diagram-file": () => scenarioCommentDiagramFile(page),
       "comment-plantuml": () => scenarioCommentPlantUml(page),
+      "comment-plantuml-file": () => scenarioCommentPlantUmlFile(page),
       "diagram-text-edit": () => scenarioDiagramTextEdit(page),
       "find-after-click": () => scenarioFindRightAfterClick(page),
       "find-wide-table": () => scenarioFindWideTable(page),
@@ -374,6 +377,8 @@ export async function run(): Promise<void> {
       ["comment-diagram-file", () => scenarioCommentDiagramFile(page)],
       // CR-733: a message and a component of two PlantUML diagrams commented, by real mouse.
       ["comment-plantuml", () => scenarioCommentPlantUml(page)],
+      // CR-734: a component of a PlantUML diagram kept in a file commented, by real mouse.
+      ["comment-plantuml-file", () => scenarioCommentPlantUmlFile(page)],
       // CR-753: the text of an arrow and of a box edited in place, by real mouse and keyboard.
       ["diagram-text-edit", () => scenarioDiagramTextEdit(page)],
       ["table-structure", () => scenarioTableStructure(page)],
