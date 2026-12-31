@@ -129,6 +129,8 @@ export class PreviewSession {
   public lockedColumn?: number;
   /** The render queue of the document (set right after creation, see PreviewManager). */
   public queue!: BuildQueue<HostDocument, RenderResult>;
+  /** Test hook only (`holdRenders`): while set, each render build waits here before it starts. */
+  public heldRenders?: Array<() => void>;
   /** The watch of the folders of what the render reads: the shown file, its dependencies, its linked targets. */
   public dependencyWatch!: DependencyWatch;
   /** Subscriptions to the panel's events. */
@@ -242,4 +244,26 @@ export class PreviewSession {
   public postToPage(message: HostToPageMessage): PromiseLike<boolean> {
     return this.panel.postMessage(message);
   }
+}
+
+/** `start()` at once, or, while a test holds the session's renders, once it releases them. */
+export function startUnlessHeld<T>(session: PreviewSession, start: () => Promise<T>): Promise<T> {
+  const held = session.heldRenders;
+  return held ? new Promise<void>((resolve) => held.push(resolve)).then(start) : start();
+}
+
+/**
+ * Test hook only, the product never calls it: holds the start of every render build of `session`
+ * until `release()`. `held()` counts the builds that wait.
+ */
+export function holdRenders(session: PreviewSession): { held(): number; release(): void } {
+  const queue: Array<() => void> = [];
+  session.heldRenders = queue;
+  return {
+    held: () => queue.length,
+    release() {
+      if (session.heldRenders === queue) session.heldRenders = undefined;
+      for (const go of queue.splice(0)) go();
+    },
+  };
 }

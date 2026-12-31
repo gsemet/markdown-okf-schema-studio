@@ -15,7 +15,7 @@ import type { GroupFocusMove } from "./groupFocus";
 import type { PreviewStatus, PreviewWebviewResult } from "../session/webview";
 import type { RenderResult } from "../core/render/renderPipeline";
 import { targetChoices, type HostListAnswer } from "../session/features/hostRequests";
-import type { PreviewSession } from "../session/previewSession";
+import { holdRenders, type PreviewSession } from "../session/previewSession";
 import type { PreviewThemeMode } from "../core/state/previewTheme";
 import type { StudioActivation } from "./activation";
 import type { SelectionRecord } from "./editorJumps";
@@ -323,6 +323,16 @@ export function holdLinkEnrichmentForTests(hold: boolean): void {
   const preview = activePreview();
   if (!preview) throw new Error("holdLinkEnrichmentForTests needs an active preview.");
   preview.frontmatter.linkEnrichmentHeld = hold;
+}
+
+/**
+ * Holds the start of every render build of the active preview until `release()`, so that a test can
+ * look at the page between an edit and its render; `held()` counts the builds that wait.
+ */
+export function holdRendersForTests(): { held(): number; release(): void } {
+  const preview = activePreview();
+  if (!preview) throw new Error("holdRendersForTests needs an active preview.");
+  return holdRenders(preview);
 }
 
 /**

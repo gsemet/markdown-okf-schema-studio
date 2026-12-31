@@ -12,9 +12,12 @@ import * as vscode from "vscode";
 
 import type { WindowKind } from "../../shared/acceptanceCampaign";
 import { RELEASE_FRONTMATTER, slowDocument } from "../../shared/frontmatterDocuments";
+import { holdRendersForTests } from "../extensionApi";
 import { withCurrentFrame } from "../realInput/harness";
 import { step } from "../stepWatchdog";
-import { prepareWorkbench, waitForState, withFixturePreview, withPreviewOf } from "./support";
+import {
+  prepareWorkbench, previewState, showsCurrentRender, waitForState, withFixturePreview, withPreviewOf,
+} from "./support";
 
 export const windowKind: WindowKind = "trusted";
 
@@ -108,34 +111,50 @@ async function showsAChangedValueBeforeTheNextRender(page: Page): Promise<void> 
     await waitForText(page, value("owner"), "platform");
     const renderIdentity = (): Promise<string | null> => read(page, (frame) =>
       frame.evaluate(() => document.documentElement.getAttribute("data-sphinx-preview-request-id")));
-    const before = await renderIdentity();
-    assert.ok(before, "the page shows no render");
-    // The page records its render and its mark in the change that brings the new value.
-    await read(page, (frame) => frame.evaluate(() => {
-      const walk = window as WalkWindow;
-      walk.walkMark = "set before the edit";
-      const observer = new MutationObserver(() => {
-        const shown = document.querySelector('tr[data-okf-field="owner"] [data-okf-value-display]')?.textContent;
-        if (shown?.trim() !== "documentation") return;
-        walk.walkSeen = {
-          render: document.documentElement.getAttribute("data-sphinx-preview-request-id"),
-          mark: walk.walkMark,
-        };
-        observer.disconnect();
-      });
-      observer.observe(document.body, { subtree: true, childList: true, characterData: true });
-    }));
+    // The next render waits until the table has been read: how long a render takes decides nothing.
+    // A second render of the open can still be on its way, so the renders are held in the step that
+    // finds the page showing the last one: no render can change `before` once it is read.
+    let hold: ReturnType<typeof holdRendersForTests> | undefined;
+    await waitForState("an idle preview, its next renders then held", () => {
+      const state = previewState();
+      if (showsCurrentRender(source, state) && !state?.deferredWorkPending) hold = holdRendersForTests();
+      return state;
+    }, () => hold !== undefined);
+    const held = hold!;
+    try {
+      const before = await renderIdentity();
+      assert.ok(before, "the page shows no render");
+      // The page records its render and its mark in the change that brings the new value.
+      await read(page, (frame) => frame.evaluate(() => {
+        const walk = window as WalkWindow;
+        walk.walkMark = "set before the edit";
+        const observer = new MutationObserver(() => {
+          const shown = document.querySelector('tr[data-okf-field="owner"] [data-okf-value-display]')?.textContent;
+          if (shown?.trim() !== "documentation") return;
+          walk.walkSeen = {
+            render: document.documentElement.getAttribute("data-sphinx-preview-request-id"),
+            mark: walk.walkMark,
+          };
+          observer.disconnect();
+        });
+        observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+      }));
 
-    await replaceInDocument(source, "owner: platform", "owner: documentation");
+      await replaceInDocument(source, "owner: platform", "owner: documentation");
 
-    await waitForText(page, value("owner"), "documentation");
-    const seen = await read(page, (frame) => frame.evaluate(() => (window as WalkWindow).walkSeen));
-    assert.ok(seen, "the page was loaded again when the value changed");
-    assert.equal(seen.render, before, "the table changed after the document was rendered again");
-    assert.equal(seen.mark, "set before the edit");
-    const after = await waitForState("the render of the edit", renderIdentity, (render) => render !== before);
-    console.log(`FM-001 S2 in VS Code: render ${before} before the edit and ${seen.render} when the new value `
-      + `appeared, then ${after}`);
+      await waitForText(page, value("owner"), "documentation");
+      const seen = await read(page, (frame) => frame.evaluate(() => (window as WalkWindow).walkSeen));
+      assert.ok(seen, "the page was loaded again when the value changed");
+      assert.equal(seen.render, before, "the table changed after the document was rendered again");
+      assert.equal(seen.mark, "set before the edit");
+      await waitForState("a render to be held", () => held.held(), (count) => count > 0);
+      held.release();
+      const after = await waitForState("the render of the edit", renderIdentity, (render) => render !== before);
+      console.log(`FM-001 S2 in VS Code: render ${before} before the edit and ${seen.render} when the new value `
+        + `appeared, then ${after}`);
+    } finally {
+      held.release();
+    }
     await waitForText(page, value("owner"), "documentation");
     assert.equal(await read(page, (frame) => frame.evaluate(() => (window as WalkWindow).walkMark)),
       "set before the edit", "the page was loaded again for the render");

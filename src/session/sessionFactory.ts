@@ -16,7 +16,7 @@ import { BoundedMap, MAX_DOCUMENT_STATES } from "../core/state/boundedState";
 import type { PreviewPanelState } from "../core/state/previewState";
 import { DependencyWatch } from "./dependencyWatch";
 import type { PreviewManager } from "./previewManager";
-import { PreviewSession } from "./previewSession";
+import { PreviewSession, startUnlessHeld } from "./previewSession";
 import { readStudioConfiguration } from "./restrictedSettings";
 import { isDocumentEligible } from "./sessionDocuments";
 import { pageText } from "../core/preview/pageParts";
@@ -124,7 +124,7 @@ export class SessionFactory {
       // The MyST render time alone: a worker start or the engine load does not slow typing down.
       durationOf: (result) => result.renderMs,
       revisionOf: (queued) => queued.revision,
-      build: (request, signal) => manager.sharedRenders.acquire(
+      build: (request, signal) => startUnlessHeld(session, () => manager.sharedRenders.acquire(
         {
           documentId: request.document.id,
           revision: request.document.revision,
@@ -157,7 +157,7 @@ export class SessionFactory {
           renderSource: host.previewRenderer?.render,
           files: host.files,
         }),
-      ),
+      )),
       onState: (state) => manager.rendering.handleQueueState(session, state),
       disposeResult: (result) => result.stage.dispose(),
     });
