@@ -96,6 +96,8 @@ document: a field opens over it with its text. Press **Enter** to save. **Escape
 the field, leaves the diagram as it was. No button offers this edit, and there is no keyboard way to
 open the field. It works with comments shown, hidden or turned off.
 
+![A comment on the box "Check and pay" of an order diagram asks to split it: a scripted agent changes the file and Studio draws "Check stock" then "Pay"; then a double-click on the box "Notify buyer" opens a field over it, "Email the tracking link" is typed, Enter saves it and the diagram is redrawn](../demo-video/clips/edit-mermaid-text/edit-mermaid-text.gif)
+
 This works on flowchart, sequence, class, state and entity relationship diagrams.
 
 - The field holds the text as it is drawn, without its brackets, bars, colon or quotes. It has one line:
