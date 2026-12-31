@@ -41,6 +41,7 @@ tested_in_files:
 - test/core/comments/diagramTarget.test.ts
 - test/core/comments/plantUmlSources.test.ts
 - test/page/diagramPickInChromium.test.ts
+- test/page/plantUmlFileInChromium.test.ts
 - test/page/plantUmlPickInChromium.test.ts
 - test/session/diagramFileComments.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -94,7 +95,7 @@ A rank that names no diagram between the markers leaves the element not found (S
 | --- | --- |
 | a `mermaid` or `plantuml` fence | the first blank line |
 | a `{mermaid}`, `{plantuml}` or `{uml}` directive, fenced or with colons, with option lines or not, and `{code-block} mermaid` | the first statement |
-| a `.mmd` file that a directive with a path, an image link or a figure shows | the first blank line, the first line of the file |
+| a `.mmd` or `.puml` file that a directive with a path, an image link or a figure shows | the first blank line, the first line of the file |
 
 In each case line 1 is the first line of the "Diagram source" panel.
 
@@ -102,7 +103,7 @@ In each case line 1 is the first line of the "Diagram source" panel.
 
 - Method: test. `test/core/comments/diagramTarget.test.ts` (S1 to S5) and `test/session/diagramFileComments.test.ts` (S4 and S5 with a diagram file).
 - Criteria: Reading what was written gives the same target, each broken input makes the block not valid, and the target element is unchanged after each change that keeps the thread.
-- Detail: The lines and columns count the source of the diagram as its "Diagram source" panel shows it: 1-based lines and code point columns, the first and the last character both included.
+- Detail: The lines and columns count the source of the diagram as its "Diagram source" panel shows it: 1-based lines and code point columns, the first and the last character both included. The byte order mark at the start of a `.puml` file is no column.
 
 ### Related requirements
 

@@ -440,8 +440,9 @@ A thread can be about one box, arrow or group of a Mermaid or PlantUML box-and-a
   source, or a `.mmd` file shown with a `{mermaid}` directive, as an image link alone in its paragraph
   or as the picture of a `{figure}` or an `{image}`.
 - **PlantUML**: a sequence, class, state, component, use case or deployment diagram written in the
-  document, in a `plantuml` fence or a `{plantuml}` or `{uml}` directive. A diagram kept in a `.puml`
-  file takes a comment on the whole diagram only.
+  document, in a `plantuml` fence or a `{plantuml}` or `{uml}` directive, or a `.puml` file shown with
+  a `{plantuml}` or `{uml}` directive, as an image link alone in its paragraph or as the picture of a
+  `{figure}` or an `{image}`.
 
 The preview highlights that element in the drawing, in preview and in edit mode, and a click on the
 highlight opens the thread.
@@ -481,7 +482,9 @@ Three parts of a class diagram take none:
 
 An object diagram, that is a source that declares an `object`, a `map` or a `json`, offers no element,
 even for its classes. Only the first page of the first `@startuml` block is read: a participant that
-the first page draws but that only a later page writes is not picked.
+the first page draws but that only a later page writes is not picked. Nothing written above the first
+`@start` line is read. A file that a `.puml` file includes is read to draw it, not to pick: its
+elements take no comment.
 
 **Includes and macros.** What an `!include` brings, and what a `!procedure`, a `!function`, a loop, a
 variable or a `!define` writes, takes no comment: comment on the whole diagram. The elements the
@@ -516,10 +519,8 @@ its element. When that text, the id of the element or an end of the arrow change
 and the box keeps your text, with **Select again**: click the element again and open the box.
 
 Nothing is offered in edit mode (a click on a diagram opens its block editor, as before), on a
-diagram of another type or another kind, on a PlantUML diagram drawn from a `.puml` file, on a diagram
-that cannot be drawn, in included
-content, on the old side of a comparison, while comments are hidden or turned off,
-while a block editor is open or blocks are selected, or in a preview that cannot write. An element
+diagram of another type or another kind, on a diagram that cannot be drawn, in included content, on
+the old side of a comparison, while comments are hidden or turned off, while a block editor is open or blocks are selected, or in a preview that cannot write. An element
 whose place in the drawing cannot be tied to one line of the source is not picked either. There is no
 keyboard way to pick an element.
 
@@ -584,8 +585,8 @@ Who reviews here?
   in PlantUML, the `: Hello` of a message), with `&`, `<` and `>`
   written `&amp;`, `&lt;` and `&gt;`.
 - `start` and `end` are the `line:column` of the first and the last character of that text in the
-  source of the diagram, both counted from 1. In a diagram file, they count in the file, from its
-  line 1.
+  source of the diagram, both counted from 1. In a diagram file, they count in the whole file, from
+  its line 1, the blank lines and what stands above `@startuml` included.
 
 When the diagram changes, in the document or in its file, the Studio looks for the element in the diagram of that rank, among the
 elements of the same kind:

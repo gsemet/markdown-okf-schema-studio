@@ -475,6 +475,30 @@ test("a click on a diagram opens its file in reading mode and its source editor 
   assert.deepEqual(walk.host.openedLinks, [file], "the file was opened again");
 });
 
+// @tests_req StRS-MDOKFSTUDIO-DIAG-007#S3
+test("a click on an element of a .puml file offers a comment and a click beside it opens the file", async (t) => {
+  const walk = await openWalk(t, { files: {
+    "puml-click.md": "# Click\n\n```{uml} parts.puml\n```\n",
+    "parts.puml": "@startuml\n[Web] --> [Renderer of the pages]\n@enduml\n",
+  }, open: "puml-click.md" });
+  if (!walk) return;
+  await drawn(walk, PLANTUML, 1);
+  const picture = walk.page.locator(`${CONTENT} ${PLANTUML} img`);
+  const file = pathToFileURL(walk.pathOf("parts.puml")).href;
+  await hintOver(walk.page);
+  // On an element, here the arrow at the centre.
+  await picture.hover();
+  await walk.page.locator("[data-okf-comment-pick-outline]").first().waitFor({ timeout: TIMEOUT_MS });
+  await picture.click();
+  await walk.page.locator("button[data-okf-comment-create=\"element\"]").waitFor({ timeout: TIMEOUT_MS });
+  assert.deepEqual(walk.host.openedLinks, [], "a click on an element opened the file");
+
+  // Beside every element: the corner of the drawing is its margin.
+  await picture.click({ position: { x: 3, y: 3 } });
+  await until("the host to open the file", () => walk.host.openedLinks.length > 0);
+  assert.deepEqual(walk.host.openedLinks, [file]);
+});
+
 // @tests_req StRS-MDOKFSTUDIO-DIAG-008#S1
 test("draw.io diagrams are drawn from the bundled shapes, run nothing and follow theme and text", async (t) => {
   const walk = await openWalk(t, { files: files("drawio.md", "box.drawio"), open: "drawio.md" });

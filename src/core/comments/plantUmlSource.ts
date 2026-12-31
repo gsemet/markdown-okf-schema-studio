@@ -45,12 +45,16 @@ function asGraph(source: string, lines: PlantUmlLines, listed: PlantUmlReading):
   return { ...shape, boxes: kept(shape.boxes), groups: kept(shape.groups), links, includes: true, macros: lines.macros };
 }
 
+/** `text` without a leading byte order mark: it is no part of the first line, whose columns count without it. */
+export const withoutByteOrderMark = (text: string): string => text.replace(/^\uFEFF/u, "");
+
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-088
 /**
- * The elements `source` (its lines separated by LF) writes: `undefined` when it cannot be read in
+ * The elements `text` (its lines separated by LF) writes: `undefined` when it cannot be read in
  * full, or is of a type whose elements are not listed.
  */
-export function readPlantUml(source: string): PlantUmlListing | undefined {
+export function readPlantUml(text: string): PlantUmlListing | undefined {
+  const source = withoutByteOrderMark(text);
   let shape: PlantUmlShape | undefined;
   const chart = listing(source, () => {
     const lines = plantUmlLines(source);

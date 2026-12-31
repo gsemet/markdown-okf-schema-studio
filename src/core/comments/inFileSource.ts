@@ -17,7 +17,7 @@ import { splitDiagramDirective } from "../render/diagramDirective";
 import { diagramFileRequest } from "../render/diagramSites";
 import { findCodeTarget, lfText } from "./codeTarget";
 import { findDiagramTarget } from "./diagramTarget";
-import { readDiagram } from "./readDiagram";
+import { listsElements, readDiagram } from "./readDiagram";
 import type { DiagramListing } from "./diagramSource";
 import { findThreadComments, readThreads, type DocumentThread, type SeenComment, type SourceComment } from "./inFileThreads";
 import { commentsByStart, holds, ownLine, resolveStart, textRegionAt, type ScannedSource } from "./inFileStart";
@@ -350,10 +350,9 @@ function findElements(
     const index = diagramsBefore.get(thread.starts[0]!.start)! + target.diagram - 1;
     const diagram = index < diagramsBefore.get(thread.ends[0]!.start)! ? diagrams[index] : undefined;
     if (!diagram) continue;
-    // The elements of a Mermaid diagram file are found in a render, which reads the file; a PlantUML
-    // file has none.
+    // The elements of a diagram file are found in a render, which reads the file.
     if (diagram.file !== undefined) {
-      if (diagram.kind === "mermaid") thread.fileDiagram = true;
+      if (listsElements(diagram.kind)) thread.fileDiagram = true;
       continue;
     }
     if (!charts.has(index)) charts.set(index, readDiagram(diagram.source, diagram.kind));

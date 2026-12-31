@@ -250,7 +250,8 @@ A thread on one box, arrow or group of a Mermaid flowchart, sequence, class, sta
 `mermaid` fence, a `{mermaid}` directive that holds its source, or a `.mmd` file shown by a `{mermaid}`
 directive, an image link alone in its paragraph or a figure), or of a PlantUML sequence, class, state,
 component, use case or deployment diagram (a `plantuml` fence, or a `{plantuml}` or `{uml}` directive
-that holds its source; never a `.puml` file). The diagram holds no marker: the markers
+that holds its source, or a `.puml` file shown by such a directive with a path, an image link alone in
+its paragraph or a figure). The diagram holds no marker: the markers
 stand around the whole block that writes it or names its file, and one `target` element, before the
 first message, names the element. `diagram` is the rank of the diagram among the diagrams between the
 markers (1 for one diagram; a diagram file counts, an empty directive does not), `element` is `box`,
@@ -268,7 +269,7 @@ is the source of the element without what the attributes say (`[Review]`, `-->|y
 title; `as Alice` of a participant, `: Hello` with the colon of a labelled arrow, the link of a bare
 one; the id of a box written with no label), with `&`, `<` and `>` escaped, and `start` and `end` are the `line:column` of its
 first and last character, counted from 1 in the source of the diagram, without its fence (in a `.mmd`
-file, in the file, from its line 1).
+or `.puml` file, in the file, from its line 1).
 
 ````markdown
 <!-- COMMENT:t_9c8d7e6f:start -->

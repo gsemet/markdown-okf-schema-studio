@@ -8,7 +8,7 @@
 import type { DiagramTarget } from "../../core/comments/diagramTarget";
 import { isTargetElement } from "../../core/comments/diagramTarget";
 import type { DiagramElement } from "../../core/comments/diagramSource";
-import { readDiagram } from "../../core/comments/readDiagram";
+import { listsElements, readDiagram } from "../../core/comments/readDiagram";
 import { createDrawings, diagramsIn, type Drawing, type DrawingPoint, type DrawnElement, sidesOf } from "./diagramElements";
 import { diagramSourceText } from "./diagramLayout";
 import { type Fit, fitDrawing } from "./diagramOverlay";
@@ -127,10 +127,8 @@ export function createDiagramHits(document: Document, window: Window & typeof gl
   };
 
   const read = (diagram: Element) => {
-    const kind = diagram.getAttribute("data-diagram-kind");
-    // A PlantUML diagram kept in a file of its own offers no element.
-    if (!(kind === "mermaid" || (kind === "plantuml" && !diagram.hasAttribute("data-diagram-file")))
-      || diagram.getAttribute("data-render-state") !== "rendered") return undefined;
+    const kind = diagram.getAttribute("data-diagram-kind") ?? undefined;
+    if (!listsElements(kind) || diagram.getAttribute("data-render-state") !== "rendered") return undefined;
     const image = diagram.querySelector("img");
     const source = image ? diagramSourceText(diagram) : undefined;
     // Read before the drawing: a diagram of another type has no element, and is not laid out.

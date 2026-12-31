@@ -915,14 +915,16 @@ test("where no comment is offered on a .mmd file, a highlight opens its thread a
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S5
 test("a .mmd file of 501 arrows, a failed one and a file of another kind offer nothing; 500 arrows offer, in no copy or export",
   { timeout: 12 * TIMEOUT_MS }, async (t) => inHost(t, async (page) => {
-    const names = ["limit.mmd", "over.mmd", "broken.mmd", "flow.puml"];
+    const names = ["limit.mmd", "over.mmd", "broken.mmd", "flow.drawio"];
     const text = ["# Review", "", ...names.flatMap((name) => [`![One](${name})`, ""]), "A closing paragraph.", ""].join("\n");
     const frame = await studio(page, text, 3, {
       // 500 arrows, the most a diagram offers elements for: messages, which are the cheapest to draw.
       "limit.mmd": `sequenceDiagram\n${"  A->>B: m\n".repeat(500)}`,
       "over.mmd": `flowchart LR\n  ${many("a", 3)} --> ${many("b", 167)}\n`,
       "broken.mmd": `${BROKEN.slice(1, -1).join("\n")}\n`,
-      "flow.puml": "@startuml\nAlice -> Bob\n@enduml\n",
+      "flow.drawio": '<mxfile><diagram id="a" name="P"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>'
+        + '<mxCell id="2" value="Box" vertex="1" parent="1"><mxGeometry width="160" height="80" as="geometry"/></mxCell>'
+        + "</root></mxGraphModel></diagram></mxfile>",
     });
     // A file link gets its title from the host once it is in view: no overlay is what is compared.
     const bare = (value: string): string => value.replace(/ title="[^"]*"/gu, "");

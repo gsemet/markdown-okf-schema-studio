@@ -39,6 +39,7 @@ tested_in_files:
 - test/host-web/hiddenComments.test.ts
 - test/host-web/webFiles.test.ts
 - test/host-web/webStudio.test.ts
+- test/page/plantUmlFileInChromium.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -54,7 +55,7 @@ the document again, without recreating the page.
 
 - GIVEN files the Studio has read and the application has changed
 - WHEN refresh is called
-- THEN the next ask of a file, a folder or an image address goes to the application, and the page renders again
+- THEN the next ask of a file, a folder or an image address goes to the application, the page renders again, and the PlantUML diagrams that include files are drawn again from them
 
 ### Scenario S2 (nominal): A theme change repaints the page
 
@@ -84,6 +85,7 @@ the document again, without recreating the page.
 
 - Method: automated tests of the web host over a recorded application and a frame that plays the page (`test/host-web/`), with no browser; the browser run is the Chromium tests of this batch.
 - Method: test/host-web/hiddenComments.test.ts (`CR-720 C23` and `CR-720 C25`) and test/embed/rendering.test.ts (scenario 15, in Chromium).
+- Method: test/host-web/webStudio.test.ts (`refresh tells the page to read the files its PlantUML diagrams include again`) and, in Chromium with the built-in engine, test/page/plantUmlFileInChromium.test.ts (`CR 734 C9`: a changed included file is drawn after refresh).
 - Criteria: each scenario above has a test that names it.
 - API names of the statement: refresh is the call that asks for the files to be read again, setTheme, setMode and setHiddenComments the calls that change the theme, the mode and the list of hidden comments.
 

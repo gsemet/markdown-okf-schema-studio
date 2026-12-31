@@ -84,3 +84,45 @@ export async function drawn(frame_: Frame, rank: number, part: Part): Promise<Dr
   await settle(frame_);
   return measure(frame_, rank, part);
 }
+
+const uml = (...all: string[]): string => ["@startuml", ...all, "@enduml"].join("\n");
+
+export type Kind = "box" | "arrow" | "subgraph";
+/** Of each diagram: a box, a labelled arrow and a group, with the source a comment on each quotes. */
+export interface Case {
+  source: string;
+  box: [part: Part, quote: string];
+  arrow: [text: string, quote: string];
+  subgraph: [part: Part, quote: string];
+}
+
+export const CASES: readonly Case[] = [
+  {
+    source: uml("box \"Team\"", "participant Alice", "participant Bob", "end box", "participant Carol", "participant Dan",
+      "Alice -> Bob : Hello", "alt ok", "  Carol -> Dan : Ship it", "end", "note over Dan : a note"),
+    box: [head("Alice"), "Alice"], arrow: ["Hello", ": Hello"],
+    // The frame of a `box` is the rectangle before its title.
+    subgraph: [{ selector: "g > rect", text: "Team", group: true }, "\"Team\""],
+  },
+  {
+    source: uml("package Shapes {", "  class Square", "  class Circle", "}", "Square --> Circle : turns", "note right of Circle : round"),
+    box: [node("Shapes.Square"), "Square"], arrow: ["turns", ": turns"], subgraph: [frame("Shapes"), "Shapes"],
+  },
+  {
+    source: uml("[*] --> Idle", "state Working {", "  Busy --> Waiting : wait", "}", "Idle --> Working : start",
+      "note right of Idle : hi"),
+    box: [node("Idle"), "Idle"], arrow: ["wait", ": wait"], subgraph: [composite("Working"), "Working"],
+  },
+  {
+    source: uml("package Front {", "  [Web]", "}", "[Web] --> [Api] : calls"),
+    box: [node("Api"), "Api"], arrow: ["calls", ": calls"], subgraph: [frame("Front"), "Front"],
+  },
+  {
+    source: uml("left to right direction", "actor Reader", "rectangle Shop {", "  usecase Pay", "}", "Reader --> Pay : buys"),
+    box: [node("Reader"), "Reader"], arrow: ["buys", ": buys"], subgraph: [frame("Shop"), "Shop"],
+  },
+  {
+    source: uml("node Server {", "  artifact app", "}", "database Store", "app --> Store : writes"),
+    box: [node("Store"), "Store"], arrow: ["writes", ": writes"], subgraph: [frame("Server"), "Server"],
+  },
+];

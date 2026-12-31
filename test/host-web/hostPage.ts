@@ -61,6 +61,8 @@ container.addEventListener("keydown", (event) => {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 window.__start = async (config) => {
   const files = config.files ?? {};
+  // A test changes a file of the application here, then asks the Studio to refresh.
+  app.files = files;
   const urls = config.urls ?? {};
   const latency = config.latency ?? 0;
   app.studio = await createStudio(container, {

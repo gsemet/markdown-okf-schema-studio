@@ -21,6 +21,10 @@ const READERS: ReadonlyArray<readonly [RegExp, (source: string) => DiagramListin
   [/^\s*erDiagram/u, readErDiagram],
 ];
 
+/** Whether the elements of a diagram of the language `kind` are listed, written or kept in a file. */
+export const listsElements = (kind: string | undefined): kind is "mermaid" | "plantuml" =>
+  kind === "mermaid" || kind === "plantuml";
+
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-088
 /**
  * The elements `source` (its lines separated by LF), a diagram of the language `kind`, writes:

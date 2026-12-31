@@ -311,3 +311,73 @@ export async function scenarioCommentPlantUml(page: Page): Promise<void> {
     await waitFor("one undo to remove the first thread", () => text() === PLANTUML);
   });
 }
+
+const PUML_FILED = ["# Filed", "", "```{uml} parts.puml", "```", ""].join("\n");
+const parts = (arrow: string): string => ["@startuml", arrow, "@enduml", ""].join("\n");
+const PARTS_FILE = parts("[Preview] --> [Renderer]");
+
+/**
+ * A component of a PlantUML diagram kept in a `.puml` file commented with the mouse: the file is not
+ * opened and keeps its bytes, the document takes the target and one undo removes the thread. The
+ * highlight follows the component when the file moves it.
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S3
+ * @tests_req SwRS-MDOKFSTUDIO-REVIEW-088#S8
+ */
+export async function scenarioCommentPlantUmlFile(page: Page): Promise<void> {
+  await withDocument("realinput-comment-plantuml-file", PUML_FILED, async (document) => {
+    const text = (): string => bufferText(document).replace(/\r\n/gu, "\n");
+    const source = path.join(path.dirname(document.uri.fsPath), "parts.puml");
+    const opened = (): boolean => vscode.window.tabGroups.all
+      .some((group) => group.tabs.some((tab) => tab.label === "parts.puml"));
+    const count = (selector: string) => withCurrentFrame(page, (frame) => frame.locator(selector).count());
+    const boxOf = (selector: string) => withCurrentFrame(page, async (frame) => {
+      const box = await frame.locator(selector).first().boundingBox();
+      assert.ok(box, selector);
+      return box;
+    });
+    const clickOn = async (selector: string): Promise<void> => {
+      await waitFor(selector, async () => await count(selector) === 1);
+      const box = await boxOf(selector);
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    };
+    const highlightDown = async (): Promise<number> => {
+      const [mark, image] = [await boxOf(HIGHLIGHT), await boxOf(DRAWING)];
+      return (mark.y + mark.height / 2 - image.y) / image.height;
+    };
+
+    await openSidePreview(document);
+    await waitForRender(document);
+    await waitFor("the drawing", () => withCurrentFrame(page, (frame) => frame.evaluate((selector) => {
+      const image = window.document.querySelector<HTMLImageElement>(selector);
+      return !!image && image.complete && image.naturalWidth > 0;
+    }, DRAWING)));
+
+    // The first component of the two stands at the top of its drawing.
+    const image = await boxOf(DRAWING);
+    await page.mouse.click(image.x + image.width / 2, image.y + image.height * 0.15);
+    await clickOn(CREATE);
+    await waitFor("the comment box with the focus", () => withCurrentFrame(page, (frame) => frame.evaluate(() =>
+      window.document.activeElement?.matches("[data-okf-comment-compose-input]") === true)));
+    await page.keyboard.type("Which preview?");
+    await clickOn("[data-okf-comment-compose-save]");
+    await waitFor("the thread in the document", () => text().includes('element="box" id="Preview"'));
+    const written = text();
+    assert.match(written, /<!-- COMMENT:([^:]+):start -->\n+```\{uml\} parts\.puml\n```\n+<!-- COMMENT:\1:end -->/u);
+    assert.equal(fs.readFileSync(source, "utf8"), PARTS_FILE, "the diagram file is unchanged");
+    assert.ok(!opened(), "a click on an element opened the diagram file");
+    await waitFor("the highlight of the component", async () => await count(HIGHLIGHT) > 0);
+    assert.ok(await highlightDown() < 0.5, "the highlight is on the right component");
+
+    await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+    await vscode.commands.executeCommand("undo");
+    await waitFor("one undo to remove the whole thread", () => text() === PUML_FILED);
+    await vscode.commands.executeCommand("redo");
+    await waitFor("the thread again", () => text() === written);
+    await waitFor("its highlight again", async () => await count(HIGHLIGHT) > 0);
+
+    fs.writeFileSync(source, parts("[Renderer] --> [Preview]"));
+    await waitFor("the highlight to follow the component", async () => await count(HIGHLIGHT) > 0
+      && await highlightDown() > 0.5);
+    assert.equal(text(), written, "a change of the file wrote in the document");
+  }, undefined, { "parts.puml": PARTS_FILE });
+}

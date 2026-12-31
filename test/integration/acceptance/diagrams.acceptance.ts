@@ -23,7 +23,7 @@ import { getActivePreviewForTests } from "../extensionApi";
 import { setEditMode, withCurrentFrame } from "../realInput/harness";
 import { step } from "../stepWatchdog";
 import { pinStoredWorkspaceChoices } from "../storedChoices";
-import { prepareWorkbench, waitForState, withFixturePreview } from "./support";
+import { prepareWorkbench, waitForState, withFixturePreview, withPreviewOf } from "./support";
 
 export const windowKind: WindowKind = "trusted";
 
@@ -556,6 +556,30 @@ async function opensWhatADiagramComesFrom(page: Page): Promise<void> {
     await waitForState("the editor of the block", () => count(page, EDITOR), (editors) => editors === 1);
     assert.equal((await inFrame(page, (frame) => frame.locator(EDITOR).inputValue())).trim(), "```{mermaid} flow.mmd\n```");
     assert.deepEqual(openTabs(), tabs, "a click in edit mode opened a tab");
+  });
+  await setEditMode(page, false);
+  await opensWhatAPlantUmlFileComesFrom(page);
+}
+
+/** The same path with a PlantUML diagram kept in a `.puml` file, in reading mode. */
+async function opensWhatAPlantUmlFileComesFrom(page: Page): Promise<void> {
+  await withPreviewOf(GROUP, {
+    "puml-click.md": "# Click\n\n```{uml} parts.puml\n```\n",
+    "parts.puml": "@startuml\n[Web] --> [Renderer of the pages]\n@enduml\n",
+  }, "puml-click.md", async () => {
+    await drawn(page, PLANTUML, 1);
+    assert.ok(!openTabs().includes("parts.puml"), "the diagram file is open before the click");
+    await inFrame(page, async (frame) => {
+      const picture = frame.locator(`${CONTENT} ${PLANTUML} img`);
+      await picture.hover();
+      await frame.locator("[data-okf-comment-pick-outline]").first().waitFor();
+      await picture.click();
+      await frame.locator("button[data-okf-comment-create=\"element\"]").waitFor();
+    });
+    assert.ok(!openTabs().includes("parts.puml"), "a click on an element opened the file");
+
+    await inFrame(page, (frame) => frame.locator(`${CONTENT} ${PLANTUML} img`).click({ position: { x: 3, y: 3 } }));
+    await waitForState("the diagram file to open", openTabs, (tabs) => tabs.includes("parts.puml"));
   });
 }
 

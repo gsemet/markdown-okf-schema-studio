@@ -199,6 +199,17 @@ test("refresh reads the application's files again and renders again", async () =
   await started.studio.dispose();
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-EMBED-011#S1
+test("refresh tells the page to read the files its PlantUML diagrams include again", async () => {
+  const started = await startStudio({ text: MARKDOWN });
+  const told = () => started.frame.of("previewPlantUmlIncludesChanged");
+  assert.equal(told().length, 0);
+  started.studio.refresh();
+  await until(started.frame, () => told().length > 0, "the message that has the diagrams drawn again");
+  assert.deepEqual(told().map((message) => message.documentId), [started.internals.document.id]);
+  await started.studio.dispose();
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-EMBED-011#S2
 // @tests_req SwRS-MDOKFSTUDIO-EMBED-011#S4
 test("setTheme tells the page the new theme kind, and an unknown theme is ignored", async () => {

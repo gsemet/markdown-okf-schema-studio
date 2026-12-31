@@ -1,0 +1,5 @@
+@startuml
+state Open
+state Resolved
+Open --> Resolved : resolve
+@enduml

@@ -45,6 +45,7 @@ tested_in_files:
 - test/page/diagramTextEditInChromium.test.ts
 - test/page/diagramTypesInChromium.test.ts
 - test/page/plantUmlDrawnByHostInChromium.test.ts
+- test/page/plantUmlFileInChromium.test.ts
 - test/page/plantUmlPickInChromium.test.ts
 - test/session/commentWorkerHosts.test.ts
 - test/session/diagramCreate.test.ts
@@ -62,7 +63,7 @@ When a reader clicks a box, an arrow or a group of a Mermaid or PlantUML box-and
 
 ### Scenario S1 (nominal): The element under the pointer is outlined
 
-- GIVEN a Mermaid box-and-arrow diagram (`flowchart`, `graph`, `flowchart-elk`, `sequenceDiagram`, `classDiagram`, `classDiagram-v2`, `stateDiagram`, `stateDiagram-v2` or `erDiagram`), written in the document (a fence or a `{mermaid}` directive with its source) or kept in a `.mmd` file (a `{mermaid}` directive with a path, an image link alone in its paragraph, the picture of a figure or an image), or a PlantUML sequence, class, state, component, use case or deployment diagram written in the document (a fence, a `{plantuml}` or a `{uml}` directive with its source), drawn in reading mode
+- GIVEN a Mermaid box-and-arrow diagram (`flowchart`, `graph`, `flowchart-elk`, `sequenceDiagram`, `classDiagram`, `classDiagram-v2`, `stateDiagram`, `stateDiagram-v2` or `erDiagram`), written in the document (a fence or a `{mermaid}` directive with its source) or kept in a `.mmd` file (a `{mermaid}` directive with a path, an image link alone in its paragraph, the picture of a figure or an image), or a PlantUML sequence, class, state, component, use case or deployment diagram written in the document (a fence, a `{plantuml}` or a `{uml}` directive with its source) or kept in a `.puml` file (a `{plantuml}` or `{uml}` directive with a path, an image link alone in its paragraph, the picture of a figure or an image), drawn in reading mode
 - WHEN the pointer is on a box, on a group, or on an arrow (within 6 CSS pixels of its path as shown, or on its label)
 - THEN that element gets a dotted outline, a box and a group around their area and an arrow along its path, at every zoom
 - AND a box wins over an arrow, an arrow over a group, and the innermost group over the one around it
@@ -98,7 +99,6 @@ When a reader clicks a box, an arrow or a group of a Mermaid or PlantUML box-and
 | a block editor open, blocks selected, a save in flight or a comment box already open | none |
 | the field of a diagram text open (SwRS-MDOKFSTUDIO-EDIT-142), and the press that closes it | none |
 | a Mermaid or PlantUML diagram of another type than those of S1, another diagram kind, a diagram that failed to draw, written in the document or kept in a file | none |
-| a PlantUML diagram kept in a `.puml` file | none |
 | a drawing of a PlantUML JAR without the element information | none |
 | a diagram file that cannot be read | none |
 | what is never an element (SwRS-MDOKFSTUDIO-REVIEW-088 S7 and S10), such as a note, an `alt` frame, a `[*]` point or the circle of an interface | none of its own |
@@ -118,7 +118,7 @@ When a reader clicks a box, an arrow or a group of a Mermaid or PlantUML box-and
 | Block that holds the diagram | Written |
 | --- | --- |
 | a `mermaid` or `plantuml` fence, or a `{mermaid}` or `{plantuml}` directive with option lines | markers around it, rank 1 |
-| a `{mermaid}` directive with a path, an image link alone in its paragraph or a figure that shows a `.mmd` file | markers around the block that names the file, the positions counted in the file |
+| a `{mermaid}`, `{plantuml}` or `{uml}` directive with a path, an image link alone in its paragraph or a figure that shows a `.mmd` or `.puml` file | markers around the block that names the file, the positions counted in the file |
 | a list item or a note that holds two diagrams, the second one picked | markers around the top-level block, rank 2 |
 | a block that shows a diagram before the start marker it gets | the rank counts only the diagrams between the two markers |
 
@@ -131,7 +131,7 @@ When a reader clicks a box, an arrow or a group of a Mermaid or PlantUML box-and
 
 ### Verification notes
 
-- Method: test. `test/page/diagramPickInChromium.test.ts` (S1 to S5), `test/page/diagramTypesInChromium.test.ts` (S1, S2, S4), `test/page/plantUmlPickInChromium.test.ts` and `test/page/plantUmlDrawnByHostInChromium.test.ts` (S1, S2, S4, S5), `test/session/plantUmlComments.test.ts` (S3, S7), `test/session/diagramCreate.test.ts` and `test/session/diagramFileComments.test.ts` (S3, S4, S6, S7),
+- Method: test. `test/page/diagramPickInChromium.test.ts` (S1 to S5), `test/page/diagramTypesInChromium.test.ts` (S1, S2, S4), `test/page/plantUmlPickInChromium.test.ts`, `test/page/plantUmlFileInChromium.test.ts` and `test/page/plantUmlDrawnByHostInChromium.test.ts` (S1, S2, S4, S5), `test/session/plantUmlComments.test.ts` (S3, S7), `test/session/diagramCreate.test.ts` and `test/session/diagramFileComments.test.ts` (S3, S4, S6, S7),
   `test/visual/diagramPickScenarios.ts` (S1, S2) and `test/integration/realInput/diagramPick.ts` (S3, in VS Code).
 - Criteria: The outline is within 1.5 CSS pixels of the drawn element, the save writes the markers and the target and
   no other change, each case of S4 shows no outline and no button, and each refusal leaves the document byte for byte.

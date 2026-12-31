@@ -42,6 +42,7 @@ implemented_in_files:
 - src/core/render/diagramKindSteps.ts
 - src/core/render/mystRenderer.ts
 - src/core/render/plantUmlIncludes.ts
+- src/host-web/webStudio.ts
 - src/page/modules/plantumlPreview.ts
 - src/session/features/plantUml.ts
 - src/session/features/rendering.ts
