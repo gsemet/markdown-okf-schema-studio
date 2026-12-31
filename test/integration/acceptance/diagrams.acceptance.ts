@@ -557,11 +557,10 @@ async function opensWhatADiagramComesFrom(page: Page): Promise<void> {
     assert.equal((await inFrame(page, (frame) => frame.locator(EDITOR).inputValue())).trim(), "```{mermaid} flow.mmd\n```");
     assert.deepEqual(openTabs(), tabs, "a click in edit mode opened a tab");
   });
-  await setEditMode(page, false);
   await opensWhatAPlantUmlFileComesFrom(page);
 }
 
-/** The same path with a PlantUML diagram kept in a `.puml` file, in reading mode. */
+/** The same path with a PlantUML diagram kept in a `.puml` file, in reading mode: every new preview opens in it. */
 async function opensWhatAPlantUmlFileComesFrom(page: Page): Promise<void> {
   await withPreviewOf(GROUP, {
     "puml-click.md": "# Click\n\n```{uml} parts.puml\n```\n",
