@@ -29,6 +29,7 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/page/modules/editActionHelpers.ts
 - src/page/modules/tableEditActions.ts
 tested_in_files:
 - test/page/modules/editActions.test.ts
@@ -67,6 +68,7 @@ When a writer runs Table with caption, Markdown OKF Studio SHALL wrap the pipe t
 - Method: test/page/modules/editActions.test.ts (T30: tableCaption wraps the pipe table at the caret, or inserts a new one; wrap and paragraph scenarios; the list-table and HTML table rows are in test/page/modules/tableInsertAfterTable.test.ts; the "Already captioned" refusal is asserted by the same T30 test; the mode rule is checked by the test that ref, doc, cite, dropdown, tableCaption and roleKbd are myst-only without shortcut).
 - Method: test/page/modules/sampleInsertion.test.ts (the captioned table with the caret in the middle of a paragraph, and with a selection).
 - Details: the indentation of the converted or wrapped table is kept, so a table inside a list item stays inside it (test/page/modules/sampleInsertion.test.ts).
+- Details: the wrapped table ends where the preview ends it (SwRS-MDOKFSTUDIO-TABLE-022), and a `:::` fence around it is lengthened in the same edit, so the captioned table stays inside its directive. A body row with fewer cells than the header, such as a line of text directly under the table, is a row of it. A table indented in a definition is wrapped whole.
 - Criteria: The wrapped or inserted text and the selection of the word Caption.
 
 ### Related requirements

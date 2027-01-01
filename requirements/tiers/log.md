@@ -2,6 +2,15 @@
 
 ## 2027-01-01
 
+### Sample insertion, table end and nested labels: SwRS-MDOKFSTUDIO-EDIT-094, TABLE-016, TABLE-017, TABLE-018, TABLE-022, MYST-010, GFM-019, PREVIEW-002
+
+Reason: CR-764. A sample could land inside or around the wrong block, a table action took the lines under a table, and a label in a footnote hid the footnotes. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-EDIT-094 (proposed): lines that only look like a label are text; reference definitions on several lines; footnotes under a list; longer fences of the directive around a sample.
+- SwRS-MDOKFSTUDIO-TABLE-016, TABLE-017, TABLE-018, TABLE-022 (proposed): a table ends where the preview ends it; TABLE-017 lengthens the directive fence, TABLE-018 keeps a blank line under the HTML table; both take a short row, and a table indented in a definition is read whole.
+- SwRS-MDOKFSTUDIO-MYST-010, GFM-019, PREVIEW-002 (proposed): a nested label stays in its block and never hides a footnote; difference from a Sphinx build and from `myst-to-html` recorded.
+- Verification: test/page/modules/sampleInsertion.test.ts and test/core/render/nestedTargets.test.ts.
+
 ### The card templates and the requirements chunks stay out of the VSIX: SwRS-MDOKFSTUDIO-DELIV-031 S3 and S4
 
 Reason: CR-761. A unit test leaves two card templates in `out/site-cards/`, and `just preflight` packages the VSIX from the same checkout afterwards, so the package content check refused them and `just preflight` failed. `out/requirements-chunks/` had the same gap. `.vscodeignore` now excludes both folders; the package content allowlist does not change. No approved requirement changes.

@@ -43,6 +43,7 @@ tested_in_files:
 - test/page/modules/editActions.test.ts
 - test/page/modules/editPalette.test.ts
 - test/page/modules/markdownTable.test.ts
+- test/page/modules/sampleInsertion.test.ts
 - test/page/modules/tableRowTailActions.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -107,6 +108,7 @@ When a writer runs Column alignment with left, center or right in a pipe table, 
 - Method: test/page/modules/editPalette.test.ts (T26: Column alignment lists left, center and right; a choice rewrites the delimiter cell; strict mode has no button).
 - Method: test/page/modules/markdownTable.test.ts ("Column alignment on a short delimiter cell grows it to three dashes and changes only that line"; this file, not editActions.test.ts, which is at the 1 500-line limit).
 - Criteria: The edit range is the delimiter cell and the text is the new marker; a longer delimiter cell keeps its dashes, minus the room taken by the colons, with at least three left; the delimiter line length is unchanged when a dash or a trailing space can give way; the changed delimiter cell index; an undefined edit for every refusal.
+- Details: a table ends where the preview ends it, as in SwRS-MDOKFSTUDIO-TABLE-022: with the caret on a line past that end, no edit is produced. A table in a definition ends at a line indented less than the definition's content (2 columns past its `:` or `~`), whatever the indent of the table.
 
 ### Related requirements
 - SwRS-MDOKFSTUDIO-TABLE-015: the palette modes in which Column alignment is offered.

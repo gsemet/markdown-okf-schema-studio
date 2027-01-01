@@ -82,6 +82,7 @@ tested_in_files:
 - test/page/modules/fmtableReqTable.requirements.test.ts
 - test/page/modules/listTable.test.ts
 - test/page/modules/markdownTable.test.ts
+- test/page/modules/sampleInsertion.test.ts
 - test/page/runtimeTableCellEditor.test.ts
 - test/page/runtimeTableInContainer.test.ts
 - test/page/runtimeTableRowTail.test.ts
@@ -273,6 +274,8 @@ When a writer converts a pipe table, a list-table or a simple HTML table to anot
 - Method: test/page/modules/fmtableReqTable.requirements.test.ts, unit test a list-table with several header rows is refused as a pipe table with the header-row count ("Several header rows").
 - Method: test/page/modules/markdownTable.test.ts (converting a pipe table whose row has a tail is refused with the reason).
 - Method: test/page/modules/listTable.test.ts, unit tests a pipe table becomes a list-table with one header row and the fence is longer than any backtick run in a cell ("Pipe table to list-table"), an escaped pipe is a plain pipe in the list item and escaped again in the pipe table and a list-table cell with a pipe is escaped in the pipe table ("Escaped pipes"), column alignment colons are dropped going to a list-table and a simple HTML table converts to a pipe table keeping alignment, and to a list-table ("Alignment"; the no-attribute boundary is the plain column of that test), a list-table with several fence styles and options is read, a list-table without header rows gets an empty header in the pipe table and a list-table becomes a canonical pipe table ("List-table read in every fence style"), and pipe -> list-table -> pipe is lossless for simple tables plus the HTML round trip of the table written by toHtmlTable ("Canonical round trip", canonical sources only). "Other styles lose their style" is tested by `a table in another style comes back from the round trip as the canonical table` (padded, indented, long dashes and alignment colons).
+- Method: test/page/modules/sampleInsertion.test.ts (each line that ends a table, and lines that stay rows, checked against the preview).
+- Details: a table ends where the preview ends it: at a blank line, where its quote, directive, list item or footnote ends, and before a line that starts another block (a heading, quote, list item, fence or directive line, horizontal rule, HTML block, math environment, `(label)=`, `%` comment, `+++` block break or indented code line), even with no blank line. Column alignment, Table with caption, HTML table and the conversions use that same end.
 - Criteria: The edit range equals the table range and the text equals the converted text; the available flag per table form, the form being named by detectTable (pipe, list-table, html); a single final message with the list-table text from the table bar; the exact converted text for the simple table and the fence length for the code cell; the cell text in each direction; no colon or alignment in the list-table result and the delimiter row of the pipe table result; string equality after the round trip for canonical tables; a refusal reason with the suffix "Nothing was changed." for each lossy form (the palette does not offer the actions for the already-in-form case); an undefined result for text that is no table.
 
 ### Related requirements

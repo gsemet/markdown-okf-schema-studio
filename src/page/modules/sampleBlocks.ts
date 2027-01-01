@@ -15,16 +15,27 @@ export interface LineRange {
   readonly last: number;
 }
 
-/** Lines MyST reads as a target, a comment or a block break, and the line scan as paragraph lines. */
-const NOT_PARAGRAPH = /^[ \t]*(?:\([^()]*\)=[ \t]*$|%|\+{3,})/u;
-const TARGET = /^[ \t]*\([^()]*\)=/u;
+/** Lines MyST reads as a comment or a block break, and the line scan as paragraph lines. */
+const NOT_PARAGRAPH = /^[ \t]*(?:%|\+{3,})/u;
 /**
- * A target line that ends the list, quote, footnote or table above it. After the indent, a copy of
+ * A `(label)=` target line: the only form read as a label. After the indent, a copy of
  * `TARGET_PATTERN` of the renderer (markdown-it-myst, dist/block.js, not exported); as there,
  * indented 4 columns it is text.
  */
-const TARGET_LINE = /^ {0,3}\((?<label>[a-zA-Z0-9|@<>*./_\-+:]{1,100})\)=\s*$/;
-export const REFERENCE_DEFINITION = /^ {0,3}\[[^\]]+\]:/u;
+export const TARGET_LINE = /^ {0,3}\((?<label>[a-zA-Z0-9|@<>*./_\-+:]{1,100})\)=\s*$/;
+const REFERENCE_START = /^ {0,3}\[(?!\^)/u;
+/**
+ * A reference definition as markdown-it reads it, over one line or more: the label, the address and
+ * an optional title, which nothing but spaces follows on its line.
+ */
+const REFERENCE = new RegExp(
+  "^\\[(?:\\\\[\\s\\S]|[^\\[\\]\\\\])+\\]:[ \\t]*\\n?[ \\t]*(?:<[^<>\\n]*>|[^\\s<]\\S*)"
+  + "(?:(?:[ \\t]+|[ \\t]*\\n[ \\t]*)(?:\"(?:\\\\[\\s\\S]|[^\"\\\\])*\"|'(?:\\\\[\\s\\S]|[^'\\\\])*'|\\((?:\\\\[\\s\\S]|[^()\\\\])*\\)))?"
+  + "[ \\t]*(?=\\n|$)",
+  "u",
+);
+/** The line that opens a footnote definition, after the markers of its containers. */
+const FOOTNOTE_START = /^ {0,3}\[\^[^\]\s]+\]:/u;
 const DEFINITION_MARKER = /^ {0,3}[:~][ \t]+\S/u;
 /** A definition marker whose line opens a fence or an HTML block, list and quote markers between. */
 const DEFINITION_BLOCK = /^( {0,3})[:~](?=[ \t]+(?:(?:[-+*>]|\d{1,9}[.)])[ \t]+)*(?:`{3}|~{3}|:{3}|<))/u;
@@ -44,6 +55,39 @@ const holds = (scan: RawScan, row: number, node: RawNode): boolean =>
 /** True for a line of a fenced or indented code block. */
 export const inCode = (scan: RawScan, row: number): boolean =>
   scan.lines[row]!.chain.some(({ node }) => node.kind === "code" || node.kind === "icode");
+
+/** True for a line MyST reads as a target: indented less than 4 columns in its container. */
+function isTargetLine(scan: RawScan, row: number): boolean {
+  const text = lineText(scan, row);
+  return /^[ \t]*\(/u.test(text) && TARGET_LINE.test(text.slice(scan.lines[row]!.chain.at(-1)?.to ?? 0));
+}
+
+/** True for the first line of a footnote definition: it ends a list item it is not indented into. */
+function isFootnoteStart(scan: RawScan, row: number): boolean {
+  const { chain } = scan.lines[row]!;
+  const own = chain.find(({ node }) => node.kind === "footnote" && node.firstLine === row);
+  return FOOTNOTE_START.test(lineText(scan, row).slice(own?.from ?? chain.at(-1)?.to ?? 0));
+}
+
+/** The lines of the reference definitions of a text, which no paragraph is open before. */
+function definitionRows(scan: RawScan, other: ReadonlySet<number>): Set<number> {
+  const found = new Set<number>();
+  const isPara = (row: number): boolean => scan.lines[row]?.kind === "para" && !other.has(row) && !inCode(scan, row);
+  const inner = (row: number): string => lineText(scan, row).slice(scan.lines[row]!.chain.at(-1)?.to ?? 0);
+  for (let row = 0; row < scan.lines.length; row += 1) {
+    const { para } = scan.lines[row]!;
+    if (!isPara(row) || !REFERENCE_START.test(inner(row))) continue;
+    if (isPara(row - 1) && scan.lines[row - 1]!.para === para && !found.has(row - 1)) continue;
+    const lines = [inner(row).trimStart()];
+    for (let at = row + 1; isPara(at) && scan.lines[at]!.para === para; at += 1) lines.push(inner(at).trimStart());
+    const definition = REFERENCE.exec(lines.join("\n"))?.[0];
+    if (definition === undefined) continue;
+    const count = definition.split("\n").length;
+    for (let at = row; at < row + count; at += 1) found.add(at);
+    row += count - 1;
+  }
+  return found;
+}
 
 /** The last line of the math block that `row` opens; `open` says a paragraph is open before it. */
 function mathBlockEnd(scan: RawScan, row: number, open: boolean): number | undefined {
@@ -99,13 +143,13 @@ function otherBlocks(scan: RawScan): OtherBlock[] {
       continue;
     }
     const mathEnd = mathBlockEnd(scan, row, open);
-    if (mathEnd !== undefined || NOT_PARAGRAPH.test(text)) {
+    if (mathEnd !== undefined || NOT_PARAGRAPH.test(text) || isTargetLine(scan, row)) {
       found.push({ first: row, last: mathEnd ?? row, html: false });
       row = mathEnd ?? row;
       open = false;
       continue;
     }
-    open = kind === "para" && (open || !REFERENCE_DEFINITION.test(text));
+    open = kind === "para" && (open || !REFERENCE_START.test(text));
   }
   return found;
 }
@@ -117,7 +161,7 @@ function otherBlocks(scan: RawScan): OtherBlock[] {
 function isLazy(scan: RawScan, other: ReadonlySet<number>, row: number): boolean {
   const line = scan.lines[row]!;
   if (line.kind !== "para" || scan.lines[row - 1]!.kind !== "para" || other.has(row - 1) || inCode(scan, row - 1)) return false;
-  if (TARGET_LINE.test(lineText(scan, row))) return false;
+  if (isTargetLine(scan, row)) return false;
   const text = scan.source.slice(line.start + (line.chain.at(-1)?.to ?? 0), line.end);
   return !(opensHtmlBlock(text) && !isLoneTagLine(text)) && amsMathEnd(scan.source, line.start, text) === -1;
 }
@@ -134,9 +178,15 @@ function nodeRange(scan: RawScan, other: ReadonlySet<number>, node: RawNode): Li
     if (holds(scan, row, node)) {
       // A quote takes its empty `>` lines; a list item ends on its last line of text.
       if (quoted || !blank) last = row;
-    } else if (code || (quoted && blank)) break;
+    } else if (code || (quoted && blank) || (node.kind === "item" && isFootnoteStart(scan, row))) break;
     else if (row <= node.lastLine && isLazy(scan, other, row)) last = row;
     else if (!blank || row > node.lastLine) break;
+  }
+  if (node.kind === "item") {
+    // The targets that end an item below a footnote definition are left under the sample.
+    let end = last;
+    while (end > first && (scan.lines[end]!.kind === "blank" || isTargetLine(scan, end))) end -= 1;
+    if (end < last && scan.lines[end]!.chain.some((segment) => segment.node.kind === "footnote")) last = end;
   }
   return { first, last };
 }
@@ -165,11 +215,27 @@ function listRanges(scan: RawScan, items: ReadonlyArray<readonly [RawNode, LineR
   return lists;
 }
 
+/** A list with the footnote definitions written directly under it, which end it in the preview. */
+function withFootnotes(scan: RawScan, other: ReadonlySet<number>, list: LineRange): LineRange {
+  let { last } = list;
+  const indented = (row: number): boolean => /^(?: {0,3}>[ \t]?)*(?: {4}|\t)/u.test(lineText(scan, row));
+  for (let row = last + 1, footnote = false; row < scan.lines.length; row += 1) {
+    if (scan.lines[row]!.kind === "blank") continue;
+    const direct = row === last + 1;
+    if (direct && isFootnoteStart(scan, row)) footnote = true;
+    else if (!footnote || !(indented(row)
+      || (direct && isLazy(scan, other, row) && scan.lines[row]!.para === scan.lines[row - 1]!.para))) break;
+    last = row;
+  }
+  return { first: list.first, last };
+}
+
 /**
  * The definition lists of a text, each from its first term to the last line of its last definition.
  * MyST takes one blank line between a term and its `:` or `~`, and indented paragraphs and blocks.
  */
 function definitionLists(scan: RawScan, other: ReadonlySet<number>, opening: ReadonlySet<number>): LineRange[] {
+  const definitions = definitionRows(scan, other);
   const found: LineRange[] = [];
   const text = (row: number): boolean => scan.lines[row]?.kind === "para" && !other.has(row) && !inCode(scan, row);
   const marker = (row: number): boolean => opening.has(row) || (text(row) && DEFINITION_MARKER.test(lineText(scan, row)));
@@ -178,7 +244,7 @@ function definitionLists(scan: RawScan, other: ReadonlySet<number>, opening: Rea
   const term = (row: number): boolean => {
     if (!text(row) || /^ {0,3}[:~]/u.test(lineText(scan, row))) return false;
     for (let at = row - 1; text(at) && scan.lines[at]!.para === scan.lines[row]!.para; at -= 1) {
-      if (!REFERENCE_DEFINITION.test(lineText(scan, at))) return false;
+      if (!definitions.has(at)) return false;
     }
     return true;
   };
@@ -216,7 +282,7 @@ function linesOf(others: readonly LineRange[]): Set<number> {
  * target line under a table as a row: that line is scanned as blank, which ends the table, and
  * kept as a paragraph line.
  */
-function scanBlocks(value: string): { scan: RawScan; opening: ReadonlySet<number> } {
+export function scanBlocks(value: string): { scan: RawScan; opening: ReadonlySet<number> } {
   let scan = scanSource(value);
   let scanned = value;
   const opening = new Set<number>();
@@ -229,7 +295,7 @@ function scanBlocks(value: string): { scan: RawScan; opening: ReadonlySet<number
   };
   for (let row = 0; row < scan.lines.length; row += 1) {
     const { kind, start, end, textFrom } = scan.lines[row]!;
-    if (kind === "table" && TARGET_LINE.test(lineText(scan, row))) {
+    if (kind === "table" && isTargetLine(scan, row)) {
       ending.push(row);
       rescan(start + textFrom, " ".repeat(end - start - textFrom));
       continue;
@@ -298,18 +364,18 @@ function isMarkdownDirective(scan: RawScan, node: RawNode): boolean {
  * `index` is the first line of that block, and `labelled` adds its targets to a block.
  */
 export function blockAround(value: string, line: number): {
-  scan: RawScan; other: ReadonlySet<number>; index: number; block: LineRange | undefined;
+  scan: RawScan; other: ReadonlySet<number>; definitions: ReadonlySet<number>; index: number; block: LineRange | undefined;
   labelled: (found: LineRange | undefined) => LineRange | undefined;
 } {
   const { scan, opening } = scanBlocks(value);
   const others = otherBlocks(scan);
   const other = linesOf(others);
-  const targets = new Set(others.filter(({ first }) => TARGET.test(lineText(scan, first))).map(({ first }) => first));
+  const targets = new Set(others.filter(({ first }) => isTargetLine(scan, first)).map(({ first }) => first));
+  const definitions = definitionRows(scan, other);
   /** A blank line, or a definition: the renderer puts neither between a label and its block. */
   const passed = (row: number): boolean => {
     const { kind, chain } = scan.lines[row]!;
-    return kind === "blank" || chain.some(({ node }) => node.kind === "footnote")
-      || (kind === "para" && !other.has(row) && REFERENCE_DEFINITION.test(lineText(scan, row)));
+    return kind === "blank" || chain.some(({ node }) => node.kind === "footnote") || definitions.has(row);
   };
   const skipped = (row: number): boolean => targets.has(row) || passed(row);
   /** True when every list item, quote and directive of the target line `target` holds `row`. */
@@ -356,7 +422,8 @@ export function blockAround(value: string, line: number): {
   scan.lines.forEach((line, row) => {
     if (line.kind === "rule" && !other.has(row)) ranges.push({ first: row, last: row });
   });
-  for (const list of [listRanges(scan, items), definitionLists(scan, other, opening),
+  const lists = listRanges(scan, items).map((list) => withFootnotes(scan, other, list));
+  for (const list of [lists, definitionLists(scan, other, opening),
     detailsRanges(scan, others.filter(({ html }) => html), index)]) {
     for (const range of list) ranges.push(range);
   }
@@ -371,5 +438,6 @@ export function blockAround(value: string, line: number): {
     }
     last = Math.max(last, range.last);
   }
-  return { scan, other, index, block: first <= index && index <= last ? { first, last } : undefined, labelled };
+  const block = first <= index && index <= last ? { first, last } : undefined;
+  return { scan, other, definitions, index, block, labelled };
 }
