@@ -6,6 +6,7 @@ import { test } from "node:test";
 import {
   createPlantUmlDiagramRenderer,
   findUnsupportedPlantUmlFeature,
+  forgettingEngine,
   installPlantUmlLoaders,
   isDarkBackground,
   type PlantUmlDiagramRenderer,
@@ -706,4 +707,37 @@ test("a diagram read from a .puml file meets the limits of the includes and of t
   assert.equal(calls.length, 0);
   assert.equal(element.getAttribute("data-render-state"), "unavailable");
   assert.equal(messageOf(element), "The PlantUML source exceeds the 1 MiB preview limit.");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-006#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S4
+test("CR 763 C7: each drawn diagram is preceded by one small drawing that asks no file, one from the cache by none", async () => {
+  const doc = new FakeDocument();
+  const { engine, calls } = fakeEngine(() => ({ svg: "<svg/>" }));
+  const renderer = createPlantUmlDiagramRenderer(forgettingEngine(engine));
+  const draw = (source: string): Promise<void> => renderer.render(diagram(doc, source) as unknown as HTMLElement, false);
+  const other = "@startuml\nclass Foo\n@enduml";
+  await draw(SEQUENCE);
+  await draw(other);
+  await draw(SEQUENCE);
+
+  const small = ["@startjson", "{}", "@endjson"];
+  assert.deepEqual(calls.map(({ lines }) => lines), [small, SEQUENCE.split("\n"), small, other.split("\n")]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-006#S8
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-009#S4
+test("CR 763 C7: a small drawing that fails leaves the diagram drawn", async () => {
+  for (const fails of [
+    (): { error: string } => ({ error: "no JSON here" }),
+    (): never => { throw new Error("no JSON here"); },
+  ]) {
+    const doc = new FakeDocument();
+    const element = diagram(doc, SEQUENCE);
+    const { engine, calls } = fakeEngine(({ lines }) => (lines[0] === "@startjson" ? fails() : { svg: "<svg/>" }));
+    await createPlantUmlDiagramRenderer(forgettingEngine(engine)).render(element as unknown as HTMLElement, false);
+
+    assert.equal(element.getAttribute("data-render-state"), "rendered");
+    assert.equal(calls.length, 2);
+  }
 });

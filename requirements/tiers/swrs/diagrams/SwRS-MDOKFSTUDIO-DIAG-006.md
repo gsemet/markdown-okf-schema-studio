@@ -33,6 +33,8 @@ scenarios:
   title: Light or dark rendering follows the preview
 - id: S7
   title: Picture width, centring and source disclosure style
+- id: S8
+  title: The type of a drawing does not depend on the diagrams drawn before it
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -52,6 +54,7 @@ tested_in_files:
 - test/page/modules/findIndex.test.ts
 - test/page/modules/plantumlDiagram.test.ts
 - test/page/modules/plantumlPreview.test.ts
+- test/page/plantUmlTiesInChromium.test.ts
 - test/session/diagReq.webview.requirements.test.ts
 - test/visual/scenarioAssertions.ts
 - test/visual/scenarioDefinitions2.ts
@@ -117,6 +120,12 @@ When a document contains a plantuml fence, or a plantuml or uml directive with a
 | Shown source disclosure of a Mermaid figure (same states) | Uses the same rules |
 | Shown source disclosure of a diagram read from a file (the diagram sits inside the link `a.myst-diagram-file`, the panel beside the link) | Shown in the same states, with the same rules |
 
+### Scenario S8 (boundary): The type of a drawing does not depend on the diagrams drawn before it
+
+- GIVEN a diagram of 10 lines or more that the engine reads as two types, drawn with the built-in engine after a diagram of the other type
+- WHEN the page draws it
+- THEN its drawing is of the type it has when it is the only diagram of the page
+
 ### Verification notes
 
 - Method: test/core/render/mystFeatures.test.ts (three forms: rendered HTML structure)
@@ -129,8 +138,9 @@ When a document contains a plantuml fence, or a plantuml or uml directive with a
 - Method: test/page/modules/chartError.test.ts `the preview sheet hides the three source panels and shows them for a failed figure; the export sheet adds no rule` (the style rules that hide the "Diagram source" disclosure and show it in the error or unavailable state)
 - Method: test/page/modules/findIndex.test.ts `the source panel of a drawn or drawing figure is hidden and not searched` and `the source panel of a failed figure is searched, and only that one` (the find bar follows the same states)
 - Method: test/visual/scenarioAssertions.ts `PLANTUML_UNSUPPORTED_ASSERTIONS` (visual scenario diagrams v12: the disclosure of a refused diagram is shown, closed)
+- Method: test/page/modules/plantumlDiagram.test.ts `CR 763 C7` (a fake engine: before each run a small drawing of another type is run and dropped, and its failure does not stop the drawing) and test/page/plantUmlTiesInChromium.test.ts `CR 763 C6` (the shipped engine).
 - Criteria: Every form gives the same figure structure, the text is unchanged and the disclosure shows only under a figure in the error or unavailable state; a data-URI image with the rendered state replaces the text; luminance below 0.18 selects dark; max-width 100 percent, height auto, centred, and the rules of a shown disclosure equal the Mermaid ones.
-- Detail: the diagram element is labelled "PlantUML diagram" and holds the text for the engine; the source disclosure summary reads "Diagram source" and is shown only in the render states error and unavailable.
+- Detail: the diagram element is labelled "PlantUML diagram" and holds the text for the engine; the source disclosure summary reads "Diagram source" and is shown only in the render states error and unavailable. The engine first tries the type it drew last on a diagram of 10 lines or more, so before each run it draws a small `@startjson` diagram, a type no `@startuml` diagram takes, whose result is dropped; that drawing asks the host for no file.
 
 ### Known issues
 

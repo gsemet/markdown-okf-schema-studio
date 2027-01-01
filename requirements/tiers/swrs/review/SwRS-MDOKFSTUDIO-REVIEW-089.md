@@ -31,6 +31,7 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/comments/plantUmlDoubt.ts
 - src/core/preview/styles/reviewCommentStyles.ts
 - src/page/modules/commentPlan.ts
 - src/page/modules/diagramElements.ts
@@ -38,10 +39,12 @@ implemented_in_files:
 - src/page/modules/diagramOverlay.ts
 - src/page/modules/plantUmlTie.ts
 tested_in_files:
+- test/core/comments/plantUmlGaps.test.ts
 - test/page/diagramElementsInChromium.test.ts
 - test/page/diagramPickInChromium.test.ts
 - test/page/diagramTypesInChromium.test.ts
 - test/page/modules/commentDiagramTargets.test.ts
+- test/page/modules/plantUmlTie.test.ts
 - test/page/plantUmlDrawnByHostInChromium.test.ts
 - test/page/plantUmlFileInChromium.test.ts
 - test/page/plantUmlPickInChromium.test.ts
@@ -50,6 +53,7 @@ tested_in_files:
 - test/session/dependencyWatch.test.ts
 - test/session/diagramFileComments.test.ts
 - test/visual/diagramPickScenarios.ts
+- test/walks/diagrams.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
 
@@ -101,7 +105,8 @@ Each element of a PlantUML source is tied to one thing drawn, from the names and
 | a box or a group | the same name and the line of its first mention; the line after the opening one when a note on several lines names a participant first |
 | a message | the same line and ends, then the same label |
 | another link | the same ends in either order, then the order of the links between them; none when the counts or a label differ |
-| a `box` frame of a sequence | its order among the frames drawn, those without title or colour counted, and its title |
+| a link between two ends, when one of the links between them is written in a branch (between `!if`, `!ifdef` or `!ifndef` and its `!endif`) | as another link, and only the line the drawing writes on it. A drawing that writes no line on a link, as the built-in engine's, ties it as another link when no include, procedure call, loop, association class, variable or defined name can draw a link the lines do not write, else none |
+| a `box` frame of a sequence | its order among the frames drawn, those without title or colour and those of a later page counted, and its title |
 | any | none when the drawing is of another type than the one listed, or hides or removes the element (`hide <<x>>`, `remove <<x>>`) |
 
 A drawing of the built-in engine says that the engine drew it. A drawing of a JAR or of the `plantuml` command is read the same way; one that holds no element information ties nothing. A JAR that counts the lines in another way can tie an element to its neighbour: nothing detects it.
@@ -110,18 +115,20 @@ In a `.puml` file the lines are those of the file, the blank lines at its top co
 
 ### Scenario S6 (boundary): A PlantUML box an include and the diagram both write
 
-| The diagram, with an included file that holds `class Foo` | `Foo`, built-in engine |
+| The diagram, with an included file that holds `class Foo` | `Foo` |
 | --- | --- |
 | has the include first, then names or declares `Foo` | none: the include made it |
 | has a macro, its own or the included file's, make `Foo`, then names it | none |
 | declares or names `Foo`, then includes, the included `Foo` on another line number | the box |
 | the same, the included file holding `Foo` on the same line number | none: the drawing does not say which text made it |
 
-An included text that the page does not hold is a doubt: none. For a `.puml` file the included texts are those read next to the file. For a drawing of a JAR, which gives the page no included text, the name and the line alone are compared, so a box the include makes can be tied to the box of that name in the diagram.
+The table holds for every engine. The built-in engine's doubt is read from the included texts the page gave it; for a `.puml` file they are those read next to the file. The included texts of a JAR or of the `plantuml` command are read by the host, which gives the page the numbers of the lines in doubt and nothing else of them (SwRS-MDOKFSTUDIO-DIAG-019). An included text that is not at hand is a doubt: none. For a JAR or the command, when the host did not read every included text (the standard library, a URL, a missing file), no box and no group of the diagram is offered.
+
+A message or a link written in a branch of a diagram with an include is in doubt the same way: none when an included text holds, on that line number, one of its ends, a computed word or a call of a macro.
 
 ### Verification notes
 
-- Method: test. `test/page/plantUmlTiesInChromium.test.ts` (S5, S6), `test/page/plantUmlDrawnByHostInChromium.test.ts` (S1, S6), `test/page/plantUmlPickInChromium.test.ts` (S1, S2), `test/page/plantUmlFileInChromium.test.ts` (S1, S2, S5, S6), `test/page/diagramElementsInChromium.test.ts` (S1 to S4), `test/page/diagramTypesInChromium.test.ts` (S1), `test/page/modules/commentDiagramTargets.test.ts` (S3, the diagrams that are not the document's).
+- Method: test. `test/page/plantUmlTiesInChromium.test.ts` (S5, S6), `test/core/comments/plantUmlGaps.test.ts` and `test/page/modules/plantUmlTie.test.ts` (S5, S6), `test/walks/diagrams.test.ts` (S6, with a real JAR; skipped without one), `test/page/plantUmlDrawnByHostInChromium.test.ts` (S1, S6), `test/page/plantUmlPickInChromium.test.ts` (S1, S2), `test/page/plantUmlFileInChromium.test.ts` (S1, S2, S5, S6), `test/page/diagramElementsInChromium.test.ts` (S1 to S4), `test/page/diagramTypesInChromium.test.ts` (S1), `test/page/modules/commentDiagramTargets.test.ts` (S3, the diagrams that are not the document's).
 - Criteria: The highlights stand on their elements at each zoom and open their thread, and the content of the page is unchanged.
 - Detail: The highlights are drawn in a layer after the content, as the frames of a picture are, so a copy and an export hold no highlight. The drawing is a picture whose elements cannot be reached: a copy of its SVG, without styles, scripts and picture addresses, is laid out once, hidden, to read where they stand.
 

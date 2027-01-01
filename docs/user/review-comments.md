@@ -481,16 +481,23 @@ Three parts of a class diagram take none:
   neither line.
 
 An object diagram, that is a source that declares an `object`, a `map` or a `json`, offers no element,
-even for its classes. Only the first page of the first `@startuml` block is read: a participant that
-the first page draws but that only a later page writes is not picked. Nothing written above the first
-`@start` line is read. A file that a `.puml` file includes is read to draw it, not to pick: its
-elements take no comment.
+even for its classes. Only the first `@startuml` block is read. After a `newpage`, only the
+participants of a sequence diagram are picked, since the first page draws them too; the messages and
+`box` frames of the later pages take none. Nothing written above the first `@start` line is read. A
+file that a `.puml` file includes is read to draw it, not to pick: its elements take no comment.
 
 **Includes and macros.** What an `!include` brings, and what a `!procedure`, a `!function`, a loop, a
 variable or a `!define` writes, takes no comment: comment on the whole diagram. The elements the
 diagram writes itself are picked. A box that the include makes first takes none, even when the diagram
 also names it. A box that the diagram writes before the include is picked, unless the included file
 holds it on the same line number.
+
+**Branches.** Between two elements that a link written in a branch of `!if`, `!ifdef` or `!ifndef`
+joins, the links are picked only when the drawing tells which link it drew. With the built-in engine,
+that is when every link written between these two elements is drawn and the diagram has no `!include`,
+procedure call, loop, association class, variable or `!define`. In a diagram with an `!include`, a
+message or a link written in a branch is not picked either when an included file holds, on the same
+line number, one of its ends, a variable or a call.
 
 ### Pick an element and comment it
 
@@ -533,8 +540,9 @@ The built-in engine draws PlantUML diagrams unless you tick
 - With a JAR of your own, or the `plantuml` command, they work when its drawing carries the element
   information. Otherwise nothing is offered on the drawing, the comment is on the whole diagram, and a
   thread on an element shows "Target not found".
-- The Studio does not see the files your JAR includes, so a box that an `!include` makes can be picked
-  when the diagram names it on the line number the box has in the included file.
+- With an `!include`, the Studio reads the included files and picks as with the built-in engine: a box
+  that an include makes is not picked. When one of them is not read (the standard library, a URL, a
+  missing file), no box and no group of the diagram is picked.
 - If that JAR counts the lines in another way, a click can land on a neighbouring element: read the
   element quoted in the comment box before you save.
 

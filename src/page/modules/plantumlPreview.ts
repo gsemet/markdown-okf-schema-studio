@@ -22,6 +22,7 @@ import { replacedElements } from "./replacedRoots";
 import { watchPreviewTheme } from "./motion";
 import {
   createPlantUmlDiagramRenderer,
+  forgettingEngine,
   installPlantUmlLoaders,
   isDarkBackground,
   type PlantUmlFileAnswer,
@@ -39,8 +40,8 @@ const askHost: PlantUmlFileHost = (request) => new Promise<PlantUmlFileAnswer>((
 });
 
 const diagramSelector = ".myst-plantuml-diagram";
-const renderer = createPlantUmlDiagramRenderer((lines, onSuccess, onError, options) =>
-  renderToString(lines, onSuccess, onError, options), { host: askHost });
+const renderer = createPlantUmlDiagramRenderer(forgettingEngine((lines, onSuccess, onError, options) =>
+  renderToString(lines, onSuccess, onError, options)), { host: askHost });
 installPlantUmlLoaders(globalThis as unknown as Record<string, unknown>, renderer.loadFile);
 
 function previewIsDark(): boolean {

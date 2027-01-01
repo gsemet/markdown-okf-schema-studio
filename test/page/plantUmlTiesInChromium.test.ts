@@ -13,6 +13,8 @@ import { test, type TestContext } from "node:test";
 import { build } from "esbuild";
 import type { Page } from "playwright-core";
 
+import { renderPlantUmlDiagrams } from "../../src/core/render/plantUmlRenderer";
+import { exited, fakeRunner, hostOf } from "../core/render/plantUmlFakes";
 import { openPreviewPage } from "./chartPage";
 import { TIMEOUT_MS } from "./chromiumPage";
 import { answerIncludes } from "./diagramPickPage";
@@ -99,11 +101,32 @@ const probeScript = (): Promise<string> => {
   return probe;
 };
 
-/** Draws `sources` on one page and reads their ties; undefined when the test is skipped. */
-async function tiesOf(t: TestContext, sources: readonly string[], files: Record<string, string> = {}, theme = "light"): Promise<Ties[] | undefined> {
+/** A JAR or a `plantuml` command in place of the page's engine, which returns for each source its drawing of `svgs`. */
+interface ByHost {
+  readonly program: "jar" | "command";
+  readonly svgs: readonly string[];
+}
+
+const byHostOf = (sources: readonly string[], { program, svgs }: ByHost) => async (html: string, workspaceRoot: string) => {
+  const jarPath = program === "jar" ? path.join(workspaceRoot, "plantuml.jar") : undefined;
+  if (jarPath) fs.writeFileSync(jarPath, "fake JAR");
+  const result = await renderPlantUmlDiagrams(html, {
+    workspaceRoot, trusted: true, ...(jarPath ? { jarPath } : {}),
+    ...hostOf(fakeRunner((call) => exited(svgs[sources.findIndex((source) => call.options.input!.includes(source))]!))),
+  });
+  return result.diagrams;
+};
+
+/**
+ * Draws `sources` on one page and reads their ties; undefined when the test is skipped. The drawings
+ * are kept in `drawn`, when given.
+ */
+async function tiesOf(t: TestContext, sources: readonly string[], files: Record<string, string> = {}, theme = "light",
+  { byHost, drawn }: { readonly byHost?: ByHost; readonly drawn?: string[] } = {}): Promise<Ties[] | undefined> {
   const written = sources.map((source) => (source.startsWith("```") ? source : fenced(source)));
-  const opened = await openPreviewPage(written.join("\n\n"), {}, theme, undefined, "plantuml",
-    { beforeLoad: answerIncludes(files) });
+  // In the workspace for a diagram that shows a file, answered by the page's host for an include.
+  const opened = await openPreviewPage(written.join("\n\n"), files, theme, undefined, "plantuml",
+    { beforeLoad: answerIncludes(files), ...(byHost ? { hostDrawings: byHostOf(sources, byHost) } : {}) });
   if (!opened) {
     assert.notEqual(process.env.STUDIO_REQUIRE_CHROMIUM, "1", "Chromium is required (STUDIO_REQUIRE_CHROMIUM=1) and cannot start");
     t.skip("no Chromium can start here (run `just dev` to install it)");
@@ -112,6 +135,8 @@ async function tiesOf(t: TestContext, sources: readonly string[], files: Record<
   t.after(opened.close);
   await opened.page.waitForFunction((count) => document.querySelectorAll(".myst-plantuml-diagram[data-render-state]").length === count,
     sources.length, { timeout: 4 * TIMEOUT_MS });
+  drawn?.push(...await opened.page.evaluate(() => Array.from(document.querySelectorAll<HTMLImageElement>(".myst-plantuml-diagram img"),
+    (image) => decodeURIComponent(image.src.slice(image.src.indexOf(",") + 1)))));
   await opened.page.evaluate(await probeScript());
   return opened.page.evaluate(() => (globalThis as unknown as { __ties(): Ties[] }).__ties());
 }
@@ -246,34 +271,57 @@ test("CR 733 C27: the relation an association class cuts is tied to nothing", { 
   ]);
 });
 
+/** What the included files of `INCLUDE_SAMPLES` hold. */
+const INCLUDE_FILES = {
+  "foo.puml": "class Foo",
+  "later.puml": "' one\n' two\nclass Foo",
+  "same.puml": "' one\nclass Foo",
+  "below.puml": "' one\n' two\nclass Foo",
+  "macro.puml": "!define MK class Foo",
+  "message.puml": "' one\nA -> B : other",
+  "link.puml": "A --> B : from include",
+};
+
+/** Each row of the table of SwRS-MDOKFSTUDIO-REVIEW-089 S6, and what else an include or a definition makes. */
+const INCLUDE_SAMPLES: readonly Sample[] = [
+  ["include first", uml("!include foo.puml", "Foo --> Bar"), ["node Foo"], ["box box:Foo"]],
+  ["include then declared", uml("!include foo.puml", "class Foo", "class Bar"), ["node Foo"], ["box box:Foo"]],
+  ["macro of an included file", uml("!include macro.puml", "MK", "Foo --> Bar"), ["node Foo"], ["box box:Foo"]],
+  ["declared before an include", uml("class Foo", "!include later.puml", "Foo --> Bar")],
+  ["named before an include", uml("Foo --> Bar", "!include later.puml")],
+  ["same line", uml("class Foo", "!include same.puml", "Foo --> Bar"), ["node Foo"], ["box box:Foo"]],
+  ["one line more in the included file", uml("class Foo", "!include below.puml", "Foo --> Bar")],
+  ["included message of the same ends", uml("!include message.puml", "A -> B : mine"), ["arrow other", ...["box A", "box B"]],
+    ["box box:A", "box box:B"]],
+  ["included link of the same ends", uml("!include link.puml", "class A", "class B", "A --> B : mine"),
+    ["arrow from include", "arrow mine", "node A", "node B"], ["arrow link:0", "box box:A", "box box:B"]],
+  ["definitions", uml("!$name = \"Var\"", "!define SHORT Long", "!procedure $make($x)", "class $x", "!endprocedure", "class Written",
+    "class $name", "class SHORT", "$make(Called)", "Written --> Other : plain", "Written --> SHORT"),
+    ["arrow ", "node Called", "node Long", "node Var"]],
+];
+
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S6
 test("CR 733 C6, C21, C28: what an include or a definition may have made is tied to nothing", { timeout: 8 * TIMEOUT_MS }, async (t) => {
-  const files = {
-    "foo.puml": "class Foo",
-    "later.puml": "' one\n' two\nclass Foo",
-    "same.puml": "' one\nclass Foo",
-    "below.puml": "' one\n' two\nclass Foo",
-    "macro.puml": "!define MK class Foo",
-    "message.puml": "' one\nA -> B : other",
-    "link.puml": "A --> B : from include",
-  };
-  await expectTies(t, [
-    ["include first", uml("!include foo.puml", "Foo --> Bar"), ["node Foo"], ["box box:Foo"]],
-    ["include then declared", uml("!include foo.puml", "class Foo", "class Bar"), ["node Foo"], ["box box:Foo"]],
-    ["macro of an included file", uml("!include macro.puml", "MK", "Foo --> Bar"), ["node Foo"], ["box box:Foo"]],
-    ["declared before an include", uml("class Foo", "!include later.puml", "Foo --> Bar")],
-    ["named before an include", uml("Foo --> Bar", "!include later.puml")],
-    ["same line", uml("class Foo", "!include same.puml", "Foo --> Bar"), ["node Foo"], ["box box:Foo"]],
-    ["one line more in the included file", uml("class Foo", "!include below.puml", "Foo --> Bar")],
-    ["included message of the same ends", uml("!include message.puml", "A -> B : mine"), ["arrow other", ...["box A", "box B"]],
-      ["box box:A", "box box:B"]],
-    ["included link of the same ends", uml("!include link.puml", "class A", "class B", "A --> B : mine"),
-      ["arrow from include", "arrow mine", "node A", "node B"], ["arrow link:0", "box box:A", "box box:B"]],
-    ["definitions", uml("!$name = \"Var\"", "!define SHORT Long", "!procedure $make($x)", "class $x", "!endprocedure", "class Written",
-      "class $name", "class SHORT", "$make(Called)", "Written --> Other : plain", "Written --> SHORT"),
-      ["arrow ", "node Called", "node Long", "node Var"]],
-  ], files);
+  await expectTies(t, INCLUDE_SAMPLES, INCLUDE_FILES);
 });
+
+/** The drawings of the built-in engine, returned by each of `programs`, are tied as on the built-in engine's page. */
+async function expectSameByHost(t: TestContext, sources: readonly string[], files: Record<string, string>,
+  programs: readonly ByHost["program"][]): Promise<void> {
+  const svgs: string[] = [];
+  const builtin = await tiesOf(t, sources, files, "light", { drawn: svgs });
+  if (!builtin) return;
+  assert.equal(svgs.length, sources.length);
+  for (const program of programs) {
+    assert.deepEqual(await tiesOf(t, sources, files, "light", { byHost: { program, svgs } }), builtin, program);
+  }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S6
+test("CR 763 C2: with an include, a drawing of a JAR or of a plantuml command is tied as one of the built-in engine",
+  { timeout: 16 * TIMEOUT_MS }, async (t) => {
+    await expectSameByHost(t, INCLUDE_SAMPLES.map(([, source]) => source), INCLUDE_FILES, ["jar", "command"]);
+  });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S5
 test("CR 733 C7: the lines stay right behind blank lines, options, a second page or block, a theme and a scale", { timeout: 8 * TIMEOUT_MS }, async (t) => {
@@ -283,8 +331,8 @@ test("CR 733 C7: the lines stay right behind blank lines, options, a second page
     ["directive with options", lines("```{plantuml}", ":caption: A caption", ":name: seq-1", "", "@startuml", ...body, "@enduml", "```")],
     ["theme", uml("!theme cerulean", ...body)],
     ["two blocks", lines("@startuml", ...body, "@enduml", "@startuml", "C -> D : second", "@enduml")],
-    // Only the first page is read, and the engine draws there the head of a participant of a later page.
-    ["a new page", uml("A -> B : one", "newpage", "B -> C : two"), ["box C"]],
+    // The engine draws on the first page the head of a participant of a later page (CR 763: it is listed).
+    ["a new page", uml("A -> B : one", "newpage", "B -> C : two")],
     ["class with a theme", uml("!theme plain", "scale 2", "class A", "class B", "A --> B : hi")],
   ];
   await expectTies(t, samples);
@@ -293,10 +341,100 @@ test("CR 733 C7: the lines stay right behind blank lines, options, a second page
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S5
 test("CR 733 C7: a drawing of another type than the one listed ties nothing", { timeout: 8 * TIMEOUT_MS }, async (t) => {
-  // The engine takes these arrows for a class diagram once it has drawn one on the page.
-  const arrows = Array.from({ length: 12 }, (_, index) => `A${index} -> B${index} : m${index}`);
-  const ties = await tiesOf(t, [uml("class Z", "class Y", "Z --> Y"), uml(...arrows)]);
+  // The procedure declares a class, so the engine draws a class diagram of what is listed as messages.
+  const ties = await tiesOf(t, [uml("!procedure $make()", "class K", "!endprocedure", "$make()", "A -> B : x", "B -> C : y")]);
   if (!ties) return;
-  assert.deepEqual(ties[1]!.wrong, []);
-  assert.ok(ties[1]!.untied.length === 0 || ties[1]!.untied.length === ties[1]!.listed, JSON.stringify(ties[1]));
+  assert.deepEqual(ties[0]!.wrong, []);
+  assert.ok(ties[0]!.listed > 0);
+  assert.equal(ties[0]!.untied.length, ties[0]!.listed, JSON.stringify(ties[0]));
+});
+
+/** Twelve messages: a diagram of ten lines or more, that the engine reads first as the type it drew last. */
+const arrows = (label: string): string[] => Array.from({ length: 12 }, (_, index) => `A${index} -> B${index} : ${label}${index}`);
+
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-006#S8
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S5
+test("CR 763 C6: a sequence diagram drawn after a diagram of another type is drawn and tied as alone", { timeout: 8 * TIMEOUT_MS }, async (t) => {
+  await expectTies(t, [
+    ["class", uml("class Z", "class Y", "Z --> Y")],
+    ["sequence after a class diagram", uml(...arrows("m"))],
+    ["state", uml("[*] --> First", "First --> [*]")],
+    ["sequence after a state diagram", uml(...arrows("n"))],
+    ["component", uml("[One] --> [Two]")],
+    ["sequence after a component diagram", uml(...arrows("o"))],
+  ]);
+  const ties = await tiesOf(t, [uml("class Z", "class Y", "Z --> Y"), uml("participant X", "!include arrows.puml")],
+    { "arrows.puml": lines(...arrows("p")) });
+  if (ties) assert.deepEqual([ties[1]!.listed, ties[1]!.untied, ties[1]!.wrong], [1, [], []]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S5
+test("CR 763 C8: a link of a branch is not tied where something else may have drawn it", { timeout: 8 * TIMEOUT_MS }, async (t) => {
+  const classes = ["class A", "class B"];
+  const branch = (condition: 0 | 1, link = "A --> B"): string[] => [`!if ${condition}`, link, "!endif"];
+  const files = { "link.puml": "A --> B", "same.puml": "' 0\n' 1\n' 2\n' 3\nA --> B : x", "other.puml": "class C" };
+  const drawnOnly = ["arrow "];
+  const notTied = ["arrow link:0"];
+  await expectTies(t, [
+    ["false, drawn by a definition", uml("!define MK A --> B", ...classes, ...branch(0), "MK"), drawnOnly, notTied],
+    ["false, drawn by a procedure", uml("!procedure $mk()", "A --> B", "!endprocedure", ...classes, ...branch(0), "$mk()"),
+      drawnOnly, notTied],
+    ["false, drawn by an include", uml(...classes, ...branch(0), "!include link.puml"), drawnOnly, notTied],
+    ["false, drawn by an include on the same line", uml(...classes, ...branch(0, "A --> B : x"), "!include same.puml"),
+      ["arrow x"], notTied],
+    // The engine writes no line on a link: a true branch is offered only where nothing but the lines draws.
+    ["true", uml(...classes, ...branch(1, "A --> B : y"))],
+    ["true, with an include", uml(...classes, ...branch(1, "A --> B : z"), "!include other.puml"), ["arrow z", "node C"], notTied],
+    ["one false, one outside", uml(...classes, ...branch(0, "A --> B : w"), "A --> B : w"), ["arrow w"], ["arrow link:0", "arrow link:1"]],
+  ], files);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S5
+test("CR 763 C9: a message of a false branch that an included file draws on the same line is not tied", { timeout: 8 * TIMEOUT_MS }, async (t) => {
+  await expectTies(t, [
+    ["drawn by the included file", uml("!include message.puml", "!if 0", "A -> B : x", "!endif"),
+      ["arrow x", "box A", "box B"], ["arrow message:0", "box box:A", "box box:B"]],
+    ["a true branch", uml("!if 1", "A -> B : y", "!endif")],
+  ], { "message.puml": "\n\n\nA -> B : x" });
+});
+
+const LATER = uml("participant A", "A -> B : one", "newpage", "participant \"Seen\" as C", "C -> E : two", "activate F",
+  "ref over G : elsewhere", "note over H : noted");
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S5
+test("CR 763 C12, C14: the participants of the later pages are tied, and the frames of the first", { timeout: 8 * TIMEOUT_MS }, async (t) => {
+  // The engine also draws the frame of a later page there: it is read, not offered.
+  await expectTies(t, [
+    ["later pages", LATER],
+    ["a frame on each page", uml("box \"One\"", "participant A", "end box", "A -> A : go", "newpage", "box \"Two\"",
+      "participant B", "end box", "B -> A : back"), ["subgraph Two"]],
+  ]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S5
+test("CR 763 C8, C9, C12: a drawing of a JAR is tied for branches and later pages as one of the built-in engine",
+  { timeout: 16 * TIMEOUT_MS }, async (t) => {
+    await expectSameByHost(t, [
+      uml("class A", "class B", "!if 0", "A --> B : x", "!endif", "!include same.puml"),
+      uml("class A", "class B", "!if 1", "A --> B : y", "!endif"),
+      uml("class A", "class B", "!if 0", "A --> B : w", "!endif", "A --> B : w"),
+      uml("!include message.puml", "!if 0", "A -> B : x", "!endif"),
+      LATER,
+    ], { "same.puml": "' 0\n' 1\n' 2\n' 3\nA --> B : x", "message.puml": "\n\n\nA -> B : x" }, ["jar"]);
+  });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S5
+test("CR 763 C6, C8, C12: the same in .puml files", { timeout: 8 * TIMEOUT_MS }, async (t) => {
+  const shown = (file: string): string => `\`\`\`{uml} ${file}\n\`\`\``;
+  await expectTies(t, [
+    ["class", shown("class.puml")],
+    ["sequence after a class diagram", shown("arrows.puml")],
+    ["a link of a false branch", shown("branch.puml"), ["arrow "], ["arrow link:0"]],
+    ["later pages", shown("later.puml")],
+  ], {
+    "class.puml": uml("class Z", "class Y", "Z --> Y"),
+    "arrows.puml": uml(...arrows("q")),
+    "branch.puml": uml("!define MK A --> B", "class A", "class B", "!if 0", "A --> B", "!endif", "MK"),
+    "later.puml": LATER,
+  });
 });

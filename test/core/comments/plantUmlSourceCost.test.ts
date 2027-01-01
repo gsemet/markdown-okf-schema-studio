@@ -56,6 +56,11 @@ const SHAPES: ReadonlyArray<[string, (size: number) => string]> = [
   ["names inside a long frame name", (size) =>
     one(`package ${"n".repeat(size * 10)} {\n${Array.from({ length: size }, (_, index) => `class C${index}`).join("\n")}\n}`)],
   ["a line of a definition", (size) => one(`!$data = {\n${"\"{[\": 1\n".repeat(size * 4)}}\nA -> B`)],
+  ["many pages", (size) => uml(size, (index) => `A -> B : x\nnewpage\nbox\nparticipant C${index}\nend box`)],
+  ["many pages ending on an unreadable line", (size) =>
+    one(`A -> B\n${"newpage\nparticipant C\n".repeat(size * 2)}class D {`)],
+  ["many branches", (size) => uml(size, (index) => `!if (0)\nA${index} --> B${index} : x\n!endif`)],
+  ["branches nested in each other", (size) => one(`${"!if (1)\n".repeat(size * 4)}A -> B\n${"!endif\n".repeat(size * 4)}`)],
 ];
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-088#S6

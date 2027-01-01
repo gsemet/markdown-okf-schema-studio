@@ -231,6 +231,37 @@ function showMessage(diagram: HTMLElement, text: string, state: "unavailable" | 
   diagram.setAttribute("data-render-state", state);
 }
 
+/* The engine, one for the page, first tries the type it drew last on a diagram of 10 lines or more.
+   This drawing is of a type no `@startuml` diagram takes, so it makes the engine forget. */
+const FORGET: string[] = ["@startjson", "{}", "@endjson"];
+
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-006
+// @implements_req SwRS-MDOKFSTUDIO-DIAG-009
+/** `engine` drawing each diagram as it would alone on the page; asks for no file of its own. */
+export function forgettingEngine(engine: PlantUmlRenderToString): PlantUmlRenderToString {
+  return (lines, onSuccess, onError, options) => {
+    const draw = (): void => {
+      try {
+        engine(lines, onSuccess, onError, options);
+      } catch (error) {
+        onError(error instanceof Error ? error.message : String(error));
+      }
+    };
+    // Not from inside the engine's callback: it has not ended its drawing there.
+    let drawn = false;
+    const next = (): void => {
+      if (drawn) return;
+      drawn = true;
+      queueMicrotask(draw);
+    };
+    try {
+      engine(FORGET, next, next, options);
+    } catch {
+      next();
+    }
+  };
+}
+
 export interface PlantUmlDiagramRenderer {
   /** Draws one `.myst-plantuml-diagram` element; resolves when its result is shown (or superseded). */
   render(diagram: HTMLElement, dark: boolean): Promise<void>;

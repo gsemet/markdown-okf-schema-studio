@@ -8,14 +8,18 @@
  * Pure module with no host API and no DOM.
  */
 
-import { unnumbered, type PlantUmlBox, type PlantUmlLink, type PlantUmlShape } from "../../core/comments/plantUmlShape";
+import { doubtedByRows, doubtedByTexts, writtenName, type PlantUmlDoubt } from "../../core/comments/plantUmlDoubt";
+import { unnumbered, type PlantUmlLink, type PlantUmlShape } from "../../core/comments/plantUmlShape";
 import { type DrawingArea, type DrawnElement, labelled, union } from "./diagramLayout";
 import type { DrawnLink, DrawnText, PlantUmlDrawn } from "./plantUmlDrawn";
 
-/** What the drawing was made from, for the built-in engine; another engine states nothing. */
+/** What the drawing was made from. */
 export interface PlantUmlDrawnFrom {
   builtin: boolean;
+  /** Of the built-in engine: the texts it was given for the includes. */
   includedTexts?: readonly string[];
+  /** Of a JAR or a command: the lines the host found in doubt. */
+  doubtedRows?: string;
 }
 
 /** A name as the engine writes it in its drawing. */
@@ -79,48 +83,40 @@ const grouped = <T>(all: readonly T[], keyOf: (one: T) => string | undefined): M
   return groups;
 };
 
-const DEFINITION = /^[ \t]*!(?:unquoted[ \t]+)?(?:define|definelong|procedure|function)[ \t]+(\$?[\p{L}\p{N}_]+)/u;
-const COMPUTED = /\$[\p{L}_]|%[\p{L}_]+\(|(?<![\p{L}\p{N}_])[\p{L}_][\p{L}\p{N}_]*\(/u;
-
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-089
-/**
- * Whether a text given to the built-in engine for an include can have drawn the box or frame: the
- * engine marks what an included file draws with a line of that file, and nothing says which file.
- */
-function doubts(shape: PlantUmlShape, from: PlantUmlDrawnFrom): (box: PlantUmlBox) => boolean {
-  if (!from.builtin || !shape.includes) return () => false;
-  if (!from.includedTexts?.length) return () => true;
-  const texts = from.includedTexts.map((text) => text.split(/\r\n|\r|\n/u));
-  const macros = new Set(shape.macros);
-  for (const lines of texts) {
-    for (const line of lines) {
-      const defined = DEFINITION.exec(line)?.[1];
-      if (defined !== undefined) macros.add(defined);
-    }
+/** Whether an included text can have drawn what the source writes on a line. */
+function doubts(shape: PlantUmlShape, from: PlantUmlDrawnFrom): PlantUmlDoubt {
+  if (!shape.includes && !shape.includedLater) return () => false;
+  // Of a JAR or a command, the host read the included texts: without its answer, all is in doubt.
+  if (!from.builtin) return from.doubtedRows === undefined ? () => true : doubtedByRows(shape, from.doubtedRows);
+  return from.includedTexts?.length ? doubtedByTexts(shape.macros, from.includedTexts) : () => true;
+}
+
+/** How many of the ascending `all` are under `limit`, or also at it with `at`. */
+function countUnder(all: ReadonlyArray<{ centre: number }>, limit: number, at: boolean): number {
+  let [low, high] = [0, all.length];
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    const { centre } = all[middle]!;
+    if (centre < limit || (at && centre === limit)) low = middle + 1;
+    else high = middle;
   }
-  return ({ path, row }) => {
-    const id = path.slice(path.lastIndexOf(".") + 1);
-    return texts.some((lines) => {
-      const line = lines[row];
-      return line !== undefined && (line.includes(id) || COMPUTED.test(line)
-        || (line.match(/[$\p{L}\p{N}_]+/gu) ?? []).some((word) => macros.has(word)));
-    });
-  };
+  return low;
 }
 
 const tiedKey = (kind: "box" | "arrow" | "subgraph", name: string): string => `${kind}\n${name}`;
 
 /** The participants, messages and `box` frames of a sequence diagram. */
-function tieSequence(drawn: PlantUmlDrawn, shape: PlantUmlShape, from: PlantUmlDrawnFrom): Map<string, DrawnElement> {
+function tieSequence(drawn: PlantUmlDrawn, shape: PlantUmlShape, doubted: PlantUmlDoubt, unread: boolean): Map<string, DrawnElement> {
   const tied = new Map<string, DrawnElement>();
-  const doubted = doubts(shape, from);
   const heads = drawn.heads.filter((head) => !head.tail);
   const tails = new Map(drawn.heads.filter((head) => head.tail).map((head) => [head.uid, head.area]));
   const at = (row: number, name: string): string => `${row}\n${name}`;
   const headsAt = grouped(heads, (head) => at(head.row, head.name));
   const boxes = shape.boxes.map((box) => [box, headsAt.get(at(box.row, sanitised(box.path))) ?? []] as const);
   for (const [box, head] of single(boxes)) {
-    if (doubted(box)) continue;
+    // The first page draws the participants of the later ones, an include of theirs too.
+    if ((shape.includes || box.later) && doubted(box.row, [writtenName(box.path)])) continue;
     const twin = tails.get(head.uid);
     tied.set(tiedKey("box", box.name), { area: head.area, ...(twin ? { twin } : {}) });
   }
@@ -130,6 +126,7 @@ function tieSequence(drawn: PlantUmlDrawn, shape: PlantUmlShape, from: PlantUmlD
   const messages = grouped(drawn.messages, (message) => pair(message.row, message.ends.map((uid) => names.get(uid) ?? uid)));
   for (const message of shape.messages) {
     if (message.name === undefined) continue;
+    if (message.branch && shape.includes && doubted(message.row, message.ends.map(writtenName))) continue;
     const same = messages.get(pair(message.row, message.ends.map(sanitised))) ?? [];
     const label = message.label === undefined ? undefined : written(message.label);
     // An automatic number is a bold text before the label.
@@ -142,12 +139,13 @@ function tieSequence(drawn: PlantUmlDrawn, shape: PlantUmlShape, from: PlantUmlD
   }
 
   // The frames are drawn in the order the source opens them, those without a participant not at all.
-  const holds = shape.frames.length === drawn.frames.length && shape.frames.every((frame, index) => {
+  // Sorted once: a frame reads the heads inside it, not every head of a source of many pages.
+  const standing = heads.map((head) => ({ name: head.name, centre: head.area.x + head.area.width / 2 }))
+    .sort((one, other) => one.centre - other.centre);
+  const holds = !unread && shape.frames.length === drawn.frames.length && shape.frames.every((frame, index) => {
     const { area, title } = drawn.frames[index]!;
-    const inside = new Set(heads.filter((head) => {
-      const centre = head.area.x + head.area.width / 2;
-      return centre > area.x && centre < area.x + area.width;
-    }).map((head) => head.name));
+    const inside = new Set(standing.slice(countUnder(standing, area.x, true), countUnder(standing, area.x + area.width, false))
+      .map((head) => head.name));
     return inside.size === frame.participants.length && frame.participants.every((id) => inside.has(sanitised(id)))
       && written(frame.title) === letters(title);
   });
@@ -202,15 +200,14 @@ function endsOf(drawn: PlantUmlDrawn, shape: PlantUmlShape): Map<string, string 
 }
 
 /** The boxes, frames and links of the other types. */
-function tieGraph(drawn: PlantUmlDrawn, shape: PlantUmlShape, from: PlantUmlDrawnFrom): Map<string, DrawnElement> {
+function tieGraph(drawn: PlantUmlDrawn, shape: PlantUmlShape, doubted: PlantUmlDoubt): Map<string, DrawnElement> {
   const tied = new Map<string, DrawnElement>();
-  const doubted = doubts(shape, from);
   const listed = [...shape.boxes.map((box) => ["box", box] as const), ...shape.groups.map((group) => ["subgraph", group] as const)];
   const named = grouped(drawn.nodes, (node) => node.name);
   const candidates = listed.map((entry) => [entry,
     (named.get(drawnPath(entry[1].path)) ?? []).filter((node) => node.row === entry[1].row)] as const);
   for (const [[kind, box], node] of single(candidates)) {
-    if (!doubted(box)) tied.set(tiedKey(kind, box.name), { area: node.area });
+    if (!shape.includes || !doubted(box.row, [writtenName(box.path)])) tied.set(tiedKey(kind, box.name), { area: node.area });
   }
 
   const ends = endsOf(drawn, shape);
@@ -225,8 +222,14 @@ function tieGraph(drawn: PlantUmlDrawn, shape: PlantUmlShape, from: PlantUmlDraw
     if (drawnSame.length !== same.length) continue;
     const read = same.map((link, index) => labelOf(link, drawnSame[index]!));
     if (read.some((one) => one === null)) continue;
+    // With a link of a branch among them, their order does not say which is drawn: its line does, and
+    // without one nothing but the lines may draw a link.
+    const branched = same.some((link) => link.branch);
     same.forEach((link, index) => {
-      if (link.name !== undefined) tied.set(tiedKey("arrow", link.name), labelled(drawnSame[index]!.arrow, read[index]!.area));
+      const { arrow, row } = drawnSame[index]!;
+      if (link.name === undefined || (branched && !(Number.isNaN(row) ? shape.plain : row === link.row))) return;
+      if (link.branch && shape.includes && doubted(link.row, link.ends.map(writtenName))) return;
+      tied.set(tiedKey("arrow", link.name), labelled(arrow, read[index]!.area));
     });
   }
   return tied;
@@ -250,6 +253,11 @@ function labelOf({ label, cards }: PlantUmlLink, { texts }: DrawnLink): { area: 
 export function tiePlantUml(drawn: PlantUmlDrawn, shape: PlantUmlShape, from: PlantUmlDrawnFrom): Map<string, DrawnElement> {
   // The engine chooses the type of a diagram itself: a drawing of another one ties nothing, but that
   // an included file makes.
-  if (drawn.family === shape.family) return shape.family === "sequence" ? tieSequence(drawn, shape, from) : tieGraph(drawn, shape, from);
-  return drawn.family === "graph" && shape.asGraph ? tieGraph(drawn, shape.asGraph, from) : new Map();
+  const doubted = doubts(shape, from);
+  if (drawn.family === shape.family) {
+    // A JAR or command whose includes the host could not all read: no group either, of any kind.
+    const unread = shape.includes && !from.builtin && from.doubtedRows === undefined;
+    return shape.family === "sequence" ? tieSequence(drawn, shape, doubted, unread) : tieGraph(drawn, shape, doubted);
+  }
+  return drawn.family === "graph" && shape.asGraph ? tieGraph(drawn, shape.asGraph, doubted) : new Map();
 }

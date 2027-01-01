@@ -1,8 +1,9 @@
 /**
  * The lines of a PlantUML source that state something in the diagram it draws: those of its first
- * `@startuml` block and first page, without comments, preprocessor lines, the bodies the
- * preprocessor writes elsewhere and the calls of procedures. What a variable, a definition or a call
- * makes is not written in the source.
+ * `@startuml` block, without comments, preprocessor lines, the bodies the preprocessor writes
+ * elsewhere and the calls of procedures. What a variable, a definition or a call makes is not written
+ * in the source. The lines of the first page and those after its `newpage` are given apart: only a
+ * sequence diagram draws something of a later page on its first one.
  *
  * Pure module with no host API, no DOM and no parser. Each line is read a bounded number of times.
  */
@@ -20,13 +21,27 @@ export interface PlantUmlLine {
 }
 
 export interface PlantUmlLines {
+  /** The lines of the first page. */
   lines: readonly PlantUmlLine[];
-  /** Whether the source includes another text, which may then name elements too. */
+  /** Whether the first page includes another text, which may then name elements too. */
   includes: boolean;
-  /** Whether the source calls a procedure, which may then draw elements and links too. */
+  /** Whether the first page calls a procedure, which may then draw elements and links too. */
   calls: boolean;
-  /** The names `!define`, `!definelong`, `!procedure` and `!function` give. */
+  /** The names `!define`, `!definelong`, `!procedure` and `!function` give, up to the end of the first page. */
   macros: ReadonlySet<string>;
+  /** The rows that stand between `!if`, `!ifdef` or `!ifndef` and its `!endif`. */
+  branched: ReadonlySet<number>;
+  /** Whether the first page repeats a part of itself, with `!while` or `!foreach`. */
+  loops: boolean;
+  /** What stands after the first `newpage`, when there is one. */
+  later?: {
+    /** None when one of them cannot be read. */
+    lines: readonly PlantUmlLine[];
+    /** Whether a later page includes another text. */
+    includes: boolean;
+    /** The names defined in the whole block. */
+    macros: ReadonlySet<string>;
+  };
 }
 
 /* The preprocessor words that open a body which is not drawn where it stands, and their ends. */
@@ -120,8 +135,16 @@ export function plantUmlLines(source: string): PlantUmlLines {
   if (first >= 0 && !/^@startuml(?![\p{L}\p{N}_])/iu.test(all[first]!.text)) throw UNREADABLE;
   const macros = new Set<string>();
   const lines: PlantUmlLine[] = [];
+  const branched = new Set<number>();
   let includes = false;
   let calls = false;
+  let loops = false;
+  let depth = 0;
+  // Set at the first `newpage`: what the first page holds, and the lines that follow it.
+  let firstPage: Pick<PlantUmlLines, "includes" | "calls" | "macros" | "loops"> | undefined;
+  let later: PlantUmlLine[] = [];
+  let laterUnreadable = false;
+  let laterIncludes = false;
   const bodies: string[] = [];
   let value = 0;
   for (const [index, line] of all.entries()) {
@@ -135,17 +158,23 @@ export function plantUmlLines(source: string): PlantUmlLines {
     if (text.startsWith("!")) {
       const include = PLANTUML_INCLUDE_LINE.test(text);
       includes ||= include;
+      laterIncludes ||= include && firstPage !== undefined;
       const [, word = "", name = ""] = DIRECTIVE.exec(text) ?? [];
       const directive = word.toLowerCase();
       if (include) continue;
       const end = directive === "end" ? BODIES[name.toLowerCase()] : BODY_ENDS[directive];
-      if (end !== undefined) {
+      if (directive === "if" || directive === "ifdef" || directive === "ifndef") {
+        depth += 1;
+      } else if (directive === "endif" || (directive === "end" && name.toLowerCase() === "if")) {
+        depth = Math.max(0, depth - 1);
+      } else if (end !== undefined) {
         if (bodies[bodies.length - 1] === end) bodies.pop();
       } else if (directive === "define" || directive === "definelong" || directive === "procedure" || directive === "function") {
         if (name !== "") macros.add(name);
         const oneLine = directive === "define" || (directive === "function" && /!return(?![\p{L}])/u.test(text));
         if (!oneLine) bodies.push(directive);
       } else if (BODIES[directive] !== undefined) {
+        loops ||= directive === "while" || directive === "foreach";
         bodies.push(directive);
       } else if (/^![ \t]*(?:(?:global|local)[ \t]+)?\$[\p{L}\p{N}_]+[ \t]*\??=/u.test(text)) {
         value = Math.max(0, opened(text, 0));
@@ -160,14 +189,22 @@ export function plantUmlLines(source: string): PlantUmlLines {
       calls = true;
       continue;
     }
-    if (text.endsWith("\\") && !text.endsWith("\\\\")) throw UNREADABLE;
-    lines.push(line);
-    if (/^newpage(?![\p{L}\p{N}_])/iu.test(text)) {
-      lines.pop();
-      break;
+    if (text.endsWith("\\") && !text.endsWith("\\\\")) {
+      if (firstPage === undefined) throw UNREADABLE;
+      laterUnreadable = true;
     }
+    if (/^newpage(?![\p{L}\p{N}_])/iu.test(text)) {
+      firstPage ??= { includes, calls, macros: new Set(macros), loops };
+      continue;
+    }
+    if (depth > 0) branched.add(line.row);
+    (firstPage === undefined ? lines : later).push(line);
   }
-  return { lines, includes, calls, macros };
+  if (firstPage === undefined) return { lines, includes, calls, macros, branched, loops };
+  return {
+    lines, ...firstPage, branched,
+    later: { lines: laterUnreadable ? [] : later, includes: laterIncludes, macros },
+  };
 }
 
 /* The words that state something alone on their line: none of them calls a procedure. */

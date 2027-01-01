@@ -27,6 +27,18 @@ Reason: CR-762. A `$ref` such as `base.schema.yaml#/$defs/x` gave the field noth
 - SwRS-MDOKFSTUDIO-FM-016 (proposed): S2 gets the row of a field named like a member of an object.
 - Verification: test/core/frontmatter/schemaRefBoundary.test.ts, test/core/frontmatter/fileLinks.test.ts and test/core/frontmatter/propertiesTable.test.ts.
 
+### The four known gaps of comments on PlantUML elements: SwRS-MDOKFSTUDIO-REVIEW-088, REVIEW-089, DIAG-006, DIAG-009, DIAG-019
+
+Reason: CR-763. With a PlantUML JAR a box an include drew could take a thread; the built-in engine could draw a diagram as another type after its neighbour; a link of an `!if` branch not taken could take the thread of the link drawn; a participant first written after a `newpage` was drawn and not offered. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-REVIEW-088 (proposed): S9 and S10, the participants of later pages are boxes, and the 500 arrows are those of the first page.
+- SwRS-MDOKFSTUDIO-REVIEW-089 (proposed): S5, a link of ends that a link in a branch joins; S6, the table holds for every engine, and the sentence that accepted a wrong box for a JAR is gone; a message or link in a branch with an include is in doubt.
+- SwRS-MDOKFSTUDIO-DIAG-006 (proposed): S8 is new.
+- SwRS-MDOKFSTUDIO-DIAG-009 (proposed): S4, the small drawing before each run.
+- SwRS-MDOKFSTUDIO-DIAG-019 (proposed): S8 is new.
+- SwRS-MDOKFSTUDIO-DIAG-016 and DIAG-048 were checked and are unchanged: the texts are kept for the time of a render, no other file is read and no refusal changes.
+- Verification: test/core/comments/plantUmlGaps.test.ts, test/core/render/plantUmlDoubtedRows.test.ts, test/core/export/htmlExport.test.ts, test/page/modules/plantUmlTie.test.ts, test/page/modules/plantumlDiagram.test.ts, test/page/plantUmlTiesInChromium.test.ts, test/page/plantUmlDrawnByHostInChromium.test.ts, test/page/plantUmlPickInChromium.test.ts and test/walks/diagrams.test.ts.
+
 ## 2026-12-31
 
 ### A field named like a built-in member of an object is validated like any other: SwRS-MDOKFSTUDIO-FM-018 S11

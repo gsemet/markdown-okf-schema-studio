@@ -120,6 +120,7 @@ interface PlantUmlTied {
   address: string;
   source: string | undefined;
   texts: readonly string[] | undefined;
+  doubted: string | undefined;
   drawing: Drawing | undefined;
 }
 
@@ -139,15 +140,20 @@ export function createDrawings(
   const tie = (diagram: Element, address: string): Drawing | undefined => {
     const source = diagramSourceText(diagram);
     const texts = (diagram as DrawnFromTexts).okfIncludedTexts;
+    const doubted = diagram.getAttribute("data-plantuml-doubted-rows") ?? undefined;
     const last = tied.get(diagram);
-    if (last && last.address === address && last.source === source && last.texts === texts) return last.drawing;
+    if (last && last.address === address && last.source === source && last.texts === texts && last.doubted === doubted) {
+      return last.drawing;
+    }
     const laid = keep(plantUml, KEPT_DRAWINGS, address, () => layOut(document, window, address, readPlantUmlDrawn));
     const shape = source === undefined ? undefined : readPlantUml(source)?.shape;
     const builtin = diagram.getAttribute("data-plantuml-engine") === "builtin";
     const drawing = laid && drawingOf(laid.viewBox, shape
-      ? tiePlantUml(laid.read, shape, { builtin, ...(texts ? { includedTexts: texts } : {}) })
+      ? tiePlantUml(laid.read, shape, {
+        builtin, ...(texts ? { includedTexts: texts } : {}), ...(doubted === undefined ? {} : { doubtedRows: doubted }),
+      })
       : new Map());
-    tied.set(diagram, { address, source, texts, drawing });
+    tied.set(diagram, { address, source, texts, doubted, drawing });
     return drawing;
   };
 

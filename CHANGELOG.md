@@ -8,7 +8,10 @@
 - fix: a field named `__proto__` listed in `tooltip_shows_fields` or `preview_shows_fields` now shows with the link, like any other field (CR-762 schema-ref-and-reserved-field-bugs)
 - fix: a `(label)=` line in a footnote no longer makes the footnotes disappear from the preview, and a label nested in a list, quote or directive stays inside it (CR-764 gaps-left-around-sample-insertion-and-la)
 - fix: inserted samples land at the right place around labels, link definitions, footnotes and directive fences, and the table actions leave the lines under a table alone (CR-764 gaps-left-around-sample-insertion-and-la)
-
+- fix: with your own PlantUML JAR or command, a box that an `!include` draws no longer takes a comment meant for the box of the diagram; the Studio reads the included files as it does for the built-in engine, and offers no box and no group when one of them is not read (the standard library, a URL, a missing file) (CR-763 gaps-of-plantuml-element-comments)
+- fix: the built-in PlantUML engine no longer draws a diagram as the type of the diagram drawn before it: a diagram of 10 lines or more could show a wrong drawing on a page with a diagram of another type (CR-763 gaps-of-plantuml-element-comments)
+- fix: in a PlantUML diagram, a link written in a branch of `!if` that is not taken no longer takes the comment of the link that is drawn; such links are picked only when the drawing tells which one it drew (CR-763 gaps-of-plantuml-element-comments)
+- fix: in a PlantUML sequence diagram, a participant first written after `newpage`, drawn on the first page, can now be commented; version 0.3 of CFM names it (CR-763 gaps-of-plantuml-element-comments)
 ## 1.19.0 - 2026-12-31
 
 - feat: a comment can name a box, an arrow or a group of a PlantUML diagram kept in a `.puml` file too, as on one written in the document: a click on an element comments it, a click beside every element or with Ctrl or Cmd opens the file as before, nothing above the first `@start` line or included by the file takes a comment, and the file is never written (commit 75973dbb4, CR-734 comment-an-element-of-a-plantuml-diagram, PR #922)

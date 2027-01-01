@@ -15,6 +15,8 @@ export interface PlantUmlBox {
   path: string;
   /** The line it is drawn from, as the engine counts it. */
   row: number;
+  /** A participant that a page after the first is the first to write. */
+  later?: true;
 }
 
 export interface PlantUmlMessage {
@@ -25,6 +27,8 @@ export interface PlantUmlMessage {
   ends: readonly [string, string];
   /** As the source writes it, without its colon; none when the source does not say what is drawn. */
   label?: string;
+  /** Written between `!if`, `!ifdef` or `!ifndef` and its `!endif`. */
+  branch?: true;
 }
 
 export interface PlantUmlLink {
@@ -34,6 +38,8 @@ export interface PlantUmlLink {
   label?: string;
   /** The cardinalities beside the ends. */
   cards: readonly string[];
+  row: number;
+  branch?: true;
 }
 
 /** A `box` of a sequence diagram that holds a participant, listed or not. */
@@ -55,8 +61,14 @@ export interface PlantUmlShape {
   /** The paths of all a link may join, listed or not. */
   nodes: readonly string[];
   frames: readonly PlantUmlFrame[];
+  /** Whether the first page includes another text. */
   includes: boolean;
+  /** Whether a later page includes another text, of a sequence diagram. */
+  includedLater?: boolean;
+  /** The names the source defines. */
   macros: ReadonlySet<string>;
+  /** Whether no include, call, loop, variable or defined name can draw a link the lines do not write. */
+  plain?: boolean;
   /**
    * Of a diagram listed as a sequence one that includes a file: how it stands when the file makes the
    * engine draw boxes and links, under the names of the elements listed.
@@ -73,5 +85,5 @@ export const unnumbered = (name: string): string => name.replace(/(^|\.|:)\.\.\d
 /** What one reader of a diagram type finds. */
 export interface PlantUmlReading {
   found: Found[];
-  shape: Omit<PlantUmlShape, "includes" | "macros" | "asGraph">;
+  shape: Omit<PlantUmlShape, "includes" | "includedLater" | "macros" | "asGraph">;
 }

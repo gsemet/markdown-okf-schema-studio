@@ -1,0 +1,4 @@
+@startuml
+Ada -> Bob : Is it ready?
+Bob --> Ada : Yes
+@enduml

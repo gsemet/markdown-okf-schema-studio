@@ -78,6 +78,7 @@ interface Link {
   /** Where its arrow element stands; none when the source lists none for it. */
   span?: Span;
   quoted?: Span;
+  row: number;
 }
 
 const join = (prefix: string, id: string): string => (prefix === "" ? id : `${prefix}.${id}`);
@@ -213,7 +214,7 @@ function link(graph: Graph, line: PlantUmlLine): boolean {
   if (HIDDEN.test(arrow[0])) return true;
   const span: Span = labelled ? [colon, line.to] : [before?.span[0] ?? from, after?.span[1] ?? to];
   const cards = [before, after].flatMap((card) => (card ? [card.text] : []));
-  graph.links.push({ ...ends, label, noted: false, cards, span, quoted: [line.from, line.to] });
+  graph.links.push({ ...ends, label, noted: false, cards, span, quoted: [line.from, line.to], row: line.row });
   return true;
 }
 
@@ -236,7 +237,7 @@ function relatives(graph: Graph, cursor: Cursor, node: Node, line: PlantUmlLine,
     cursor.take(GENERICS);
     const parent = graph.node(other, line.row, true);
     graph.links.push({ from: { key: node.path, name: node.id }, to: { key: parent.path, name: parent.id }, label: "", noted: false, cards: [],
-      span, quoted: [line.from, line.to] });
+      span, quoted: [line.from, line.to], row: line.row });
     cursor.blanks();
   } while (cursor.take(COMMA) !== undefined);
 }
@@ -403,7 +404,7 @@ function uncut(links: readonly Link[], cuts: Graph["cuts"]): Link[] {
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-088
 /** The elements of a diagram of boxes and links; throws {@link UNREADABLE} when a line is no statement of one. */
-export function readGraphLines(source: string, { lines, macros }: PlantUmlLines): PlantUmlReading {
+export function readGraphLines(source: string, { lines, macros, includes, calls, loops, branched }: PlantUmlLines): PlantUmlReading {
   const graph = new Graph();
   for (let index = 0; index < lines.length; index += 1) index = statement(graph, lines, index);
   // A name is asked once: one declaration may give its name to every link of its parents.
@@ -425,15 +426,17 @@ export function readGraphLines(source: string, { lines, macros }: PlantUmlLines)
     found.push({ element: node.group ? "subgraph" : "box", id: node.id, name: element, span, quoted });
     (node.group ? groups : boxes).push({ name: element, path: node.path, row: (graph.state ? node.stateRow : undefined) ?? node.row });
   }
-  const links: PlantUmlLink[] = uncut(graph.links, graph.cuts).map(({ from, to, label, noted, cards, span, quoted }, index) => {
+  const links: PlantUmlLink[] = uncut(graph.links, graph.cuts).map(({ from, to, label, noted, cards, span, quoted, row }, index) => {
     const ends: PlantUmlLink["ends"] = [from.key, to.key];
     const drawn = noted || computed(label, ...cards) ? undefined : label;
-    const shape = { ends, cards, ...(drawn === undefined ? {} : { label: drawn }) };
+    const shape = { ends, cards, row, ...(branched.has(row) ? { branch: true as const } : {}), ...(drawn === undefined ? {} : { label: drawn }) };
     if (!span || computed(from.name, to.name, label, ...cards)) return shape;
     const element = `link:${index}`;
     found.push({ element: "arrow", from: from.name, to: to.name, name: element, span, quoted: quoted! });
     return { name: element, ...shape };
   });
   const nodes = [...graph.nodes.keys()];
-  return { found, shape: { family: "graph", boxes, groups, messages: [], links, nodes, frames: [] } };
+  // A cut takes the first link of its ends, whichever branch it stands in.
+  const plain = !includes && !calls && !loops && graph.cuts.length === 0 && !lines.some((line) => computed(line.text));
+  return { found, shape: { family: "graph", boxes, groups, messages: [], links, nodes, frames: [], plain } };
 }

@@ -44,6 +44,8 @@ const REMOVED_ATTRIBUTES = new Set([
   "data-okf-picture-line", "data-okf-picture-end-line",
   // The path of a PlantUML file or of an included document.
   "data-plantuml-base",
+  // What the preview alone asks of a drawing of a PlantUML JAR or command.
+  "data-plantuml-doubted-rows",
   // The marks of the handles of a table or a list. Turning edit mode off drops the handles and their marks; a copy of the page
   // taken any other way (a page patched with the mode on) must not carry them.
   "data-okf-row-handles", "data-okf-col-handles", "data-okf-row-shift", "data-okf-list-shift",
