@@ -9,6 +9,14 @@ Reason: CR-761. A unit test leaves two card templates in `out/site-cards/`, and 
 - SwRS-MDOKFSTUDIO-DELIV-031 (proposed): S3 lists `out/site-cards/**` and `out/requirements-chunks/**`, S4 the refusal of a `.vscodeignore` without either; statement unchanged.
 - Verification: test/security/builtPackage.test.ts and test/security/package-contract.test.ts.
 
+### A definition of another schema file is read, and a field named `__proto__` is shown: SwRS-MDOKFSTUDIO-FM-007 S3 and S4, FM-016 S2
+
+Reason: CR-762. A `$ref` such as `base.schema.yaml#/$defs/x` gave the field nothing and the whole schema stopped validating; a `#/...` reference written inside another file was looked up in the main schema; a listed field named `__proto__` was missing from the link details. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-FM-007 (proposed): S4 is now "A definition of another file" and states the inlining, S3 covers the references that stay as written; the known issue on the JSON pointer fragment is gone, the one on a second reference is limited to a whole file, and two are new (a definition that refers to itself, an identifier declared twice).
+- SwRS-MDOKFSTUDIO-FM-016 (proposed): S2 gets the row of a field named like a member of an object.
+- Verification: test/core/frontmatter/schemaRefBoundary.test.ts, test/core/frontmatter/fileLinks.test.ts and test/core/frontmatter/propertiesTable.test.ts.
+
 ## 2026-12-31
 
 ### A field named like a built-in member of an object is validated like any other: SwRS-MDOKFSTUDIO-FM-018 S11

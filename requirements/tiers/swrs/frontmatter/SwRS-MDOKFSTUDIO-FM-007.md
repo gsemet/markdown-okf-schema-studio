@@ -22,7 +22,7 @@ scenarios:
 - id: S3
   title: Other forms of a relative reference
 - id: S4
-  title: Standard JSON pointer fragment
+  title: A definition of another file
 - id: S5
   title: Schema that cannot be parsed
 - id: S6
@@ -85,14 +85,24 @@ When a schema file is written in YAML, JSON or JSON5, Markdown OKF Studio SHALL 
 | --- | --- |
 | two schema files that refer to each other | the first inlined copy is kept, the inner reference stays as a reference to the schema root and the analysis ends |
 | `$ref: base.schema.yaml#defs` and a base.schema.yaml whose key defs holds a number schema | the node is replaced by the content of the defs key |
-| two properties a and b that both refer to base.schema.yaml, which is not part of a cycle | a is replaced by the file content and b becomes a reference to the schema root |
+| two properties a and b that both refer to the whole of base.schema.yaml, which is not part of a cycle | a is replaced by the file content and b becomes a reference to the schema root |
+| several references to keys of one file without the leading slash, such as `base.schema.yaml#$defs/x` | each node is replaced by the content of its key |
+| `#` or `#name` written in the other file | left as written |
+| a `#/...` reference written in another file below an `$id` that is copied with it (a nested `$id`, or the `$id` of the file itself when the file is used whole), or in a file that is the whole schema (the schema is only `$ref: base.schema.yaml`) | left as written: the validator reads it in that file, and the table does not show the definition |
+| a `#/...` reference written in the main schema | left as written: it reads the main schema, also beside a file with a definition of the same name |
 | `$ref: nope.yaml` whose file does not exist | the node becomes a reference to the schema root (the fragment alone is kept when the reference has one) |
 
-### Scenario S4 (refusal): Standard JSON pointer fragment
+### Scenario S4 (nominal): A definition of another file
 
-- GIVEN a node `$ref: base.schema.yaml#/defs/s` for the same file
-- WHEN the document is analysed
-- THEN the property that holds the reference is left without a schema, the schema does not compile and the red row "Schema validation failed to run: schema is invalid: ..." is shown
+| Input | Outcome |
+| --- | --- |
+| `$ref: base.schema.yaml#/$defs/x` | the node is replaced by the definition: the table shows its type, description and allowed values, the value is checked against it and its `x-okf-link` works |
+| several references to definitions of one file, the same or different ones, with or without a reference to the whole of that file before or after them | all are replaced |
+| `~1`, `~0` and `%20` in the pointer | read as `/`, `~` and a space |
+| a node that is exactly `$ref: "#/$defs/y"` in another file, used whole or through one of its definitions, through any number of files, apart from the cases of scenario S3 | replaced by the definition y of the file that holds the reference, also when the main schema has a y of its own |
+| a definition selected below a node with its own `$id`, such as `base.schema.yaml#/$defs/holder/properties/p` | its `#/...` references read that node, not the root of the file |
+| a definition that the referred file does not have, `constructor` included, or a broken `%` escape | the schema is found, its fields are listed and one red row starts with "Schema validation failed to run: "; a definition of the same name in the main schema is not used |
+| a definition that leads back to itself, by the file name or by `#/...` | the analysis ends and the inner reference stays a reference to the same pointer in the main schema |
 
 ### Scenario S5 (refusal): Schema that cannot be parsed
 
@@ -143,7 +153,7 @@ When a schema file is written in YAML, JSON or JSON5, Markdown OKF Studio SHALL 
 
 ### Verification notes
 
-- Method: test/core/frontmatter/okfFrontmatter.test.ts (JSON5 with comments; extension fallback of a relative reference) and test/core/frontmatter/schemaRefBoundary.test.ts (the other forms of a relative reference, a cycle included; the standard JSON pointer fragment).
+- Method: test/core/frontmatter/okfFrontmatter.test.ts (JSON5 with comments; extension fallback of a relative reference) and test/core/frontmatter/schemaRefBoundary.test.ts (the other forms of a relative reference, a cycle included; a definition of another file).
 - Method: test/core/frontmatter/diagReq.frontmatter.requirements.test.ts, test `a JSON5 schema that cannot be parsed gives the generic table and one warning row; a YAML error is not reported as such` (schema that cannot be parsed, a trailing comma included; YAML syntax error).
 - Method: test/core/frontmatter/diagReq.frontmatter.requirements.test.ts, test `an empty or comment-only YAML schema is reported as empty: generic table, one info note, no throw` (empty YAML schema).
 - Method: test/core/frontmatter/schemaRegistry.test.ts (schema that cannot be compiled: the same error is reported at every analysis).
@@ -152,15 +162,16 @@ When a schema file is written in YAML, JSON or JSON5, Markdown OKF Studio SHALL 
 - Method: test/core/preview/fieldIssueStyles.test.ts, test `in a forced preview mode the whole-document warning row takes its colours from the mode's palette` (warning row in a forced preview mode; the colours are computed from the shipped stylesheet with the tokens of a dark and of a light VS Code theme, not in a browser).
 - Method: test/visual/scenarioDefinitions2.ts, visual scenarios `v34-schema-warning-row-light-900` and `v35-schema-warning-row-dark-900` (how the warning row is shown: schema that cannot be parsed; in a browser, in the Current mode, with the warning colour a light and a dark VS Code theme set).
 - Method: test/core/frontmatter/schemaRefBoundary.test.ts (a reference that leaves the schema folder: climbing, absolute, sibling folder, symbolic links, subfolder, second analysis) and test/node-services/schemaFiles.test.ts (the real path of a file and of a link).
-- Criteria: Only comment stripping is supported: trailing commas, unquoted keys and single-quote conversions are not. Only a node made of a single `$ref` key is inlined; a missing target leaves a reference to the schema root. The summary is 0 errors, 1 warning, 0 infos for a JSON or JSON5 failure, and the fields are listed in source order without documentation.
-- Detail: line and block comments outside strings are stripped from JSON and JSON5 files, and relative `$ref` references to other files of the schema folder are inlined (scenarios S1 to S4).
+- Criteria: Only comment stripping is supported: trailing commas, unquoted keys and single-quote conversions are not. Only a node made of a single `$ref` key is inlined; a missing target file leaves a reference to the schema root, and a missing definition leaves a reference that nothing resolves. The summary is 0 errors, 1 warning, 0 infos for a JSON or JSON5 failure, and the fields are listed in source order without documentation.
+- Detail: line and block comments outside strings are stripped from JSON and JSON5 files, and relative `$ref` references to other files of the schema folder, or to one definition of them, are inlined (scenarios S1 to S4).
 
 ### Known issues
 
 - Known issue: JSON5 support is minimal: trailing commas and unquoted keys fail as a schema that cannot be parsed.
-- Known issue: a file reference with a standard JSON-pointer fragment such as `base.schema.yaml#/defs/s` leaves the property that holds it without a schema (the pointer is split with an empty first segment, so the lookup returns undefined); the property stays listed, but the validator refuses the whole schema ("schema is invalid: data/properties/a must be object,boolean"), the table shows the red row "Schema validation failed to run: ..." and every validation is lost; a fragment without the leading slash such as `base.schema.yaml#defs` selects the key.
-- Known issue: the set of inlined files is shared by the whole resolution and never emptied, so a second reference to a file that is already inlined (no cycle) becomes a reference to the schema root and the field is validated against the whole schema.
-- Known issue: a missing target becomes a reference to the schema root, not an unresolved reference.
+- Known issue: the set of files inlined whole is shared by the whole resolution and never emptied, so a second reference to the whole of a file that is already inlined (no cycle) becomes a reference to the schema root and the field is validated against the whole schema.
+- Known issue: a definition that a reference selects and that refers to itself ends the analysis, but the inner reference stays a reference to the same pointer in the main schema: when the main schema does not have it, the red row "Schema validation failed to run: ..." shows.
+- Known issue: an inlined definition is a copy, with the `$id` and `$anchor` it holds. When the resolved schema then declares one identifier twice (an `$anchor` counts with the `$id` around it), it does not compile and the same red row shows. This can follow two references to such a definition, one reference to it beside its file used whole, or one `#/...` reference to it written in a file used whole (not in the cases of scenario S3, where that reference stays as written).
+- Known issue: a missing target file becomes a reference to the schema root, not an unresolved reference.
 - Known issue: a reference with a sibling keyword next to `$ref` is not inlined.
 - Known issue: a YAML syntax error is not reported: the parse errors of the YAML document are never checked, so the partly parsed schema is applied silently.
 

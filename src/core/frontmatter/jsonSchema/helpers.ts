@@ -83,6 +83,6 @@ export function unescapeFragment(str: string): string {
   return unescapePointer(decodeURIComponent(str));
 }
 
-function unescapePointer(str: string): string {
+export function unescapePointer(str: string): string {
   return str.replace(/~1/g, "/").replace(/~0/g, "~");
 }

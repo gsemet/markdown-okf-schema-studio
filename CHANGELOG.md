@@ -4,6 +4,8 @@
 
 - chore: Vega charts are now rendered with Vega 6.4.6 and vega-interpreter 2.3.6 (CR-759 update-vega-to-6-4-6)
 - chore: math is now rendered with KaTeX 0.19.8 (CR-758 update-the-dependencies-dependabot-canno)
+- fix: a `$ref` to one definition of another schema file, such as `base.yaml#/$defs/x`, now gives the field that definition, and any number of such references work; a schema that did not validate before can now report problems, and a `#/...` reference written inside another file now reads that file, not the main schema (CR-762 schema-ref-and-reserved-field-bugs)
+- fix: a field named `__proto__` listed in `tooltip_shows_fields` or `preview_shows_fields` now shows with the link, like any other field (CR-762 schema-ref-and-reserved-field-bugs)
 
 ## 1.19.0 - 2026-12-31
 

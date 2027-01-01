@@ -69,16 +69,14 @@ async function linkedFileDetails(
     }
     const document = yaml === undefined ? undefined : parseDocument(yaml);
     const metadata: unknown = document && document.errors.length === 0 ? document.toJS() : undefined;
-    const fields = (names: readonly string[] | undefined): Record<string, string> => {
-      const result: Record<string, string> = {};
-      for (const name of names ?? []) {
+    // `fromEntries` keeps a field `__proto__` as a key; an assignment would set the record's prototype.
+    const fields = (names: readonly string[] | undefined): Record<string, string> =>
+      Object.fromEntries((names ?? []).flatMap((name): [string, string][] => {
         const value = isRecord(metadata) && Object.hasOwn(metadata, name) ? metadata[name] : undefined;
-        if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
-          result[name] = String(value);
-        }
-      }
-      return result;
-    };
+        return typeof value === "string" || typeof value === "number" || typeof value === "boolean"
+          ? [[name, String(value)]]
+          : [];
+      }));
     const identity = annotation.idMarker?.trim()
       ? frontmatter[annotation.idMarker]
       : path.basename(sourcePath, path.extname(sourcePath));

@@ -83,6 +83,7 @@ When a link annotation lists fields to show, Markdown OKF Studio SHALL show the 
 | --- | --- |
 | Absent from the target's frontmatter | Not in the tooltip |
 | Holding a mapping (not a string, number or boolean) | Not in the tooltip |
+| Named `__proto__`, `constructor` or `toString` and holding a value | In the tooltip and the excerpt, as any other field |
 | Target with a leading byte-order mark | Read normally |
 
 ### Scenario S3 (nominal): Excerpt beside the link
