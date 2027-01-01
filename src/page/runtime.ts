@@ -66,7 +66,7 @@ import { installCommentCompose } from "./modules/commentCompose";
 import { createCommentDrafts } from "./modules/commentDrafts";
 import { installCommentThreads } from "./modules/commentThreads";
 import { createDiagramHits } from "./modules/diagramHit";
-import { type DiagramPick, installDiagramPick } from "./modules/diagramPick";
+import { commentsHidden, type DiagramPick, installDiagramPick } from "./modules/diagramPick";
 import { installDiagramTextEdit } from "./modules/diagramTextEdit";
 import { installCommentsToggle } from "./modules/commentsToggle";
 import { installImageDrawing, type DrawingHandle } from "./modules/imageDrawing";
@@ -217,6 +217,10 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
     makeWay: () => commentThreads.makeWay(),
     dropPick: () => diagramPick?.drop(),
     revision: () => context.revision,
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-143
+    // A click on an element of a diagram file stays on the page only while comments take it.
+    fileEdits: () => context.diagramFileEdit === true && commentsEnabled && !commentsHidden(document)
+      && commentCompose?.isOpen() !== true,
     ask: (payload, done) => hostRequests.ask("previewDiagramTextEdit", payload, { timeoutMs: 20000 }, done),
   });
   // An open field of a diagram text counts too: no new comment then.

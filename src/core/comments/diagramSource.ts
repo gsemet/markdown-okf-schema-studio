@@ -137,7 +137,8 @@ export function masked(source: string): string {
   fence.lastIndex = lead.length;
   if (fence.test(text)) {
     // The closing line has the indent of the opening one: spaces and tabs, so no escape is needed.
-    const indent = lead.slice(lead.lastIndexOf("\n") + 1);
+    // The byte order mark of a file is white space to `\s`, and no part of that indent.
+    const indent = lead.slice(lead.lastIndexOf("\n") + 1).replace("\uFEFF", "");
     const closing = new RegExp(`\\n${indent}---[^\\S\\n]*(?=\\n|$)`, "gu");
     closing.lastIndex = fence.lastIndex - 1;
     if (closing.test(text)) text = blank(text.slice(0, closing.lastIndex)) + text.slice(closing.lastIndex);

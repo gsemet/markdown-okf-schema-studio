@@ -70,6 +70,8 @@ export interface DocumentThread {
   diagramLine?: number;
   /** A diagram target on a diagram file: its element is found where the file is read, never here. */
   fileDiagram?: true;
+  /** The path of that file, as the document writes it. */
+  diagramFile?: string;
   /** Where the code target is found in its block, for an anchored thread; absent: not found. */
   found?: CodeRange & { exact: boolean };
   /** The contents of the code blocks between its markers, for a thread with a code target. */

@@ -352,7 +352,7 @@ function findElements(
     if (!diagram) continue;
     // The elements of a diagram file are found in a render, which reads the file.
     if (diagram.file !== undefined) {
-      if (listsElements(diagram.kind)) thread.fileDiagram = true;
+      if (listsElements(diagram.kind)) Object.assign(thread, { fileDiagram: true, diagramFile: diagram.file });
       continue;
     }
     if (!charts.has(index)) charts.set(index, readDiagram(diagram.source, diagram.kind));

@@ -199,3 +199,26 @@ for (const engine of ["chromium", "webkit"] as const) {
     await saved(file, "Saved from the sandboxed host.");
   });
 }
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-143#S6
+test("CR 765 C10: a double-click on a box of a .mmd diagram opens no text field in the canvas", { timeout: 90_000 }, async (t) => {
+  const fixture = await setup(t);
+  if (!fixture) return;
+  const { page, frame, file, workspace, errors } = fixture;
+  await page.waitForFunction(() => document.getElementById("status")!.hidden);
+  await fs.writeFile(path.join(workspace, "flow.mmd"), "flowchart LR\n  A[Stored] --> B[Kept]\n");
+  await fs.writeFile(file, "# Canvas document\n\n```{mermaid} flow.mmd\n```\n");
+  await frame.waitForFunction(() => (document.querySelector<HTMLImageElement>(".myst-diagram img")?.naturalWidth ?? 0) > 0);
+  const picture = frame.locator(".myst-diagram img");
+  await picture.scrollIntoViewIfNeeded();
+  const box = (await picture.boundingBox())!;
+  const onBox = { position: { x: box.width * 0.1, y: box.height / 2 } };
+  // A single click picks the element, so the double-click that follows is on it.
+  await picture.click(onBox);
+  await frame.waitForSelector("button[data-okf-comment-create='element']");
+  await page.waitForTimeout(600);
+  await picture.dblclick(onBox);
+  await page.waitForTimeout(300);
+  assert.equal(await frame.locator("[data-okf-diagram-text-field]").count(), 0);
+  assert.deepEqual(errors, []);
+});

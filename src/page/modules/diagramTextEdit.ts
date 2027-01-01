@@ -1,8 +1,9 @@
 /**
- * Editing the text of a box or of an arrow of a drawn Mermaid diagram in place (CR 753): a
- * double-click in reading mode opens a one-line field over the element, Enter writes the text, and
- * Escape or a press outside writes nothing. It works whatever the comment settings are, so it finds
- * the element itself. The field stands after the content: the picture, a Markdown copy and an HTML
+ * Editing the text of a box or of an arrow of a drawn Mermaid diagram in place: a double-click in
+ * reading mode opens a one-line field over the element, Enter writes the text, and Escape or a press
+ * outside writes nothing. On a diagram written in the document it works whatever the comment settings
+ * are, so it finds the element itself; on a diagram kept in a `.mmd` file a click opens the file, so
+ * the field is offered only where a click on an element stays on the page (`fileEdits`). The field stands after the content: the picture, a Markdown copy and an HTML
  * export carry none of it. Its listeners come before those of the frames, of the pick and of the
  * threads: install it first.
  */
@@ -39,6 +40,8 @@ interface Press {
 
 /** The open field. */
 interface Field {
+  /** The diagram file of its diagram, as the document writes it; none for a written one. */
+  file: string | undefined;
   /** Which of the diagrams written with the source of its own it is, and how many there were. */
   at: number;
   copies: number;
@@ -84,7 +87,11 @@ const onRow = (spot: Spot, x: number, y: number): boolean => (spot.found.rows ??
   return x >= left && x <= right && y >= top && y <= bottom;
 });
 
+/** The diagram file the diagram names, as the document writes it; none for a written one. */
+const fileOf = (diagram: Element): string | undefined => diagram.getAttribute("data-diagram-file") ?? undefined;
+
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-142
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-143
 export function installDiagramTextEdit(
   document: Document,
   window: Window & typeof globalThis,
@@ -99,14 +106,24 @@ export function installDiagramTextEdit(
     dropPick(): void;
     /** The revision of the document the page shows. */
     revision(): number;
+    /** Whether the text of a diagram kept in a file is edited from this page now. */
+    fileEdits(): boolean;
     ask(payload: { line: number; endLine: number; target: DiagramTarget; text: string }, done: (result: HostResult) => void): void;
   },
 ): DiagramTextEdit {
   const { hits } = hooks;
   let pressed: Press | undefined;
+  /** Where the pointer last went down: the pick measures a drag from there. */
+  let down: { x: number; y: number } | undefined;
   let closedByPress = false;
   /** The revision a text was written on: until the page shows a later one, its diagrams are out of date. */
   let outdated: number | undefined;
+  /**
+   * The diagram files a text was written in, with the source written over: until the page draws the
+   * new text, the diagrams of files that show that source are out of date, under any path the document
+   * gives the file (a write in a file does not move the revision).
+   */
+  const rewritten = new Map<string, { source: string; stop: () => void }>();
   let field: Field | undefined;
   let layer: HTMLElement | undefined;
   let stop: (() => void) | undefined;
@@ -115,14 +132,23 @@ export function installDiagramTextEdit(
   const near = (press: Press, event: MouseEvent): boolean =>
     Math.hypot(event.clientX - press.x, event.clientY - press.y) <= 2 * DRAG;
 
-  /** The press at that point, when it is on the label of a box or an arrow that can be edited. */
-  const pressAt = (target: Element, x: number, y: number): Press | undefined => {
+  /**
+   * The press at that point, when it is on the label of a box or an arrow that can be edited. With a
+   * Ctrl or Cmd key it is the click that opens a diagram file.
+   */
+  const pressAt = (target: Element, x: number, y: number, modified: boolean): Press | undefined => {
     // A field opened on the source before the last write could never be saved.
     if (hooks.editing() || hooks.busy() || hooks.revision() === outdated) return undefined;
     const diagram = diagramUnder(document, target, x, y);
     const root = content();
-    // Only a Mermaid diagram written in the document is edited here: no PlantUML one, and no file.
-    if (!diagram || !root || hits.source(diagram) === undefined) return undefined;
+    // Only a Mermaid diagram is edited here, written in the document or kept in a `.mmd` file.
+    const source = diagram && hits.source(diagram);
+    if (!diagram || !root || source === undefined) return undefined;
+    const file = fileOf(diagram);
+    if (file !== undefined && (modified || !/\.mmd$/iu.test(file) || !hooks.fileEdits()
+      || [...rewritten.values()].some((written) => written.source === source))) {
+      return undefined;
+    }
     const spot = hits.at(diagram, x, y);
     const label = spot?.element.element === "subgraph" ? undefined : spot?.element.label;
     const place = diagramPlace(diagram, root);
@@ -130,9 +156,22 @@ export function installDiagramTextEdit(
     return { x, y, spot, ...place };
   };
 
-  /** The diagrams of the document written with that source, drawn or not. */
-  const writtenAs = (root: Element, source: string): Element[] =>
-    diagramsIn(root).filter((diagram) => hits.source(diagram) === source);
+  /** The diagrams of the document with that source, drawn or not: written in it, or of that file. */
+  const writtenAs = (root: Element, file: string | undefined, source: string): Element[] =>
+    diagramsIn(root).filter((diagram) => fileOf(diagram) === file && hits.source(diagram) === source);
+
+  /** Refuses a field on the diagrams showing `source` for as long as one of those named `file` does. */
+  const awaitDrawing = (file: string, source: string): void => {
+    rewritten.get(file)?.stop();
+    const check = (): void => {
+      const root = content();
+      if (root && writtenAs(root, file, source).length > 0) return;
+      rewritten.get(file)?.stop();
+      rewritten.delete(file);
+    };
+    rewritten.set(file, { source, stop: watchPictures(document, window, check) });
+    check();
+  };
 
   /**
    * The diagram of the field as the page stands now, drawn or not, with its lines and its rank brought up to
@@ -141,7 +180,7 @@ export function installDiagramTextEdit(
    */
   const follow = (open: Field): Element | undefined => {
     const root = content();
-    const same = root ? writtenAs(root, open.source) : [];
+    const same = root ? writtenAs(root, open.file, open.source) : [];
     const diagram = same.length === open.copies ? same[open.at] : undefined;
     const place = root && diagram ? diagramPlace(diagram, root) : undefined;
     if (!place) return undefined;
@@ -215,7 +254,10 @@ export function installDiagramTextEdit(
     say(open, "");
     const revision = hooks.revision();
     hooks.ask({ line: open.line, endLine: open.endLine, target: open.target, text }, (result) => {
-      if (result.ok === true && result.unchanged !== true) outdated = revision;
+      if (result.ok === true && result.unchanged !== true) {
+        if (open.file === undefined) outdated = revision;
+        else awaitDrawing(open.file, open.source);
+      }
       if (field !== open) return;
       if (result.ok === true) {
         close();
@@ -259,9 +301,10 @@ export function installDiagramTextEdit(
     input.value = shown;
     const { element, source } = spot;
     const root = content();
-    const same = root ? writtenAs(root, source) : [];
+    const file = fileOf(spot.diagram);
+    const same = root ? writtenAs(root, file, source) : [];
     const opened: Field = {
-      at: same.indexOf(spot.diagram), copies: same.length, source, element,
+      file, at: same.indexOf(spot.diagram), copies: same.length, source, element,
       lower: spot.lower === true, line, endLine, target: diagramTargetOf(element, rank), shown, box, input, reason,
       saving: false,
     };
@@ -286,7 +329,7 @@ export function installDiagramTextEdit(
       closedByPress = true;
     }
     if (event.button !== 0) pressed = undefined;
-    else if (event.detail <= 1) pressed = pressAt(target, event.clientX, event.clientY);
+    else if (event.detail <= 1) pressed = pressAt(target, event.clientX, event.clientY, event.ctrlKey || event.metaKey);
     // The second press of a double-click selects no word.
     else if (pressed && near(pressed, event)) event.preventDefault();
     else pressed = undefined;
@@ -295,8 +338,18 @@ export function installDiagramTextEdit(
   document.addEventListener("pointermove", (event) => {
     if (!event.buttons) closedByPress = false;
   }, true);
+  document.addEventListener("pointerdown", (event) => {
+    down = { x: event.clientX, y: event.clientY };
+  }, true);
   document.addEventListener("click", (event) => {
-    if (event.detail < 2 || !pressed || !near(pressed, event)) return;
+    if (!pressed) return;
+    if (event.detail < 2) {
+      // A Shift click, or one the pointer moved in, picks nothing: on a diagram file it opens the file.
+      const moved = down !== undefined && Math.hypot(event.clientX - down.x, event.clientY - down.y) > DRAG;
+      if (fileOf(pressed.spot.diagram) !== undefined && (event.shiftKey || moved)) pressed = undefined;
+      return;
+    }
+    if (!near(pressed, event)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
   }, true);

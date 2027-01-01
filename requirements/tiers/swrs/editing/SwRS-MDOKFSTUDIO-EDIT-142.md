@@ -97,7 +97,8 @@ When a reader double-clicks a box or a labelled arrow of a Mermaid diagram of th
 | a group, an arrow without a label, or what is never an element (SwRS-MDOKFSTUDIO-REVIEW-088 S7), such as a note or a title | no field |
 | a member, a method or an annotation of a class, an attribute of an entity | no field; the name of the box above them opens its field |
 | another diagram type or kind, PlantUML included, a diagram that failed to draw, a diagram with more than 500 arrows | no field |
-| a diagram kept in a `.mmd` file, included content, the old side of a comparison card | no field |
+| included content, the old side of a comparison card | no field |
+| a diagram kept in a `.mmd` file | as SwRS-MDOKFSTUDIO-EDIT-143 says |
 | a label written over several source lines, or longer than 2000 characters | no field |
 | a popover that holds a reply that is not sent | no field, the reply is kept |
 | a text of a diagram was just written, and the page does not show the document with it yet | no field until the page shows it |
@@ -156,6 +157,7 @@ In each case the document is left byte for byte. A change elsewhere in the docum
 - SwRS-MDOKFSTUDIO-REVIEW-091: the pick and the elements.
 - SwRS-MDOKFSTUDIO-REVIEW-087 and SwRS-MDOKFSTUDIO-REVIEW-088: the target of a thread and how it is found again.
 - SwRS-MDOKFSTUDIO-EDIT-009: one edit at a time.
+- SwRS-MDOKFSTUDIO-EDIT-143: the edit of a diagram kept in a `.mmd` file.
 
 <!-- okf:links:start -->
 ### Links

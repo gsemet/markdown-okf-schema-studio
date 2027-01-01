@@ -89,12 +89,16 @@ an arrow or a group then picks it to comment it, or opens its thread, instead of
 beside every element opens the file, and so does Ctrl or Cmd click anywhere on the drawing. With comments
 hidden or turned off, a click opens the file.
 
+In VS Code, with comments shown, a double-click on a box or on a labelled arrow of such a diagram opens a
+field to [edit its text](#edit-a-text-in-the-drawing).
+
 ## Edit a text in the drawing
 
 In the reading mode, double-click a box, or an arrow that has a label, of a diagram written in the
-document: a field opens over it with its text. Press **Enter** to save. **Escape**, or a click outside
-the field, leaves the diagram as it was. No button offers this edit, and there is no keyboard way to
-open the field. It works with comments shown, hidden or turned off.
+document or kept in a `.mmd` file: a field opens over it with its text. Press **Enter** to save.
+**Escape**, or a click outside the field, leaves the diagram as it was. No button offers this edit, and
+there is no keyboard way to open the field. On a diagram written in the document it works with comments
+shown, hidden or turned off.
 
 ![A comment on the box "Check and pay" of an order diagram asks to split it: a scripted agent changes the file and Studio draws "Check stock" then "Pay"; then a double-click on the box "Notify buyer" opens a field over it, "Email the tracking link" is typed, Enter saves it and the diagram is redrawn](../demo-video/clips/edit-mermaid-text/edit-mermaid-text.gif)
 
@@ -107,14 +111,32 @@ This works on flowchart, sequence, class, state and entity relationship diagrams
 - What you type is drawn as typed: `**bold**` or `$$x$$` shows with its signs, not as bold text or a
   formula. A label written as a Markdown string (backticks inside quotes) stays Markdown.
 - A box shown with its id, because the source writes no label, gets a label and keeps its id.
-- The comments on the element follow the new text. One undo takes back both.
+- The comments on the element follow the new text. On a diagram written in the document, one undo takes
+  back both.
 - An empty text is refused. So is a text that would change the diagram: the reason shows beside the
   field, and your text stays in it.
 
 No field opens on a group, an arrow without a label, a note or a title, on a label written over several
-lines, on a diagram of another type or kept in a `.mmd` file, in included content, on the old side of a
-comparison, in the edit mode, or in a preview that cannot write. Members of a class and attributes of an
-entity are not edited: double-click the name of the box.
+lines, on a diagram of another type, in included content, on the old side of a comparison, in the edit
+mode, or in a preview that cannot write. Members of a class and attributes of an entity are not edited:
+double-click the name of the box.
+
+### A diagram kept in a `.mmd` file
+
+The document names the file itself, with a `{mermaid}` directive, an image link on a line of its own, or a
+`{figure}` or `{image}` directive. A file named by an included document takes no field.
+
+- The text is written in the `.mmd` file, and the file is saved at once. The edit changes only the label: it
+  keeps the line endings, the byte order mark, the frontmatter, the directives and the comments of the file.
+  The save applies the save settings of your editor, such as trimming trailing spaces, adding a final
+  newline or formatting on save: they can change other parts of the file.
+- To take the edit back, open the `.mmd` file, undo there and save it.
+- The comments on the element are updated in the Markdown document, as an undo step of that document: undo
+  there too to take them back. If the document cannot be updated, the new text stays in the file and a
+  message says so.
+- A `.mmd` file with unsaved changes in an editor is not written: save or revert them first.
+- With comments hidden or turned off, a click opens the file, and no field opens.
+- This works in VS Code only: not in the embedded Studio of a web application or in the Copilot canvas.
 
 ## When a diagram cannot be drawn
 

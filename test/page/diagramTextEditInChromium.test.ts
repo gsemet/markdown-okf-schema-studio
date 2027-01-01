@@ -416,6 +416,7 @@ test("CR 753 C11 C12: a thread, a popover that covers the element, comments hidd
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S1
 // @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S4
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S4
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-143#S6
 test("CR 753 C5: no field on a group, an unlabelled arrow, a class member or entity attribute, a .mmd or pie diagram or in edit mode; the field follows the page",
   { timeout: 8 * TIMEOUT_MS }, async (t) => inStudio(t, "readwrite", async (page, frame) => {
     for (const [rank, selector, what] of [[0, GROUP, "a group"], [0, UNLABELLED, "an arrow without a label"], [2, STORED, "a .mmd box"],

@@ -70,6 +70,7 @@ In reading mode, on a drawn Mermaid or PlantUML box-and-arrow diagram read from 
 | a plain click beside every element | the file opens |
 | a plain click on an element without a thread and without highlight, where nothing is offered (a block editor or a comment box open, blocks selected, a save in flight, a Studio that is read-only) | the file opens |
 | a Ctrl or Cmd click, on an element, a highlight or beside them | the file opens |
+| a double-click on a box or a labelled arrow of a `.mmd` diagram whose text can be edited (SwRS-MDOKFSTUDIO-EDIT-143) | its first click does as a plain click on that element, then the field opens and the file does not |
 
 ### Verification notes
 
@@ -79,6 +80,7 @@ In reading mode, on a drawn Mermaid or PlantUML box-and-arrow diagram read from 
 ### Related requirements
 
 - SwRS-MDOKFSTUDIO-DIAG-026: a click on a picture opens its source editor
+- SwRS-MDOKFSTUDIO-EDIT-143: the double-click that edits the text of an element of a `.mmd` diagram
 
 <!-- okf:links:start -->
 ### Links

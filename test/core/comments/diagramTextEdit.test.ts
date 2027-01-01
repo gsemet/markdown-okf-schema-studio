@@ -287,3 +287,53 @@ test("CR 753 C14: a thread on a box that gets a label on a new line follows it",
   assert.ok("edits" in plan);
   assert.deepEqual(await found(applyTextEdits(source, plan.edits)), ["as Bee \"as Bee\"", ": ho \": ho\""]);
 });
+
+/** The plan of `text` on the box `A` of the diagram file `flow.mmd`, drawn as `drawn` and held as `held`. */
+async function inFile(drawn: string, held: string, text = "New", source = "```{mermaid} flow.mmd\n```\n",
+  sameAs: string[] = []) {
+  const chart = drawn.replace(/^\uFEFF/u, "").replace(/\r\n/gu, "\n");
+  const first = source.split("\n").indexOf("```{mermaid} flow.mmd") + 1;
+  return planDiagramText(source, {
+    line: first, endLine: first + 1, target: diagramTargetOf(element(chart, "box A"), 1), text,
+  }, () => Promise.resolve({ text: held, drawn, sameAs }));
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-143#S2
+test("CR 765 C2: a diagram file changes by its label alone, its line endings and its byte order mark kept", async () => {
+  const chart = "flowchart LR\n  A[Old] --> B\n";
+  const cases: Array<[drawn: string, held: string]> = [
+    [chart, chart],
+    [chart.replace(/\n/gu, "\r\n"), chart.replace(/\n/gu, "\r\n")],
+    // A host that holds no byte order mark, and one that keeps it.
+    [`\uFEFF${chart}`, chart],
+    [`\uFEFF${chart}`, `\uFEFF${chart}`],
+    // A byte order mark above a frontmatter.
+    [`\uFEFF---\ntitle: Flow\n---\n${chart}`, `---\ntitle: Flow\n---\n${chart}`],
+    [`\uFEFF---\ntitle: Flow\n---\n${chart}`, `\uFEFF---\ntitle: Flow\n---\n${chart}`],
+  ];
+  for (const [drawn, held] of cases) {
+    const plan = await inFile(drawn, held);
+    assert.ok("edits" in plan && plan.file, JSON.stringify([drawn, held]));
+    assert.equal(plan.file.path, "flow.mmd");
+    assert.equal(applyTextEdits(held, plan.file.edits), held.replace("A[Old]", "A[New]"), JSON.stringify([drawn, held]));
+    assert.deepEqual(plan.edits, [], "the document names the file and changes in nothing");
+  }
+  const unchanged = await inFile(chart, chart, "Old");
+  assert.deepEqual(unchanged, { edits: [], file: { path: "flow.mmd", edits: [] } });
+  assert.deepEqual(await inFile(chart, `${chart}%% more\n`), { refused: STALE_REQUEST }, "the file holds another text");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-143#S3
+test("CR 765: the threads on a diagram file, however its path is written, follow the element", async () => {
+  const chart = "flowchart LR\n  A[Old] --> B\n";
+  const target = diagramTargetOf(element(chart, "box A"), 1);
+  const id = "t_9c8d7e60";
+  const source = [
+    markerText(id, "start"), "", "```{mermaid} ./flow.mmd", "```", "", markerText(id, "end"), "",
+    "```{mermaid} flow.mmd", "```", "", serializeThreadBlock(id, false, [COMMENT], "\n", target), "",
+  ].join("\n");
+  const plan = await inFile(chart, chart, "New", source, ["./flow.mmd"]);
+  assert.ok("edits" in plan, "refused" in plan ? plan.refused : "");
+  const threads = (await readThreadSource(applyTextEdits(source, plan.edits))).threads;
+  assert.deepEqual(threads.map((thread) => thread.target?.kind === "diagram" && thread.target.text), ["[New]"]);
+});

@@ -101,7 +101,7 @@ export interface DiagramHits {
   at(diagram: Element, x: number, y: number): Spot | undefined;
   /** The element a target of the diagram names, when the diagram is drawn and holds it. */
   named(diagram: Element, target: DiagramTarget, lower?: boolean): Spot | undefined;
-  /** The source of a Mermaid diagram written in the document, drawn or not. */
+  /** The source of a Mermaid diagram, written in the document or kept in a file, drawn or not. */
   source(diagram: Element): string | undefined;
 }
 
@@ -181,7 +181,6 @@ export function createDiagramHits(document: Document, window: Window & typeof gl
       const found = drawn && (lower ? sidesOf(drawn)[1] ?? drawn : drawn);
       return element && found ? { ...shown, element, found, lower } : undefined;
     },
-    source: (diagram) => diagram.getAttribute("data-diagram-kind") !== "mermaid" || diagram.hasAttribute("data-diagram-file")
-      ? undefined : diagramSourceText(diagram),
+    source: (diagram) => diagram.getAttribute("data-diagram-kind") !== "mermaid" ? undefined : diagramSourceText(diagram),
   };
 }
