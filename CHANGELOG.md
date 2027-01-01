@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- chore: Vega charts are now rendered with Vega 6.4.6 and vega-interpreter 2.3.6 (CR-759 update-vega-to-6-4-6)
+
 ## 1.19.0 - 2026-12-31
 
 - feat: a comment can name a box, an arrow or a group of a PlantUML diagram kept in a `.puml` file too, as on one written in the document: a click on an element comments it, a click beside every element or with Ctrl or Cmd opens the file as before, nothing above the first `@start` line or included by the file takes a comment, and the file is never written (commit 75973dbb4, CR-734 comment-an-element-of-a-plantuml-diagram, PR #922)
