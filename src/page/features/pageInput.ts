@@ -6,7 +6,7 @@
  */
 
 import { inAdded, type ContentChange } from "../modules/contentChange";
-import { linkActivationEdits } from "./linkEditing";
+import { linkActivationEdits, linkFieldTarget } from "./linkEditing";
 import { MAPPINGS_SELECTOR, type PageInput, type PageRuntime } from "./pageRuntime";
 
 /**
@@ -18,15 +18,12 @@ export function bindEditModeCaptureClicks(rt: PageRuntime): void {
   const { document, state } = rt;
   document.addEventListener("click", (event) => {
     if (!state.editMode || event.metaKey || event.ctrlKey || !(event.target instanceof Element)) return;
-    const link = event.target.closest('a[data-sphinx-preview-navigation^="okf-link:"]');
-    const cell = link ? link.closest("[data-okf-edit-cell]") : undefined;
-    const row = cell ? cell.closest("tr[data-okf-field]") : undefined;
-    if (!cell || !row || cell.getAttribute("data-okf-edit-cell") === "name"
-      || row.getAttribute("data-okf-editable") !== "true") return;
+    const field = linkFieldTarget(event.target);
+    if (!field) return;
     event.preventDefault?.();
     event.stopImmediatePropagation?.();
-    rt.frontmatter.closeRefusedEditorFor(cell);
-    rt.frontmatter.openFrontmatterEditor(row);
+    rt.frontmatter.closeRefusedEditorFor(field.cell);
+    rt.frontmatter.openFrontmatterEditor(field.row);
   }, true);
   document.addEventListener("click", (event) => {
     if (!state.editMode || event.metaKey || event.ctrlKey || !(event.target instanceof Element)) return;

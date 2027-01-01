@@ -41,18 +41,34 @@ export function inLinkThatKeepsItsBehaviour(element: Element): boolean {
   return Boolean(element.closest("a")) && !linkEditTarget(element);
 }
 
+/**
+ * The cell and row of the field a plain edit-mode click at `element` edits when `element` is inside
+ * a link value of the properties table; undefined when the link is followed.
+ */
+export function linkFieldTarget(element: Element): { cell: Element; row: Element } | undefined {
+  const link = element.closest('a[data-sphinx-preview-navigation^="okf-link:"]');
+  const cell = link ? link.closest("[data-okf-edit-cell]") : undefined;
+  const row = cell ? cell.closest("tr[data-okf-field]") : undefined;
+  if (!cell || !row || cell.getAttribute("data-okf-edit-cell") === "name"
+    || row.getAttribute("data-okf-editable") !== "true") return undefined;
+  return { cell, row };
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-005
 // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-053
 /**
  * True when this click, Enter or Space on a link edits the block that holds it instead of following
- * the link: edit mode on, no Cmd or Ctrl key, not a middle click, a link inside a mapped block.
+ * the link: edit mode on, no Cmd or Ctrl key, not a middle click, a link inside a mapped block. A
+ * press (`mousedown`) also answers true on a link value whose click opens its field editor.
  */
 export function linkActivationEdits(editMode: boolean, event: Event): boolean {
   if (!editMode || event.type === "auxclick") return false;
   const { metaKey, ctrlKey } = event as MouseEvent;
   if (metaKey || ctrlKey) return false;
   const element = event.target instanceof Element ? event.target : undefined;
-  return Boolean(element && element.closest("a") && !inLinkThatKeepsItsBehaviour(element));
+  if (!element) return false;
+  if (event.type === "mousedown" && linkFieldTarget(element)) return true;
+  return Boolean(element.closest("a") && !inLinkThatKeepsItsBehaviour(element));
 }
 
 /** The second tooltip line of a link in edit mode. */

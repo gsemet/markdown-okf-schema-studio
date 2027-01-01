@@ -2,6 +2,13 @@
 
 ## 2027-01-01
 
+### A press on a link keeps the focus of an open editor: SwRS-MDOKFSTUDIO-EDIT-033 S5
+
+Reason: CR-767. With an editor open, a press on a link took the focus first: the editor saved and left before the click, so the link could move from under the pointer, or the click post an older render that the host drops. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-EDIT-033 (proposed): S5 gets the rows of the held press on a link.
+- Verification: test/page/linkEditModeClick.test.ts and test/walks/preview.test.ts.
+
 ### Sample insertion, table end and nested labels: SwRS-MDOKFSTUDIO-EDIT-094, TABLE-016, TABLE-017, TABLE-018, TABLE-022, MYST-010, GFM-019, PREVIEW-002, EDIT-083, EDIT-127
 
 Reason: CR-764. A sample could land inside or around the wrong block, a table action took the lines under a table, and a label in a footnote hid the footnotes. No approved requirement changes.
