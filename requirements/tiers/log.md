@@ -1,5 +1,14 @@
 # Update Log
 
+## 2027-01-01
+
+### The card templates and the requirements chunks stay out of the VSIX: SwRS-MDOKFSTUDIO-DELIV-031 S3 and S4
+
+Reason: CR-761. A unit test leaves two card templates in `out/site-cards/`, and `just preflight` packages the VSIX from the same checkout afterwards, so the package content check refused them and `just preflight` failed. `out/requirements-chunks/` had the same gap. `.vscodeignore` now excludes both folders; the package content allowlist does not change. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-DELIV-031 (proposed): S3 lists `out/site-cards/**` and `out/requirements-chunks/**`, S4 the refusal of a `.vscodeignore` without either; statement unchanged.
+- Verification: test/security/builtPackage.test.ts and test/security/package-contract.test.ts.
+
 ## 2026-12-31
 
 ### A field named like a built-in member of an object is validated like any other: SwRS-MDOKFSTUDIO-FM-018 S11

@@ -23,6 +23,8 @@ const LEFTOVERS = [
   "out/boundaries/leftover.json",
   "out/reports/leftover.json",
   "out/site/index.html",
+  "out/site-cards/areas-card.html",
+  "out/requirements-chunks/manifest.json",
 ];
 
 /** The Excalidraw drawer and the React it runs on: each pinned to one exact version, and that version installed. */

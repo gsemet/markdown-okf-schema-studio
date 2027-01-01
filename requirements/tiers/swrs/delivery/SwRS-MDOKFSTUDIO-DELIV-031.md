@@ -58,7 +58,7 @@ licence, in the VSIX and exclude only build leftovers.
 
 - GIVEN the .vscodeignore file
 - WHEN its lines are read
-- THEN it lists **/*.map, .claude/**, pyproject.toml, .python-version, tsconfig.vscode-min.json, release-notes.md, docs/*.md, docs/performance/**, **/.env and **/.env.*, and no line excludes the whole docs folder
+- THEN it lists **/*.map, .claude/**, pyproject.toml, .python-version, tsconfig.vscode-min.json, release-notes.md, docs/*.md, docs/performance/**, out/site-cards/**, out/requirements-chunks/**, **/.env and **/.env.*, and no line excludes the whole docs folder
 
 ### Scenario S4 (refusal): Contract broken
 
@@ -67,6 +67,8 @@ licence, in the VSIX and exclude only build leftovers.
 | a .vscodeignore with the line out/** | the package contract test fails |
 | a .vscodeignore without the line **/*.map | the package contract test fails |
 | a .vscodeignore without the line docs/performance/** | the package contract test fails |
+| a .vscodeignore without the line out/site-cards/** | the package contract test fails |
+| a .vscodeignore without the line out/requirements-chunks/** | the package contract test fails |
 | a .vscodeignore without the line release-notes.md, .python-version or tsconfig.vscode-min.json | the package contract test fails |
 | a .vscodeignore without the line **/.env or **/.env.* | the package contract test fails |
 
@@ -78,7 +80,7 @@ licence, in the VSIX and exclude only build leftovers.
 
 ### Verification notes
 
-- Method: Unit test test/security/package-contract.test.ts (the VSIX leaves out source maps, internal docs, agent files, the Python project file and the three development files release-notes.md, .python-version and tsconfig.vscode-min.json; the .vscodeignore contract fails when out is excluded or source maps are kept) covers the .vscodeignore lines and expects their check to fail on a file with the line out/** or without the line **/*.map, docs/performance/**, release-notes.md, .python-version, tsconfig.vscode-min.json, **/.env or **/.env.*. Test test/security/builtPackage.test.ts runs the bundle step of esbuild.mjs and the file listing of the packaging tool: it checks the files the preview loads (preview.js, preview.css, KaTeX, Mermaid and the engine bundle among them), the content of the engine licence copy, and that the package keeps all of out/bundle but its source maps. It also lists a copy of the .vscodeignore beside .env and .env.local files, which the packaging tool leaves out.
+- Method: Unit test test/security/package-contract.test.ts (the VSIX leaves out source maps, internal docs, agent files, the Python project file and the three development files release-notes.md, .python-version and tsconfig.vscode-min.json; the .vscodeignore contract fails when out is excluded or source maps are kept) covers the .vscodeignore lines and expects their check to fail on a file with the line out/** or without the line **/*.map, docs/performance/**, out/site-cards/**, out/requirements-chunks/**, release-notes.md, .python-version, tsconfig.vscode-min.json, **/.env or **/.env.*. Test test/security/builtPackage.test.ts runs the bundle step of esbuild.mjs and the file listing of the packaging tool: it checks the files the preview loads (preview.js, preview.css, KaTeX, Mermaid and the engine bundle among them), the content of the engine licence copy, and that the package keeps all of out/bundle but its source maps and nothing else of out/, with files a build or a test run leaves under out/ in place, those of out/site-cards/ and out/requirements-chunks/ among them. It also lists a copy of the .vscodeignore beside .env and .env.local files, which the packaging tool leaves out.
 - A .env file that reaches the VSIX anyway is already refused by SwRS-MDOKFSTUDIO-DELIV-034, since it is on no pattern of the package content allowlist.
 - Criteria: .vscodeignore does not exclude out/bundle or out/**, the build script holds the entry point of out/bundle/plantumlPreview.js and writes that file and the licence copy, and the leftovers and the development files no extension code reads are excluded.
 
