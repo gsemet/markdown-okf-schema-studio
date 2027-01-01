@@ -12,6 +12,7 @@
 - fix: the built-in PlantUML engine no longer draws a diagram as the type of the diagram drawn before it: a diagram of 10 lines or more could show a wrong drawing on a page with a diagram of another type (CR-763 gaps-of-plantuml-element-comments)
 - fix: in a PlantUML diagram, a link written in a branch of `!if` that is not taken no longer takes the comment of the link that is drawn; such links are picked only when the drawing tells which one it drew (CR-763 gaps-of-plantuml-element-comments)
 - fix: in a PlantUML sequence diagram, a participant first written after `newpage`, drawn on the first page, can now be commented; version 0.3 of CFM names it (CR-763 gaps-of-plantuml-element-comments)
+- fix: a link pressed in the preview while a block or table cell editor is open now saves and opens the link, instead of sometimes ignoring the click (CR-767 fix-the-three-reds-around-main-at-001565)
 
 ## 1.19.0 - 2026-12-31
 

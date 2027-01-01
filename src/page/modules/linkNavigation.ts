@@ -198,6 +198,16 @@ export function installLinkNavigation(
     if (beforeNavigate && !request.startsWith("#")) beforeNavigate(navigate);
     else navigate();
   };
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-033
+  // A press that takes the focus from an open editor makes it save before the click: the editor
+  // chrome leaves and the link moves from under the pointer, or the click posts an older render the
+  // host drops. A press on a link that navigates keeps the focus; the click then saves, then posts.
+  document.addEventListener("mousedown", (event) => {
+    if (event.button > 1 || (event.button === 0 && editsInstead?.(event))) return;
+    if (!document.querySelector("[data-sphinx-preview-block-editor]")) return;
+    const link = event.target instanceof Element ? event.target.closest(selector) : undefined;
+    if (link?.getAttribute("data-sphinx-preview-navigation")) event.preventDefault();
+  });
   document.addEventListener("click", activate);
   document.addEventListener("auxclick", activate);
   document.addEventListener("keydown", (event) => {

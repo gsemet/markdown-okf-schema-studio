@@ -3,7 +3,9 @@ import { test } from "node:test";
 
 import { EDIT_MODE_CSS } from "../../src/core/preview/styles/editModeStyles";
 import { createRuntimeHarness, RuntimeElement, type RuntimeHarness } from "./runtimeHarness";
-import { NEXT_IDENTIFIERS, patchMessage, sourceReply, t21ClickEvent } from "./runtimeTestSupport";
+import {
+  NEXT_IDENTIFIERS, openTableCellEditorForTab, patchMessage, sourceReply, t21ClickEvent,
+} from "./runtimeTestSupport";
 
 /**
  * CR 217: in edit mode a plain click, Enter or Space on a link opens the editor of the block that
@@ -273,6 +275,57 @@ test("edit mode: a link of the properties table keeps its field editor and its C
   click(reading, fixed);
   assert.deepEqual(posts(reading, "previewEditOpen"), [], "a link of a read-only field never opens a block editor");
   assert.equal(posts(reading, "previewLink").length, 1, "and is followed");
+});
+
+/** Whether the page prevents a press on `target`, which keeps the focus where it is. */
+function pressKeepsFocus(harness: RuntimeHarness, target: RuntimeElement, extra: Record<string, unknown> = {}): boolean {
+  let prevented = false;
+  harness.dispatchDocument("mousedown", t21ClickEvent(target, {
+    type: "mousedown", button: 0, preventDefault: () => { prevented = true; }, ...extra,
+  }));
+  return prevented;
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S5
+test("edit mode: with an editor open, the press on a link that navigates keeps the focus in the editor", () => {
+  const { harness, link } = withLink(true, 2);
+  assert.equal(pressKeepsFocus(harness, link, { ctrlKey: true }), false, "no editor is open: the press stays as it is");
+  click(harness, harness.mappings[1]);
+  sourceReply(harness, "Second paragraph.\n");
+  for (const [name, extra] of [["Ctrl", { ctrlKey: true }], ["Cmd", { metaKey: true }], ["middle", { button: 1 }]] as const) {
+    assert.equal(pressKeepsFocus(harness, link, extra), true, `a ${name} press follows the link`);
+  }
+  assert.equal(pressKeepsFocus(harness, link), false, "a plain press edits the block: the editor saves as before");
+  assert.equal(pressKeepsFocus(harness, link, { button: 2 }), false, "a context menu press is left alone");
+  assert.equal(pressKeepsFocus(harness, harness.mappings[1], { ctrlKey: true }), false, "no link under the press");
+  assert.equal(pressKeepsFocus(harness, commentLink(harness)), true, "a plain press follows a thread link");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S5
+test("edit mode: with an editor open, a plain press on a link value that edits its field is left alone", () => {
+  const harness = createRuntimeHarness({ mapFrontmatter: true, propertiesMapped: true });
+  harness.editModeButton.dispatch("click");
+  const value = new RuntimeElement({ "data-sphinx-preview-navigation": "okf-link:abc", class: "okf-frontmatter-link" },
+    harness.windowState, 0, 20, "a");
+  harness.frontmatterValueDisplay.appendChild(value);
+  click(harness, harness.mappings[1]);
+  sourceReply(harness, "Second paragraph.\n");
+  assert.equal(pressKeepsFocus(harness, value), false, "the click opens the field editor, no navigation");
+  assert.equal(pressKeepsFocus(harness, value, { ctrlKey: true }), true, "a Ctrl press follows it");
+  harness.frontmatterRow.setAttribute("data-okf-editable", "false");
+  assert.equal(pressKeepsFocus(harness, value), true, "a read-only value is followed by a plain press");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S5
+test("edit mode: with a table cell editor open, the press on a link that navigates keeps the focus in the cell", () => {
+  const harness = createRuntimeHarness();
+  const { input } = openTableCellEditorForTab(harness);
+  assert.ok(input(), "the cell editor is open");
+  const link = new LinkElement(harness, "related-target.md");
+  harness.mappings[1].appendChild(link);
+  assert.equal(pressKeepsFocus(harness, link, { ctrlKey: true }), true, "a Ctrl press follows the link");
+  assert.equal(pressKeepsFocus(harness, link), false, "a plain press edits the block: the cell saves as before");
+  assert.equal(pressKeepsFocus(harness, commentLink(harness)), true, "a plain press follows a thread link");
 });
 
 const HINT_LINE = "\nCtrl+click to follow";

@@ -1089,6 +1089,10 @@ export function createRuntimeHarness(configuration: Partial<{
       if (selector === "[data-sphinx-preview-edit-toggle]") return editModeButton;
       if (selector === "[data-sphinx-preview-toolbar]") return toolbar;
       if (selector === "[data-sphinx-preview-sticky-headings]") return stickyHeadings;
+      if (selector === "[data-sphinx-preview-block-editor]") {
+        return createdElements.find((element) => !element.removed
+          && element.getAttribute("data-sphinx-preview-block-editor") !== null) ?? null;
+      }
       if (selector === "[data-sphinx-preview-status]") {
         // A status region the runtime built replaces the one of the page.
         return body.childElements.find((child) => child.getAttribute("data-sphinx-preview-status") !== null)

@@ -578,6 +578,40 @@ test("walk PREVIEW-015 S1: a link followed from an open editor keeps the text, a
     && tab.label === TRAIL && tab.editor!.selection.active.line === reading - 1));
 });
 
+// A hand holds the button: the editor must not save, and move the link, between press and release.
+for (const [what, typed] of [["typed text", " Seen."], ["unchanged text", ""]] as const) {
+  // @tests_req StRS-MDOKFSTUDIO-PREVIEW-015#S1
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-033#S5
+  test(`walk PREVIEW-015 S1: a held press on a link opens it from an editor with ${what}`, async (t) => {
+    const window = await openWindow(t, { files: fixtures(NAV, TRAIL, OTTER) });
+    if (!window) return;
+    window.openFile(TRAIL);
+    const page = await sidePreview(window);
+    await readAt(page, "Mill note 20:");
+    await settle(page);
+    await pressToolbar(page, EDIT);
+    await until("edit mode", async () => await root(page, "data-sphinx-preview-edit-mode") === "on");
+    await settle(page);
+    await page.locator(`${CONTENT} p`, { hasText: "Mill note 24:" }).click();
+    const editor = page.locator("[data-sphinx-preview-block-editor] textarea");
+    await editor.waitFor();
+    if (typed) {
+      await editor.press("End");
+      await editor.pressSequentially(typed);
+    }
+
+    const box = await page.locator(`${CONTENT} a`, { hasText: "otter" }).boundingBox();
+    await page.keyboard.down("Control");
+    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await page.keyboard.up("Control");
+    await shows(page, "Otters swim in the mill race");
+    assert.equal(window.textOf(TRAIL).includes(" Seen."), Boolean(typed), "the typed text is in the document");
+  });
+}
+
 // @tests_req StRS-MDOKFSTUDIO-PREVIEW-016#S1
 test("walk PREVIEW-016 S1: a link in view names its file, and a click opens it", async (t) => {
   const window = await openWindow(t, { files: fixtures(NAV, TRAIL, OTTER) });
