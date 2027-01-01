@@ -12,18 +12,10 @@ import {
 } from "./extensionApi";
 import { escapeUntilClosed } from "./escapeClose";
 import { E2E_REPORT_ROOT } from "../reportPaths";
+import { onFrameThatStays, waitFor } from "../shared/replacedFrame";
 import { pinStoredWorkspaceChoices } from "./storedChoices";
 import { ensureTestWindowFocused, waitForActiveSourceEditor } from "./windowFocus";
 import { setViewport } from "./realWindowViewport";
-
-async function waitFor(description: string, predicate: () => boolean | Promise<boolean>, timeoutMs = 15_000): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    if (await predicate()) return;
-    await new Promise<void>((resolve) => setTimeout(resolve, 25));
-  }
-  throw new Error(`Timed out waiting for ${description}.`);
-}
 
 const pause = (ms: number): Promise<void> => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -169,8 +161,14 @@ export async function run(): Promise<void> {
     await waitFor("the rendered preview", async () => {
       const preview = getActivePreviewForTests();
       if (preview?.documentUri !== document.uri.toString() || preview.phase !== "ready") return false;
-      const frame = await liveFrame(page).catch(() => undefined);
-      return frame !== undefined && await frame.locator("html").getAttribute("data-sphinx-preview-theme-mode") === themeMode;
+      // "ready" comes before the page is shown: a frame is read once the page shows the current render.
+      if (preview.status !== "success" || preview.shownRequestId !== preview.requestId || !preview.webviewReady) {
+        return false;
+      }
+      const root = (await liveFrame(page)).locator("html");
+      // The closing preview of the previous case can still be showing.
+      return await root.getAttribute("data-sphinx-preview-document-id") === preview.documentUri
+        && await root.getAttribute("data-sphinx-preview-theme-mode") === themeMode;
     }, 30_000);
     await waitFor("edit mode", async () => {
       const live = await liveFrame(page);
@@ -179,15 +177,15 @@ export async function run(): Promise<void> {
       return await live.locator("html").getAttribute("data-sphinx-preview-edit-mode") === "on";
     }, 30_000);
   };
-  const sample = async (): Promise<Sample | null> => (await liveFrame(page)).evaluate(SAMPLE);
+  const sample = (): Promise<Sample | null> => onFrameThatStays(async () => (await liveFrame(page)).evaluate(SAMPLE));
+  const editorOpen = (): Promise<boolean> => onFrameThatStays(async () =>
+    await (await liveFrame(page)).locator("[data-sphinx-preview-block-editor]").count() > 0);
   const shoot = async (name: string): Promise<void> => {
     await page.screenshot({ path: path.join(shotDirectory, `${tag}-${name}.png`) });
   };
   const closeEditor = async (): Promise<void> => {
-    const isOpen = async (): Promise<boolean> =>
-      await (await liveFrame(page)).locator("[data-sphinx-preview-block-editor]").count() > 0;
-    await escapeUntilClosed(() => page.keyboard.press("Escape"), isOpen, () => pause(400));
-    await waitFor("the block editor to close", async () => !(await isOpen()));
+    await escapeUntilClosed(() => page.keyboard.press("Escape"), editorOpen, () => pause(400));
+    await waitFor("the block editor to close", async () => !(await editorOpen()));
   };
 
   // The toolbar is at the top of the pane while the frame runs past it: 4 px under the reading
@@ -350,7 +348,7 @@ export async function run(): Promise<void> {
     }
     await pause(400);
     if (await sample()) await wheelDown("pasted text", 16);
-    if (await (await liveFrame(page)).locator("[data-sphinx-preview-block-editor]").count() > 0) await closeEditor();
+    if (await editorOpen()) await closeEditor();
     disposeActivePreviewForTests();
   };
 

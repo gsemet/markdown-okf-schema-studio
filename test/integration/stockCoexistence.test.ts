@@ -228,8 +228,11 @@ export async function run(): Promise<void> {
     assert.equal(getActivePreviewForTests()?.documentUri, document.uri.toString());
     assert.ok(customEditorTabs("vscode.markdown.preview.editor").length >= 1);
 
+    // A document that no other preview renders, never shown in a text editor, so the side preview does
+    // not follow it: a new preview joins the render another one just finished (SwRS-MDOKFSTUDIO-WORK-059),
+    // and a joined render is not delayed.
     const delayedDocument = await vscode.workspace.openTextDocument(vscode.Uri.file(path.join(
-      extensionRoot, "test", "integration", "fixtures", "preview-other.md",
+      extensionRoot, "test", "integration", "fixtures", "preview-delayed.md",
     )));
     setRenderDelayForTests(2_000);
     const opened = vscode.commands.executeCommand("vscode.openWith", delayedDocument.uri, EDITOR_VIEW_TYPE);
@@ -252,7 +255,7 @@ export async function run(): Promise<void> {
       return preview?.documentUri === delayedDocument.uri.toString()
         && preview.phase === "ready"
         && preview.status === "success"
-        && preview.html.includes("Second Preview Fixture");
+        && preview.html.includes("Delayed Preview Fixture");
     });
     const delayedPreview = getActivePreviewForTests();
     assert.ok(delayedPreview);
@@ -262,7 +265,7 @@ export async function run(): Promise<void> {
       true,
     );
     assert.equal(delayedPreview.status, "success");
-    assert.match(delayedPreview.html, /Second Preview Fixture/u);
+    assert.match(delayedPreview.html, /Delayed Preview Fixture/u);
 
     // Read last, so that this call does not move the timing of the steps above.
     // @tests_req SwRS-MDOKFSTUDIO-WORK-024#S1

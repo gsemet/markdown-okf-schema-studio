@@ -12,34 +12,10 @@ import {
   storeWorkspaceChoicesForTests,
 } from "./extensionApi";
 import { E2E_REPORT_ROOT } from "../reportPaths";
+import { onFrameThatStays, waitFor } from "../shared/replacedFrame";
 import { pinStoredWorkspaceChoices } from "./storedChoices";
 import { ensureTestWindowFocused, waitForActiveSourceEditor } from "./windowFocus";
 import { setViewport } from "./realWindowViewport";
-
-/** The errors of a read or an action on a preview frame that the webview replaced meanwhile. */
-const REPLACED_FRAME =
-  /frame.*detach|execution context was destroyed|cannot find context with specified id|no visible Studio webview frame/iu;
-
-async function waitFor(
-  description: string,
-  predicate: () => boolean | Promise<boolean>,
-  timeoutMs = 15_000,
-  explain?: () => Promise<string>,
-): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
-  let lost = "";
-  while (Date.now() < deadline) {
-    try {
-      if (await predicate()) return;
-    } catch (error) {
-      // The webview may replace its frame while it is read or acted on: try again until the deadline.
-      if (!REPLACED_FRAME.test(String(error))) throw error;
-      lost = ` Last frame error: ${String(error)}`;
-    }
-    await new Promise<void>((resolve) => setTimeout(resolve, 25));
-  }
-  throw new Error(`Timed out waiting for ${description}.${lost}${explain ? ` State: ${await explain()}` : ""}`);
-}
 
 /** The first Studio webview frame that is showing now (the page may re-render between steps). */
 async function liveFrame(page: Page): Promise<Frame> {
@@ -56,17 +32,10 @@ async function liveFrame(page: Page): Promise<Frame> {
 
 /**
  * One read or action on the live frame, again on a fresh one when the webview replaced it meanwhile.
- * No caller keeps a frame from one step to the next. An input already sent may be sent again on the
- * fresh page, and the run can still pass.
+ * No caller keeps a frame from one step to the next.
  */
-async function onLiveFrame<T>(page: Page, use: (live: Frame) => Promise<T>, timeoutMs?: number): Promise<T> {
-  let done: { value: T } | undefined;
-  await waitFor("a Studio webview frame that stays", async () => {
-    done = { value: await use(await liveFrame(page)) };
-    return true;
-  }, timeoutMs);
-  return done!.value;
-}
+const onLiveFrame = <T>(page: Page, use: (live: Frame) => Promise<T>, timeoutMs?: number): Promise<T> =>
+  onFrameThatStays(async () => use(await liveFrame(page)), timeoutMs);
 
 /**
  * Text between the top of the folded section and its match, so that the match, once unfolded, is more
