@@ -70,6 +70,7 @@ When the page needs built-in diagrams, Markdown OKF Studio SHALL show the kept r
 - WHEN both are drawn
 - THEN the engine runs for one diagram at a time in the order requested, and the second starts after the first finished
 - AND each include request belongs to the diagram that is drawing, and the second diagram does not read the first one's includes
+- AND in the same turn of the queue, before a diagram, the engine draws one small diagram of another type, whose result is dropped and which asks the host for no file (SwRS-MDOKFSTUDIO-DIAG-006 S8); a kept result runs neither
 
 ### Scenario S5 (boundary): Queued runs of a superseded render are dropped
 | Input | Outcome |
@@ -78,8 +79,8 @@ When the page needs built-in diagrams, Markdown OKF Studio SHALL show the kept r
 | a queued run that a second, current element also waits for (same key) | the run still starts |
 
 ### Verification notes
-- Method: test/page/modules/plantumlDiagram.test.ts (patch and switch back, different base, which results are kept, one diagram at a time)
-- Criteria: Ten rapid renders of one element run the engine at most twice; A repeated key causes no engine run; the same source in the same theme renders once and a theme change renders again from the kept source; include failures are not cached and plain engine errors are; engine runs never overlap.
+- Method: test/page/modules/plantumlDiagram.test.ts (patch and switch back, different base, which results are kept, one diagram at a time; `CR 763 C7`, the small drawing before each run)
+- Criteria: Ten rapid renders of one element run the engine for at most two diagrams; A repeated key causes no engine run; the same source in the same theme renders once and a theme change renders again from the kept source; include failures are not cached and plain engine errors are; engine runs never overlap.
 
 ### Known issues
 - Known issue: A plain engine failure (syntax error) is kept by the result cache and is not retried until the source or the variant changes, unlike an include failure.

@@ -9,7 +9,8 @@ import { bundleEntry, EntryDocument, runEntry, THEME_SWITCHING } from "./entryHa
 
 const ENGINE_STAND_IN = `
 export const renderToString = (lines, onSuccess, onError, options) => {
-  globalThis.engineCalls.push(options.dark);
+  // The small drawing before each one, of another type, is no drawing of a diagram.
+  if (lines[0] !== "@startjson") globalThis.engineCalls.push(options.dark);
   onSuccess("<svg>" + (options.dark ? "dark" : "light") + "</svg>");
 };
 `;

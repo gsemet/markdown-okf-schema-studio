@@ -9,6 +9,8 @@ import { test, type TestContext } from "node:test";
 import { pathToFileURL } from "node:url";
 
 import { hintOver } from "../page/chromiumPage";
+import { click, COMMENT, count, PICKED } from "../page/diagramPickPage";
+import { drawn as drawnPart, node } from "../page/plantUmlDrawnPage";
 import {
   allDrawn, centred, excalidrawLook, luminanceOf, markupOf, readFailures, readFigureShape, readPageColour, readPictures, readSides,
   type Failure, type Picture,
@@ -247,6 +249,40 @@ test("with the JAR settings on, a real Java draws each PlantUML diagram with the
     console.log(`diag-003-s1: ${walk.host.programs.length} starts, `
       + `at once: ${walk.host.programs.map((program) => program.atOnce).join(", ")}`);
   }
+});
+
+/** An included file that holds `class Foo` on the line number of the diagram's first `Foo`. */
+const DOUBTED_BOX = {
+  "doubted.md": "# Doubt\n\n```plantuml\n@startuml\n!include inc.puml\nFoo --> Bar\n@enduml\n```\n",
+  "inc.puml": "' shapes\n\nclass Foo\n",
+};
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S6
+test("with the JAR, a box an included file draws on the line of the diagram's own is not offered", async (t) => {
+  const found = findPlantUmlJar();
+  if ("missing" in found) {
+    t.skip(found.missing);
+    return;
+  }
+  const walk = await openWalk(t, { files: DOUBTED_BOX, open: "doubted.md", realPrograms: true });
+  if (!walk) return;
+  walk.changeSettings({ [`${SETTINGS}.jarPath`]: found.jar, [`${SETTINGS}.useJar`]: true });
+  await until("the JAR to draw the diagram", async () =>
+    await walk.page.locator(`${CONTENT} ${PLANTUML}:not([data-plantuml-engine]) img`).count() === 1);
+  const [picture] = await drawn(walk, PLANTUML, 1);
+  // The page ties a box by its name and its line: a JAR that writes neither, or counts otherwise, shows nothing here.
+  const source = await walk.page.locator(`${CONTENT} ${PLANTUML} img`).getAttribute("src");
+  const mark = /<g\b[^>]*data-qualified-name="Bar"[^>]*>/u.exec(decodeURIComponent(source!))?.[0];
+  if (!mark?.includes('data-source-line="2"')) {
+    t.skip(`${found.version} writes no element mark the page reads (${picture!.text.slice(0, 40)}): nothing can be offered`);
+    return;
+  }
+  const shown = walk.page.mainFrame();
+  await click(walk.page, shown, (await drawnPart(shown, 0, node("Bar"))).middle);
+  assert.equal(await count(shown, COMMENT), 1, "Bar, the diagram's own, is offered");
+  await walk.page.keyboard.press("Escape");
+  await click(walk.page, shown, (await drawnPart(shown, 0, node("Foo"))).middle);
+  assert.equal(await count(shown, `${PICKED}, ${COMMENT}`), 0, "Foo is not offered");
 });
 
 // @tests_req StRS-MDOKFSTUDIO-DIAG-004#S1

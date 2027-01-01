@@ -142,6 +142,16 @@ async function commentOn(page: Page, rank: number, part: Part, when: string): Pr
   return { at, message: await save(page) };
 }
 
+/**
+ * Clicks the part and finds nothing offered. Since CR 763 the host reads the included file and says which
+ * lines it draws on too: the `Foo` it draws on the line of the diagram's first `Foo` is not offered.
+ */
+async function offersNothing(page: Page, rank: number, part: Part, when: string): Promise<void> {
+  const shown = page.mainFrame();
+  await click(page, shown, (await drawn(shown, rank, part)).middle);
+  assert.equal(await count(shown, `${PICKED}, ${COMMENT}`), 0, when);
+}
+
 /** What the host reads the files beside the document with. */
 function contextOf(t: TestContext, shape: Shape, included: string): MystRenderContext {
   const folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "drawn-by-host-")));
@@ -182,22 +192,25 @@ test("CR 733 C13, C25: on a drawing of a JAR or of a plantuml command, a box, an
     if (!svgs) return;
     for (const program of ["jar", "command"] as const) {
       const page = await openDrawnByHost(t, program, svgs, INCLUDED);
-      let foo: Posted | undefined;
+      let bar: Posted | undefined;
       for (const [rank, part, text] of PICKS) {
+        if (text === "Foo") {
+          await offersNothing(page, rank, part, `${program}: ${text}`);
+          continue;
+        }
         const { message } = await commentOn(page, rank, part, `${program}: ${text}`);
         assert.deepEqual(message.target, expected(rank, text), `${program}: ${text}`);
-        if (text === "Foo") foo = message;
+        if (text === "Bar") bar = message;
       }
-      // The included file is not sent to the page: its `Foo` is taken for the one of the diagram (accepted).
-      const text = await written(foo!, "t_9c8d7e6f");
-      assert.match(text, /element="box" id="Foo" start="3:1" end="3:3"/u);
+      const text = await written(bar!, "t_9c8d7e6f");
+      assert.match(text, /element="box" id="Bar" start="3:9" end="3:11"/u);
       assert.ok(text.includes(fenced(WRONG)), "no byte of the diagram changes");
       const commented = await openDrawnByHost(t, program, svgs, INCLUDED, FENCES, text);
       await postThreads(commented, text);
       await commented.waitForSelector(highlight("t_9c8d7e6f"), { timeout: TIMEOUT_MS });
       const shown = commented.mainFrame();
-      await drawn(shown, 1, node("Foo"));
-      await stands(shown, highlight("t_9c8d7e6f"), await measure(shown, 1, node("Foo")), `${program}: the highlight of Foo`);
+      await drawn(shown, 1, node("Bar"));
+      await stands(shown, highlight("t_9c8d7e6f"), await measure(shown, 1, node("Bar")), `${program}: the highlight of Bar`);
     }
   });
 
@@ -208,9 +221,32 @@ test("CR 733 C25: with Foo on another line of the included file, the drawing of 
     if (!svgs) return;
     const page = await openDrawnByHost(t, "jar", svgs, INCLUDED_LOWER);
     const shown = page.mainFrame();
-    await click(page, shown, (await drawn(shown, 1, node("Foo"))).middle);
-    assert.equal(await count(shown, `${PICKED}, ${COMMENT}`), 0, "Foo");
+    await offersNothing(page, 1, node("Foo"), "Foo");
     assert.deepEqual((await commentOn(page, 1, node("Bar"), "Bar")).message.target, expected(1, "Bar"));
+  });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S6
+test("CR 763 C3: on the drawing a JAR makes of a diagram with an include that was not read, no box and no group is offered",
+  { timeout: 16 * TIMEOUT_MS }, async (t) => {
+    // The line of the include draws nothing here, so one drawing stands for both: a comment in its place.
+    const source = (first: string): string => uml(first, "package Front {", "  [Web]", "}", "[Web] --> [Api] : calls");
+    const plain = source("' nothing included");
+    const library = source("!include <C4/C4_Context>");
+    const missing = source("!include missing.puml");
+    const read = shapeOf("nothing included", [fenced(plain), fenced(plain)], {}, [plain, plain]);
+    const unread = shapeOf("unread includes", [fenced(library), fenced(missing)], {}, [library, missing]);
+    const svgs = await builtinDrawings(t, INCLUDED, read);
+    if (!svgs) return;
+    const parts: ReadonlyArray<[Part, string]> = [[node("Api"), "Api"], [frame("Front"), "Front"]];
+    // Without an include, the box and the group of this drawing are offered.
+    const control = await openDrawnByHost(t, "jar", svgs, INCLUDED, read);
+    for (const [part, text] of parts) {
+      assert.deepEqual((await commentOn(control, 0, part, text)).message.target, expected(0, text, read), text);
+    }
+    const page = await openDrawnByHost(t, "jar", svgs, INCLUDED, unread);
+    for (const [rank, include] of ["the standard library", "a missing file"].entries()) {
+      for (const [part, text] of parts) await offersNothing(page, rank, part, `${include}: ${text}`);
+    }
   });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S1
@@ -222,22 +258,26 @@ test("CR 734 C11: on the drawing a JAR or a plantuml command makes of a .puml fi
     const context = contextOf(t, PUML, INCLUDED);
     for (const program of ["jar", "command"] as const) {
       const page = await openDrawnByHost(t, program, svgs, INCLUDED, PUML);
-      let foo: Posted | undefined;
+      let bar: Posted | undefined;
       for (const [rank, part, text] of PICKS) {
+        if (text === "Foo") {
+          await offersNothing(page, rank, part, `${program}: ${text}`);
+          continue;
+        }
         const { message } = await commentOn(page, rank, part, `${program}: ${text}`);
         assert.deepEqual(message.target, expected(rank, text, PUML), `${program}: ${text}`);
         // The rows count from the first line of the file, its two blank lines included.
         if (text === "Api") assert.equal((message.target as DiagramTarget).start.line, 7, `${program}: the row of Api`);
-        if (text === "Foo") foo = message;
+        if (text === "Bar") bar = message;
       }
-      const text = await written(foo!, "t_9c8d7e6f", PUML, context);
-      assert.match(text, /element="box" id="Foo" start="3:1" end="3:3"/u);
+      const text = await written(bar!, "t_9c8d7e6f", PUML, context);
+      assert.match(text, /element="box" id="Bar" start="3:9" end="3:11"/u);
       const commented = await openDrawnByHost(t, program, svgs, INCLUDED, PUML, text);
       await postThreads(commented, text, context);
       await commented.waitForSelector(highlight("t_9c8d7e6f"), { timeout: TIMEOUT_MS });
       const shown = commented.mainFrame();
-      await drawn(shown, 1, node("Foo"));
-      await stands(shown, highlight("t_9c8d7e6f"), await measure(shown, 1, node("Foo")), `${program}: the highlight of Foo`);
+      await drawn(shown, 1, node("Bar"));
+      await stands(shown, highlight("t_9c8d7e6f"), await measure(shown, 1, node("Bar")), `${program}: the highlight of Bar`);
     }
   });
 

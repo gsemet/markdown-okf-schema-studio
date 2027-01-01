@@ -285,8 +285,10 @@ test("CR 733 C23, C27: pseudo states, diamonds, ports, notes, circles of a link 
   assert.deepEqual(named(uml("A -[hidden]-> B", "class A")), ["box A \"A\"", "box B \"B\""]);
   // The frame `N` of `namespace N.sub` is written nowhere.
   assert.deepEqual(named(uml("namespace N.sub {", "}")), ["subgraph N.sub \"N.sub\""]);
+  // CR 763: the engine draws on the first page the head of a participant that a later page first names,
+  // so it is listed; the message of the later page is not.
   assert.deepEqual(named(uml("A -> B", "activate B", "deactivate B", "destroy A", "newpage", "A -> C")),
-    ["box A \"A\"", "arrow A>B \"->\"", "box B \"B\""]);
+    ["box A \"A\"", "arrow A>B \"->\"", "box B \"B\"", "box C \"C\""]);
 });
 
 // @tests_req SwRS-MDOKFSTUDIO-REVIEW-088#S10

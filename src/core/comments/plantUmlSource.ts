@@ -42,7 +42,7 @@ function asGraph(source: string, lines: PlantUmlLines, listed: PlantUmlReading):
     return known === undefined ? link : { ...link, name: known };
   });
   const { shape } = graph;
-  return { ...shape, boxes: kept(shape.boxes), groups: kept(shape.groups), links, includes: true, macros: lines.macros };
+  return { ...shape, boxes: kept(shape.boxes), groups: kept(shape.groups), links, includes: true, plain: false, macros: lines.macros };
 }
 
 /** `text` without a leading byte order mark: it is no part of the first line, whose columns count without it. */
@@ -60,8 +60,12 @@ export function readPlantUml(text: string): PlantUmlListing | undefined {
     const lines = plantUmlLines(source);
     const sequence = readSequenceLines(source, lines);
     const reading = sequence ?? readGraphLines(source, lines);
-    const graph = sequence && lines.includes ? asGraph(source, lines, sequence) : undefined;
-    shape = { ...reading.shape, includes: lines.includes, macros: lines.macros, ...(graph ? { asGraph: graph } : {}) };
+    const graph = sequence && (lines.includes || lines.later?.includes) ? asGraph(source, lines, sequence) : undefined;
+    const includedLater = sequence !== undefined && lines.later?.includes === true;
+    shape = {
+      ...reading.shape, includes: lines.includes, macros: (sequence && lines.later?.macros) || lines.macros,
+      ...(includedLater ? { includedLater } : {}), ...(graph ? { asGraph: graph } : {}),
+    };
     return reading.found;
   }, colonLabel);
   return chart && { ...chart, shape: shape! };

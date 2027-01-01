@@ -6,7 +6,9 @@ import { walkHtml } from "./htmlWalk";
 import type { PlantUmlFiles, PlantUmlProcesses } from "./plantUmlHost";
 import type { RenderDiagnostic } from "./mystRenderer";
 import type { PolicyFiles } from "../security/resource-policy";
-import { findEscapingPlantUmlInclude } from "./plantUmlIncludes";
+import { findEscapingPlantUmlInclude, type PlantUmlIncludedTexts } from "./plantUmlIncludes";
+import { doubtedRows } from "../comments/plantUmlDoubt";
+import { readPlantUml } from "../comments/plantUmlSource";
 import { plantUmlProcessEnvironment } from "./plantUmlEnvironment";
 import { MAX_PLANTUML_SOURCE_LENGTH } from "./plantUmlLimits";
 
@@ -42,6 +44,11 @@ export interface PlantUmlDiagramRender {
   message?: string;
   svg?: string;
   line?: number;
+  /**
+   * Of a drawing with an include whose texts were all read: its lines in doubt (`doubtedRows`),
+   * numbers only. No text, name or path of an included file.
+   */
+  doubtedRows?: string;
 }
 
 export interface PlantUmlRenderResult {
@@ -405,6 +412,13 @@ async function renderSource(
   return svgOutput(result.stdout);
 }
 
+/** The doubt the page is told of, when every included text is at hand and the source lists elements. */
+function doubtedRowsOf(source: string, { texts, unread }: PlantUmlIncludedTexts): string | undefined {
+  if (unread || texts.size === 0) return undefined;
+  const shape = readPlantUml(source.replace(/\r\n?/gu, "\n"))?.shape;
+  return shape && (shape.includes || shape.includedLater) ? doubtedRows(shape, [...texts.values()]) : undefined;
+}
+
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-016
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-019
 export async function renderPlantUmlDiagrams(
@@ -528,12 +542,16 @@ export async function renderPlantUmlDiagrams(
 
   const outcomes = await Promise.all(sources.map(async ({ source, line }) => {
     try {
-      const escape = await findEscapingPlantUmlInclude(options.files, source, options.workspaceRoot, restricted);
+      const included: PlantUmlIncludedTexts = { texts: new Map(), unread: false };
+      const escape = await findEscapingPlantUmlInclude(options.files, source, options.workspaceRoot, restricted, included);
       if (escape) {
         throw new Error(escape);
       }
       const svg = await renderCached(source);
-      return { diagram: { status: "rendered", svg, ...(line === undefined ? {} : { line }) } as PlantUmlDiagramRender };
+      const doubted = doubtedRowsOf(source, included);
+      return { diagram: {
+        status: "rendered", svg, ...(line === undefined ? {} : { line }), ...(doubted === undefined ? {} : { doubtedRows: doubted }),
+      } as PlantUmlDiagramRender };
     } catch (error) {
       const message = isMissingExecutable(error)
         ? missingExecutableMessage(shownCommand, platform)
@@ -589,6 +607,9 @@ export function injectPlantUmlDiagrams(
       if (diagram) {
         const width = attr(node, "data-okf-width")?.value;
         setAttr(node, "data-render-state", diagram.status);
+        if (diagram.doubtedRows !== undefined) {
+          setAttr(node, "data-plantuml-doubted-rows", diagram.doubtedRows);
+        }
         node.childNodes = diagram.status === "rendered" && diagram.svg
           ? [elementNode("img", [
             { name: "class", value: "myst-plantuml-image" },

@@ -327,6 +327,16 @@ test("the path the page holds for a PlantUML file is not exported", () => {
   assert.doesNotMatch(html, /data-plantuml-base|\/home\/me/u);
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-DIAG-019#S8
+test("CR 763 C4: the line numbers in doubt of a drawing with an include are not exported", () => {
+  const { html } = build(
+    '<div class="myst-diagram myst-plantuml-diagram" data-plantuml-doubted-rows="2.1">'
+    + "@startuml\n!include inc.puml\nFoo --&gt; Bar\n@enduml</div>",
+  );
+  assert.match(bodyOf(html), /@startuml/u);
+  assert.doesNotMatch(html, /data-plantuml-doubted-rows/u);
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-PREVIEW-068#S1
 test("an image framed by a comment highlight is exported without the highlight and its button role", () => {
   const { html } = build(

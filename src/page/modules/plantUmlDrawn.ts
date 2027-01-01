@@ -49,6 +49,8 @@ export interface DrawnLink {
   ends: readonly [string, string];
   /** The links are drawn in the order of their ids, which is that of the source. */
   order: number;
+  /** The line it is drawn from; none with an engine that writes none on a link. */
+  row: number;
   arrow: DrawnElement;
   texts: readonly DrawnText[];
 }
@@ -115,6 +117,7 @@ function linkOf(drawn: Measures, link: Element): DrawnLink | undefined {
   return {
     ends: [attribute(link, "data-entity-1"), attribute(link, "data-entity-2")],
     order: Number(/(?<!\d)\d+$/u.exec(link.id)?.[0] ?? Number.NaN),
+    row: rowOf(link),
     arrow,
     texts: textsOf(drawn, link.querySelectorAll(":scope > text, :scope > a > text")).filter((text) => !noted(text.area)),
   };

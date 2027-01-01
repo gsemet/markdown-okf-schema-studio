@@ -192,8 +192,18 @@ function maskBlockComments(text: string): string {
 /** What a word defined by `!define` stands for: its text, or null when the check cannot follow it. */
 type Definition = string | null;
 
+/** What the include directives of a diagram and of the files they include read, for the time of a render. */
+export interface PlantUmlIncludedTexts {
+  /** The text of each file read, by its path. */
+  texts: Map<string, string>;
+  /** Whether one of the directives read no file: a URL, the standard library, an archive, a missing file. */
+  unread: boolean;
+}
+
 /** The check of the lines as written: see {@link findEscapingPlantUmlInclude}. */
-async function findWrittenRead(judge: PlantUmlReadJudge, source: string): Promise<string | undefined> {
+async function findWrittenRead(
+  judge: PlantUmlReadJudge, source: string, included: PlantUmlIncludedTexts | undefined,
+): Promise<string | undefined> {
   const { root, outside, computed, unchecked, readOf } = judge;
 
   // One walk of the include tree, reading each text as written (`replacement` undefined) or with its
@@ -215,6 +225,8 @@ async function findWrittenRead(judge: PlantUmlReadJudge, source: string): Promis
     let joins = false;
     let comments = false;
     let widened = false;
+    // The reads of an include or of a theme folder that found a file.
+    let followed = 0;
 
     const expand = (value: string): string | undefined => {
       let current = value;
@@ -318,6 +330,10 @@ async function findWrittenRead(judge: PlantUmlReadJudge, source: string): Promis
         for (const { request, base } of requests) {
           const read = await readOf(request, base, follow);
           if (read.ok) {
+            if (follow) {
+              followed += 1;
+              included?.texts.set(read.path, read.source);
+            }
             // A file read before is read again only when a definition changed since: the words of
             // its includes may mean something else now.
             if (follow && !active.has(read.path) && !scannedHere.has(read.path) && scannedAt.get(read.path) !== version) {
@@ -377,7 +393,12 @@ async function findWrittenRead(judge: PlantUmlReadJudge, source: string): Promis
           const library = includeNames(libraryArgument(include)).every(isStandardLibrary);
           const names = (value: string): string[] => library ? [] : includeNames(value).filter((name) => !isStandardLibrary(name));
           const urls = directive?.toLowerCase() === "import" ? undefined : WEB_URL;
+          const before = followed;
           const refusal = await examine(include, names, urls, true, baseDirectory, depth);
+          // The narrow walk leaves some includes out on purpose: only the whole one tells.
+          if (included && !narrow && (followed === before || urls === undefined)) {
+            included.unread = true;
+          }
           if (refusal) {
             return refusal;
           }
@@ -463,6 +484,9 @@ async function findWrittenRead(judge: PlantUmlReadJudge, source: string): Promis
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-016
 // @implements_req SwRS-MDOKFSTUDIO-DIAG-048
 /**
+ * `included`, when given, is filled with the texts the include directives read: no other file is read
+ * for it and no refusal changes.
+ *
  * The refusal message when a diagram source for the PlantUML JAR (or a file it includes) reads a
  * file outside `workspaceRoot`, or reads one the check cannot confirm; undefined when every read it finds
  * stays inside. Containment is decided on path segments after the real path (never a string
@@ -507,7 +531,8 @@ export async function findEscapingPlantUmlInclude(
   source: string,
   workspaceRoot: string,
   restrictedReads = false,
+  included?: PlantUmlIncludedTexts,
 ): Promise<string | undefined> {
   const judge = createPlantUmlReadJudge(files, workspaceRoot, restrictedReads);
-  return await findWrittenRead(judge, source) ?? findStrictPlantUmlRead(judge, source);
+  return await findWrittenRead(judge, source, included) ?? findStrictPlantUmlRead(judge, source);
 }

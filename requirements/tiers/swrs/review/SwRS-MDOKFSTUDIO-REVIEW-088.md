@@ -60,6 +60,7 @@ tested_in_files:
 - test/core/comments/elementSources.test.ts
 - test/core/comments/elementSourcesCost.test.ts
 - test/core/comments/flowchartSourceCost.test.ts
+- test/core/comments/plantUmlGaps.test.ts
 - test/core/comments/plantUmlSourceCost.test.ts
 - test/core/comments/plantUmlSources.test.ts
 - test/core/render/writingSkill.test.ts
@@ -68,6 +69,7 @@ tested_in_files:
 - test/page/diagramTypesInChromium.test.ts
 - test/page/flowchartElementsInChromium.test.ts
 - test/page/plantUmlFileInChromium.test.ts
+- test/page/plantUmlPickInChromium.test.ts
 - test/session/commentWorkerHosts.test.ts
 - test/session/diagramFileComments.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -160,8 +162,9 @@ Never an element: notes and the links that tie them; the `alt`, `loop`, `opt` an
 - GIVEN a PlantUML sequence, class, state, component, use case or deployment diagram written in the document or kept in a `.puml` file
 - WHEN its source is listed
 - THEN the boxes, arrows and groups are those of the table below, as the source writes them, apart from those of S10
-- AND the type is the first of sequence, class, state and description (component, use case, deployment) that reads the source, the order in which the engine tries its types; nothing above the first line that begins with `@start` is read, and only the first page of the first `@startuml` block is read
-- AND a diagram of another type, an object diagram (a source that declares an `object`, a `map` or a `json`), another `@start` word, a source that cannot be read or one with more than 500 arrows gives no element at all
+- AND the type is the first of sequence, class, state and description (component, use case, deployment) that reads the source, the order in which the engine tries its types; nothing above the first line that begins with `@start` is read, only the first `@startuml` block is read, and its type is chosen from its first page
+- AND in a sequence diagram, whose first page draws the participants of every page, a participant first written after a `newpage` (declared, or named by a message, a note, a `ref` or `activate`) is a box too; a later page changes nothing of a participant or a frame of the first page, and the later pages add nothing when one of their lines cannot be read
+- AND a diagram of another type, an object diagram (a source that declares an `object`, a `map` or a `json`), another `@start` word, a source that cannot be read or one with more than 500 arrows on its first page gives no element at all
 
 | Type | `box` | `arrow` | `subgraph` (any group) |
 | --- | --- | --- | --- |
@@ -176,7 +179,9 @@ The id is the name the engine gives the element, without the signs around it and
 
 | Written | Element |
 | --- | --- |
-| anything above the first line that begins with `@start` (comments, `skinparam`, `!define`, `!include`), and after the first page of the first block | none; the elements of the first page keep their lines in the whole source |
+| anything above the first line that begins with `@start` (comments, `skinparam`, `!define`, `!include`), and after the first block | none; the elements of the first block keep their lines in the whole source |
+| the messages and the `box` frames after the first `newpage` of a sequence diagram | none; a participant first written there is a box (S9) |
+| anything after the first `newpage` of a diagram of another type | none |
 | a note, with or without a name, and its links | none |
 | `alt`, `loop`, `opt` and other blocks, `ref`, separators, activation bars, lifelines, titles, headers, footers, legends | none |
 | `return` | none |
@@ -193,7 +198,7 @@ The id is the name the engine gives the element, without the signs around it and
 
 ### Verification notes
 
-- Method: test. `test/core/comments/plantUmlSources.test.ts` (S1, S2, S4, S9, S10), `test/core/comments/plantUmlSourceCost.test.ts` (S6), `test/core/comments/diagramTarget.test.ts` and `test/core/comments/elementSources.test.ts` (S1 to S5), `test/core/comments/flowchartSourceCost.test.ts` and `test/core/comments/elementSourcesCost.test.ts` (S6), `test/core/comments/elementSources.test.ts`, `test/page/flowchartElementsInChromium.test.ts` and `test/page/diagramTypesInChromium.test.ts` (S7), `test/session/diagramFileComments.test.ts` (S8).
+- Method: test. `test/core/comments/plantUmlSources.test.ts` (S1, S2, S4, S9, S10), `test/core/comments/plantUmlGaps.test.ts` (S9, S10), `test/core/comments/plantUmlSourceCost.test.ts` (S6), `test/core/comments/diagramTarget.test.ts` and `test/core/comments/elementSources.test.ts` (S1 to S5), `test/core/comments/flowchartSourceCost.test.ts` and `test/core/comments/elementSourcesCost.test.ts` (S6), `test/core/comments/elementSources.test.ts`, `test/page/flowchartElementsInChromium.test.ts` and `test/page/diagramTypesInChromium.test.ts` (S7), `test/session/diagramFileComments.test.ts` (S8).
 - Criteria: The element of each row; no read changes the document.
 - Detail: Elements are listed for the Mermaid types of S7 and the PlantUML types of S9 alone. In a flowchart, the text of a box is what follows its id at the last place that gives the drawn label, or its id alone; of an arrow, the link between its ends without its id; of a subgraph, the title after its id, else what follows `subgraph`. In the other types, the text of a box is what gives its drawn label, without its id (`as Alice`, `: Waiting`), else its id at its first mention; of an arrow, its label with the colon, else the link between its ends, cardinalities included; of a group, its title when written apart from its id, else what follows its keyword.
 

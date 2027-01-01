@@ -1,7 +1,9 @@
 /**
  * The elements of a PlantUML sequence diagram as its source writes them: the participants (boxes),
  * declared or only named, the messages (arrows) and the `box` frames with a title or a colour
- * (subgraphs). Notes, `alt` and other frames, activation bars and `return` are not elements.
+ * (subgraphs). Notes, `alt` and other frames, activation bars and `return` are not elements. Of the
+ * pages after a `newpage`, the first page draws the participants and the frames: their participants
+ * are elements too, their messages and frames are not.
  *
  * Pure module with no host API, no DOM and no parser. Each line is read a bounded number of times.
  */
@@ -50,6 +52,8 @@ interface Participant {
   row: number;
   first: Written;
   label?: { span: Span; quoted: Span };
+  /** First written on a page after the first. */
+  later: boolean;
 }
 
 interface Box {
@@ -58,6 +62,7 @@ interface Box {
   span?: Span;
   quoted: Span;
   participants: string[];
+  later: boolean;
 }
 
 interface Sent {
@@ -112,11 +117,13 @@ class Sequence {
   readonly messages: Sent[] = [];
   readonly boxes: Box[] = [];
   private readonly open: Box[] = [];
+  /** Whether the line read stands after the first page. */
+  private later = false;
 
   mention(written: Written, row: number): Participant {
     let participant = this.participants.get(written.text);
     if (!participant) {
-      participant = { id: written.text, row, first: written };
+      participant = { id: written.text, row, first: written, later: this.later };
       this.participants.set(written.text, participant);
     }
     return participant;
@@ -184,7 +191,8 @@ class Sequence {
     }
     const known = this.participants.has(id.text);
     const participant = this.mention(id, line.row);
-    if (label) participant.label = { span: label, quoted };
+    // A later page changes nothing of a participant the first page writes.
+    if (label && (participant.later || !this.later)) participant.label = { span: label, quoted };
     if (!known) this.open[this.open.length - 1]?.participants.push(participant.id);
     return multiline ? closing(lines, index + 1, /\]$/u) : index;
   }
@@ -203,7 +211,7 @@ class Sequence {
     if (!rest) return false;
     const { title, written } = rest;
     const span: Span | undefined = written && [line.from + written.at, line.from + written.at + written.text.length];
-    const box: Box = { row: line.row, title, ...(span ? { span } : {}), quoted: [line.from, line.to], participants: [] };
+    const box: Box = { row: line.row, title, ...(span ? { span } : {}), quoted: [line.from, line.to], participants: [], later: this.later };
     this.boxes.push(box);
     this.open.push(box);
     return true;
@@ -226,6 +234,35 @@ class Sequence {
       const span: Span = [from, from + text.length];
       this.mention({ text, span, whole: quoted ? [from - 1, from + text.length + 1] : span }, row);
     }
+  }
+
+  /** Whether every line is a sequence statement, each then kept. */
+  read(lines: readonly PlantUmlLine[]): boolean {
+    for (let index = 0; index < lines.length; index += 1) {
+      const last = statement(this, lines, index);
+      if (last === undefined) return false;
+      index = last;
+    }
+    return true;
+  }
+
+  /** Reads the pages after the first, which add nothing when one of their lines cannot be read. */
+  readLater(lines: readonly PlantUmlLine[]): void {
+    const [participants, messages, boxes] = [this.participants.size, this.messages.length, this.boxes.length];
+    const members = this.boxes.map((box) => box.participants.length);
+    this.later = true;
+    let read = false;
+    try {
+      read = this.read(lines);
+    } catch (error) {
+      if (error !== UNREADABLE) throw error;
+    }
+    // The first page does not draw the messages of the others.
+    this.messages.length = messages;
+    if (read) return;
+    for (const id of [...this.participants.keys()].slice(participants)) this.participants.delete(id);
+    this.boxes.length = boxes;
+    members.forEach((length, index) => { this.boxes[index]!.participants.length = length; });
   }
 }
 
@@ -253,33 +290,32 @@ function statement(sequence: Sequence, lines: readonly PlantUmlLine[], index: nu
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-088
 /** The elements of a sequence diagram, else `undefined` when a line is no sequence statement. */
-export function readSequenceLines(source: string, { lines, macros }: PlantUmlLines): PlantUmlReading | undefined {
+export function readSequenceLines(source: string, { lines, macros, branched, later }: PlantUmlLines): PlantUmlReading | undefined {
   const sequence = new Sequence();
-  for (let index = 0; index < lines.length; index += 1) {
-    const last = statement(sequence, lines, index);
-    if (last === undefined) return undefined;
-    index = last;
-  }
-  const computed = (...texts: string[]): boolean => texts.some((text) => isComputed(text, macros));
+  if (!sequence.read(lines)) return undefined;
+  if (later) sequence.readLater(later.lines);
+  const computed = (texts: string[], defined = macros): boolean => texts.some((text) => isComputed(text, defined));
   const found: Found[] = [];
   const boxes: PlantUmlBox[] = [];
-  for (const { id, row, first, label } of sequence.participants.values()) {
+  for (const participant of sequence.participants.values()) {
+    const { id, row, first, label } = participant;
     const span = label?.span ?? first.span;
-    if (computed(id, source.slice(...span))) continue;
+    if (computed([id, source.slice(...span)], participant.later ? later!.macros : macros)) continue;
     const element = `box:${id}`;
     found.push({ element: "box", id, name: element, span, quoted: label?.quoted ?? first.whole });
-    boxes.push({ name: element, path: id, row });
+    boxes.push({ name: element, path: id, row, ...(participant.later ? { later: true as const } : {}) });
   }
   const messages: PlantUmlMessage[] = sequence.messages.map(({ row, from, to, span, quoted, ends, label }, index) => {
-    if (computed(label)) return { row, ends };
-    if (computed(from, to)) return { row, ends, label };
+    const drawn = { row, ends, ...(branched.has(row) ? { branch: true as const } : {}) };
+    if (computed([label])) return drawn;
+    if (computed([from, to])) return { ...drawn, label };
     const element = `message:${index}`;
     found.push({ element: "arrow", from, to, name: element, span, quoted });
-    return { name: element, row, ends, label };
+    return { name: element, ...drawn, label };
   });
   const frames: PlantUmlFrame[] = [];
-  sequence.boxes.forEach(({ title, span, quoted, participants }, index) => {
-    const element = span && !computed(source.slice(...span)) ? `frame:${index}` : undefined;
+  sequence.boxes.forEach(({ title, span, quoted, participants, later: unlisted }, index) => {
+    const element = span && !unlisted && !computed([source.slice(...span)]) ? `frame:${index}` : undefined;
     if (element !== undefined) found.push({ element: "subgraph", name: element, span: span!, quoted });
     if (participants.length > 0) frames.push({ ...(element === undefined ? {} : { name: element }), title, participants });
   });

@@ -312,3 +312,34 @@ test("CR 733 C14: no copy and no HTML export holds the outline of a pick or the 
     assert.equal(after.copy, before.copy);
     assert.equal(after.file, before.file);
   });
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-089#S5
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-088#S9
+test("CR 763 C15: a participant that a later page first writes takes a comment, highlighted again after an edit elsewhere",
+  { timeout: 8 * TIMEOUT_MS }, async (t) => {
+    const source = uml("participant A", "A -> B : one", "newpage", "participant \"Depot\" as C", "C -> A : two");
+    let thread = "";
+    let target: ReturnType<typeof diagramTargetOf> | undefined;
+    await inHost(t, lines("# Review", "", fenced(source), "", "After.", ""), {}, 1, async (page, shown) => {
+      const part = await drawn(shown, 0, head("C"));
+      await hover(page, shown, part.middle);
+      assert.equal(await shown.getAttribute(HOVER, "data-okf-comment-pick-outline"), "box");
+      thread = await comment(page, shown, part, "button", "Depot", 1, new Set());
+      await stands(shown, highlight(thread), await measure(shown, 0, head("C")), "the highlight of the new thread");
+      assert.match(await changed(page, shown, 1), /<target kind="diagram" diagram="1" element="box" id="C"/u);
+      target = diagramTargetOf(readDiagram(source, "plantuml")!.elements.find(({ id }) => id === "C")!, 1);
+    });
+    if (!target) return;
+    // Lines added above the participant, on the first page and before it.
+    const edited = uml("participant A", "participant B", "A -> B : one", "B -> A : back", "newpage", "participant \"Depot\" as C", "C -> A : two");
+    const id = "t_7a6b5c4d";
+    const block = serializeThreadBlock(id, false,
+      [{ id: "c_4d5c6b7a", author: "Ada", createdAt: "2027-01-01T10:00:00.000Z", body: "Stored before" }], "\n", target);
+    const document = lines("# Review", "", markerText(id, "start"), "", fenced(edited), "", markerText(id, "end"), "", block, "");
+    await inHost(t, document, {}, 1, async (page, shown) => {
+      await shown.waitForSelector(highlight(id), { timeout: TIMEOUT_MS });
+      await stands(shown, highlight(id), await measure(shown, 0, head("C")), "the highlight after the edit");
+      await click(page, shown, (await drawn(shown, 0, head("C"))).middle);
+      await opens(shown, "Stored before");
+    });
+  });

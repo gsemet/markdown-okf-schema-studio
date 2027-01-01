@@ -31,16 +31,22 @@ scenarios:
   title: Results of an older render stage are dropped
 - id: S7
   title: Results wait for an open block edit
+- id: S8
+  title: The page gets the line numbers in doubt and no included text
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/comments/plantUmlDoubt.ts
 - src/core/render/plantUmlRenderer.ts
 - src/session/features/plantUml.ts
 tested_in_files:
+- test/core/comments/plantUmlGaps.test.ts
+- test/core/export/htmlExport.test.ts
 - test/core/preview/contentPatch.test.ts
 - test/core/render/diagReq.jar.requirements.test.ts
 - test/core/render/diagramFileJar.test.ts
+- test/core/render/plantUmlDoubtedRows.test.ts
 - test/core/render/plantUmlRenderer.test.ts
 - test/core/state/editLock.test.ts
 - test/session/diagReq.plantuml.requirements.test.ts
@@ -103,6 +109,13 @@ When the JAR pipeline finishes the diagrams of the current render, Markdown OKF 
 - THEN they are held and the editor stays open
 - AND when the edit ends the held results are applied, the latest one winning
 
+### Scenario S8 (refusal): The page gets the line numbers in doubt and no included text
+- GIVEN a diagram that includes a file of the workspace, drawn by a JAR or a command
+- WHEN its result is injected
+- THEN when the host read every included text, its diagram element carries the numbers of the lines in doubt (SwRS-MDOKFSTUDIO-REVIEW-089 S6) and no text, name or path of an included file
+- AND when one include read no file (the standard library, a URL, a missing file, an archive), or the diagram has no include, the element carries no such numbers
+- AND the HTML export holds none of them
+
 ### Verification notes
 - Method: test/core/render/diagReq.jar.requirements.test.ts `JAR results come back in document order with the source line of their diagram` and `one failing JAR diagram leaves the pictures of the other diagrams intact` (order, single failure, all fail).
 - Method: test/core/render/plantUmlRenderer.test.ts (renders PlantUML through the configured external JAR and injects an image; image or message plus state).
@@ -110,8 +123,9 @@ When the JAR pipeline finishes the diagrams of the current render, Markdown OKF 
 - Method: test/session/diagReq.plantuml.requirements.test.ts `JAR results of a render that is no longer the current one are dropped` (older render stage).
 - Method: test/core/state/editLock.test.ts (deferred plantuml work, latest wins; open editor and editor closed).
 - Method: test/visual/scenarioDefinitions1.ts, visual scenarios diagrams v04 and v05 (light and dark loaded picture).
+- Method: test/core/render/plantUmlDoubtedRows.test.ts (the numbers, and nothing of an included file; no numbers without an include or when one read no file), test/core/comments/plantUmlGaps.test.ts `CR 763 C4` (numbers only) and test/core/export/htmlExport.test.ts `CR 763 C4` (not exported).
 - Criteria: Document order is preserved, failures are isolated, only the current stage is updated, an image or a message plus state is shown, and work is deferred while editing.
-- Detail: the image takes the alt text of the diagram (default "PlantUML diagram"), its width and a data URI of the SVG, with the state rendered; an error is a paragraph of the classes myst-plantuml-error and myst-diagram-error with the state error or unavailable.
+- Detail: the image takes the alt text of the diagram (default "PlantUML diagram"), its width and a data URI of the SVG, with the state rendered; an error is a paragraph of the classes myst-plantuml-error and myst-diagram-error with the state error or unavailable. The numbers of S8 are the attribute `data-plantuml-doubted-rows`: `ROW` for a line in doubt as a whole, `ROW.PLACE` for one of the names the diagram writes on that line, `PLACE` being its place among those names, sorted; the lines are counted as the engine counts them. A line number alone would put in doubt every element of a line, where an included text names one of them only.
 
 ### Known issues
 - Known issue: When the injected page equals the current one and there are no warnings, nothing is done.
