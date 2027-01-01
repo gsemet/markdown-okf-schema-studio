@@ -6,9 +6,10 @@
     "@vscode/vsce": "4.1.1",
     "ovsx": "1.5.0"
   },
-  "//overrides": "Copied from the root package.json. @azure/msal-node: GHSA-xcx6-jx8p-x3h5 (@azure/identity, under vsce, asks for a line below the fixed 7.1.0). qs: GHSA-6pq8-jhm2-2vcw (fixed in 6.17.0).",
+  "//overrides": "Copied from the root package.json. @azure/msal-node: GHSA-xcx6-jx8p-x3h5 (@azure/identity, under vsce, asks for a line below the fixed 7.1.0). qs: GHSA-6pq8-jhm2-2vcw (fixed in 6.17.0). minimatch is copied from the root because @vscode/vsce asks for the 10 line.",
   "overrides": {
     "@azure/msal-node": ">=7.1.0",
+    "minimatch": "^11.0.33",
     "qs": ">=6.17.0"
   }
 }

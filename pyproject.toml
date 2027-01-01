@@ -44,6 +44,9 @@ constraint-dependencies = [
   "soupsieve>=2.9.0",
   "urllib3>=2.8.0",
 ]
+# Override of what a parent asks for: docutils. sphinx 9.1.1, the newest for Python 3.12, asks for
+# <0.23. The bound <0.24 is what myst-parser 5.2.1 and sphinx 9.2.0 accept.
+override-dependencies = ["docutils>=0.23.2,<0.24"]
 conflicts = [[{ group = "security" }, { group = "plugin-scanner" }]]
 
 [[tool.uv.index]]

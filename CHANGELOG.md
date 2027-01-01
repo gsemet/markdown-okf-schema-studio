@@ -3,6 +3,7 @@
 ## Unreleased
 
 - chore: Vega charts are now rendered with Vega 6.4.6 and vega-interpreter 2.3.6 (CR-759 update-vega-to-6-4-6)
+- chore: math is now rendered with KaTeX 0.19.8 (CR-758 update-the-dependencies-dependabot-canno)
 
 ## 1.19.0 - 2026-12-31
 
