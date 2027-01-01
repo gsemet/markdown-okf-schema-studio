@@ -26,10 +26,12 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/render/fastMystToHtml.ts
 - src/core/render/mystEngine.ts
 tested_in_files:
 - test/core/render/mystFeatures.test.ts
 - test/core/render/mystPaletteRendering.test.ts
+- test/core/render/nestedTargets.test.ts
 - test/visual/scenarioAssertions.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -56,6 +58,8 @@ When prose holds a footnote reference with its definition, Markdown OKF Studio S
 
 - Method: test/core/render/mystFeatures.test.ts ("a footnote reference with no definition invents no footnote text and the render succeeds": unit test on the render pipeline output).
 - Method: test/core/render/mystPaletteRendering.test.ts (a footnote inserted by the edition palette renders a reference and a definition: unit test on the render pipeline output).
+- Method: test/core/render/nestedTargets.test.ts (a label in a footnote never hides the footnote).
+- Details: a `(label)=` line inside a footnote never hides the footnote or its text, whatever follows it.
 - Criteria: Footnote reference and definition elements are present for defined notes and none is invented for an undefined reference.
 
 ### Related requirements

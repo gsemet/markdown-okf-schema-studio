@@ -2,6 +2,7 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
 import { renderMyst } from "../../../src/core/render/mystRenderer";
+import { withLongerFences } from "../../../src/page/modules/editActionHelpers";
 import { createEditActions } from "../../../src/page/modules/editActions";
 import { createMarkdownTableTools } from "../../../src/page/modules/markdownTable";
 
@@ -23,7 +24,7 @@ function apply(id: string, value: string, start: number, end: number, arg?: stri
   const edit = registry.byId.get(id)!.apply({
     value, selectionStart: start, selectionEnd: end, scope: "block", ...(arg === undefined ? {} : { arg }),
   });
-  assert.ok(edit, id);
+  assert.ok(edit, `${id} ${JSON.stringify(value)}`);
   const result = value.slice(0, edit.start) + edit.text + value.slice(edit.end);
   return { edit, result, selected: result.slice(edit.selectionStart, edit.selectionEnd) };
 }
@@ -142,7 +143,6 @@ test("after a heading with the caret in it, and after a paragraph inside a direc
     "Title\n=|==§\ntext",
     "a: 1\nb|: 2\n---§\n\ntext",
     ":::{note}\none t|wo§\n:::",
-    "```{note}\none t|wo§\n```",
   );
 });
 
@@ -418,7 +418,6 @@ test("a comment line, a rule, a break and the front matter are not cut either", 
 test("a directive with a Markdown body is written in, and left from its opening, option and closing lines", () => {
   assertPlaces(
     ":::{note}\n- one t|wo\n- three§\n:::",
-    "```{note}\n> qu|ote§\n```",
     "::::{note}\n:::{tip}\nte|xt§\n:::\n::::",
     ":::{no|te}\n- one\n:::§",
     ":::{note}\n:class: |tip\ntext\n:::§",
@@ -549,7 +548,7 @@ test("a `(label)=` line directly under a block is no line of it: the sample goes
   // In a directive too, and with a table action or the caret in the text below the label.
   assertAfterBlock(HELPERS, ":::{note}\n- one t|wo", "\n(x)=\n# Head\n:::\n");
   assertAfterBlock(HELPERS, ":::{note}\n| a |\n| - |\n| b‸b |", "\n(x)=\n# Head\n:::\n");
-  assertAfterBlock([["table", "2x2"], ["htmlTable"], ["tableCaption"]], "| a | c |\n| - | - |\n| b‸b | d |", "\n(x)=\n# Head\n");
+  assertAfterBlock([["table", "2x2"]], "| a | c |\n| - | - |\n| b‸b | d |", "\n(x)=\n# Head\n");
   assertPlaces("| a |\n| - |\n| b |\n(x|)=\n# Head§", "| a |\n| - |\n| b |\n(x)=\nfo|o§");
 });
 
@@ -584,4 +583,217 @@ test("a `(label)=` line that ends a list item or a quote labels nothing after it
     "> (a|)=§\n\nfoo",
     "- item\n\n  (a)=\n\n|foo",
   );
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("a line that only looks like a label is ordinary text", () => {
+  assertPlaces("- a|a\n(x y)=\nZed.§", "Term\n: de|f\n(x y)=§\n# Head", "(x |y)=§\n# Head");
+  for (const line of ["(x y)=", "(x, y)=", "(été)=", "()=", `(${"a".repeat(101)})=`, "(a)= text"]) {
+    assertPlaces(`- one t|wo\n${line}§\n# Head`, `> one t|wo\n${line}§\n# Head`, `| a |\n| - |\n| b‸b |\n${line}§\n# Head`);
+  }
+});
+
+const ONE = "| a |\n| - |\n| b |";
+const TWO = "| a | c |\n| - | - |\n| b | d |";
+const inCell = (value: string): number => value.indexOf("| b") + 2;
+const plain = async (source: string): Promise<string> =>
+  (await renderMyst(source)).html.replace(/ data-[a-z-]+="[^"]*"/gu, "");
+const htmlOf = (table: string): string => apply("htmlTable", table, inCell(table), inCell(table)).result;
+
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-017#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S1
+test("HTML table and Table with caption take the table only, and the label still names the heading", async () => {
+  for (const table of [ONE, TWO]) {
+    const below = "(x)=\n# Head\n";
+    const value = `${table}\n${below}`;
+    const converted = apply("htmlTable", value, inCell(value), inCell(value)).result;
+    assert.equal(converted, `${htmlOf(table)}\n\n${below}`);
+    const captioned = apply("tableCaption", value, inCell(value), inCell(value)).result;
+    assert.equal(captioned, `:::{table} Caption\n\n${table}\n:::\n${below}`);
+    for (const result of [converted, captioned]) assert.match(await plain(result), /<h1[^>]* id="x"/u);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-017#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S1
+test("a line of text under a table of two columns is a row of the converted and the captioned table", () => {
+  for (const line of ["plain text", "| short |"]) {
+    const value = `${TWO}\n${line}\n`;
+    const converted = apply("htmlTable", value, inCell(value), inCell(value)).result;
+    assert.equal(converted.split("<table>").length, 2, line);
+    assert.equal(converted.split("<tr>").length - 1, 3, line);
+    assert.match(converted, /<td>(?:plain text|short)<\/td>\n\s*<td><\/td>/u, line);
+    assert.equal(apply("tableCaption", value, inCell(value), inCell(value)).result,
+      `:::{table} Caption\n\n${TWO}\n${line}\n:::\n`, line);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-017#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S1
+test("a table indented in a definition is converted and captioned whole", () => {
+  for (const lead of ["Term\n: text\n\n", "- Term\n  : text\n\n"]) {
+    const indent = " ".repeat(lead.startsWith("-") ? 6 : 4);
+    const table = TWO.replace(/^/gmu, indent);
+    const value = `${lead}${table}\n`;
+    const converted = apply("htmlTable", value, inCell(value), inCell(value)).result;
+    assert.ok(converted.startsWith(`${lead}${indent}<table>`), converted);
+    assert.equal(converted.split("<table>").length, 2, lead);
+    assert.match(converted, /<td>d<\/td>/u, lead);
+    assert.ok(apply("tableCaption", value, inCell(value), inCell(value)).result
+      .includes(`{table} Caption\n\n${table}\n${indent}:::`), lead);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-016#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S1
+test("a table in a definition, a list item or a footnote ends where the indent drops, as in the preview", async () => {
+  const rows = (html: string): number => /<tbody>[\s\S]*?<\/tbody>/u.exec(html)![0].split("<tr>").length - 1;
+  // The text above the table and the indent of the table.
+  const cases: ReadonlyArray<readonly [string, number]> = [
+    ["Term\n: text\n\n", 2], ["Term\n: text\n\n", 4], ["Term\n:  text\n\n", 3], ["Term\n~ text\n", 2],
+    ["Term\n: text\nlazy\n\n  more\n\n", 5], ["- Term\n  : text\n\n", 4], ["r[^1]\n\n[^1]: Term\n    : text\n\n", 6],
+    ["- x\n\n", 2], ["r[^1]\n\n[^1]: n\n\n", 4], ["Term\n: text\n\nPara\n\n", 2], ["", 2],
+  ];
+  for (const [lead, indent] of cases) {
+    const table = ONE.replace(/^/gmu, " ".repeat(indent));
+    for (let under = 0; under <= indent; under += 1) {
+      const value = `${lead}${table}\n${" ".repeat(under)}after\n`;
+      const ends = rows(await plain(value)) === 1;
+      const converted = apply("htmlTable", value, inCell(value), inCell(value)).result;
+      assert.equal(rows(converted.includes("<tbody>") ? converted : ""), ends ? 1 : 2, JSON.stringify(value));
+    }
+  }
+});
+
+// Each line, under a table of one column, ends it in the preview or is a row of it.
+const ENDING: readonly string[] = [
+  "(x)=", "# Head", "> quote", "% comment", "+++", "+ + +", "```", "~~~", "```python", ":::", ":::{note}", "***", "---",
+  "___", "- item", "* item", "+ item", "1. item", "7) item", "-", "2.", "<div>", "<!-- c -->", "<hr>", "<script>",
+  "\\begin{align}\na\n\\end{align}", "    code",
+];
+const ROWS: readonly string[] = [
+  "plain text", "$$", "[^1]: note", "[r]: u", "<span>", "<br>", ": definition", "#hash", "-1", "(x y)=",
+  "\\begin{align}", "``` a`b",
+];
+
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-016#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S1
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-022#S1
+test("the table actions end a table at each line the preview ends it at, and at no other", async () => {
+  for (const [line, ends] of [...ENDING.map((line) => [line, true] as const), ...ROWS.map((line) => [line, false] as const)]) {
+    const value = `${ONE}\n${line}\n`;
+    const body = /<tbody>[\s\S]*?<\/tbody>/u.exec(await plain(value))![0];
+    assert.equal(body.split("<tr>").length - 1 === 1, ends, `preview of ${JSON.stringify(line)}`);
+    const converted = apply("htmlTable", value, inCell(value), inCell(value)).result;
+    if (ends) assert.equal(converted, `${htmlOf(ONE)}\n\n${line}\n`, line);
+    else assert.equal(converted.split("<tr>").length - 1, 3, line);
+    const listed = apply("listTable", value, inCell(value), inCell(value)).result;
+    assert.equal(listed.endsWith(`\n${line}\n`), ends, `convert ${JSON.stringify(line)}`);
+    // Column alignment acts only with the caret in a row of the table.
+    const below = value.indexOf(line, ONE.length) + 1;
+    const aligned = registry.byId.get("columnAlign")!.apply(
+      { value, selectionStart: below, selectionEnd: below, scope: "block", arg: "left" });
+    assert.equal(aligned === undefined, ends, `align ${JSON.stringify(line)}`);
+  }
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-018#S1
+test("a table ends where its directive or its list item ends", () => {
+  const note = `:::{note}\n${ONE}\n:::\n`;
+  assert.equal(apply("htmlTable", note, inCell(note), inCell(note)).result, `:::{note}\n${htmlOf(ONE)}\n\n:::\n`);
+  const item = "- x\n\n  | a |\n  | - |\n  | b |\nc\n";
+  assert.match(apply("htmlTable", item, inCell(item), inCell(item)).result, /<\/table>\n\nc\n$/u);
+});
+
+/** The first text the preview shows from the element whose id is `id`. */
+const namedBy = async (source: string, id: string): Promise<string> => {
+  const html = await plain(source);
+  const at = html.indexOf(`id="${id}"`);
+  assert.ok(at >= 0, `${id} in ${JSON.stringify(source)}`);
+  return html.slice(html.lastIndexOf("<", at)).replace(/<[^>]*>/gu, "").trim().split("\n")[0]!;
+};
+
+/** The sample goes at `§` and the label `id` names the same block as before it. */
+async function assertKeeps(marked: string, id: string): Promise<void> {
+  assertPlaces(marked);
+  const value = marked.replace(/[|§]/gu, "");
+  const caret = marked.indexOf("|");
+  for (const [action, arg] of HELPERS) {
+    const { result } = apply(action, value, caret, caret, arg);
+    assert.equal(await namedBy(result, id), await namedBy(value, id), `${action} on ${JSON.stringify(marked)}`);
+  }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("a reference definition on several lines is passed over whole under a `(label)=` line", async () => {
+  await assertKeeps('(a|)=\n[r]:\n  http://u\n  "t"\n# T§', "a");
+  await assertKeeps("(a)=\n[r]: u\n  'ti|t'\n# T§", "a");
+  await assertKeeps("(a)=\n[r]:\nhttp|://u\n\npara§", "a");
+  // A line after the address that is no title is the paragraph the label names.
+  assertPlaces("(a|)=\n[r]: u\n'no' title§\n\nnext");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("with footnotes directly under a list, the sample goes after them and before what follows", async () => {
+  const end = "\n\nr[^1]";
+  await assertKeeps(`- a|a\n[^1]: n§\n  (x)=\n\nZed.${end}`, "x");
+  await assertKeeps(`- a|a\n[^1]: n§\n  (x)=\n- b\n\nZed.${end}`, "x");
+  await assertKeeps(`- a|a\n[^1]: n§\n- b\n\n(x)=\n\nZed.${end}`, "x");
+  await assertKeeps(`- a|a\n[^1]: n§\n- b\n  (x)=\n\nZed.${end}`, "x");
+  await assertKeeps(`- a|a\n  (x)=\n    more\n[^1]: n§\n\nZed.${end}`, "x");
+  // Indented into the item, the footnote and the target are its lines: the sample still goes between them.
+  assertPlaces(`- a|a\n  [^1]: n§\n  (x)=\n\nZed.${end}`);
+  assertPlaces("> - a|a\n> [^1]: n§\n\nZed.", "- a|a\n[^1]: n\n[^2]: m\n\n    more§\n\nZed.");
+});
+
+const BODY = ":::{note}\nbody\n:::";
+/** The action with the caret in `body`, in a text followed by a paragraph. */
+async function assertInside(action: Sample, marked: string, fences: (sample: string) => string): Promise<void> {
+  const value = `${marked}\n\nAfter.\n`;
+  const caret = value.indexOf("body") + 2;
+  const alone = apply(action[0], "", 0, 0, action[1]);
+  const { result, selected } = apply(action[0], value, caret, caret, action[1]);
+  assert.equal(result, `${fences(alone.result)}\n\nAfter.\n`, marked);
+  assert.equal(selected, alone.selected, marked);
+  const html = await plain(result);
+  assert.match(html, /<p>After\.<\/p>\s*$/u, marked);
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-096#S1
+test("a sample with the fence of the directive around it lengthens that fence in the same edit", async () => {
+  await assertInside(["admonition", "tip"], BODY, (sample) => `::::{note}\nbody\n\n${sample}\n\n::::`);
+  await assertInside(["mermaid"], "```{note}\nbody\n```", (sample) => `\`\`\`\`{note}\nbody\n\n${sample}\n\n\`\`\`\``);
+  await assertInside(["admonition", "tip"], "::::{note}\n:::{tip}\nbody\n:::\n::::",
+    (sample) => `:::::{note}\n::::{tip}\nbody\n\n${sample}\n\n::::\n:::::`);
+  await assertInside(["mermaid"], BODY, (sample) => `:::{note}\nbody\n\n${sample}\n\n:::`);
+  await assertInside(["mermaid"], "```{note} T\n:class: x\nbody\n```",
+    (sample) => `\`\`\`\`{note} T\n:class: x\nbody\n\n${sample}\n\n\`\`\`\``);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-TABLE-017#S1
+test("Table with caption lengthens the fence of the directive around the table, indented or quoted", () => {
+  const note = `:::{note}\n${ONE}\n:::`;
+  const captioned = apply("tableCaption", note, inCell(note), inCell(note));
+  assert.equal(captioned.result, `::::{note}\n:::{table} Caption\n\n${ONE}\n:::\n::::`);
+  assert.equal(captioned.selected, "Caption");
+  const item = "- item\n\n  :::{note}\n\n  | a |\n  | - |\n  | b |\n  :::";
+  assert.equal(apply("tableCaption", item, inCell(item), inCell(item)).result,
+    "- item\n\n  ::::{note}\n\n  :::{table} Caption\n\n  | a |\n  | - |\n  | b |\n  :::\n  ::::");
+  const quoted = "> :::{note}\n> body\n> :::";
+  const at = quoted.indexOf("body") + 4;
+  const edit = withLongerFences(quoted, { start: at, end: at, text: "\n:::x\n:::", selectionStart: at, selectionEnd: at });
+  assert.equal(quoted.slice(0, edit.start) + edit.text + quoted.slice(edit.end), "> ::::{note}\n> body\n:::x\n:::\n> ::::");
+  assert.equal(edit.selectionStart, at + 1);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-094#S3
+test("in a backtick directive, a diagram goes at the same place and lengthens its fences", () => {
+  for (const body of ["one two", "> quote"]) {
+    const value = `\`\`\`{note}\n${body}\n\`\`\``;
+    const at = value.indexOf(body) + 3;
+    const sample = apply("mermaid", "", 0, 0).result;
+    assert.equal(apply("mermaid", value, at, at).result, `\`\`\`\`{note}\n${body}\n\n${sample}\n\n\`\`\`\``);
+    assertPlace("math", `\`\`\`{note}\n${body.slice(0, 3)}|${body.slice(3)}§\n\`\`\``, "display");
+  }
 });

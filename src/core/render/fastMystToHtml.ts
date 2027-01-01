@@ -251,7 +251,7 @@ function serializeHast(root: HastNode): string {
 
 /**
  * First pass: ensure captions wrap content in a paragraph, propagate `mystTarget` identifiers to
- * their next top-level sibling and drop `mystTarget` nodes, and collect heading depths, containers,
+ * their next sibling and drop `mystTarget` nodes, and collect heading depths, containers,
  * math, headings, links, crossReferences and admonitions in a single traversal.
  */
 function transformTree(tree: MystNode, state: MystHtmlState): void {
@@ -264,8 +264,10 @@ function transformTree(tree: MystNode, state: MystHtmlState): void {
   const admonitions: MystNode[] = [];
   let hasTargets = false;
 
-  // Match `myst-to-html`'s `propagateTargets`: each `mystTarget` propagates to `tree.children[index + 1]`.
-  const rootChildren = tree.children;
+  // Each `mystTarget` propagates to the next child of its own parent. `myst-to-html`'s
+  // `propagateTargets` differs on nested targets: it takes their position to the top-level blocks, so
+  // a label in a footnote, a list item or a quote names an unrelated block, or overwrites the id of the
+  // footnote definition, whose section then disappears. Top-level targets are the same in both.
   const collectAndPrep = (node: MystNode): void => {
     const type = node.type;
     if (type === "caption" && node.children && node.children.length > 0 && node.children[0]!.type !== "paragraph") {
@@ -295,7 +297,10 @@ function transformTree(tree: MystNode, state: MystHtmlState): void {
     for (let index = 0; index < children.length; index += 1) {
       const child = children[index]!;
       if (child.type === "mystTarget") {
-        const nextNode = rootChildren?.[index + 1];
+        // @implements_req SwRS-MDOKFSTUDIO-MYST-010
+        // @implements_req SwRS-MDOKFSTUDIO-GFM-019
+        // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-002
+        const nextNode = children[index + 1];
         const identifier = normalizeIdentifier(child.label);
         if (nextNode && identifier !== undefined) {
           nextNode.identifier = identifier;

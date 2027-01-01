@@ -6,6 +6,8 @@
 - chore: math is now rendered with KaTeX 0.19.8 (CR-758 update-the-dependencies-dependabot-canno)
 - fix: a `$ref` to one definition of another schema file, such as `base.yaml#/$defs/x`, now gives the field that definition, and any number of such references work; a schema that did not validate before can now report problems, and a `#/...` reference written inside another file now reads that file, not the main schema (CR-762 schema-ref-and-reserved-field-bugs)
 - fix: a field named `__proto__` listed in `tooltip_shows_fields` or `preview_shows_fields` now shows with the link, like any other field (CR-762 schema-ref-and-reserved-field-bugs)
+- fix: a `(label)=` line in a footnote no longer makes the footnotes disappear from the preview, and a label nested in a list, quote or directive stays inside it (CR-764 gaps-left-around-sample-insertion-and-la)
+- fix: inserted samples land at the right place around labels, link definitions, footnotes and directive fences, and the table actions leave the lines under a table alone (CR-764 gaps-left-around-sample-insertion-and-la)
 
 ## 1.19.0 - 2026-12-31
 

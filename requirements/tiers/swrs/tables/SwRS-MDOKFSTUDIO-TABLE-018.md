@@ -98,6 +98,7 @@ When a writer runs HTML table, Markdown OKF Studio SHALL replace the pipe table 
 - Method: test/page/modules/tableRowTailActions.test.ts (HTML table gives no edit on a pipe table whose row has a tail).
 - Method: test/page/modules/sampleInsertion.test.ts (the HTML table with the caret in the middle of a paragraph, and with a selection).
 - Details: the indentation of the converted or wrapped table is kept, so a table inside a list item stays inside it (test/page/modules/sampleInsertion.test.ts).
+- Details: the converted table ends where the preview ends it (SwRS-MDOKFSTUDIO-TABLE-022), and a blank line keeps the HTML table apart from a line written directly under it, so that line renders as before. A body row with fewer cells than the header, such as a line of text directly under the table, is converted with empty cells, as the preview shows it. A table indented in a definition is converted whole.
 - Criteria: The replaced range, the exact HTML text for each case, and the inserted text with the selection of Column 1. The button itself belongs to the palette-slash scope.
 
 ### Related requirements

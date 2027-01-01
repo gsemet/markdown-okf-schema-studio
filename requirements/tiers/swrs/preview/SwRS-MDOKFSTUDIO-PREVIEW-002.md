@@ -46,6 +46,7 @@ tested_in_files:
 - test/core/render/alertSourceLines.test.ts
 - test/core/render/fastMystToHtml.test.ts
 - test/core/render/mystFeatures.test.ts
+- test/core/render/nestedTargets.test.ts
 - test/core/render/renderReq.coreRows.requirements.test.ts
 - test/core/render/renderReq.renderingCore.requirements.test.ts
 default_owner_email: gaetan@xeberon.net
@@ -119,6 +120,7 @@ is left out of the body.
 - Method: Unit test "body source lines stay absolute after a four-line frontmatter with LF, CRLF and CR breaks" in test/core/render/renderReq.coreRows.requirements.test.ts (boundary absolute lines: the LF, CRLF and CR rows)
 - Method: Unit test "a lone raw <img> block is a mapped block with a source line" in test/core/render/mystFeatures.test.ts (nominal image-only blocks, refusal raw image without source)
 - Method: Unit tests in test/core/render/alertSourceLines.test.ts (nominal source and end lines of the blocks of a document with GitHub alerts, which are rewritten into longer admonitions before parsing, with and without frontmatter)
+- Details: the preview's HTML writer differs from the `myst-to-html` package in one point: a label gives its id only to the next block of its own parent, never to a block elsewhere in the document (SwRS-MDOKFSTUDIO-MYST-010). The comparison test of the two writers is in test/core/render/fastMystToHtml.test.ts.
 - Criteria: Every mapped block element carries a one-based source line attribute; multi-line blocks expose their full source range and single-line blocks do not exceed it. No frontmatter code block appears in the body and later `---` lines are unchanged. Body source lines equal the absolute file line for every line-break style. Image-only blocks carry source lines; a raw `<img>` without `src` is not rendered.
 - Blocks that carry a source line: paragraph, heading, block quote, list, list item, code block, table, math block, thematic break and definition list.
 

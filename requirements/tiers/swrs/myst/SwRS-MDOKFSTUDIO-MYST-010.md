@@ -33,10 +33,12 @@ annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
+- src/core/render/fastMystToHtml.ts
 - src/core/render/mystInlineTransforms.ts
 tested_in_files:
 - test/core/render/longLineCost.test.ts
 - test/core/render/mystPaletteRendering.test.ts
+- test/core/render/nestedTargets.test.ts
 - test/core/render/scanCost.test.ts
 - test/core/render/scanEquivalence.test.ts
 - test/visual/scenarioDefinitions2.ts
@@ -90,10 +92,13 @@ When a document holds a label line, Markdown OKF Studio SHALL show a faint ancho
 - Method: visual scenario `figure-anchors-${theme}-${mode ?? "theme"}` in test/visual/scenarioDefinitions2.ts (scenarios 1 and 2: icon in the margin, zero-height row)
 - Method: test/core/render/scanCost.test.ts ("CR 686: giving the anchor icons their ids reads no more of each character for 200 labels than for 100": the characters read per character of the page, not a time) and test/core/render/scanEquivalence.test.ts ("an anchor icon gets the id that a search of the whole page for its label gave it") (scenario 5)
 - Method: test/core/render/longLineCost.test.ts counts the nodes read per label before a paragraph, a heading and a list at two numbers of labels, and test/core/render/scanEquivalence.test.ts compares the trees with those of placing each label alone (scenario 6)
+- Method: test/core/render/nestedTargets.test.ts (a label nested in a list item, a quote, a directive or a footnote).
+- Details: a label nested in a block names the next block inside that block. With none, it names no block: the icon keeps the id inside that block.
 - Criteria: Label characters are letters, digits and _ . : -; consecutive labels each get an icon. The icon has role img and aria-label Anchor: name.
 
 ### Known issues
 
+- Known difference: a Sphinx build may attach a label that ends a nested block to a block outside it; the preview does not.
 - Known issue: a label written more than once in a document repeats its id: two such labels before paragraphs give two icons with the same id, and before headings two headings with the same id.
 
 <!-- okf:links:start -->
