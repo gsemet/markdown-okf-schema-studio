@@ -137,6 +137,8 @@ export class RenderingController extends PageDocumentController {
       ...(initialPin ? { initialPin } : {}),
       ...previewBootSettings(configuration),
       themeKind: host.theme.kind,
+      // @implements_req SwRS-MDOKFSTUDIO-EDIT-143
+      ...(host.capabilities.save ? { diagramFileEdit: true } : {}),
       ...(toolbarState ?? {}),
       ...(choices.dismissedWarningBanners.has(stage.activeDocumentIdentity)
         ? { dismissedWarningBanner: choices.dismissedWarningBanners.get(stage.activeDocumentIdentity) }

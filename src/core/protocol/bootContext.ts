@@ -38,6 +38,8 @@ export interface PreviewRuntimeContext extends ScrollContext, Partial<PreviewBoo
   initialViewPreferences?: ViewPreferences;
   /** True when the page offers the Comment button and the reply box (T43); the host always sets it. */
   commentsEnabled?: boolean;
+  /** True when the host saves files: the text of a diagram kept in a `.mmd` file can then be edited. */
+  diagramFileEdit?: boolean;
   /** The name a new inline comment thread starts with (comments.authorName, else the Git user). */
   threadAuthor?: string;
   /** The host's color theme kind (VS Code `ColorThemeKind` numbering). */

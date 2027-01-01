@@ -65,11 +65,12 @@ export const closePages = async (browser: Browser): Promise<void> => {
  * `beside` names an earlier page of this function: the new one renders the same document, in the
  * same folder, with another text. `zoneMarginViewports` is the margin of the page's measured zone (absent:
  * so wide that the zone covers the whole page, which the tests written before the zone expect; 1 is the
- * shipped value).
+ * shipped value). `host` adds to what the page is told at boot, and gives the base URL the built
+ * diagram engines of `out/bundle` are loaded from: the test serves it. Without one no diagram is drawn.
  */
 export async function buildPage(
   markdown: string, properties?: FrontmatterResult, beside?: string, files: Readonly<Record<string, string>> = {},
-  zoneMarginViewports?: number,
+  zoneMarginViewports?: number, host?: { context?: Readonly<Record<string, unknown>>; engines?: string },
 ): Promise<string> {
   const root = beside ? path.dirname(beside) : fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "chromium-page-")));
   if (!beside) roots.push(root);
@@ -85,8 +86,14 @@ export async function buildPage(
     requestId: 1,
     isWorkspaceTrusted: () => true,
   });
-  const assets = fakeAssetResolver({ cspSource: "file:", url: (filePath) => pathToFileURL(filePath).href, extensionRoot: root });
-  const bundle = { ...assets, bundleUri: (...segments: string[]) => (segments[0] === "preview.js" ? assets.bundleUri(...segments) : undefined) };
+  const assets = fakeAssetResolver({
+    cspSource: host?.engines ? `file: ${host.engines}` : "file:", url: (filePath) => pathToFileURL(filePath).href, extensionRoot: root,
+  });
+  const engine = (segments: string[]): string | undefined => host?.engines && `${host.engines}/${segments.join("/")}`;
+  const bundle = {
+    ...assets,
+    bundleUri: (...segments: string[]) => (segments[0] === "preview.js" ? assets.bundleUri(...segments) : engine(segments)),
+  };
   const built = await buildPreviewWebviewHtml(createNodeFileSystem(), rendered.html, root, bundle, {
     activeSourceFile: documentPath,
     documentId: pathToFileURL(documentPath).toString(),
@@ -94,6 +101,7 @@ export async function buildPage(
     requestId: 1,
     previewThemeMode: "current" as const,
     commentsEnabled: true,
+    ...host?.context,
   }, root, properties ? { result: properties, tableEnabled: true } : undefined, 800, [], "builtin", false,
     rendered.htmlChunks ? { chunks: rendered.htmlChunks, blankRunsHtml: rendered.blankRunsHtml ?? "" } : undefined);
   const pagePath = path.join(root, beside ? "next.html" : "page.html");

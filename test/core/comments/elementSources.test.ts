@@ -434,3 +434,12 @@ for (const [what, source, wanted, [was, is], then] of RENAMED) {
     assert.equal(await found(source, wanted, source.replace(new RegExp(`\\b${was}\\b`, "g"), is)), then, source);
   });
 }
+
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-088#S8
+test("CR 765: a byte order mark above a frontmatter leaves the elements and their lines as without it", () => {
+  const flowchart = lines("---", "title: Flow", "---", "flowchart LR", "  A[Stored] -->|sends| B");
+  for (const source of [flowchart, SEQUENCE, lines("", "  ---", "  title: Indented", "  ---", "  flowchart LR", "  A --> B")]) {
+    assert.ok(listed(source)?.length, source);
+    assert.deepEqual(listed(`\uFEFF${source}`), listed(source), source);
+  }
+});

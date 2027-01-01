@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- feat: in VS Code, in reading mode, a double-click on a box or a labelled arrow of a Mermaid diagram kept in a `.mmd` file opens a field to edit its text too: Enter writes it in the file and saves it, the comment threads on the element follow in the document, and undo in the `.mmd` file takes the text back; a file with unsaved changes is not written, and with comments hidden or turned off a click opens the file as before (CR-765 edit-the-text-of-a-diagram-kept-in-a-mmd)
+- fix: a Mermaid `.mmd` file that starts with a byte order mark above a frontmatter gives its elements again, so they can be commented (CR-765 edit-the-text-of-a-diagram-kept-in-a-mmd)
 - chore: Vega charts are now rendered with Vega 6.4.6 and vega-interpreter 2.3.6 (CR-759 update-vega-to-6-4-6)
 - chore: math is now rendered with KaTeX 0.19.8 (CR-758 update-the-dependencies-dependabot-canno)
 - fix: a `$ref` to one definition of another schema file, such as `base.yaml#/$defs/x`, now gives the field that definition, and any number of such references work; a schema that did not validate before can now report problems, and a `#/...` reference written inside another file now reads that file, not the main schema (CR-762 schema-ref-and-reserved-field-bugs)

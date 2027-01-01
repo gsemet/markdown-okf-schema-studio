@@ -19,6 +19,16 @@ Reason: CR-764. A sample could land inside or around the wrong block, a table ac
 - SwRS-MDOKFSTUDIO-EDIT-083, EDIT-127 (proposed): with nothing selected, Code block and a new `{code-block}` directive lengthen the fences of the directives around them.
 - Verification: test/page/modules/sampleInsertion.test.ts, test/page/modules/codeBlockDirective.test.ts and test/core/render/nestedTargets.test.ts.
 
+### The text of a diagram kept in a .mmd file is edited from the preview: SwRS-MDOKFSTUDIO-EDIT-143, EDIT-142 S4, DIAG-036 S3
+
+Reason: CR-765. CR-753 shipped the edit for diagrams written in the document and left `.mmd` files for a change of their own. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-EDIT-143 (proposed): new. A double-click on a box or a labelled arrow of a `.mmd` diagram writes the label in the file, saved at once, in VS Code with comments shown; the threads follow in the document as an undo step of their own.
+- SwRS-MDOKFSTUDIO-EDIT-142 (proposed): S4 drops the `.mmd` case and points to EDIT-143.
+- SwRS-MDOKFSTUDIO-DIAG-036 (proposed): S3 says what a double-click on an element of a `.mmd` diagram does.
+- SwRS-MDOKFSTUDIO-REVIEW-091 keeps its rule: a comment never writes the diagram file.
+- Verification: test/core/comments/diagramTextEdit.test.ts, test/session/diagramFileTextEdit.test.ts, test/page/diagramFileTextEditInChromium.test.ts and test/integration/realInput/diagramTextEdit.ts.
+
 ### The card templates and the requirements chunks stay out of the VSIX: SwRS-MDOKFSTUDIO-DELIV-031 S3 and S4
 
 Reason: CR-761. A unit test leaves two card templates in `out/site-cards/`, and `just preflight` packages the VSIX from the same checkout afterwards, so the package content check refused them and `just preflight` failed. `out/requirements-chunks/` had the same gap. `.vscodeignore` now excludes both folders; the package content allowlist does not change. No approved requirement changes.

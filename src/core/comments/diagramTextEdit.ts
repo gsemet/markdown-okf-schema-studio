@@ -1,11 +1,12 @@
 /**
- * The edits that write a new label on a box or an arrow of a Mermaid diagram of the document (CR 753):
- * the label alone changes, the diagram is read again to check that it names the same elements, and the
- * threads on the element keep it. Nothing here writes.
+ * The edits that write a new label on a box or an arrow of a Mermaid diagram of the document, or of
+ * the `.mmd` file a diagram of the document names: the label alone changes, the diagram is read again
+ * to check that it names the same elements, and the threads on the element keep it. Nothing here writes.
  */
 
 import { STALE_REQUEST } from "../protocol/staleRequest";
 import { applyTextEdits, type EditRefusal, type TextEdit } from "../edits/textEdit";
+import { lfText } from "./codeTarget";
 import { writtenLabel } from "./diagramLabel";
 import { diagramsAt, offsetOf, placedSource } from "./diagramPassage";
 import type { DiagramElement, DiagramListing } from "./diagramSource";
@@ -13,7 +14,8 @@ import { type DiagramTarget, diagramTargetOf, findDiagramTarget, isTargetElement
 import { textLines } from "./followPassage";
 import { planRetarget } from "./inFileFormat";
 import { readThreadSource, readWrittenDiagrams } from "./inFileSource";
-import { lineEnding } from "./inFileThreads";
+import { type DocumentThread, lineEnding } from "./inFileThreads";
+import { withoutByteOrderMark } from "./plantUmlSource";
 import { readDiagram } from "./readDiagram";
 
 export const EMPTY_DIAGRAM_TEXT = "The text cannot be empty.";
@@ -25,6 +27,26 @@ export interface DiagramTextRequest {
   endLine: number;
   target: DiagramTarget;
   text: string;
+}
+
+/** A diagram file a new label is written in. */
+export interface DiagramFile {
+  /** What the document of the file holds now. */
+  text: string;
+  /** The text of the file the page drew its diagram from. */
+  drawn: string;
+  /** The other paths the document names that file by. */
+  sameAs?: readonly string[];
+}
+
+/** Reads the diagram file the document names as `written`; a refusal when it cannot be written. */
+export type DiagramFileReader = (written: string) => Promise<DiagramFile | EditRefusal>;
+
+export interface DiagramTextPlan {
+  /** The edits of the document: the label and the targets of the threads; of a diagram file, the targets alone. */
+  edits: TextEdit[];
+  /** The diagram file the label is written in, for a diagram that names one. */
+  file?: { path: string; edits: TextEdit[] };
 }
 
 /** A diagram source with the label rewritten: what replaces `from` to `to` of the old source. */
@@ -89,16 +111,53 @@ function documentEdit(document: string, diagram: string, place: { first: number;
   return { start, end: start, text: `${lineEnding(document)}${container}${indent}${change.text}` };
 }
 
+/** The rewrite of one label of a diagram, with the diagram before and after it. */
+interface Relabel {
+  before: DiagramListing;
+  after: DiagramListing;
+  /** The place of the element among those drawn. */
+  edited: number;
+  change: Rewrite;
+  /** The source of the diagram as the rewrite leaves it. */
+  next: string;
+}
+
 /**
- * The edits of the targets of the threads of the diagram at `diagramLine`, for the change from
- * `before` to `after`: each thread on the element `edited` takes its new text and positions, and any
- * other thread the change would move away from its element takes that element's.
+ * The rewrite of the diagram `chart` that gives the element of `target` the label `text`:
+ * `undefined` when it already reads so.
  */
-async function retargets(source: string, diagramLine: number, before: DiagramListing, after: DiagramListing, edited: number): Promise<TextEdit[]> {
+function relabel(chart: string, target: DiagramTarget, text: string): Relabel | EditRefusal | undefined {
+  const before = readDiagram(chart);
+  const element = before?.elements.find((candidate) => isTargetElement(candidate, target));
+  if (!before || !element) return { refused: STALE_REQUEST };
+  if (!element.label) return { refused: UNWRITABLE_DIAGRAM_TEXT };
+  if (text === element.label.shown) return undefined;
+  const change = rewrite(chart, element, text);
+  const next = rewritten(chart, change);
+  const after = readDiagram(next);
+  const edited = before.drawn.indexOf(element);
+  const changedLine = next.slice(lineStart(next, change.from), lineEnd(next, change.from + change.text.length + 1));
+  if (!after || !onlyLabel(before, after, edited, text) || DROPPED.test(changedLine)) return { refused: UNWRITABLE_DIAGRAM_TEXT };
+  return { before, after, edited, change, next };
+}
+
+/**
+ * The edits of the targets of the threads of a diagram, for the change of `relabelled`: each thread
+ * on the element edited takes its new text and positions, and any other thread the change would move
+ * away from its element takes that element's. `elementOf` gives the element a thread of that diagram
+ * is about, none for a thread of another one.
+ */
+async function retargets(
+  source: string,
+  elementOf: (thread: DocumentThread) => DiagramElement | undefined,
+  { before, after, edited }: Relabel,
+): Promise<TextEdit[]> {
   const { threads } = await readThreadSource(source);
   return threads.flatMap((thread): TextEdit[] => {
-    const { target, element } = thread;
-    if (target?.kind !== "diagram" || !element || thread.diagramLine !== diagramLine) return [];
+    const { target } = thread;
+    if (target?.kind !== "diagram") return [];
+    const element = elementOf(thread);
+    if (!element) return [];
     const stored = diagramTargetOf(element, 1);
     const index = before.drawn.findIndex((one) => isTargetElement(one, stored));
     const now = after.drawn[index];
@@ -107,13 +166,56 @@ async function retargets(source: string, diagramLine: number, before: DiagramLis
   });
 }
 
-// @implements_req SwRS-MDOKFSTUDIO-EDIT-142
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-143
 /**
- * The edits that give the element of `request` its new label in `source`: none when the label already
- * reads so. A refusal when the diagram is not the one the page showed, or when the text cannot be
- * written so that the diagram names the same elements and draws the text as typed.
+ * The edits of a new label in the diagram file the document names as `written`: the file must still
+ * hold the text the page drew, and what changes in it is the label alone, its byte order mark and its
+ * line endings kept. The threads of the document on that file keep their element.
  */
-export async function planDiagramText(source: string, request: DiagramTextRequest): Promise<{ edits: TextEdit[] } | EditRefusal> {
+async function planFileText(
+  source: string,
+  written: string,
+  target: DiagramTarget,
+  text: string,
+  readFile: DiagramFileReader,
+): Promise<DiagramTextPlan | EditRefusal> {
+  const file = await readFile(written);
+  if ("refused" in file) return file;
+  const held = withoutByteOrderMark(file.text);
+  if (lfText(held) !== lfText(withoutByteOrderMark(file.drawn))) return { refused: STALE_REQUEST };
+  // The columns of the page count the byte order mark of the drawn text, which a host may not keep.
+  const chart = lfText(file.drawn);
+  const relabelled = relabel(chart, target, text);
+  if (!relabelled) return { edits: [], file: { path: written, edits: [] } };
+  if ("refused" in relabelled) return relabelled;
+  const mark = chart.slice(0, chart.length - withoutByteOrderMark(chart).length);
+  const marked = mark + held;
+  const place = { first: 0, indents: textLines(marked).lines.map(() => 0) };
+  const change = documentEdit(marked, chart, place, relabelled.change);
+  const shift = file.text.length - marked.length;
+  const edit = { start: change.start + shift, end: change.end + shift, text: change.text };
+  if (lfText(withoutByteOrderMark(applyTextEdits(file.text, [edit]))) !== withoutByteOrderMark(relabelled.next)) {
+    return { refused: UNWRITABLE_DIAGRAM_TEXT };
+  }
+  const names = new Set([written, ...file.sameAs ?? []]);
+  const edits = await retargets(source, (thread) => !thread.reason && names.has(thread.diagramFile!)
+    ? findDiagramTarget(relabelled.before, thread.target as DiagramTarget) : undefined, relabelled);
+  return { edits, file: { path: written, edits: [edit] } };
+}
+
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-142
+// @implements_req SwRS-MDOKFSTUDIO-EDIT-143
+/**
+ * The edits that give the element of `request` its new label in `source`, or in the diagram file its
+ * diagram names, which `readFile` reads (without it such a diagram is not edited): none when the label
+ * already reads so. A refusal when the diagram is not the one the page showed, or when the text cannot
+ * be written so that the diagram names the same elements and draws the text as typed.
+ */
+export async function planDiagramText(
+  source: string,
+  request: DiagramTextRequest,
+  readFile?: DiagramFileReader,
+): Promise<DiagramTextPlan | EditRefusal> {
   const text = request.text.trim();
   if (!text) return { refused: EMPTY_DIAGRAM_TEXT };
   if (/[\r\n]/.test(text)) return { refused: UNWRITABLE_DIAGRAM_TEXT };
@@ -121,20 +223,19 @@ export async function planDiagramText(source: string, request: DiagramTextReques
   const { own, element: around } = diagramsAt(await readWrittenDiagrams(source, true), { kind: "block", line, endLine });
   // A diagram these lines do not write, such as one an include brings, is not edited here.
   const picked = own.length === 1 ? own[0] : around[target.diagram - 1];
-  const diagram = picked && own.includes(picked) && picked.kind === "mermaid" && picked.file === undefined ? picked : undefined;
-  const chart = diagram && readDiagram(diagram.source);
-  const element = chart?.elements.find((candidate) => isTargetElement(candidate, target));
-  const place = element && placedSource(textLines(source), diagram!.source.split("\n"), diagram!.line);
-  if (!diagram || !chart || !element || !place) return { refused: STALE_REQUEST };
-  if (!element.label) return { refused: UNWRITABLE_DIAGRAM_TEXT };
-  if (text === element.label.shown) return { edits: [] };
-  const change = rewrite(diagram.source, element, text);
-  const next = rewritten(diagram.source, change);
-  const now = readDiagram(next);
-  const edited = chart.drawn.indexOf(element);
-  const changedLine = next.slice(lineStart(next, change.from), lineEnd(next, change.from + change.text.length + 1));
-  if (!now || !onlyLabel(chart, now, edited, text) || DROPPED.test(changedLine)) return { refused: UNWRITABLE_DIAGRAM_TEXT };
-  const edits = [documentEdit(source, diagram.source, place, change), ...await retargets(source, diagram.line, chart, now, edited)];
+  const diagram = picked && own.includes(picked) && picked.kind === "mermaid" ? picked : undefined;
+  if (diagram?.file !== undefined && readFile) return planFileText(source, diagram.file, target, text, readFile);
+  const place = diagram && diagram.file === undefined
+    ? placedSource(textLines(source), diagram.source.split("\n"), diagram.line) : undefined;
+  if (!diagram || !place) return { refused: STALE_REQUEST };
+  const relabelled = relabel(diagram.source, target, text);
+  if (!relabelled) return { edits: [] };
+  if ("refused" in relabelled) return relabelled;
+  const { change, next } = relabelled;
+  const edits = [
+    documentEdit(source, diagram.source, place, change),
+    ...await retargets(source, (thread) => thread.diagramLine === diagram.line ? thread.element : undefined, relabelled),
+  ];
   const written = await readWrittenDiagrams(applyTextEdits(source, edits), true);
   // The document must hold the diagram just checked: a label cannot close its fence.
   return written.some((one) => one.line === diagram.line && one.source === next)

@@ -1,4 +1,6 @@
 import * as assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { type Page } from "playwright-core";
 import * as vscode from "vscode";
 
@@ -77,4 +79,69 @@ export async function scenarioDiagramTextEdit(page: Page): Promise<void> {
     await undo(chart("replies", "Review"));
     await undo(DOCUMENT);
   });
+  await diagramFileTextEdit(page);
+}
+
+const FILED = ["# Text", "", "```{mermaid} flow.mmd", "```", ""].join("\n");
+const flow = (box: string): string => `flowchart LR\n  A[${box}] -->|sends| B[Review]\n`;
+
+/**
+ * The text of a box of a diagram kept in `flow.mmd`, edited with a real double-click: the file is
+ * written and saved, the preview draws it, and one undo in the file takes it back. Once with the file
+ * in no editor, then with it open in one.
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-143#S1
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-143#S2
+ */
+async function diagramFileTextEdit(page: Page): Promise<void> {
+  await withDocument("realinput-diagram-file-text-edit", FILED, async (document) => {
+    const file = vscode.Uri.file(path.join(path.dirname(document.uri.fsPath), "flow.mmd"));
+    const saved = (): string => fs.readFileSync(file.fsPath, "utf8").replace(/\r\n/gu, "\n");
+    const count = (selector: string) => withCurrentFrame(page, (frame) => frame.locator(selector).count());
+    const shown = (): boolean => vscode.window.tabGroups.all
+      .some((group) => group.tabs.some((tab) => tab.label === "flow.mmd"));
+    const drawn = async (label: string): Promise<void> => {
+      await waitFor(`the drawing of ${label}`, () => withCurrentFrame(page, (frame) => frame.evaluate((wanted) => {
+        const image = window.document.querySelector<HTMLImageElement>(".myst-diagram[data-render-state=\"rendered\"] img");
+        return !!image && image.complete && image.naturalWidth > 0
+          && !!window.document.querySelector(".myst-diagram-source code")?.textContent?.includes(`A[${wanted}]`);
+      }, label)));
+      await page.waitForTimeout(500);
+    };
+    /** Writes `label` on the first box, which reads `before`, and waits for the file and the drawing. */
+    const write = async (before: string, label: string): Promise<void> => {
+      const box = await withCurrentFrame(page, (frame) => frame.locator(".myst-diagram img").first().boundingBox());
+      assert.ok(box, "the drawing has a box");
+      await page.mouse.dblclick(box.x + box.width * BOX_A, box.y + box.height / 2);
+      await waitFor("the field with the focus", () => withCurrentFrame(page, (frame) => frame.evaluate((selector) =>
+        window.document.activeElement?.matches(selector) === true, INPUT)));
+      assert.equal(await withCurrentFrame(page, (frame) => frame.locator(INPUT).inputValue()), before);
+      await page.keyboard.type(label);
+      await page.keyboard.press("Enter");
+      await waitFor("the new text saved in the file", () => saved() === flow(label));
+      await waitFor("the field to close", async () => await count(INPUT) === 0);
+      await drawn(label);
+    };
+    const undoInFile = async (): Promise<void> => {
+      const opened = await vscode.workspace.openTextDocument(file);
+      await vscode.window.showTextDocument(opened, vscode.ViewColumn.One);
+      await vscode.commands.executeCommand("undo");
+      await waitFor("one undo in the file", () => opened.getText().replace(/\r\n/gu, "\n") === flow("Request"));
+      await opened.save();
+      await drawn("Request");
+    };
+
+    await openSidePreview(document);
+    await waitForRender(document);
+    await drawn("Request");
+    assert.ok(!shown(), "the file is in no editor");
+    await write("Request", "Ask");
+    assert.ok(!shown(), "the double-click opened no editor");
+    await undoInFile();
+
+    assert.ok(shown(), "the file is in an editor");
+    await write("Request", "Again");
+    await undoInFile();
+    assert.equal(bufferText(document).replace(/\r\n/gu, "\n"), FILED, "the document is as it was");
+    assert.ok(!document.isDirty);
+  }, undefined, { "flow.mmd": flow("Request") });
 }

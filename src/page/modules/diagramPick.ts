@@ -47,6 +47,14 @@ interface Picked {
   revision?: number;
 }
 
+// @implements_req SwRS-MDOKFSTUDIO-REVIEW-091
+/** Whether the page shows no comment: the reader turned them off, or the setting hides them. */
+export function commentsHidden(document: Document): boolean {
+  const root = document.documentElement;
+  return root?.getAttribute("data-sphinx-preview-comments") === "off"
+    || root?.getAttribute("data-okf-show-comments") === "false";
+}
+
 export interface DiagramPick {
   /** The box of a kept text on an element, after a reload or once comments show again. */
   restore(
@@ -94,13 +102,8 @@ export function installDiagramPick(
 
   const setTarget = createElementSetTarget(document, window, hooks.send, () => { pick = undefined; paint(); });
 
-  const hidden = (): boolean => {
-    const root = document.documentElement;
-    return root?.getAttribute("data-sphinx-preview-comments") === "off"
-      || root?.getAttribute("data-okf-show-comments") === "false";
-  };
   // @implements_req SwRS-MDOKFSTUDIO-REVIEW-091
-  const offered = (): boolean => !hooks.editing() && !hooks.busy() && !hidden() && hooks.compose()?.isOpen() === false;
+  const offered = (): boolean => !hooks.editing() && !hooks.busy() && !commentsHidden(document) && hooks.compose()?.isOpen() === false;
   const content = (): HTMLElement | null => document.getElementById?.(CONTENT_ID) ?? null;
   const threadOn = (spot: Spot): string | undefined =>
     hooks.threads().threadOn(spot.diagram, spot.element.element, spot.element.name);
