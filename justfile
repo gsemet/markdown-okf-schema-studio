@@ -639,11 +639,13 @@ ci-visual-scope BASE="":
 # runs the page tests of the `.puml` diagrams (`test:breakout-2`, Chromium required as above; they take
 # long and part 1 has no room for them), report under out/reports/breakout-2/. The edit
 # equality tests are not part of this stage: `ci-equality` runs them. Part 3 then runs the use case
-# walks (`test:walks`, test/walks/, Chromium required as above), report under out/reports/walks/. With no PART
-# (local runs, preflight): empty the screenshot folder and the first-gap and width-margins reports,
-# run the four parts and merge their manifests into the full run's. Parts run one by one pass `ci-report` only
-# under a pinned STUDIO_E2E_RUN_ID, as in CI. Every step runs even when an earlier one fails, so one
-# run reports all.
+# walks (`test:walks`, test/walks/, Chromium required as above), report under out/reports/walks/. Part 4
+# then runs the page tests of the PlantUML element pick, ties and diagrams drawn by the host
+# (`test:breakout-4`, Chromium required as above; moved out of part 1, which neared its time limit),
+# report under out/reports/breakout-4/. With no PART (local runs, preflight): empty the screenshot folder
+# and the first-gap and width-margins reports, run the four parts and merge their manifests into the full
+# run's. Parts run one by one pass `ci-report` only under a pinned STUDIO_E2E_RUN_ID, as in CI. Every step
+# runs even when an earlier one fails, so one run reports all.
 ci-visual PART="":
     #!/usr/bin/env bash
     set -uo pipefail
@@ -670,6 +672,9 @@ ci-visual PART="":
             fi
             if [ "$number" = 3 ]; then
                 STUDIO_REQUIRE_CHROMIUM=1 {{ npm }} run test:walks || failed=1
+            fi
+            if [ "$number" = 4 ]; then
+                STUDIO_REQUIRE_CHROMIUM=1 {{ npm }} run test:breakout-4 || failed=1
             fi
         fi
     done

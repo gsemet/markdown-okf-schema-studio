@@ -661,7 +661,9 @@ code block breakout width tests assert the widths and the owner's verdicts on Wi
 reference, and are report-only on Linux CI: they print the widths and the verdicts and name each
 difference from Windows, and never fail on one. The tests of the aligned-float layout, of the style
 cost of one comment and of the selected text of a scroll assert wherever Chromium runs; in part 3 then
-the use case walks of `test/walks/`, with Chromium required too, report under `out/reports/walks/`),
+the use case walks of `test/walks/`, with Chromium required too, report under `out/reports/walks/`; in part 4
+then the page tests of the PlantUML element pick, ties and diagrams drawn by the host, with Chromium
+required (`test:breakout-4`, report under `out/reports/breakout-4/`)),
 `ci-viewer-graph` (the browser tests of the site, in a job of their own so that the visual jobs keep their
 time budget: they write the requirements chunks (`just requirements-chunks`) and check in
 Chromium, in pinned fonts, the requirements pages written from them (the home figures and table,

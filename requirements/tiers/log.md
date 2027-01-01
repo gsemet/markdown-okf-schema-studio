@@ -2,6 +2,13 @@
 
 ## 2027-01-01
 
+### Visual part 4 runs three PlantUML page tests: SwRS-MDOKFSTUDIO-DELIV-035 S5
+
+Reason: CR-769. The job `visual` (part 1) neared its 12 minute limit and was cancelled on some runs. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-DELIV-035 (proposed): S5, the page tests of the PlantUML element pick, ties and diagrams drawn by the host run in part 4 (`test:breakout-4`) and no longer in part 1.
+- Verification: test/build/test_workflows.py and test/build/visualScope.test.ts.
+
 ### A press on a link keeps the focus of an open editor: SwRS-MDOKFSTUDIO-EDIT-033 S5
 
 Reason: CR-767. With an editor open, a press on a link took the focus first: the editor saved and left before the click, so the link could move from under the pointer, or the click post an older render that the host drops. No approved requirement changes.
