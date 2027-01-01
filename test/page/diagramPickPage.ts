@@ -9,7 +9,7 @@ import * as path from "node:path";
 import type { Frame, Page } from "playwright-core";
 
 import { appState, launchHost, openHostPage, startStudio } from "../host-web/hostPage";
-import { TIMEOUT_MS } from "./chromiumPage";
+import { hintOver, TIMEOUT_MS } from "./chromiumPage";
 
 export const HOVER = "[data-okf-comment-pick-outline][data-okf-comment-pick-state=\"hover\"]";
 export const PICKED = "[data-okf-comment-pick-outline][data-okf-comment-pick-state=\"picked\"]";
@@ -62,6 +62,9 @@ export async function inHost(t: Parameters<typeof launchHost>[0], text: string, 
       const frame = await startStudio(page, { text, mode, files: { "doc.md": text, ...files } });
       await frame.waitForFunction((wanted) => Array.from(document.querySelectorAll<HTMLImageElement>(".myst-diagram img"))
         .filter((image) => image.complete && image.naturalWidth > 0).length === wanted, diagrams, { timeout: TIMEOUT_MS });
+      // The load hint of the toolbar starts two frames after the load and rolls up later: it moves the drawing.
+      await settle(frame);
+      await hintOver(frame);
       const places = (): Promise<string> => frame.evaluate(() => JSON.stringify(
         Array.from(document.querySelectorAll(".myst-diagram img"), (element) => element.getBoundingClientRect())));
       for (let step = 0, last = "", same = 0; step < 100 && same < 4; step += 1) {

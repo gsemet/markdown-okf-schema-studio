@@ -12,6 +12,7 @@
 - fix: the built-in PlantUML engine no longer draws a diagram as the type of the diagram drawn before it: a diagram of 10 lines or more could show a wrong drawing on a page with a diagram of another type (CR-763 gaps-of-plantuml-element-comments)
 - fix: in a PlantUML diagram, a link written in a branch of `!if` that is not taken no longer takes the comment of the link that is drawn; such links are picked only when the drawing tells which one it drew (CR-763 gaps-of-plantuml-element-comments)
 - fix: in a PlantUML sequence diagram, a participant first written after `newpage`, drawn on the first page, can now be commented; version 0.3 of CFM names it (CR-763 gaps-of-plantuml-element-comments)
+
 ## 1.19.0 - 2026-12-31
 
 - feat: a comment can name a box, an arrow or a group of a PlantUML diagram kept in a `.puml` file too, as on one written in the document: a click on an element comments it, a click beside every element or with Ctrl or Cmd opens the file as before, nothing above the first `@start` line or included by the file takes a comment, and the file is never written (commit 75973dbb4, CR-734 comment-an-element-of-a-plantuml-diagram, PR #922)

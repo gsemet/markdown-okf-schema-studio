@@ -11,7 +11,7 @@ import * as path from "node:path";
 import { after, type TestContext } from "node:test";
 import { pathToFileURL } from "node:url";
 
-import { chromium, type Browser, type Page } from "playwright-core";
+import { chromium, type Browser, type Frame, type Page } from "playwright-core";
 
 import type { FrontmatterResult } from "../../src/core/frontmatter/okfFrontmatter";
 import { pageText } from "../../src/core/preview/pageParts";
@@ -149,7 +149,7 @@ export async function openPage(
  * Waits for the load hint of the toolbar to be over: its rows unroll and then roll up, at once on a
  * press, and what a test drags on moves with them.
  */
-export const hintOver = (page: Page): Promise<unknown> => page.waitForFunction(() =>
+export const hintOver = (shown: Page | Pick<Frame, "waitForFunction">): Promise<unknown> => shown.waitForFunction(() =>
   !document.querySelector("[data-sphinx-preview-toolbar-hint], [data-sphinx-preview-toolbar-animating]"),
   undefined, { timeout: TIMEOUT_MS });
 
