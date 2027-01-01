@@ -145,3 +145,16 @@ test("the form refuses a bad language, emphasized lines, or a multi-line caption
     ...ok, language: "py thon", emphasizeLines: "a,b", caption: "x\ny", name: "n\nm",
   })).sort(), ["caption", "emphasizeLines", "language", "name"]);
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-127#S3
+test("a new directive with nothing selected lengthens the fence of the directive around it", () => {
+  for (const [value, at, expected] of [
+    ["```{note}\nbody\n```", 12, "````{note}\nbody\n\n```{code-block} py\n```\n````"],
+    ["```{note}\nbody\n\n```", 15, "````{note}\nbody\n```{code-block} py\n```\n````"],
+  ] as const) {
+    const edit = tools.insertion(value, at, at, tools.newModel("py", []));
+    const result = value.slice(0, edit.start) + edit.text + value.slice(edit.end);
+    assert.equal(result.replace("py\n\n```", "py\n```"), expected);
+    assert.equal(result.slice(0, edit.selectionStart).endsWith("{code-block} py\n"), true);
+  }
+});

@@ -8,6 +8,7 @@
  * Pure text, no DOM.
  */
 
+import { withLongerFences } from "./editActionHelpers";
 import type { TextEdit } from "./textEditing";
 
 export interface CodeBlockOption {
@@ -221,12 +222,18 @@ export function createCodeBlockTools(): CodeBlockTools {
     // The caret goes to the first line of the code.
     const codeLine = 1 + model.options.length + (model.options.length > 0 ? Math.max(model.gap, 1) : model.gap);
     const caretIn = lines.slice(0, codeLine).reduce((sum, line) => sum + line.length + 1, 0);
-    if (wrap || touched.trim() === "") {
-      const caret = firstStart + caretIn;
-      return { start: firstStart, end: lastEnd, text: written, selectionStart: caret, selectionEnd: caret };
-    }
-    const caret = lastEnd + 2 + caretIn;
-    return { start: lastEnd, end: lastEnd, text: "\n\n" + written, selectionStart: caret, selectionEnd: caret };
+    const blank = touched.trim() === "";
+    const inPlace = wrap || blank;
+    const caret = inPlace ? firstStart + caretIn : lastEnd + 2 + caretIn;
+    const edit = {
+      start: inPlace ? firstStart : lastEnd,
+      end: lastEnd,
+      text: inPlace ? written : "\n\n" + written,
+      selectionStart: caret,
+      selectionEnd: caret,
+    };
+    // With nothing selected, the directives around the new one stay closed by their own fences.
+    return wrap ? edit : withLongerFences(value, edit);
   }
 
   function validate(values: CodeBlockValues): Record<string, string> {
