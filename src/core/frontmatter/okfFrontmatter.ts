@@ -39,6 +39,7 @@ import {
   type FrontmatterResult,
 } from "./frontmatterValidate";
 import { addUncheckedPatternWarnings, takeUncheckedPatterns } from "./patternGuard";
+import { unescapeFragment, unescapePointer } from "./jsonSchema/helpers";
 import type { LinkFiles } from "./linkFiles";
 import type { SchemaFiles } from "./schemaFiles";
 import { getResolvedSchema, resetSchemaRegistryForTests, type SchemaDependencyCheck } from "./schemaRegistry";
@@ -215,6 +216,12 @@ export const REF_SUFFIX_FALLBACKS = ["", ".json", ".json5", ".yaml", ".yml"] as 
 /** What a `$ref` base names: a file of the schema folder, a file outside it (refused), or nothing. */
 type RefTarget = { path: string } | { refused: true } | undefined;
 
+/** Another schema file a `$ref` reads: its path, and what a `#` names where a reference is written. */
+interface ReferredFile {
+  path: string;
+  content: unknown;
+}
+
 /** True when `target` is `folder` or below it, compared by path segments. */
 export function isInsideFolder(folder: string, target: string): boolean {
   return isWithin(folder, target);
@@ -266,12 +273,16 @@ function resolveCandidateSchema(files: SchemaFiles, candidate: SchemaCandidate):
 
 // @implements_req SwRS-MDOKFSTUDIO-FM-007
 /**
- * Recursively inlines relative `$ref`s inside the schema directory, the same
- * way `okf-schema` resolves `base.schema.yaml`-style references. Cycles are
- * broken by keeping the first (already-inlined) copy. The references are confined to the schema
- * folder by real path: an absolute path, a path that leaves the folder and a symbolic link that
- * points outside it are not read; the node becomes a reference to the schema root, and the
- * reference is added to `refused`.
+ * Recursively inlines relative `$ref`s inside the schema directory, such as `base.schema.yaml` or one
+ * definition of it, `base.schema.yaml#/$defs/x` (`okf-schema` reads the files too, but not a `#` part).
+ * A `#/…` reference written in another file reads that file, or the node with its own `$id` that holds
+ * it. It is inlined only where the validator would read it elsewhere: below an `$id` copied with it,
+ * and in a file that is the whole schema, it stays as written. The whole of a file is inlined once and a
+ * definition at every use, except inside itself; there the reference is left as its fragment. A
+ * definition the file does not have becomes a reference nothing resolves, so the schema does not
+ * compile. The references are confined to the schema folder by real path: an absolute path, a path
+ * that leaves the folder and a symbolic link that points outside it are not read; the node becomes a
+ * reference to the schema root, and the reference is added to `refused`.
  */
 export function resolveSchemaRefs(
   files: SchemaFiles,
@@ -280,33 +291,59 @@ export function resolveSchemaRefs(
   seen: Set<string> = new Set(),
   refused: string[] = [],
 ): Record<string, unknown> {
-  const inlineRef = (ref: string): unknown => {
-    const base = ref.split("#", 1)[0];
-    const pointer = ref.slice(base.length) || "#";
-    if (!base) {
-      return { $ref: pointer };
+  const contents = new Map<string, unknown>();
+  // The definitions being inlined, around the node in hand.
+  const expanding = new Set<unknown>();
+
+  const readReferred = (target: string): ReferredFile => {
+    if (!contents.has(target)) {
+      contents.set(target, parseSchemaFile(files, { path: target, extension: path.extname(target) }));
     }
-    const found = refTarget(files, schemaDir, base);
-    if (found && "refused" in found) {
-      if (!refused.includes(ref)) refused.push(ref);
-      return { $ref: pointer };
-    }
-    const target = found?.path;
-    if (!target || seen.has(target)) {
-      return { $ref: pointer };
-    }
-    seen.add(target);
-    const parsed = parseSchemaFile(files, { path: target, extension: path.extname(target) });
-    let node: unknown = parsed;
-    if (pointer.length > 1) {
-      node = lookupJsonPointer(parsed, pointer.slice(1));
-    }
-    return resolveSchemaRefs(files, node, schemaDir, seen, refused);
+    return { path: target, content: contents.get(target) };
   };
 
-  const walk = (node: unknown): unknown => {
+  // `home` is where a `#/…` reference is read; without one, it is left to the validator.
+  const inlineRef = (ref: string, home: ReferredFile | undefined, atRoot: boolean): unknown => {
+    const base = ref.split("#", 1)[0];
+    const pointer = ref.slice(base.length) || "#";
+    let target: string | undefined;
+    if (base) {
+      const found = refTarget(files, schemaDir, base);
+      if (found && "refused" in found) {
+        if (!refused.includes(ref)) refused.push(ref);
+        return { $ref: pointer };
+      }
+      target = found?.path;
+    } else if (pointer.startsWith("#/")) {
+      target = home?.path;
+    }
+    if (!target) {
+      return { $ref: pointer };
+    }
+    if (pointer === "#") {
+      if (seen.has(target)) return { $ref: pointer };
+      seen.add(target);
+      const file = readReferred(target);
+      // A file that is the whole schema: the validator reads its `#/` in it.
+      return walk(file.content, atRoot ? undefined : file, atRoot);
+    }
+    const file = (!base && home) || readReferred(target);
+    const found = lookupJsonPointer(file.content, pointer.slice(1));
+    if (!found) {
+      return { $ref: `missing-definition:${ref}` };
+    }
+    if (expanding.has(found.node)) {
+      return { $ref: pointer };
+    }
+    expanding.add(found.node);
+    const inlined = walk(found.node, { path: file.path, content: found.resource }, atRoot);
+    expanding.delete(found.node);
+    return inlined;
+  };
+
+  const walk = (node: unknown, home: ReferredFile | undefined, atRoot = false): unknown => {
     if (Array.isArray(node)) {
-      return node.map(walk);
+      return node.map((item) => walk(item, home));
     }
     if (!node || typeof node !== "object") {
       return node;
@@ -316,27 +353,41 @@ export function resolveSchemaRefs(
     // by the referenced schema fragment, not wrapped under a "$ref" key.
     const keys = Object.keys(record);
     if (keys.length === 1 && keys[0] === "$ref" && typeof record.$ref === "string") {
-      return inlineRef(record.$ref);
+      return inlineRef(record.$ref, home, atRoot);
     }
+    // Below an `$id`, `#` names that resource, which the validator reads: a file root with one too.
+    const inner = typeof record.$id === "string" ? undefined : home;
     // `fromEntries` keeps a key `__proto__` as a key; an assignment would set the copy's prototype.
-    return Object.fromEntries(Object.entries(record).map(([key, value]) => [key, walk(value)]));
+    return Object.fromEntries(Object.entries(record).map(([key, value]) => [key, walk(value, inner)]));
   };
-  return walk(schema) as Record<string, unknown>;
+  return walk(schema, undefined, true) as Record<string, unknown>;
 }
 
-function lookupJsonPointer(root: unknown, pointer: string): unknown {
-  const segments = pointer.split("/").map((segment) => segment.replace(/~1/gu, "/").replace(/~0/gu, "~"));
+/**
+ * The node a `$ref` fragment (without its `#`) names in a file, or undefined when there is none, and
+ * the resource that holds it: the nearest node above it with its own `$id`, else the file.
+ * With the leading slash it is a JSON pointer, read as the validator reads one; without it, its
+ * parts name keys.
+ */
+function lookupJsonPointer(root: unknown, fragment: string): { node: unknown; resource: unknown } | undefined {
+  const pointer = fragment.startsWith("/");
   let node: unknown = root;
-  for (const segment of segments) {
-    if (Array.isArray(node) && /^\d+$/u.test(segment)) {
-      node = node[Number(segment)];
-    } else if (node && typeof node === "object") {
-      node = (node as Record<string, unknown>)[segment];
-    } else {
+  let resource = root;
+  for (const part of (pointer ? fragment.slice(1) : fragment).split("/")) {
+    let name: string;
+    try {
+      name = pointer ? unescapeFragment(part) : unescapePointer(part);
+    } catch {
+      return undefined; // a broken `%` escape
+    }
+    if (!node || typeof node !== "object" || !Object.hasOwn(node, name)) {
       return undefined;
     }
+    const parent = node as Record<string, unknown>;
+    if (typeof parent.$id === "string") resource = parent;
+    node = parent[name];
   }
-  return node;
+  return { node, resource };
 }
 
 /** What {@link analyzeFrontmatter} reads: the document, where to look for its schema, and how. */

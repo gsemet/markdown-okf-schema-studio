@@ -209,6 +209,28 @@ test("a link's tooltip lists its path, then the listed fields of the target", as
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S2
+test("the tooltip and the excerpt show listed fields named __proto__, constructor and toString, in the listed order", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "okf-link-proto-table-"));
+  try {
+    fs.writeFileSync(path.join(root, "target.md"), "---\nowner: Bob\ntoString: t\nconstructor: c\n__proto__: p\n---\n# Target\n");
+    const listed = ["__proto__", "constructor", "toString", "owner"];
+    const schema = { properties: { reference: { "x-okf-link": {
+      resolution: "document-relative", syntax: "plain", tooltip_shows_fields: listed, preview_shows_fields: listed,
+    } } } };
+    const linkResults = await inspectFrontmatterLinks({ reference: "target.md" }, schema, {
+      files: createNodeFileSystem(), filePath: path.join(root, "doc.md"), workspaceRoots: [root],
+    });
+    const markup = renderPropertiesTable(resultWith({
+      fields: [fieldWith({ name: "reference", value: "target.md", linkResults })],
+    }), true);
+    assert.match(markup, /title="target\.md\n__proto__: p\nconstructor: c\ntoString: t\nowner: Bob"/u);
+    assert.match(markup, /class="okf-link-excerpt" title="p; c; t; Bob">p; c; t; Bob<\/span>/u);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("pending links show a spinner after their text", () => {
   const pending: FrontmatterLinkResult = {
     value: "docs/pending.md",

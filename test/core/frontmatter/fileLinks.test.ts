@@ -53,6 +53,36 @@ test("link annotations read target fields and exact marker lines afresh", async 
   }
 });
 
+// @tests_req SwRS-MDOKFSTUDIO-FM-016#S2
+test("a listed field named like a member of an object, __proto__ included, is a field like any other", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "okf-link-proto-"));
+  const target = path.join(root, "target.md");
+  const listed = ["__proto__", "constructor", "toString", "owner"];
+  const schema = { properties: { target: { "x-okf-link": {
+    ...linkAnnotation, tooltip_shows_fields: listed, preview_shows_fields: listed,
+  } } } };
+  try {
+    const read = async (frontmatter: string) => {
+      fs.writeFileSync(target, `---\n${frontmatter}---\n`);
+      return (await inspectFrontmatterLinks({ target: "target.md" }, schema, {
+        files, filePath: path.join(root, "doc.md"), workspaceRoots: [root],
+      }))[0];
+    };
+    const all = await read("__proto__: p\nconstructor: c\ntoString: t\nowner: Bob\n");
+    for (const shown of [all.tooltipFields!, all.previewFields!]) {
+      assert.deepEqual(Object.entries(shown), [["__proto__", "p"], ["constructor", "c"], ["toString", "t"], ["owner", "Bob"]]);
+      assert.equal(Object.getPrototypeOf(shown), Object.prototype);
+    }
+    for (const frontmatter of ["owner: Bob\n", "__proto__:\n  a: 1\nowner: Bob\n"]) {
+      const left = await read(frontmatter);
+      assert.deepEqual(Object.entries(left.tooltipFields!), [["owner", "Bob"]], frontmatter);
+      assert.deepEqual(Object.entries(left.previewFields!), [["owner", "Bob"]], frontmatter);
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // @tests_req SwRS-MDOKFSTUDIO-FM-012#S4
 // @tests_req SwRS-MDOKFSTUDIO-FM-012#S6
 test("link display options reject invalid metadata", () => {
