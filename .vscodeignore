@@ -3,6 +3,8 @@
 requirements/**
 out/reports/**
 out/site/**
+out/site-cards/**
+out/requirements-chunks/**
 node_modules/**
 .venv/**
 .pytest_cache/**
