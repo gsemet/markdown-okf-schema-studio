@@ -65,6 +65,7 @@ When the writer presses the Code-block (MyST) button in MyST mode, Markdown OKF 
 | a value emptied (caption, name, emphasized lines) or Line numbers set to Off | the option line is removed |
 | a fence of backticks, tildes or colons, indented or not, or an unclosed directive | read and written back with the same fence and indent |
 | code holding a fence line of the same character | the fence of a new directive is longer than any run in the code |
+| a new directive, nothing selected, in the body of a directive fenced with three backticks | the fence of that directive is lengthened in the same edit, the new one stays inside it |
 | a directive written inside the code of another directive | not looked at: the outer directive is the one edited |
 
 ### Scenario S4 (refusal): Invalid values and YAML options

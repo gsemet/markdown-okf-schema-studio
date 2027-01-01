@@ -797,3 +797,18 @@ test("in a backtick directive, a diagram goes at the same place and lengthens it
     assertPlace("math", `\`\`\`{note}\n${body.slice(0, 3)}|${body.slice(3)}§\n\`\`\``, "display");
   }
 });
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-083#S3
+test("Code block with nothing selected lengthens the fence of the directive around it", async () => {
+  for (const [marked, expected] of [
+    ["```{note}\nbody|\n```", "````{note}\nbody\n\n```\n|\n```\n````"],
+    ["```{note}\nbody\n|\n```", "````{note}\nbody\n```\n|\n```\n````"],
+  ]) {
+    const value = `${marked!.replace("|", "")}\n\nAfter.\n`;
+    const at = marked!.indexOf("|");
+    const { edit, result } = apply("codeFence", value, at, at);
+    assert.equal(`${result.slice(0, edit.selectionStart)}|${result.slice(edit.selectionStart)}`,
+      `${expected}\n\nAfter.\n`, marked);
+    assert.match(await plain(result), /<p>After\.<\/p>\s*$/u, marked);
+  }
+});

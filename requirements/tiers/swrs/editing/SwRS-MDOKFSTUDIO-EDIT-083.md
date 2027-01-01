@@ -37,6 +37,7 @@ implemented_in_files:
 tested_in_files:
 - test/page/modules/editActions.test.ts
 - test/page/modules/inlineCodeAction.test.ts
+- test/page/modules/sampleInsertion.test.ts
 - test/page/runtimeEditPalette.test.ts
 default_owner_email: gaetan@xeberon.net
 ---
@@ -82,6 +83,7 @@ In this table `[ ]` marks the selection and `|` marks the caret.
 | json | `para\|` | `para`, blank line, an empty json fence, caret inside |
 | json | two spaces then `\|` | the fence replaces the blank line, caret inside |
 | text | `x` newline `[a]` newline `y` | the fence wraps the line a only |
+| text | `\|` in the body of a directive fenced with three backticks | the fence of the directive is lengthened in the same edit, the new fence stays inside it |
 
 ### Scenario S4 (boundary): The fence is longer than any backtick run
 
@@ -108,7 +110,7 @@ The fence width equals the maximum of three and the longest run plus one.
 - Method: test/page/modules/editActions.test.ts (the code languages are the highlighter's registrations and aliases, plus text; data-driven rows named editActions codeFence for the wrap, empty fence and fence width scenarios; codeFence without a language writes a bare fence)
 - Method: test/page/modules/editActions.test.ts (marker holder of editActions.test.ts for this requirement)
 - Method: the invalid-name case of the refusal scenario is tested in test/page/modules/editActions.test.ts (codeFence without a language writes a bare fence)
-- Criteria: The values equal text then the sorted set of grammar names and aliases that highlightLanguageNames returns, so every listed language is highlighted by the preview; on a blank line the fence replaces the line; a selection starting or ending inside a line extends to the whole lines; the fence width equals the maximum of three and the longest run plus one; the language is written only when it matches [\w+#.-]+ in full.
+- Criteria: The values equal text then the sorted set of grammar names and aliases that highlightLanguageNames returns, so every listed language is highlighted by the preview; on a blank line the fence replaces the line; a selection starting or ending inside a line extends to the whole lines; the fence width equals the maximum of three and the longest run plus one; the language is written only when it matches [\w+#.-]+ in full; with nothing selected, a fence as long as the fence of a directive around it lengthens that fence, and those around it, in the same edit.
 
 ### Related requirements
 

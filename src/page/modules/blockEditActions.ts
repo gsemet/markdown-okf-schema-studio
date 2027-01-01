@@ -13,6 +13,7 @@ import {
   insertBlockAt,
   touchedLines,
   validSelection,
+  withLongerFences,
 } from "./editActionHelpers";
 import { imageDraft } from "./linkEditActions";
 import type { EditActionContext } from "./editActions";
@@ -111,22 +112,22 @@ export function insertCodeFence(ctx: EditActionContext): TextEdit | undefined {
   }
   if (block.trim() === "") {
     const caret = firstStart + open.length + 1;
-    return {
+    return withLongerFences(ctx.value, {
       start: firstStart,
       end: lastEnd,
       text: open + "\n\n" + fence,
       selectionStart: caret,
       selectionEnd: caret,
-    };
+    });
   }
   const caret = lastEnd + 2 + open.length + 1;
-  return {
+  return withLongerFences(ctx.value, {
     start: lastEnd,
     end: lastEnd,
     text: "\n\n" + open + "\n\n" + fence,
     selectionStart: caret,
     selectionEnd: caret,
-  };
+  });
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-EDIT-082
