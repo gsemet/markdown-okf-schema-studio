@@ -222,7 +222,10 @@ is required; a report goes to `out/reports/walks/`.
   pages, the real chunks, the okfreq chunks step, gallery link, video gallery and CFM specification page tests; the last one shows every example of the specification in the Studio and needs the web host bundles). The visual scenarios come in four parts:
   `just ci-visual 1` runs the first part and those page tests, except the ones of the `.puml`
   diagrams (`test/page/plantUmlFileInChromium.test.ts`, `test:breakout-2`), which are long and run
-  in `just ci-visual 2`; `just ci-visual 2`, `3` and `4` run the others. With no part, `just ci-visual` runs all four and merges their reports. The edit equality
+  in `just ci-visual 2`, and the ones of the PlantUML element pick, ties and diagrams drawn by the
+  host (`test/page/plantUmlPickInChromium.test.ts`, `plantUmlTiesInChromium` and
+  `plantUmlDrawnByHostInChromium`, `test:breakout-4`), which run in `just ci-visual 4`;
+  `just ci-visual 2`, `3` and `4` run the others. With no part, `just ci-visual` runs all four and merges their reports. The edit equality
   tests run with `just ci-equality [SHARD]`, shard 1 to 4; with no shard, on every document.
 - CI job: `visual` (part 1), `visual-2`, `visual-3`, `visual-4` (parts 2 to 4) and `viewer-graph`.
   `viewer-graph` runs on every pull request. The four visual jobs and `equality` run on every push to
