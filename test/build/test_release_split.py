@@ -288,7 +288,7 @@ def test_the_publish_tools_have_exact_versions_and_a_lock_of_their_own_from_the_
     assert set(tools) == {"@vscode/vsce", "ovsx"}
     assert all(re.fullmatch(r"\d+\.\d+\.\d+", version) for version in tools.values()), tools
     root = _json(ROOT / "package.json")
-    assert manifest["overrides"] == {name: root["overrides"][name] for name in ("@azure/msal-node", "qs")}
+    assert manifest["overrides"] == {name: root["overrides"][name] for name in ("@azure/msal-node", "minimatch", "qs")}
     assert manifest["//overrides"], "the overrides say why"
     assert "ovsx" not in {**root.get("dependencies", {}), **root.get("devDependencies", {})}
     assert "node_modules/ovsx" not in _json(ROOT / "package-lock.json")["packages"]

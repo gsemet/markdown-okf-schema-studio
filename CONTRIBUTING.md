@@ -184,7 +184,8 @@ special for them.
 
 The `overrides` field in `package.json` forces a few transitive packages onto releases that their
 parents do not ask for. The `//overrides` note of that file covers the security floors of the
-development tools; this section covers the MyST parsers and Excalidraw's `nanoid`.
+development tools; this section covers the MyST parsers, Excalidraw's `nanoid`, and `katex`,
+`lodash-es` and `minimatch`.
 
 The MyST packages still declare release lines that no longer get fixes:
 
@@ -235,6 +236,28 @@ since `scripts/excalidraw-bundle.mjs` replaces the package with an empty module.
 once the Excalidraw packages ask for a patched `nanoid` themselves, checked with `npm ls nanoid`.
 `just audit` reports them when the override goes and a shipped copy falls back to an affected
 version; see "The audit of what ships".
+
+`katex`, `lodash-es` and `minimatch` are on releases that a parent does not ask for yet:
+
+- `katex` `$katex`, so every copy follows the direct dependency: `mermaid` 11.17.2, under
+  `@excalidraw/mermaid-to-excalidraw`, asks for `^0.16.47`. Keep it at the top level: written under
+  `@excalidraw/excalidraw`, it leaves the nested copy on an existing lock, and `npm ls katex`
+  reports that copy as invalid.
+- `lodash-es` `^4.18.1`, under `@excalidraw/excalidraw` only: `chevrotain` 11.0.3, under `langium`,
+  asks for exactly 4.17.21.
+- `minimatch` `^11.0.33`: `@stryker-mutator/core` asks for `~10.2.4` and `@vscode/vsce` for
+  `^10.2.6`. The publish tools in `.github/release-tools/` copy this override.
+
+Remove each one once its parent asks for that line itself, checked with
+`npm ls katex lodash-es minimatch`.
+
+In the Python group `security`, `mcp` stays at 1.29.0 and `wcmatch` at 8.5.2, with no override:
+semgrep 1.190.0 asks for those ranges, and `uv pip check` of the CI environment refuses others.
+
+The Python tools have their uv overrides in `[tool.uv] override-dependencies` of `pyproject.toml`.
+Today the only one is `docutils` `>=0.23.2,<0.24`, because `sphinx` 9.1.1 asks for `<0.23`. Remove
+it when the `sphinx` of Python 3.12 asks for that line itself, or when Python moves to a `sphinx`
+that does.
 
 ## The CFM specification
 
