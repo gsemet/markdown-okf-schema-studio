@@ -1,8 +1,9 @@
 /**
  * The value editor of a frontmatter field, opened in its cell of the properties table: a select for
  * a schema enum, a list editor for a list (see `./frontmatterListEditor.ts`), a YAML text box for
- * structured or unknown values, a one-line text box for text, a checkbox, or a number, date or time
- * input. Enter or a blur saves (`previewFrontmatterSave`), Escape cancels, Set to null writes null.
+ * structured values and unknown ones that are not a string, a one-line text box for text (a string
+ * of unknown type included), a checkbox, or a number, date or time input. Enter or a blur saves
+ * (`previewFrontmatterSave`), Escape cancels, Set to null writes null.
  */
 
 import { EDIT_TOO_BIG_MESSAGE, fieldNamesFitMessage } from "../../core/protocol/editLimits";
@@ -43,13 +44,17 @@ export function openFrontmatterValueEditor(rt: PageRuntime, row: Element,
   const useListEditor = Array.isArray(value);
   const structuredValue = useListEditor
     || (value !== null && typeof value === "object");
+  // @implements_req SwRS-MDOKFSTUDIO-FM-025
+  // A string with no declared type stays the text typed: read as YAML, it could be cut at a "#"
+  // or turn into a number or a mapping.
+  const textValue = typeof value === "string" && declaredType === "unknown";
   // @implements_req SwRS-MDOKFSTUDIO-FM-037
-  // A key that was just added as a custom key holds an empty string: it is edited as one line
-  // of text, like a text field, and saved as a plain YAML scalar when that is safe.
+  // A key that was just added as a custom key holds an empty string: it is saved as a plain YAML
+  // scalar when that is safe.
   const newCustomKey = Boolean(options && options.newField) && value === ""
     && declaredType === "unknown" && /\bokf-unknown\b/u.test(row.getAttribute("class") || "");
-  const fieldType = newCustomKey ? "text" : declaredType;
-  const useYamlEditor = !newCustomKey && !useListEditor
+  const fieldType = textValue ? "text" : declaredType;
+  const useYamlEditor = !textValue && !useListEditor
     && (!schemaFound || fieldType === "list" || fieldType === "unknown" || structuredValue);
   const useListEditorValue = useListEditor;
   const useTextarea = useYamlEditor || fieldType === "text";

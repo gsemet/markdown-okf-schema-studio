@@ -401,10 +401,11 @@ async function flushFrameState(page: Page): Promise<string> {
 export async function scenarioFlushFrontmatterKeptAsTyped(page: Page, evidence: Evidence): Promise<void> {
   await withFlushDocuments("realinput-cr25e", async (first, second) => {
     const cases: Array<{ field: string; selector: string; typed: string | undefined; expected: RegExp }> = [
-      // Invalid YAML in the YAML editor of an object field.
+      // Valid YAML that does not fit the schema (null for an object), in the YAML editor.
+      { field: "meta", selector: "[data-okf-frontmatter-editor] textarea", typed: "null", expected: /^meta:[ \t]*null[ \t]*$/mu },
+      // Invalid YAML in the same editor. This case comes second: a null value keeps the YAML editor,
+      // while the string it leaves in the field would open the text box.
       { field: "meta", selector: "[data-okf-frontmatter-editor] textarea", typed: "[unclosed", expected: /\[unclosed/u },
-      // Valid YAML that does not fit the schema (a string for an object).
-      { field: "meta", selector: "[data-okf-frontmatter-editor] textarea", typed: "just text", expected: /just text/u },
       // A number field that is emptied: not a number.
       { field: "count", selector: "[data-okf-frontmatter-editor] input", typed: undefined, expected: /^count:\s*(""|'')\s*$/mu },
     ];
