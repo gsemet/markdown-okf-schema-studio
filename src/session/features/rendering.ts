@@ -178,12 +178,16 @@ export class RenderingController extends PageDocumentController {
         this.pending.set(preview, (this.pending.get(preview) ?? 1) - 1);
       }
     });
-    this.updates.set(preview, next.catch(() => undefined));
+    const settled = next.catch(() => undefined);
+    this.updates.set(preview, settled);
+    fireAndForget(this.manager.host.logger, settled.then(() => this.runHeldRender(preview)), "runHeldRender");
     return next;
   }
 
   private readonly updates = new WeakMap<PreviewSession, Promise<void>>();
   private readonly pending = new WeakMap<PreviewSession, number>();
+  /** The render an event asked for while the first page was on its way (the latest one). */
+  private readonly held = new WeakMap<PreviewSession, { documentUri: string; render: () => void }>();
 
   /** Whether a show asked for the session has not finished yet. */
   public hasPendingShow(preview: PreviewSession): boolean {
@@ -490,6 +494,8 @@ export class RenderingController extends PageDocumentController {
     if (state.phase !== "failed") {
       return;
     }
+    // Once the queue has moved on: a newer request may bring the first page.
+    fireAndForget(manager.host.logger, Promise.resolve().then(() => this.runHeldRender(preview)), "runHeldRender");
     this.endPendingOverlay(preview);
     if (preview.edits.lock.shouldDeferResult() && !preview.edits.forceNextResult) {
       // A failed render replaces the page with its status document: it waits for the editor too.
@@ -540,6 +546,7 @@ export class RenderingController extends PageDocumentController {
     }
     preview.queue.cancel();
     preview.queue.clearLastGood();
+    this.held.delete(preview);
     // A render that waited for an open editor must not bring the page back over this status.
     preview.edits.lock.drop("render-result");
     preview.stage = undefined;
@@ -601,28 +608,35 @@ export class RenderingController extends PageDocumentController {
   /**
    * Runs `render`, asked by an event that does not change the document, unless the first page of the
    * shown revision is on its way (its render queued, building, or being shown): a second full page
-   * assigned while the first loads can stay hidden in the webview of VS Code (CR-768). A show that
-   * ends without a page (it failed or was dropped) runs `render` after all.
+   * assigned while the first loads can stay hidden in the webview of VS Code (CR-768). `render` is
+   * then held, and runs if no page comes: the build or the show failed, or the show was dropped.
    */
   public renderUnlessFirstPageComes(session: PreviewSession, render: () => void): void {
-    if (session.stage) {
+    if (session.stage || !this.isRenderOnItsWay(session)) {
       render();
       return;
     }
-    const { phase, request } = session.queue.getState();
-    const showing = phase === "ready" && this.hasPendingShow(session);
-    if (!(showing || phase === "debouncing" || phase === "building")
-      || request?.document.id !== session.documentUri
-      || request.documentVersion !== session.document?.revision) {
+    const { request } = session.queue.getState();
+    if (request?.document.id !== session.documentUri || request.documentVersion !== session.document?.revision) {
       render();
       return;
     }
-    if (!showing) return;
-    const { documentUri } = session;
-    fireAndForget(this.manager.host.logger, this.pendingShow(session).then(() => {
-      // After a document switch, the switch renders the new document itself.
-      if (!session.stage && session.documentUri === documentUri) render();
-    }), "renderUnlessFirstPageComes");
+    this.held.set(session, { documentUri: session.documentUri, render });
+  }
+
+  /** Whether a render is queued, building, or being shown. */
+  private isRenderOnItsWay(session: PreviewSession): boolean {
+    const { phase } = session.queue.getState();
+    return phase === "debouncing" || phase === "building" || (phase === "ready" && this.hasPendingShow(session));
+  }
+
+  /** Runs the held render, once, when no page came and none is on its way. */
+  private runHeldRender(session: PreviewSession): void {
+    const held = this.held.get(session);
+    if (!held || this.isRenderOnItsWay(session)) return;
+    this.held.delete(session);
+    // After a document switch, the switch renders the new document itself.
+    if (!session.disposed && !session.stage && session.documentUri === held.documentUri) held.render();
   }
 
   /** Renders the shown document again when the page needs it (a dependency change always does). */

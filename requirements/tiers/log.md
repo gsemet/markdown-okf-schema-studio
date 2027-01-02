@@ -6,8 +6,8 @@
 
 Reason: CR-768. A file watcher event of the shown file, or a colour theme change, before the first page was assigned queued a second render of the same text. It was assigned as a second full page while the first was loading, and the webview of VS Code can keep that page hidden. A theme change after the first page is assigned and before it is ready still assigns a second page. No approved requirement changes.
 
-- SwRS-MDOKFSTUDIO-WORK-011 (proposed): S8, an event of the shown file before the first page queues no second render, unless that render ends without a page.
-- SwRS-MDOKFSTUDIO-PREVIEW-027 (proposed): S10, a theme change before the first page queues no second render; the first page carries the new theme.
+- SwRS-MDOKFSTUDIO-WORK-011 (proposed): S8, an event of the shown file before the first page queues no second render while that page is on its way. It is held, and renders once if no page comes (the build or the show failed) and no newer render is on its way; not after a document switch, a lost source or a closed preview.
+- SwRS-MDOKFSTUDIO-PREVIEW-027 (proposed): S10, a theme change before the first page queues no second render; the first page carries the new theme. It renders later only as S8 of WORK-011 states.
 - Verification: test/host/firstRender.test.ts.
 
 ## 2027-01-01
