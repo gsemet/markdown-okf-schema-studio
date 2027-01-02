@@ -15,6 +15,7 @@ export const WRITE_CONTROL_SELECTORS: readonly string[] = [
   "input.myst-checkbox",
   ".myst-radio",
   "[data-okf-comment-create]",
+  "[data-okf-diagram-edit]",
   "[data-okf-comment-reply-input]",
   "[data-okf-comment-reply-send]",
   "[data-okf-comment-resolve]",

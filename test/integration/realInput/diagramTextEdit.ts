@@ -14,14 +14,17 @@ const DOCUMENT = chart("sends", "Review");
 const BOX_A = 0.15;
 const ARROW = 0.5;
 const BOX_B = 0.85;
-const INPUT = "[data-okf-diagram-text-field] input";
+const INPUT = "[data-okf-diagram-text-field] textarea";
+const EDIT = "button[data-okf-diagram-edit]";
 
 /**
  * The text of an arrow and of a box of a flowchart edited with a real double-click and the keyboard:
  * Escape writes nothing, Enter writes the label, the diagram is redrawn and one undo takes each back.
+ * The box on the right is edited through the "Edit" button of its tooltip.
  * @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S1
  * @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S2
  * @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S7
+ * @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S10
  */
 export async function scenarioDiagramTextEdit(page: Page): Promise<void> {
   await withDocument("realinput-diagram-text-edit", DOCUMENT, async (document) => {
@@ -38,11 +41,20 @@ export async function scenarioDiagramTextEdit(page: Page): Promise<void> {
       }, label)));
       await page.waitForTimeout(500);
     };
-    /** A real double-click across the drawing; returns the text the field opens with. */
-    const open = async (across: number): Promise<string> => {
+    /** A real double-click across the drawing, or a click and then "Edit"; returns the text the field opens with. */
+    const open = async (across: number, through: "doubleClick" | "edit" = "doubleClick"): Promise<string> => {
       const box = await withCurrentFrame(page, (frame) => frame.locator(".myst-diagram img").first().boundingBox());
       assert.ok(box, "the drawing has a box");
-      await page.mouse.dblclick(box.x + box.width * across, box.y + box.height / 2);
+      const [x, y] = [box.x + box.width * across, box.y + box.height / 2];
+      if (through === "doubleClick") {
+        await page.mouse.dblclick(x, y);
+      } else {
+        await page.mouse.click(x, y);
+        await waitFor("the Edit button", async () => await count(EDIT) === 1);
+        const button = await withCurrentFrame(page, (frame) => frame.locator(EDIT).boundingBox());
+        assert.ok(button, "the Edit button has a box");
+        await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
+      }
       await waitFor("the field with the focus", () => withCurrentFrame(page, (frame) => frame.evaluate((selector) =>
         window.document.activeElement?.matches(selector) === true, INPUT)));
       return withCurrentFrame(page, (frame) => frame.locator(INPUT).inputValue());
@@ -69,7 +81,7 @@ export async function scenarioDiagramTextEdit(page: Page): Promise<void> {
     await waitFor("the field to close", async () => await count(INPUT) === 0);
     await drawn("replies");
 
-    assert.equal(await open(BOX_B), "Review");
+    assert.equal(await open(BOX_B, "edit"), "Review");
     await page.keyboard.type("Second review");
     await page.keyboard.press("Enter");
     await waitFor("the new text of the box", () => text() === chart("replies", "Second review"));

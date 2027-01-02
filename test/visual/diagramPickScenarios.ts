@@ -3,7 +3,8 @@
  * the dotted outline of the box under the pointer, a clicked box with its "Comment" button, and "Set target"
  * beside it for a click made with the popover of the thread of the flowchart open, in light and dark. And
  * of a sequence, class, state and ER diagram (CR 731), on `109-diagram-elements`: a box highlighted for
- * its thread and an arrow picked, in one picture.
+ * its thread and an arrow picked, in one picture. And the field of the label of the picked box, opened with
+ * "Edit" and holding a long text (CR 771).
  */
 
 import { MAIN, POPOVER, WIDE } from "./scenarioAssertions";
@@ -32,6 +33,10 @@ const IMAGE = `${DIAGRAM} img`;
 const OUTLINE = "[data-okf-comment-pick-outline]";
 const COMMENT = 'button[data-okf-comment-create="element"]';
 const SET_TARGET = '[data-okf-comment-retarget="element"]';
+const EDIT = "[data-okf-diagram-edit]";
+const TOOLTIP = "[data-okf-diagram-tooltip]";
+const FIELD = "[data-okf-diagram-text-field] textarea";
+const LONG_TEXT = "A long review of the whole request, read by a second reader before it is approved";
 
 /** One outline of a box, over the middle of the flowchart, in the given state. */
 const outlineAssertions = (state: "hover" | "picked"): ContentAssertion[] => [
@@ -48,6 +53,12 @@ const PICKED_ASSERTIONS: ContentAssertion[] = [
     expr: `document.querySelector('${COMMENT}').getAttribute('aria-label') === 'Add a comment on this element'` },
   { message: "the button stands above the box", selector: MAIN,
     expr: `document.querySelector('${COMMENT}').getBoundingClientRect().bottom <= document.querySelector('[data-okf-comment-pick-outline]').getBoundingClientRect().top + 4` },
+  // @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S10
+  { message: "Edit is offered", selector: EDIT, count: 1, visible: true, text: "Edit" },
+  { message: "the tooltip says a double-click edits", selector: TOOLTIP,
+    expr: `document.querySelector('${TOOLTIP}').textContent.includes('Double-click to edit')` },
+  { message: "the tooltip stands above the box", selector: MAIN,
+    expr: `document.querySelector('${TOOLTIP}').getBoundingClientRect().bottom <= document.querySelector('[data-okf-comment-pick-outline]').getBoundingClientRect().top + 4` },
 ];
 
 const scenario = (
@@ -92,6 +103,20 @@ export const DIAGRAM_PICK_SCENARIOS: ScenarioDefinition[] = (["light", "dark"] a
     ],
     "A box clicked with the popover of the thread of its flowchart open offers Set target beside Comment"),
 ]);
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S11
+DIAGRAM_PICK_SCENARIOS.push(...(["light", "dark"] as const).map((theme, index) =>
+  scenario(`review-annotations/v${83 + index}-flowchart-element-label-field-${theme}-900`, theme,
+    [{ click: IMAGE, waitMs: 500 }, { click: EDIT, waitMs: 300 }, { fill: FIELD, value: LONG_TEXT, waitMs: 300 }],
+    [
+      { message: "the field holds the long text", selector: FIELD, count: 1, visible: true },
+      { message: "the tooltip is gone", selector: TOOLTIP, count: 0 },
+      { message: "the text wraps and is wholly visible in the field", selector: MAIN,
+        expr: `(() => { const field = document.querySelector('${FIELD}'); const line = parseFloat(getComputedStyle(field).lineHeight); return field.clientHeight >= 2 * line - 1 && field.scrollHeight <= field.clientHeight + 1 && field.scrollWidth <= field.clientWidth + 1; })()` },
+      { message: "the field stays inside the window", selector: MAIN,
+        expr: `(() => { const box = document.querySelector('${FIELD}').getBoundingClientRect(); return box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight; })()` },
+    ],
+    "The label of the picked box of a flowchart, edited with Edit and typed long, wraps in its place")));
 
 /**
  * The diagrams of `109-diagram-elements`: the lines of each, the box its thread is
@@ -259,6 +284,7 @@ const PLANTUML_SCENARIOS: ScenarioDefinition[] = PLANTUML.flatMap(({ type, line,
         { message: "the arrow in the middle of the diagram is picked", count: 1, visible: true,
           selector: `${picked}[data-okf-comment-pick-outline="arrow"]` },
         { message: "the Comment button is shown", selector: COMMENT, count: 1, visible: true, text: "Comment" },
+        { message: "a PlantUML element offers no Edit", selector: EDIT, count: 0 },
       ],
       description: `A PlantUML ${type} diagram shows the highlight of a box with a thread and a picked arrow with its Comment button, ${theme} theme.`,
     };

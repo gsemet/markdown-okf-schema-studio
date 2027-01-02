@@ -20,6 +20,26 @@ export interface DrawingPoint {
   y: number;
 }
 
+/** How the drawing shows a label: what the field that edits it takes after. */
+export interface LabelLook {
+  /** Where the text of the label stands, in the units of the drawing. */
+  area: DrawingArea;
+  family: string;
+  /** The size of the text and the distance of its lines, in the units of the drawing. */
+  size: number;
+  step: number;
+  weight: string;
+  style: string;
+  color: string | undefined;
+  /** The fill behind the label, and how opaque it is; none where the page shows behind it. */
+  fill?: string;
+  opacity?: number;
+  /** How wide the label goes before it wraps, in the units of the drawing. */
+  wrap: number;
+  /** `wrap` is the width of the shape: the field, its padding included, stays inside it. */
+  inShape?: boolean;
+}
+
 export interface DrawnElement {
   /** The area of the element; of an arrow, its line and its label. */
   area: DrawingArea;
@@ -27,6 +47,9 @@ export interface DrawnElement {
   rows?: ReadonlyArray<DrawingArea>;
   /** The area of the second drawing of the element: a participant is drawn above and below its lifeline. */
   twin?: DrawingArea;
+  /** The label of the element, and of its second drawing; none of a group. */
+  text?: LabelLook;
+  twinText?: LabelLook;
   /**
    * Of an arrow: its line, how it is moved into the drawing, how long it is, the area of its label and
    * points along it, in the units of the drawing.
@@ -68,6 +91,8 @@ export interface Measures {
   areaOf(element: Element): DrawingArea | undefined;
   /** The area of those of `elements` that take room. */
   areaOfAll(elements: readonly Element[]): DrawingArea | undefined;
+  /** The computed style of an element of the drawing. */
+  styleOf(element: Element): CSSStyleDeclaration | undefined;
   /** The arrow whose line is `path`, a path or a line of the drawing. */
   arrow(path: Element): DrawnElement | undefined;
 }
@@ -98,6 +123,7 @@ function measures(svg: SVGSVGElement): Measures | undefined {
   return {
     svg,
     areaOf,
+    styleOf: (element) => svg.ownerDocument.defaultView?.getComputedStyle(element),
     areaOfAll(elements) {
       const measured = elements.map(areaOf).filter((area): area is DrawingArea => !!area && area.width > 0 && area.height > 0);
       return measured.length === 0 ? undefined : measured.reduce(union);

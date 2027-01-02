@@ -51,7 +51,7 @@ derived_by: []
 implemented_in_files:
 - src/page/modules/codeSelection.ts
 - src/page/modules/commentCompose.ts
-- src/page/modules/diagramPick.ts
+- src/page/modules/diagramTooltip.ts
 - src/page/modules/shownContent.ts
 tested_in_files:
 - test/page/diagramPickInChromium.test.ts

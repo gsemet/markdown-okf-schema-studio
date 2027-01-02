@@ -10,6 +10,15 @@ Reason: CR-768. A file watcher event of the shown file, or a colour theme change
 - SwRS-MDOKFSTUDIO-PREVIEW-027 (proposed): S10, a theme change before the first page queues no second render; the first page carries the new theme. It renders later only as S8 of WORK-011 states.
 - Verification: test/host/firstRender.test.ts.
 
+### Edit in the diagram tooltip, label edited in its place: SwRS-MDOKFSTUDIO-EDIT-142, EDIT-143, REVIEW-091
+
+Reason: CR-771. A reader who picked an element saw no way to edit its text, and the field looked like a form laid over the diagram. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-EDIT-142 (proposed): description and normative behaviour name Edit; S1 updated; S10 and S11 added.
+- SwRS-MDOKFSTUDIO-EDIT-143 (proposed): S1 and S6 say what the tooltip offers on a diagram of a file.
+- SwRS-MDOKFSTUDIO-REVIEW-091 (proposed): S2 gets Edit and its hint beside Comment.
+- Verification: test/page/diagramTextEditInChromium.test.ts, test/page/diagramFileTextEditInChromium.test.ts, test/visual/diagramPickScenarios.ts and test/integration/realInput/diagramTextEdit.ts.
+
 ## 2027-01-01
 
 ### Visual part 4 runs three PlantUML page tests: SwRS-MDOKFSTUDIO-DELIV-035 S5

@@ -216,6 +216,7 @@ test("CR 765 C10: a double-click on a box of a .mmd diagram opens no text field 
   // A single click picks the element, so the double-click that follows is on it.
   await picture.click(onBox);
   await frame.waitForSelector("button[data-okf-comment-create='element']");
+  assert.equal(await frame.locator("[data-okf-diagram-edit]").count(), 0, "no Edit button in the canvas");
   await page.waitForTimeout(600);
   await picture.dblclick(onBox);
   await page.waitForTimeout(300);

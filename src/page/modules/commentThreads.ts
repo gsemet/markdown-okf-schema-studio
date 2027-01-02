@@ -146,6 +146,8 @@ export function installCommentThreads(
    * then asks about. False when it asked: the box must not open.
    */
   makeWay(): boolean;
+  /** Whether `makeWay` would let a box open now, asking nothing. */
+  mayMakeWay(): boolean;
   /** The selection the Comment button is shown for, where "Set target" is offered beside it. */
   selected(at?: { range: Range; left: number; top: number }): void;
 } {
@@ -765,6 +767,7 @@ export function installCommentThreads(
     threadOn: placements.threadOn,
     threadFor: (key) => threads.find((thread) => thread.id === (key ?? openId)),
     // @implements_req SwRS-MDOKFSTUDIO-REVIEW-085
+    mayMakeWay: () => !popover || !draftChanged(),
     makeWay() {
       if (!popover) return true;
       if (draftChanged()) {

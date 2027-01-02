@@ -1,7 +1,7 @@
 /**
  * Editing the text of a box or of an arrow of a drawn Mermaid diagram in place: a double-click in
- * reading mode opens a one-line field over the element, Enter writes the text, and Escape or a press
- * outside writes nothing. On a diagram written in the document it works whatever the comment settings
+ * reading mode, or Edit on the picked element, opens a field in the place of its label
+ * (diagramTextField.ts), Enter writes the text, and Escape or a press outside writes nothing. On a diagram written in the document it works whatever the comment settings
  * are, so it finds the element itself; on a diagram kept in a `.mmd` file a click opens the file, so
  * the field is offered only where a click on an element stays on the page (`fileEdits`). The field stands after the content: the picture, a Markdown copy and an HTML
  * export carry none of it. Its listeners come before those of the frames, of the pick and of the
@@ -13,20 +13,14 @@ import type { DiagramElement } from "../../core/comments/diagramSource";
 import { type DiagramTarget, diagramTargetOf } from "../../core/comments/diagramTarget";
 import { STALE_REQUEST } from "../../core/protocol/staleRequest";
 import { isApplePlatform } from "../pageSettings";
-import { type DrawingArea, diagramsIn } from "./diagramElements";
-import { type DiagramHits, diagramPlace, diagramUnder, type Rect, type Spot, spotRect } from "./diagramHit";
+import { diagramsIn } from "./diagramElements";
+import { type DiagramHits, diagramPlace, diagramUnder, type Spot } from "./diagramHit";
+import { createTextField, placeTextField, sayReason, type TextField, windowRect } from "./diagramTextField";
 import { undoKeyInField } from "./fieldUndoKey";
 import type { HostResult } from "./hostRequests";
 import { CONTENT_ID, DRAG, overlayLayer, watchPictures } from "./imagePictures";
 
 const LAYER = "data-okf-diagram-text";
-/** On the field and its reason: the kind of the element. */
-const FIELD = "data-okf-diagram-text-field";
-const REASON = "data-okf-diagram-text-reason";
-/** The narrowest field, what it adds to a wider element, and how near the window's sides it comes. */
-const NARROWEST = 160;
-const PADDING = 16;
-const MARGIN = 4;
 
 /** A press on a label that can be edited: what the double-click it starts opens. */
 interface Press {
@@ -39,7 +33,7 @@ interface Press {
 }
 
 /** The open field. */
-interface Field {
+interface Field extends TextField {
   /** The diagram file of its diagram, as the document writes it; none for a written one. */
   file: string | undefined;
   /** Which of the diagrams written with the source of its own it is, and how many there were. */
@@ -55,9 +49,6 @@ interface Field {
   target: DiagramTarget;
   /** The label as the field opened on it. */
   shown: string;
-  box: HTMLElement;
-  input: HTMLInputElement;
-  reason: HTMLElement;
   saving: boolean;
 }
 
@@ -66,19 +57,11 @@ export interface DiagramTextEdit {
   isOpen(): boolean;
   /** Nothing is picked: the field is open, or the press that is on closed it. */
   holdsPick(): boolean;
-}
-
-/** Where an area of the drawing stands in the window. */
-function windowRect({ drawing, fit }: Spot, area: DrawingArea): Rect {
-  const left = fit.left + (area.x - drawing.viewBox.x) * fit.scale;
-  const top = fit.top + (area.y - drawing.viewBox.y) * fit.scale;
-  return { left, top, right: left + area.width * fit.scale, bottom: top + area.height * fit.scale };
-}
-
-/** Where the text of the element stands: the label of an arrow, else the element. */
-function textRect(spot: Spot): Rect {
-  const label = spot.found.line?.label;
-  return label ? windowRect(spot, label) : spotRect(spot);
+  /**
+   * What opens the field on an element picked by a click at that point, as a double-click there would;
+   * none where a double-click would open none.
+   */
+  editAt(target: Element, x: number, y: number, modified: boolean): ((spot: Spot) => void) | undefined;
 }
 
 /** On a member of a class or an attribute of an entity: their text is not the label of the box. */
@@ -102,6 +85,8 @@ export function installDiagramTextEdit(
     busy(): boolean;
     /** Closes the popover of a thread; false while it holds a reply that is not sent. */
     makeWay(): boolean;
+    /** Whether `makeWay` would say true, asking nothing. */
+    mayMakeWay(): boolean;
     /** Takes away the pick and its buttons. */
     dropPick(): void;
     /** The revision of the document the page shows. */
@@ -218,22 +203,12 @@ export function installDiagramTextEdit(
     const diagram = follow(open);
     // A diagram that is being drawn again gives no spot: the field waits where it is.
     const spot = diagram && hits.named(diagram, open.target, open.lower);
-    if (!spot) return;
-    const rect = textRect(spot);
-    const width = Math.max(NARROWEST, rect.right - rect.left + PADDING);
-    const widest = (window.innerWidth || 800) - width - MARGIN;
-    const left = Math.max(MARGIN, Math.min((rect.left + rect.right - width) / 2, widest));
-    const top = (rect.top + rect.bottom - (open.input.offsetHeight || 24)) / 2;
-    const origin = layer.getBoundingClientRect();
-    open.box.style.setProperty("left", `${left - origin.left}px`);
-    open.box.style.setProperty("top", `${top - origin.top}px`);
-    open.box.style.setProperty("width", `${width}px`);
+    if (spot) placeTextField(document, window, open, spot, layer.getBoundingClientRect());
   }
 
   const say = (open: Field, reason: string): void => {
-    open.reason.textContent = reason;
-    if (reason) open.reason.removeAttribute("hidden");
-    else open.reason.setAttribute("hidden", "");
+    sayReason(open, reason);
+    place();
   };
 
   const save = (): void => {
@@ -283,29 +258,18 @@ export function installDiagramTextEdit(
   const open = ({ spot, line, endLine, rank }: Press): void => {
     if (field || hooks.editing() || hooks.busy() || !hooks.makeWay()) return;
     hooks.dropPick();
-    const box = document.createElement("div");
-    box.setAttribute(FIELD, spot.element.element);
-    const input = document.createElement("input");
-    input.setAttribute("type", "text");
-    input.setAttribute("aria-label", "Diagram text");
-    input.setAttribute("maxlength", String(MAX_DIAGRAM_TEXT_LENGTH));
-    const reason = document.createElement("div");
-    reason.setAttribute(REASON, "");
-    reason.setAttribute("role", "alert");
-    reason.setAttribute("hidden", "");
-    box.appendChild(input);
-    box.appendChild(reason);
+    const shown = spot.element.label!.shown;
+    const parts = createTextField(document, spot.element.element, shown);
+    const { box, input } = parts;
     layer = overlayLayer(document, LAYER);
     layer.appendChild(box);
-    const shown = spot.element.label!.shown;
-    input.value = shown;
     const { element, source } = spot;
     const root = content();
     const file = fileOf(spot.diagram);
     const same = root ? writtenAs(root, file, source) : [];
     const opened: Field = {
       file, at: same.indexOf(spot.diagram), copies: same.length, source, element,
-      lower: spot.lower === true, line, endLine, target: diagramTargetOf(element, rank), shown, box, input, reason,
+      lower: spot.lower === true, line, endLine, target: diagramTargetOf(element, rank), shown, ...parts,
       saving: false,
     };
     field = opened;
@@ -365,5 +329,14 @@ export function installDiagramTextEdit(
   return {
     isOpen: () => field !== undefined,
     holdsPick: () => field !== undefined || closedByPress,
+    // @implements_req SwRS-MDOKFSTUDIO-EDIT-142
+    editAt(target, x, y, modified) {
+      if (!pressAt(target, x, y, modified) || !hooks.mayMakeWay()) return undefined;
+      return (spot) => {
+        const root = content();
+        const at = root ? diagramPlace(spot.diagram, root) : undefined;
+        if (at) open({ x, y, spot, ...at });
+      };
+    },
   };
 }
