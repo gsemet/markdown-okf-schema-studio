@@ -39,6 +39,8 @@ scenarios:
   title: A page that missed the theme message gets it with the ready answer
 - id: S9
   title: The page reports the theme mode it was given
+- id: S10
+  title: Theme change before the first page
 annotation_exemption: false
 exemption_reason:
 derived_by: []
@@ -46,11 +48,13 @@ implemented_in_files:
 - src/core/preview/pageLiveState.ts
 - src/core/preview/themeTokens.ts
 - src/page/features/themeMode.ts
+- src/session/features/rendering.ts
 - src/session/features/scrollSync.ts
 - src/session/features/viewState.ts
 - src/session/hostEvents.ts
 tested_in_files:
 - test/core/preview/layoutThemeStyles.test.ts
+- test/host/firstRender.test.ts
 - test/host/openPreviews.test.ts
 - test/integration/lifecycle.test.ts
 - test/integration/realInput/previewWindow.ts
@@ -134,8 +138,16 @@ document again once no block editor is open.
 - WHEN the page reports the new mode
 - THEN it posts a previewThemeModeChanged message, whose accepted shape and the dropping of a malformed one are stated in SwRS-MDOKFSTUDIO-WORK-027
 
+### Scenario S10 (boundary): Theme change before the first page
+
+- GIVEN a preview that has no rendered page yet, whose first render is waiting, running, or being turned into a page
+- WHEN VS Code reports a colour theme change
+- THEN no second render is queued and one full page is assigned
+- AND that page carries the new theme kind, or, when it was already being built with the previous one, gets the new one with the answer to its ready report (S8)
+
 ### Verification notes
 
+- Method: test/host/firstRender.test.ts "a color theme change during the first render assigns one page, in the new theme" and "events between the first render and its page assign one page"; the theme of the ready answer after a change made while the page is built is not asserted there.
 - Method: check `38-toolbar-{host}-current` of test/integration/realInput/previewWindow.ts (captures theme-zoom/r02 and r06, which compare the four colours with the VS Code variables); the sticky heading band reads the same tokens (src/core/preview/styles/pageChromeStyles.ts) and is not asserted separately. The high-contrast case is untested: no test or visual scenario uses such a host, and the forced-colors media rules of the stylesheet cover the warning banner border, the diff lines, the focus outline and the slash menu only.
 - Method: test/page/runtimePageControls.test.ts, unit test `a page whose pairing and theme messages were lost while it loaded gets both from the host's answer to its ready report` (the value 2 of the theme kind and the ready answer built with pageLiveStateMessages and dispatched); the values default, 1, 3 and 4 are untested. ScrollSyncController.postPageLiveState and the ready handler in src/session/features/rendering.ts are not covered by a session test. The pairing message of the same answer belongs to lifecycle-sync.
 - Method: test/integration/lifecycle.test.ts switches the VS Code colour theme and waits for the render that follows (step `the theme-triggered bounded render`: the request number rises once and stays stable afterwards); the themeChanged message itself, the preview without a render and the non-Markdown case (read from isDocumentEligible in src/session/sessionDocuments.ts) are not asserted.

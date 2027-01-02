@@ -178,6 +178,7 @@ export class ViewStateController {
   /** The host's color theme changed: the page re-themes at once, the render follows. */
   public notifyTheme(preview: PreviewSession): void {
     const { manager } = this;
+    preview.probe.themeChanges += 1;
     const stage = preview.stage;
     if (stage) {
       fireAndForget(this.manager.host.logger, preview.postToPage({
@@ -190,9 +191,12 @@ export class ViewStateController {
     }
     if (preview.document && isDocumentEligible(preview.document)) {
       // The page re-themes itself at once; the render with the new theme waits for an open editor.
+      // A first page still on its way gets the theme itself, at its boot or with its ready answer.
       const document = preview.document;
-      manager.edits.deferWhileEditing(preview, "theme-render", () => {
-        if (!preview.disposed) fireAndForget(manager.host.logger, manager.rendering.refreshPreviewDocument(preview, document), "refreshPreviewDocument");
+      manager.rendering.renderUnlessFirstPageComes(preview, () => {
+        manager.edits.deferWhileEditing(preview, "theme-render", () => {
+          if (!preview.disposed) fireAndForget(manager.host.logger, manager.rendering.refreshPreviewDocument(preview, document), "refreshPreviewDocument");
+        });
       });
     }
   }

@@ -1,5 +1,15 @@
 # Update Log
 
+## 2027-01-02
+
+### One page for a first render: SwRS-MDOKFSTUDIO-WORK-011 S8, PREVIEW-027 S10
+
+Reason: CR-768. A file watcher event of the shown file, or a colour theme change, before the first page was assigned queued a second render of the same text. It was assigned as a second full page while the first was loading, and the webview of VS Code can keep that page hidden. A theme change after the first page is assigned and before it is ready still assigns a second page. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-WORK-011 (proposed): S8, an event of the shown file before the first page queues no second render, unless that render ends without a page.
+- SwRS-MDOKFSTUDIO-PREVIEW-027 (proposed): S10, a theme change before the first page queues no second render; the first page carries the new theme.
+- Verification: test/host/firstRender.test.ts.
+
 ## 2027-01-01
 
 ### Visual part 4 runs three PlantUML page tests: SwRS-MDOKFSTUDIO-DELIV-035 S5

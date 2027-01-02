@@ -31,14 +31,18 @@ scenarios:
   title: Created or deleted dependency
 - id: S7
   title: Deleted and recreated shown file
+- id: S8
+  title: Event of the shown file before the first page
 annotation_exemption: false
 exemption_reason:
 derived_by: []
 implemented_in_files:
 - src/session/dependencyWatch.ts
+- src/session/features/rendering.ts
 - src/session/hostEvents.ts
 tested_in_files:
 - test/core/configuration/previewConfiguration.test.ts
+- test/host/firstRender.test.ts
 - test/host/lifeReq.requirements.test.ts
 - test/integration/dirtySnapshots.test.ts
 - test/node-services/build/buildQueue.test.ts
@@ -103,8 +107,16 @@ or bring the page up to date, ignoring events below build and tool folders of th
 - WHEN notes/source.md is deleted, and later created again
 - THEN the preview shows "The active Markdown source was deleted." at the deletion, and recovers the shown document at the creation
 
+### Scenario S8 (boundary): Event of the shown file before the first page
+
+- GIVEN a preview that has no rendered page yet, whose first render of the buffer is waiting, running, or being turned into a page
+- WHEN the file watcher reports the shown file as created or changed, and the buffer has not changed
+- THEN no second render is queued and one full page is assigned to the webview
+- AND when that render ends without a page, because the page cannot be built, the document is rendered again for the event
+
 ### Verification notes
 
+- Method: test/host/firstRender.test.ts "a watcher event of the shown file during the first render assigns one page", "events between the first render and its page assign one page", "a first page that cannot be shown is rendered again for the events that came meanwhile", "a document switch before the first page leaves the new document shown", "a watcher event during the first render still renders a buffer that holds new text" and "a watcher event while the queue holds a render of another document still renders the shown one".
 - Method: test/integration/dirtySnapshots.test.ts (changed include: the initial referenced include, the changed referenced include).
 - Method: test/node-services/build/buildQueue.test.ts "tracks referenced dependencies for refresh decisions".
 - Method: test/host/lifeReq.requirements.test.ts "renaming a file the render depends on renders the document again, an unrelated rename does not" (rename rows; checked by reading onFilesRenamed in src/session/hostEvents.ts) and "file events below build and tool folders do not trigger a render (only the segments below the root count)" (folders the preview ignores; checked by reading IGNORED_WATCH_SEGMENTS and isIgnoredWatchPath in src/session/hostEvents.ts) and "a file event below a folder whose name starts with two dots is read from the root, not as a whole path" (the row of ..drafts).

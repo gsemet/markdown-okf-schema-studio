@@ -63,15 +63,25 @@ export function previewState() {
   if (preview === undefined) return undefined;
   const {
     documentUri, phase, status, documentVersion, requestId, shownRequestId, webviewReady,
-    deferredWorkPending, htmlAssignments, contentPatches,
+    deferredWorkPending, htmlAssignments, contentPatches, activePathChanges, themeChanges,
   } = preview;
   return {
     documentUri, phase, status, documentVersion, requestId, shownRequestId, webviewReady,
-    deferredWorkPending, htmlAssignments, contentPatches,
+    deferredWorkPending, htmlAssignments, contentPatches, activePathChanges, themeChanges,
   };
 }
 
 export type PreviewState = ReturnType<typeof previewState>;
+
+/**
+ * What tells why a page was assigned or rendered again (CR-768): the render, the assignments, and the
+ * host events that can queue one. Printed on green runs too, to see how often each event lands.
+ */
+export function renderTrace(state: PreviewState): string {
+  if (state === undefined) return "no preview";
+  const { requestId, htmlAssignments, contentPatches, activePathChanges, themeChanges } = state;
+  return JSON.stringify({ requestId, htmlAssignments, contentPatches, activePathChanges, themeChanges });
+}
 
 /** True when the page has confirmed that it shows the host's render of this version of `document`. */
 export function showsCurrentRender(document: vscode.TextDocument, state: PreviewState): boolean {
@@ -81,12 +91,14 @@ export function showsCurrentRender(document: vscode.TextDocument, state: Preview
 }
 
 export async function waitForShownPreview(document: vscode.TextDocument): Promise<void> {
-  await waitForState(
-    `the page to show the current render of ${path.basename(document.uri.fsPath)}`,
+  const name = path.basename(document.uri.fsPath);
+  const shown = await waitForState(
+    `the page to show the current render of ${name}`,
     previewState,
     (state) => showsCurrentRender(document, state),
     30_000,
   );
+  console.log(`SHOWN ${name} ${renderTrace(shown)}`);
 }
 
 /**

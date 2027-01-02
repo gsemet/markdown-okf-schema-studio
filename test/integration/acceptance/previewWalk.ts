@@ -10,7 +10,7 @@ import { webviewFrames } from "../../shared/webviewFrames";
 import { waitFor, withCurrentFrame } from "../realInput/harness";
 import { step } from "../stepWatchdog";
 import { windowFocusReport } from "../windowFocus";
-import { waitForState } from "./support";
+import { previewState, renderTrace, waitForState } from "./support";
 
 export const CONTENT = "#sphinx-myst-preview-content";
 
@@ -97,7 +97,7 @@ export async function runPaths(page: Page, paths: readonly Path[]): Promise<void
       await step(name, () => walk(page));
     } catch (error) {
       failed.push(`${name}: ${String(error)}`);
-      console.error(`PATH FAILED ${name}`, error);
+      console.error(`PATH FAILED ${name} ${renderTrace(previewState())}`, error);
     }
   }
   assert.deepEqual(failed, [], "paths failed");
