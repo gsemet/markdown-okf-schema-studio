@@ -161,6 +161,7 @@ In each case the document is left byte for byte. A change elsewhere in the docum
 - AND **Edit**, named "Edit the text of this element", does what that double-click does: the tooltip goes and the field opens on the element, focused, its text selected
 - AND otherwise the tooltip shows neither **Edit** nor the hint
 - AND the buttons, the hint and **Set target** (SwRS-MDOKFSTUDIO-REVIEW-092) do not overlap and stay inside the window, and the tooltip does not cover the element when there is room above or below it
+- AND the toolbar of the preview covers neither button nor **Set target**: where it would, the tooltip goes to the other side of the element, beside the toolbar or under it; in a window with none of these places clear, it stays where it was, under the toolbar
 
 ### Scenario S11 (nominal): The field takes the place of the label
 
@@ -173,7 +174,7 @@ In each case the document is left byte for byte. A change elsewhere in the docum
 | Background | the fill of the shape; for an arrow, the background of its label; the page background when the fill is not one plain colour |
 | Outline | one line of 1 CSS pixel at most, no shadow and no input background; the shape stays visible around it |
 | Long text | the field widens with the text up to the width at which Mermaid wraps that label (the width of the element where Mermaid does not wrap), then wraps and grows in height, still centred |
-| Limits | it stays inside the window; a text taller than the window scrolls inside the field |
+| Limits | it stays inside the window, the field and the reason of a refusal are painted over the toolbar of the preview and its find bar; a text taller than the window scrolls inside the field |
 
 - GIVEN a light or a dark theme, and colours of the author (`style`, `classDef`)
 - WHEN the field is open

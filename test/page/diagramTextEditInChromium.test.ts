@@ -929,3 +929,63 @@ test("CR 771 C4: the text of the field is 11 CSS pixels when the drawn label is 
     assert.ok(label.size < 10, `a small label: ${label.size}`);
     assert.equal(await frame.evaluate((wanted) => getComputedStyle(document.querySelector(wanted)!).fontSize, INPUT), "11px");
   }, { text: WIDE, images: 1 }));
+
+/** Whether a press in the middle of `selector` reaches it, as nothing is painted over it there. */
+const reached = (frame: Frame, selector: string): Promise<boolean> => frame.evaluate((wanted) => {
+  const node = document.querySelector(wanted)!;
+  const { left, top, width, height } = node.getBoundingClientRect();
+  return node.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+}, selector);
+
+const TOOLBAR = "[data-sphinx-preview-toolbar]";
+
+/** A drawing as wide as the column, whose last box stands under the toolbar when it is scrolled there. */
+const ROW = "flowchart LR\n  A[Alpha] --> B[Beta] --> C[Gamma] --> D[Delta] --> E[Epsilon] --> F[Zeta] --> G[Omega]";
+const RIGHT = "g.node[data-id=\"G\"]";
+const WIDE_EDGES = lines("# Edges", "", FILLER, "", "<!-- COMMENT:t_9c8d7e60:start -->", "", fenced(ROW), "",
+  "<!-- COMMENT:t_9c8d7e60:end -->", "", FILLER, "",
+  serializeThreadBlock("t_9c8d7e60", false, [COMMENT_BODY], "\n",
+    diagramTargetOf(elementOf(ROW, (one) => one.id === "A"), 1)), "");
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S10
+test("CR 771 C3: the floating toolbar covers no button of the tooltip, and the field stands over it",
+  { timeout: 8 * TIMEOUT_MS }, async (t) => inStudio(t, "readwrite", async (page, frame) => {
+    if (await frame.locator("[data-sphinx-preview-toolbar-more]").isHidden()) {
+      await frame.dispatchEvent("[data-sphinx-preview-toolbar-collapse]", "click");
+      await frame.waitForFunction((moves) => !document.querySelector(moves), TOOLBAR_MOVES, { timeout: TIMEOUT_MS });
+      await still(frame, 1);
+    }
+    for (const retarget of [false, true]) {
+      const when = retarget ? "with Set target" : "alone";
+      if (retarget) {
+        await click(page, frame, await at(frame, 0, BOX_A));
+        assert.equal(await count(frame, POPOVER), 1, "the thread is open");
+      }
+      // The box just under the toolbar, in its columns: the tooltip above it would be behind the toolbar.
+      const start = await at(frame, 0, RIGHT);
+      const bar = await boxOf(frame, TOOLBAR);
+      await frame.evaluate((by) => window.scrollBy(0, by), start.y - bar.bottom - 30);
+      await settle(frame);
+      const point = await middle(frame, 0, RIGHT);
+      assert.ok(point.x > bar.left && point.x < bar.right, `${when}: the box stands in the columns of the toolbar`);
+      await click(page, frame, point);
+      for (const shown of [COMMENT, EDIT, ...(retarget ? [`${SET_TARGET} button`] : [])]) {
+        assert.ok(await reached(frame, shown), `${when}: ${shown} is reached ${JSON.stringify(
+          [await boxOf(frame, shown), await boxOf(frame, TOOLBAR)])}`);
+      }
+      if (retarget) {
+        await frame.press("body", "Escape");
+      } else {
+        await frame.click(EDIT);
+        await settle(frame);
+        // The field follows its label under the toolbar.
+        const field = await boxOf(frame, INPUT);
+        await frame.evaluate((by) => window.scrollBy(0, by), (field.top + field.bottom) / 2 - bar.bottom + 20);
+        await settle(frame);
+        assert.ok((await boxOf(frame, INPUT)).top < bar.bottom, "the field stands in the rows of the toolbar");
+        assert.ok(await reached(frame, INPUT), "the field is over the toolbar");
+        await escape(frame);
+      }
+      await settle(frame);
+    }
+  }, { text: WIDE_EDGES, images: 1 }));

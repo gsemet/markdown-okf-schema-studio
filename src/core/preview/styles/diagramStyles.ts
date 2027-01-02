@@ -96,7 +96,8 @@ export const DIAGRAM_STYLES = `/* Diagrams of registered kinds: one drawn image,
   left: 0;
   width: 0;
   height: 0;
-  z-index: 1050;
+  /* Over the floating toolbar (1100): the field stands on its label, wherever that is. */
+  z-index: 1101;
 }
 
 [data-okf-diagram-text-field] {
