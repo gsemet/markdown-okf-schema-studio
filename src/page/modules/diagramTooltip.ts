@@ -1,10 +1,12 @@
 /**
  * The tooltip of a picked element of a drawn diagram (CR 771): Comment and, where a double-click would
  * edit the label of the element, Edit with a hint that a double-click does the same. It stands above
- * the element, else below it, so that it covers it only where the window has no room.
+ * the element, else below it, so that it covers it only where the window has no room. The floating
+ * toolbar of the preview is painted over it, so it keeps clear of the toolbar too.
  */
 
 import type { Rect } from "./diagramHit";
+import { ROOM_ON_THE_LEFT } from "./diagramSetTarget";
 
 export const TOOLTIP = "[data-okf-diagram-tooltip]";
 export const TOOLTIP_EDIT = "[data-okf-diagram-edit]";
@@ -14,6 +16,9 @@ const ABOVE = 32;
 const BELOW = 6;
 const WIDTH = 90;
 const HEIGHT = 22;
+// Kept free around the toolbar, and for "Set target" where it stands on the right of the tooltip.
+const CLEAR = 4;
+const BESIDE = 96;
 
 export interface TooltipPlace {
   left: number;
@@ -70,7 +75,28 @@ export function createDiagramTooltip(document: Document, window: Window & typeof
     const noRoomBelow = below + size.height > height - 8 && rect.top - size.height - 4 >= 8;
     const preferred = above >= 8 ? above : noRoomBelow ? rect.top - size.height - 4 : below;
     const top = Math.max(8, Math.min(preferred, height - size.height - 26));
-    return { left, top, right: left + size.width };
+    return clearOfToolbar(rect, left, top, height);
+  };
+
+  /**
+   * The place of the tooltip, moved where the toolbar would be painted over it: to the other side of
+   * the element, else left of the toolbar, else under it. Where none is clear it stays where it was.
+   */
+  // @implements_req SwRS-MDOKFSTUDIO-EDIT-142
+  const clearOfToolbar = (rect: Rect, left: number, top: number, height: number): TooltipPlace => {
+    const at = (x: number, y: number): TooltipPlace => ({ left: x, top: y, right: x + size.width });
+    const bar = document.querySelector("[data-sphinx-preview-toolbar]")?.getBoundingClientRect();
+    if (!bar?.width || !bar.height) return at(left, top);
+    const clear = ({ left: x, top: y, right }: TooltipPlace): boolean =>
+      y >= bar.bottom + CLEAR || y + size.height <= bar.top - CLEAR || x >= bar.right + CLEAR
+      || right + (x < ROOM_ON_THE_LEFT ? BESIDE : 0) <= bar.left - CLEAR;
+    const fits = (y: number): boolean => y >= 8 && y + size.height <= height - 8;
+    const sides = [rect.bottom + BELOW, rect.top - size.height - 4].filter(fits);
+    const shifted = Math.max(8, Math.min(left, bar.left - CLEAR - size.width));
+    const under = Math.ceil(bar.bottom + CLEAR);
+    const places = [left, shifted].flatMap((x) => [top, ...sides].map((y) => at(x, y)));
+    if (fits(under)) places.push(at(left, under), at(shifted, under));
+    return places.find(clear) ?? at(left, top);
   };
 
   return {

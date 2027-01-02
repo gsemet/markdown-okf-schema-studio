@@ -12,7 +12,8 @@ import { ANSWER_TIMEOUT_MS } from "./gripDrag";
 export const ELEMENT_RETARGET = `[${RETARGET}="element"]`;
 // Where the button sits beside the tooltip of the element, whose sides it is given.
 const GAP = 6;
-const ROOM_ON_THE_LEFT = 120;
+/** The room the tooltip needs on its left for the button to stand there rather than on its right. */
+export const ROOM_ON_THE_LEFT = 120;
 
 /** A thread the picked element can be given to, and the target that names it. */
 export interface ElementOffer {
