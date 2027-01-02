@@ -297,3 +297,161 @@ test("a watcher event while the queue holds a render of another document still r
   });
   assert.deepEqual(asked, [SOURCE, SOURCE], "the shown document is rendered, not the other one");
 });
+
+type Session = ReturnType<Studio["manager"]["sessions"]> extends Iterable<infer T> ? T : never;
+
+/**
+ * Opens a preview and runs `during` while its first render is queued (`debouncing`) or building. The
+ * builds listed in `failing` (1 is the first) fail, and so does the first show with `showFails`.
+ */
+async function firstPageLost(
+  t: TestContext,
+  options: {
+    when: "debouncing" | "building";
+    failing?: number[];
+    showFails?: boolean;
+    during: (studio: Studio, filePath: string, session: Session) => void | Promise<void>;
+  },
+) {
+  const studio = start(t);
+  const asked: string[] = [];
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => { release = resolve; });
+  setRenderOverrideForTests(async (source) => {
+    const build = asked.push(source);
+    await released;
+    if (options.failing?.includes(build)) throw new Error("build broke");
+    return { html: "<p data-sphinx-source-line=\"1\">done</p>" };
+  });
+  const show = heldShow(t, studio);
+  show.release(options.showFails ? new Error("no page") : undefined);
+  const filePath = writeFile(SOURCE);
+  let fired = false;
+  const fire = (session: Session): void | Promise<void> => {
+    fired = true;
+    assert.equal(session.queue.getState().phase, options.when, "the event comes at that time");
+    return options.during(studio, filePath, session);
+  };
+  const rendering = studio.manager.rendering;
+  const handleQueueState = rendering.handleQueueState.bind(rendering);
+  let queued = false;
+  t.mock.method(rendering, "handleQueueState", (...args: Parameters<typeof handleQueueState>) => {
+    handleQueueState(...args);
+    // Once the request is in its slot, before its timer runs.
+    if (options.when === "debouncing" && !queued && args[1].phase === "debouncing") {
+      queued = true;
+      queueMicrotask(() => void fire(args[0]));
+    }
+  });
+  await studio.show(filePath);
+  const { panel, command } = await openPanel(studio);
+  await studio.until(() => asked.length === 1, "the first render");
+  if (options.when === "building") await fire([...studio.manager.sessions()][0]!);
+  assert.ok(fired, "the event was sent");
+  release();
+  await studio.advance(5_000);
+  await command.catch(() => undefined);
+  const pages = panel.htmlAssignments.filter((html) => identityOfDocument(html) !== undefined);
+  return { asked, shows: show.held(), pages, last: panel.htmlAssignments.at(-1)! };
+}
+
+/** A watcher event of the file and a color theme change. */
+function bothEvents(studio: Studio, filePath: string, session: Session): void {
+  studio.dependencyWatcherOf(workspaceRoot).changed.fire(Uri.file(filePath));
+  fake.controls.events.changeColorTheme.fire((fake.vscode.window as unknown as { activeColorTheme: unknown }).activeColorTheme);
+  assert.deepEqual([session.probe.activePathChanges, session.probe.themeChanges], [1, 1], "both events reached the preview");
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S8
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-027#S10
+for (const when of ["debouncing", "building"] as const) {
+  for (const lost of ["build", "show"] as const) {
+    test(`events while the first render is ${when} render again once when its ${lost} fails`, async (t) => {
+      const { asked, shows, pages } = await firstPageLost(t, {
+        when, ...(lost === "build" ? { failing: [1] } : { showFails: true }), during: bothEvents,
+      });
+      // After a failed show, the render of the same text may be the shared one: count what is shown.
+      if (lost === "build") assert.deepEqual([asked.length, shows], [2, 1], "one more render for the events");
+      else assert.equal(shows, 2, "the events show the document again");
+      assert.equal(pages.length, 1, "one full page");
+    });
+  }
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S8
+test("events held for a first render that a newer one supersedes render once more, not in a loop", async (t) => {
+  const { asked, pages, last } = await firstPageLost(t, {
+    when: "debouncing",
+    failing: [1, 2, 3],
+    during: (studio, filePath, session) => {
+      bothEvents(studio, filePath, session);
+      void session.queue.request(session.document!, { immediate: true });
+    },
+  });
+  assert.equal(asked.length, 2, "the newer render, then the events', which fails too");
+  assert.equal(pages.length, 0);
+  assert.match(last, /<aside data-sphinx-preview-status="error"/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S8
+test("events held for a document the preview left render nothing, even when the new one fails", async (t) => {
+  const other = "# Other\n";
+  const { asked } = await firstPageLost(t, {
+    when: "building",
+    failing: [1, 2],
+    during: async (studio, filePath, session) => {
+      bothEvents(studio, filePath, session);
+      const next = await studio.show(writeFile(other));
+      fake.controls.events.changeActiveEditor.fire((fake.vscode.window as unknown as { activeTextEditor: unknown }).activeTextEditor);
+      await studio.settle();
+      assert.equal(session.documentUri, next.uri.toString(), "the preview left before the first build ended");
+    },
+  });
+  assert.deepEqual(asked, [SOURCE, other], "one render of each");
+});
+
+/** Opens a preview, holds the show of its finished first render and sends both events. */
+async function heldFirstShow(t: TestContext) {
+  const studio = start(t);
+  const { asked, release } = heldRender();
+  release();
+  const show = heldShow(t, studio);
+  const filePath = writeFile(SOURCE);
+  const document = await studio.show(filePath);
+  const { panel } = await openPanel(studio);
+  await studio.until(() => show.held() === 1, "the show of the first render");
+  bothEvents(studio, filePath, [...studio.manager.sessions()][0]!);
+  return { studio, show, asked, filePath, document, panel };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S8
+test("events held for a first show that fails after the source was deleted leave the deletion page", async (t) => {
+  const { studio, show, asked, filePath, panel } = await heldFirstShow(t);
+  fs.rmSync(filePath);
+  studio.dependencyWatcherOf(workspaceRoot).deleted.fire(Uri.file(filePath));
+  show.release(new Error("no page"));
+  await studio.advance(1_000);
+  assert.equal(asked.length, 1);
+  assert.match(panel.htmlAssignments.at(-1)!, /source was deleted/u);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S8
+test("events held for a first show of a preview that was closed render nothing", async (t) => {
+  const { studio, show, asked, panel } = await heldFirstShow(t);
+  panel.dispose();
+  show.release(new Error("no page"));
+  await studio.advance(1_000);
+  assert.deepEqual([asked.length, show.held()], [1, 1]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S8
+test("events held for a first show that fails while a newer render waits to be shown leave it to that render", async (t) => {
+  const { studio, show, asked, document, panel } = await heldFirstShow(t);
+  fake.controls.changeDocument(document, "# Edited\n");
+  await studio.advance(1_000);
+  assert.equal(asked.length, 2, "the newer render ended");
+  show.release(new Error("no page"));
+  await studio.advance(1_000);
+  assert.equal(show.held(), 2, "the show of the first render, then of the newer one");
+  assert.equal(panel.htmlAssignments.map(identityOfDocument).filter((identity) => identity !== undefined).length, 1, "one full page");
+});
