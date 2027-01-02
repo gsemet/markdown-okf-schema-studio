@@ -104,19 +104,39 @@ export const DIAGRAM_STYLES = `/* Diagrams of registered kinds: one drawn image,
   box-sizing: border-box;
 }
 
-[data-okf-diagram-text-field] > input {
+[data-okf-diagram-text-field] > textarea {
+  display: block;
   box-sizing: border-box;
   width: 100%;
-  padding: 3px 6px;
-  border: 1px solid var(--studio-focusBorder, #007fd4);
-  background: var(--studio-input-background, var(--studio-editor-background, Field));
-  color: var(--studio-input-foreground, var(--studio-editor-foreground, FieldText));
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  outline: 1px solid var(--studio-focusBorder, #007fd4);
+  outline-offset: 0;
+  box-shadow: none;
+  resize: none;
+  background: var(--studio-editor-background, Canvas);
+  color: var(--studio-editor-foreground, CanvasText);
   font: inherit;
   text-align: center;
 }
-
+[data-okf-diagram-text-mirror] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+  box-sizing: border-box;
+  padding: 0 4px;
+  visibility: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  text-align: center;
+}
 [data-okf-diagram-text-reason] {
-  margin-top: 2px;
+  position: absolute;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 280px;
   padding: 3px 6px;
   border: 1px solid var(--studio-inputValidation-errorBorder, #be1100);
   background: var(--studio-editorWidget-background, var(--studio-editor-background, Field));

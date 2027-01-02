@@ -514,7 +514,9 @@ on the whole diagram does not stop you from picking its elements. A click on an 
 thread picks it even where the highlight of another thread lies over it.
 
 A double-click on a box or a labelled arrow of a Mermaid diagram written in the document
-[edits its text](mermaid.md#edit-a-text-in-the-drawing) instead of commenting it.
+[edits its text](mermaid.md#edit-a-text-in-the-drawing) instead of commenting it. Where the text can be
+edited, the buttons that a click shows also hold **Edit**, which does the same, and the hint
+"Double-click to edit".
 
 A diagram kept in a file is also a link to its file. A click on one of its elements picks the element
 instead of opening the file, and a click beside every element opens the file, as before. Ctrl+click

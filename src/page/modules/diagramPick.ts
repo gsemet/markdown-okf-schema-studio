@@ -1,10 +1,10 @@
 /**
  * Picking a box, an arrow or a group of a drawn Mermaid diagram to comment it (CR 698, CR 731). The
  * drawing is an image: the element under the pointer comes from diagramHit.ts, and the outline and
- * the buttons are drawn after the content, so the picture, a Markdown copy and an HTML export carry
+ * the tooltip (diagramTooltip.ts) are drawn after the content, so the picture, a Markdown copy and an HTML export carry
  * none of them. In reading mode this module decides every click on such a diagram, on a highlight too:
- * the element under the pointer opens its thread, or is picked and shows "Comment" (and "Set target"
- * when the thread of the popover can take it). The drawing of a file is inside a link to it: a pick
+ * the element under the pointer opens its thread, or is picked and shows "Comment", "Edit" where its
+ * label can be edited, and "Set target" when the thread of the popover can take it. The drawing of a file is inside a link to it: a pick
  * or a thread keeps the file closed, and Ctrl or Cmd click opens it, through a highlight too. Its
  * listeners come before the ones of the comment box and of the threads: install it first.
  */
@@ -22,16 +22,12 @@ import {
 } from "./diagramHit";
 import { placeOverElement } from "./diagramOverlay";
 import { createElementSetTarget, ELEMENT_RETARGET } from "./diagramSetTarget";
+import { createDiagramTooltip, TOOLTIP, TOOLTIP_EDIT, type TooltipPlace } from "./diagramTooltip";
 import { CONTENT_ID, DRAG, overlayLayer, watchPictures } from "./imagePictures";
 
 const LAYER = "data-okf-comment-pick";
 const OUTLINE = "data-okf-comment-pick-outline";
 const STATE = "data-okf-comment-pick-state";
-const CREATE = "data-okf-comment-create";
-const OWN_BUTTON = `[${CREATE}="element"]`;
-// The Comment button: how high above the element it sits, and how wide it is.
-const ABOVE = 32;
-const WIDTH = 90;
 
 /** An element the reader picked, or the one the open comment box is about. */
 interface Picked {
@@ -42,9 +38,11 @@ interface Picked {
   diagram?: Element;
   /** Where it stands now; none while its diagram is not drawn. */
   spot?: Spot | undefined;
-  /** Picked on the second drawing of the element: the button and the box stay beside it. */
+  /** Picked on the second drawing of the element: the tooltip and the box stay beside it. */
   lower?: boolean | undefined;
   revision?: number;
+  /** Opens the field of the label; none where a double-click would open none. */
+  edit?: ((spot: Spot) => void) | undefined;
 }
 
 // @implements_req SwRS-MDOKFSTUDIO-REVIEW-091
@@ -87,6 +85,8 @@ export function installDiagramPick(
     /** Shows the source line of a block, as a click on it does. */
     reveal(block: Element): void;
     send(threadId: string, target: DiagramTarget): void;
+    /** What opens the field of the element picked by a click at that point, as a double-click there would. */
+    editAt(target: Element, x: number, y: number, modified: boolean): ((spot: Spot) => void) | undefined;
   },
 ): DiagramPick {
   const { hits } = hooks;
@@ -95,7 +95,7 @@ export function installDiagramPick(
   let boxed: Picked | undefined;
   let pressed: { x: number; y: number; thread: string | undefined } | undefined;
   let moved: { target: Element; x: number; y: number } | undefined;
-  let button: HTMLElement | undefined;
+  const tooltip = createDiagramTooltip(document, window);
   let layer: HTMLElement | undefined;
   let stop: (() => void) | undefined;
   const outlines = new Map<string, HTMLElement>();
@@ -156,38 +156,8 @@ export function installDiagramPick(
     }
   };
 
-  /** Where the Comment button of an element standing at `rect` sits. */
-  const buttonPlace = (rect: Rect): { left: number; top: number } => {
-    const width = window.innerWidth || 800;
-    const height = window.innerHeight || 600;
-    const left = Math.max(8, Math.min(rect.right - WIDTH / 2, width - WIDTH - 8));
-    const above = rect.top - ABOVE;
-    return { left, top: Math.max(8, Math.min(above >= 8 ? above : rect.bottom + 6, height - 48)) };
-  };
-
-  // @implements_req SwRS-MDOKFSTUDIO-REVIEW-012
-  const paintButton = (): void => {
-    if (!pick?.spot) {
-      button?.remove();
-      button = undefined;
-      return;
-    }
-    if (!button) {
-      button = document.createElement("button");
-      button.setAttribute("type", "button");
-      button.setAttribute(CREATE, "element");
-      button.setAttribute("aria-label", "Add a comment on this element");
-      button.setAttribute("aria-keyshortcuts", "Control+Alt+M Meta+Alt+M");
-      button.textContent = "Comment";
-      document.body.appendChild(button);
-    }
-    const { left, top } = buttonPlace(spotRect(pick.spot));
-    button.style.setProperty("left", `${left}px`);
-    button.style.setProperty("top", `${top}px`);
-  };
-
   const paint = (): void => {
-    paintButton();
+    tooltip.paint(pick?.spot && spotRect(pick.spot), pick?.edit !== undefined);
     setTarget.paint();
     if (!hover && !pick && !boxed && !setTarget.shown()) {
       outlines.clear();
@@ -272,7 +242,7 @@ export function installDiagramPick(
     const rank = diagramsBetween(root, hostId).indexOf(diagram) + 1;
     if (rank <= 0) return;
     // Read apart from the pick's own record, which tells a new drawing from the one that was picked.
-    const place = (): { left: number; top: number } => buttonPlace(rectOf(entry, locate(entry)));
+    const place = (): TooltipPlace => tooltip.place(rectOf(entry, locate(entry)));
     setTarget.offer({ key: thread.id, hostId, target: { ...entry.target, diagram: rank }, place });
   };
 
@@ -324,6 +294,7 @@ export function installDiagramPick(
     pick = {
       line: place.line, endLine: place.endLine, diagram, spot, lower: spot.lower, revision: hooks.revision(),
       quote: elementQuote(spot.element), target: diagramTargetOf(spot.element, place.rank),
+      edit: hooks.editAt(target, event.clientX, event.clientY, event.ctrlKey || event.metaKey),
     };
     offerTarget(pick, diagram, before?.thread);
     paint();
@@ -364,20 +335,22 @@ export function installDiagramPick(
   document.addEventListener("pointerdown", (event) => {
     const target = event.target;
     pressed = { x: event.clientX, y: event.clientY, thread: hooks.threads().threadFor()?.id };
-    if (!(target instanceof Element) || !target.closest(`${ELEMENT_RETARGET}, ${OWN_BUTTON}`)) setTarget.dismiss();
+    if (!(target instanceof Element) || !target.closest(`${ELEMENT_RETARGET}, ${TOOLTIP}`)) setTarget.dismiss();
   }, true);
   document.addEventListener("click", (event) => {
     const target = event.target;
     if (!(target instanceof Element) || target.closest(`[${BOX}]`)) return;
-    const own = target.closest(`${ELEMENT_RETARGET}, ${OWN_BUTTON}`);
+    const own = target.closest(`${ELEMENT_RETARGET}, ${TOOLTIP}`);
     if (!own) {
       press(event, target);
       return;
     }
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (own.matches(OWN_BUTTON)) openBox();
-    else if (target.closest("button")) setTarget.press();
+    if (own.matches(ELEMENT_RETARGET)) {
+      if (target.closest("button")) setTarget.press();
+    } else if (target.closest("[data-okf-comment-create]")) openBox();
+    else if (target.closest(TOOLTIP_EDIT) && pick?.spot) pick.edit?.(pick.spot);
   }, true);
   document.addEventListener("selectionchange", () => {
     if ((hover || pick) && textSelected()) drop();

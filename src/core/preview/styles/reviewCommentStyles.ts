@@ -328,7 +328,49 @@ button[data-okf-comment-create]:hover {
   background: var(--studio-button-hoverBackground, var(--studio-button-background));
 }
 
-/* "Set target": the secondary button beside the Comment button, and why it changed nothing. */
+/* The tooltip of a picked element of a diagram: Comment, Edit and what a double-click does. */
+div[data-okf-diagram-tooltip] {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: max-content;
+  white-space: nowrap;
+  user-select: none;
+}
+
+div[data-okf-diagram-tooltip] > div {
+  display: flex;
+  gap: 4px;
+}
+
+div[data-okf-diagram-tooltip] button[data-okf-comment-create] {
+  position: static;
+}
+
+div[data-okf-diagram-tooltip] button[data-okf-diagram-edit] {
+  padding: 2px 10px;
+  border: 1px solid var(--studio-button-border, var(--studio-focusBorder, transparent));
+  border-radius: 3px;
+  background: var(--studio-editorWidget-background, var(--studio-editor-background));
+  color: var(--studio-editorWidget-foreground, var(--studio-editor-foreground));
+  box-shadow: 0 2px 6px var(--studio-widget-shadow, rgba(0, 0, 0, 0.36));
+  font: inherit;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+
+div[data-okf-diagram-tooltip] > span {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--studio-editorWidget-background, var(--studio-editor-background));
+  color: var(--studio-editorWidget-foreground, var(--studio-editor-foreground));
+  font-size: 0.75em;
+}
+
+/* "Set target": the secondary button beside the tooltip, and why it changed nothing. */
 div[data-okf-comment-retarget] {
   position: fixed;
   z-index: 50;

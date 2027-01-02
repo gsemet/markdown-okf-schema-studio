@@ -11,6 +11,7 @@ import { readPlantUml } from "../../core/comments/plantUmlSource";
 import {
   diagramSourceText, type DrawingArea, type DrawnElement, type DrawnFromTexts, keep, labelled, layOut, type Measures,
 } from "./diagramLayout";
+import { ARROW_WRAP, boxShape, boxTexts, labelLook, NODE_WRAP } from "./diagramLabelLook";
 import { type PlantUmlDrawn, readPlantUmlDrawn } from "./plantUmlDrawn";
 import { tiePlantUml } from "./plantUmlTie";
 
@@ -53,7 +54,9 @@ export interface Drawing {
 
 /** The element where it is drawn: once, or twice as a participant is. */
 export const sidesOf = (found: DrawnElement): DrawnElement[] =>
-  found.twin ? [found, { ...found, area: found.twin, twin: found.area }] : [found];
+  found.twin ? [found, {
+    ...found, area: found.twin, twin: found.area, ...(found.twinText ? { text: found.twinText } : {}),
+  }] : [found];
 
 /** The element of each name; a name that two elements carry ties to none. */
 function byName(elements: Iterable<Element>, nameOf: (element: Element) => string | undefined): Map<string, Element | null> {
@@ -69,7 +72,8 @@ const after = (value: string, prefix: string): string | undefined =>
   value.startsWith(prefix) ? value.slice(prefix.length) : undefined;
 
 /** Reads every element of a laid out Mermaid drawing. */
-function readElements({ svg, areaOf, areaOfAll, arrow }: Measures): Map<string, DrawnElement> {
+function readElements(measures: Measures): Map<string, DrawnElement> {
+  const { svg, areaOf, areaOfAll, arrow } = measures;
   const found = new Map<string, DrawnElement>();
   // As Mermaid 13 names them, by `data-id`: a box (a sequence participant is its two drawings), a
   // group, an arrow and its label. The line of an arrow is what is not a marker (of a message, its
@@ -86,9 +90,22 @@ function readElements({ svg, areaOf, areaOfAll, arrow }: Measures): Map<string, 
     "g.edge[data-id], g.transition[data-id]:not(.node), g.message[data-id]:not(.node)")).filter(lineOf), idOf);
   const labels = named("g.edgeLabel[data-id]");
   /** The label of an arrow: a message holds its own, one line of text each. */
+  const messageTexts = (edge: Element): Element[] => Array.from(edge.querySelectorAll(":scope > text.messageText"));
   const labelAreaOf = (edge: Element, name: string): DrawingArea | undefined => areaOfAll(edge.classList.contains("message")
-    ? Array.from(edge.querySelectorAll(":scope > text.messageText"))
-    : [labels.get(name)].flatMap((label) => label ?? []));
+    ? messageTexts(edge) : [labels.get(name)].flatMap((label) => label ?? []));
+  /** A box of a flowchart or of a state wraps its label; a name goes as wide as its box before it wraps. */
+  const boxLook = (box: Element): ReturnType<typeof labelLook> => {
+    const texts = boxTexts(box);
+    const wraps = box.matches("g.node") && !texts[0]?.matches(".title, .name");
+    const look = labelLook(measures, texts, boxShape(box), wraps ? NODE_WRAP : areaOf(box)?.width);
+    return look && !wraps ? { ...look, inShape: true } : look;
+  };
+  const arrowLook = (edge: Element, name: string, width: number): ReturnType<typeof labelLook> => {
+    if (edge.classList.contains("message")) return labelLook(measures, messageTexts(edge), undefined, width);
+    const label = labels.get(name);
+    return label ? labelLook(measures, Array.from(label.querySelectorAll("text")), label.querySelector("rect") ?? undefined,
+      ARROW_WRAP) : undefined;
+  };
   /** The rows of a class box or of an entity, each as wide as its box. */
   const rowsOf = (element: Element, box: DrawingArea): DrawingArea[] =>
     Array.from(element.querySelectorAll("text.member, text.annotation, text[class^=\"attribute-\"], g[class^=\"row-rect\"]"))
@@ -102,12 +119,21 @@ function readElements({ svg, areaOf, areaOfAll, arrow }: Measures): Map<string, 
       const second = kind === "box" ? lower.get(name) : undefined;
       const twin = second ? areaOf(second) : undefined;
       const rows = area && kind === "box" ? rowsOf(element!, area) : [];
-      if (area) found.set(`${kind}\n${name}`, { area, ...(rows.length > 0 ? { rows } : {}), ...(twin ? { twin } : {}) });
+      const text = area && kind === "box" ? boxLook(element!) : undefined;
+      const twinText = twin ? boxLook(second!) : undefined;
+      if (area) {
+        found.set(`${kind}\n${name}`, {
+          area, ...(rows.length > 0 ? { rows } : {}), ...(twin ? { twin } : {}),
+          ...(text ? { text } : {}), ...(twinText ? { twinText } : {}),
+        });
+      }
     }
   }
   for (const [name, element] of arrows) {
     const drawn = element ? arrow(lineOf(element)!) : undefined;
-    if (element && drawn) found.set(`arrow\n${name}`, labelled(drawn, labelAreaOf(element, name)));
+    if (!element || !drawn) continue;
+    const text = arrowLook(element, name, drawn.area.width);
+    found.set(`arrow\n${name}`, { ...labelled(drawn, labelAreaOf(element, name)), ...(text ? { text } : {}) });
   }
   return found;
 }

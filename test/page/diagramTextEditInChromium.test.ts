@@ -57,10 +57,12 @@ const STORED = "g.node[data-id=\"M\"]";
 const SLICE = "path.pieCircle";
 
 const FIELD = "[data-okf-diagram-text-field]";
-const INPUT = `${FIELD} input`;
+const INPUT = `${FIELD} textarea`;
 const REASON = "[data-okf-diagram-text-reason]:not([hidden])";
 const HOVER = "[data-okf-comment-pick-outline][data-okf-comment-pick-state=\"hover\"]";
 const COMMENT = "button[data-okf-comment-create=\"element\"]";
+const EDIT = "button[data-okf-diagram-edit]";
+const TOOLTIP = "[data-okf-diagram-tooltip]";
 const BOX = "[data-okf-comment-compose]";
 const POPOVER = "[data-okf-comment-popover]";
 const REPLY = "[data-okf-comment-reply-input]";
@@ -388,7 +390,7 @@ test("CR 753 C11 C12: a thread, a popover that covers the element, comments hidd
     const free = await at(frame, 0, BOX_C);
     await click(page, frame, free);
     assert.equal(await count(frame, COMMENT), 1);
-    assert.equal(await frame.locator("button", { hasText: "Edit text" }).count(), 0, "no Edit text button in the pick");
+    assert.equal(await count(frame, "[data-okf-diagram-edit]"), 1, "Edit stands beside Comment");
     await frame.press("body", "Escape");
     await settle(frame);
     assert.equal(await opened(page, frame, free, "comments shown, no thread"), "C");
@@ -626,3 +628,304 @@ test("CR 753 C5: a twin message that moved onto the place of the edited one is n
     const text = await changed(page, frame, restored, 1);
     assert.ok(text.includes("  A->>B: ping\n  A->>B: Typed\n"), text);
   }, { text: TWIN_MESSAGES, images: 1 }));
+
+interface Box { left: number; top: number; right: number; bottom: number }
+
+const boxOf = (frame: Frame, selector: string): Promise<Box> => frame.evaluate((wanted) => {
+  const { left, top, right, bottom } = document.querySelector(wanted)!.getBoundingClientRect();
+  return { left, top, right, bottom };
+}, selector);
+
+const apart = (one: Box, other: Box): boolean =>
+  one.right <= other.left || other.right <= one.left || one.bottom <= other.top || other.bottom <= one.top;
+
+/**
+ * A text of the drawing as the reader sees it: where it stands, and its font and colour at the size shown.
+ * Of a shape: where it stands, and its colour is its fill.
+ */
+const drawnText = (frame: Frame, rank: number, selector: string): Promise<Box & {
+  family: string; size: number; weight: string; color: string;
+}> => frame.evaluate(({ at: index, wanted }) => {
+  const image = document.querySelectorAll<HTMLImageElement>(".myst-diagram img")[index]!;
+  const root = new DOMParser().parseFromString(
+    decodeURIComponent(image.src.slice(image.src.indexOf(",") + 1)), "image/svg+xml").documentElement;
+  const fonts = root.getAttribute("style") ?? "";
+  for (const styled of Array.from(root.querySelectorAll("style, script"))) styled.remove();
+  for (const styled of Array.from(root.querySelectorAll("[style]"))) styled.removeAttribute("style");
+  const svg = document.importNode(root, true) as unknown as SVGSVGElement;
+  svg.style.cssText = fonts;
+  const shown = image.getBoundingClientRect();
+  const host = document.body.appendChild(document.createElement("div"));
+  host.style.setProperty("position", "fixed");
+  host.style.setProperty("left", `${shown.left}px`);
+  host.style.setProperty("top", `${shown.top}px`);
+  svg.setAttribute("width", String(shown.width));
+  svg.setAttribute("height", String(shown.height));
+  host.attachShadow({ mode: "open" }).appendChild(svg);
+  const text = svg.querySelector<SVGGraphicsElement>(wanted)!;
+  const style = getComputedStyle(text.querySelector("tspan") ?? text);
+  const context = document.createElement("canvas").getContext("2d")!;
+  context.fillStyle = style.fill;
+  context.fillRect(0, 0, 1, 1);
+  const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+  const { left, top, right, bottom } = text.getBoundingClientRect();
+  const found = {
+    left, top, right, bottom, family: style.fontFamily, weight: style.fontWeight,
+    size: Number.parseFloat(style.fontSize) * text.getScreenCTM()!.a, color: `rgb(${red}, ${green}, ${blue})`,
+  };
+  host.remove();
+  return found;
+}, { at: rank, wanted: selector });
+
+/** How many pixels of the area differ from the background of the field: none of an old text shows. */
+async function strayPixels(page: Page, frame: Frame, area: Box): Promise<number> {
+  const corner = await inPage(frame, { x: area.left, y: area.top });
+  const taken = await page.screenshot({
+    clip: { x: corner.x, y: corner.y, width: area.right - area.left, height: area.bottom - area.top },
+  });
+  return frame.evaluate(async ({ data, selector }) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const wanted = getComputedStyle(document.querySelector(selector)!).backgroundColor.match(/\d+/gu)!.map(Number);
+    const pixels = context.getImageData(0, 0, image.width, image.height).data;
+    let stray = 0;
+    for (let index = 0; index < pixels.length; index += 4) {
+      if (wanted.slice(0, 3).some((channel, at) => Math.abs(pixels[index + at]! - channel) > 8)) stray += 1;
+    }
+    return stray;
+  }, { data: taken.toString("base64"), selector: INPUT });
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S10
+// @tests_req SwRS-MDOKFSTUDIO-REVIEW-091#S2
+test("CR 771 C1 C2 C3: the tooltip offers Edit and says what a double-click does, only where a double-click opens the field",
+  { timeout: 8 * TIMEOUT_MS }, async (t) => inStudio(t, "readwrite", async (page, frame) => {
+    for (const [rank, selector, value] of [[0, BOX_C, "C"], [0, LABELLED, "go"]] as const) {
+      const point = await at(frame, rank, selector);
+      await click(page, frame, point);
+      assert.equal(await frame.locator(EDIT).getAttribute("aria-label"), "Edit the text of this element");
+      assert.ok((await frame.innerText(TOOLTIP)).includes("Double-click to edit"), `${selector}: the hint`);
+      const [tooltip, comment, edit, hint] = await Promise.all([TOOLTIP, COMMENT, EDIT, `${TOOLTIP} > span`]
+        .map((one) => boxOf(frame, one)));
+      assert.ok(apart(comment!, edit!) && apart(comment!, hint!) && apart(edit!, hint!), `${selector}: nothing overlaps`);
+      const view = await frame.evaluate(() => ({ left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }));
+      assert.ok(tooltip!.left >= 0 && tooltip!.top >= 0 && tooltip!.right <= view.right && tooltip!.bottom <= view.bottom,
+        `${selector}: in the window ${JSON.stringify(tooltip)}`);
+      assert.ok(point.y > tooltip!.bottom || point.y < tooltip!.top, `${selector}: the element is not covered`);
+      if (selector === BOX_C) await evidence(frame, "diagram-tooltip.png");
+      await frame.click(EDIT);
+      await settle(frame);
+      assert.equal(await count(frame, TOOLTIP), 0, "the tooltip is gone");
+      assert.deepEqual(await frame.evaluate((wanted) => {
+        const input = document.querySelector<HTMLTextAreaElement>(wanted)!;
+        return [input.value, document.activeElement === input, input.selectionStart, input.selectionEnd];
+      }, INPUT), [value, true, 0, value.length], `${selector}: the field a double-click opens`);
+      await escape(frame);
+    }
+    // Comment alone where a double-click opens no field.
+    for (const [rank, selector, what] of [[0, GROUP, "a group"], [0, UNLABELLED, "an arrow without a label"],
+      [2, STORED, "a .mmd box the host cannot save"], [4, "text.member.attribute", "a class member"]] as const) {
+      await click(page, frame, await at(frame, rank, selector));
+      assert.equal(await count(frame, COMMENT), 1, `${what}: Comment`);
+      assert.equal(await count(frame, `${EDIT}, ${TOOLTIP} > span`), 0, `${what}: no Edit, no hint`);
+      await frame.press("body", "Escape");
+      await settle(frame);
+    }
+  }));
+
+const SET_TARGET = "[data-okf-comment-retarget=\"element\"]";
+const FILLER = Array.from({ length: 30 }, (_, rank) => `Paragraph ${rank + 1}.`).join("\n\n");
+const EDGES = lines("# Edges", "", FILLER, "", "<!-- COMMENT:t_9c8d7e60:start -->", "",
+  fenced(lines("flowchart LR", "  A[Alpha] --> B[Beta] --> C[Gamma]")), "", "<!-- COMMENT:t_9c8d7e60:end -->", "", FILLER, "",
+  serializeThreadBlock("t_9c8d7e60", false, [COMMENT_BODY], "\n",
+    diagramTargetOf(elementOf("flowchart LR\n  A[Alpha] --> B[Beta] --> C[Gamma]", (one) => one.id === "A"), 1)), "");
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S10
+test("CR 771 C3: the tooltip and Set target stay apart and inside the window at each of its edges",
+  { timeout: 8 * TIMEOUT_MS }, async (t) => inStudio(t, "readwrite", async (page, frame) => {
+    await page.setViewportSize({ width: 360, height: 600 });
+    await still(frame, 1);
+    const height = await frame.evaluate(() => window.innerHeight);
+    for (const [selector, edge] of [[BOX_A, "top"], [BOX_C, "top"], [BOX_B, "bottom"], [BOX_C, "bottom"]] as const) {
+      const when = `${selector} at the ${edge}`;
+      await frame.evaluate(({ at: side, window: tall }) => {
+        const image = document.querySelector(".myst-diagram img")!.getBoundingClientRect();
+        window.scrollBy(0, side === "top" ? image.top - 2 : image.bottom - tall + 2);
+      }, { at: edge, window: height });
+      await settle(frame);
+      if (selector !== BOX_A) {
+        await click(page, frame, await at(frame, 0, BOX_A));
+        assert.equal(await count(frame, POPOVER), 1, `${when}: the thread is open`);
+      }
+      await click(page, frame, await at(frame, 0, selector === BOX_A ? BOX_B : selector));
+      const shown = [COMMENT, EDIT, `${TOOLTIP} > span`, ...(selector === BOX_A ? [] : [SET_TARGET])];
+      const boxes = await Promise.all(shown.map((one) => boxOf(frame, one)));
+      const width = await frame.evaluate(() => window.innerWidth);
+      for (const [rank, box] of boxes.entries()) {
+        assert.ok(box!.left >= 0 && box!.top >= 0 && box!.right <= width && box!.bottom <= height,
+          `${when}: ${shown[rank]} is in the window ${JSON.stringify(box)}`);
+        for (const [other, next] of boxes.slice(rank + 1).entries()) {
+          assert.ok(apart(box!, next!), `${when}: ${shown[rank]} overlaps ${shown[rank + 1 + other]}`);
+        }
+      }
+      await frame.press("body", "Escape");
+      await settle(frame);
+    }
+  }, { text: EDGES, images: 1 }));
+
+const LOOKS = lines("# Looks", "", fenced(lines("flowchart LR", "  A[Request] --> B{Approved?}", "  B -->|yes| C[Done]",
+  "  classDef hot fill:#b00020,color:#ffffff", "  class C hot")), "", fenced(CLASSES), "", fenced(SEQUENCE), "");
+const PARTICIPANT = `${ALICE} > text`;
+
+/** Turns the theme of the page until its background is light or dark. */
+async function pageTheme(frame: Frame, theme: "light" | "dark", images: number): Promise<void> {
+  for (let turn = 0; turn < 4; turn += 1) {
+    const colour = await frame.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    if ((luminanceOf(colour) < 0.5) === (theme === "dark")) {
+      await still(frame, images);
+      return;
+    }
+    const mode = await frame.evaluate(() => document.documentElement.getAttribute("data-sphinx-preview-theme-mode") ?? "");
+    await frame.dispatchEvent("[data-sphinx-preview-theme-toggle]", "click");
+    await frame.waitForFunction((last) => document.documentElement.getAttribute("data-sphinx-preview-theme-mode") !== last,
+      mode, { timeout: TIMEOUT_MS });
+    await still(frame, images);
+  }
+  assert.fail(`no ${theme} page`);
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S11
+test("CR 771 C4: the field takes the place, the font and the colour of the label it edits, light and dark",
+  { timeout: 8 * TIMEOUT_MS }, async (t) => {
+    for (const theme of ["light", "dark"] as const) {
+      await inStudio(t, "readwrite", async (page, frame) => {
+        await pageTheme(frame, theme, 3);
+        for (const [rank, selector, what, shape] of [[0, `${BOX_A} > text`, "a box", `${BOX_A} > rect`],
+          [0, `${BOX_B} > text`, "a diamond", `${BOX_B} > polygon`], [0, `${BOX_C} > text`, "a box of a classDef", `${BOX_C} > rect`],
+          [0, "g.edgeLabel text", "an arrow label", undefined], [1, "text.title", "a class name", undefined],
+          [2, PARTICIPANT, "a participant", `${ALICE} > rect`]] as const) {
+          const when = `${what}, ${theme}`;
+          const point = await at(frame, rank, selector);
+          const label = await drawnText(frame, rank, selector);
+          await doubleClick(page, frame, point);
+          const field = await frame.evaluate((wanted) => {
+            const input = document.querySelector(wanted)!;
+            const style = getComputedStyle(input);
+            const { left, top, right, bottom } = input.getBoundingClientRect();
+            return { left, top, right, bottom, family: style.fontFamily, weight: style.fontWeight,
+              size: Number.parseFloat(style.fontSize), color: style.color, background: style.backgroundColor };
+          }, INPUT);
+          assert.deepEqual([field.family, field.weight, field.color], [label.family, label.weight, label.color], when);
+          assert.ok(Math.abs(field.size - Math.max(11, label.size)) <= 0.5, `${when}: size ${field.size} for ${label.size}`);
+          assert.ok(Math.abs((field.left + field.right) - (label.left + label.right)) <= 6
+            && Math.abs((field.top + field.bottom) - (label.top + label.bottom)) <= 6,
+          `${when}: centred ${JSON.stringify(field)} on ${JSON.stringify(label)}`);
+          if (shape) assert.equal(field.background, (await drawnText(frame, rank, shape)).color, `${when}: the fill of the shape`);
+          if (what === "a box of a classDef") assert.equal(field.background, "rgb(176, 0, 32)", when);
+          assert.ok(await contrast(frame, INPUT) >= 4.5, `${when}: readable`);
+          if (what === "a diamond") await evidence(frame, `diagram-text-field-${theme}.png`);
+          await frame.fill(INPUT, "");
+          await settle(frame);
+          assert.equal(await strayPixels(page, frame, label), 0, `${when}: nothing of the old text shows`);
+          await escape(frame);
+        }
+      }, { text: LOOKS, images: 3, theme });
+    }
+  });
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S11
+test("CR 771 C5 C6: a long text wraps and grows the field, and takes no line break",
+  { timeout: 6 * TIMEOUT_MS }, async (t) => inStudio(t, "readwrite", async (page, frame) => {
+    await opened(page, frame, await at(frame, 0, BOX_B), "box B");
+    const short = await boxOf(frame, INPUT);
+    await frame.fill(INPUT, "A text several times as long as the label it takes the place of, which wraps");
+    await settle(frame);
+    const long = await boxOf(frame, INPUT);
+    assert.ok(long.bottom - long.top > 2 * (short.bottom - short.top), "the field grows in height");
+    assert.ok(Math.abs((long.left + long.right) - (short.left + short.right)) <= 2, "and stays centred");
+    assert.equal(await frame.evaluate((wanted) => {
+      const input = document.querySelector<HTMLTextAreaElement>(wanted)!;
+      return input.scrollHeight <= input.clientHeight + 1 && input.scrollWidth <= input.clientWidth + 1;
+    }, INPUT), true, "the whole text shows");
+    await evidence(frame, "diagram-text-field-long.png");
+
+    // A pasted text keeps no line break, and Shift with Enter writes as Enter does.
+    await frame.fill(INPUT, "");
+    await frame.evaluate((wanted) => {
+      const data = new DataTransfer();
+      data.setData("text/plain", "one\r\ntwo\nthree\n");
+      document.querySelector(wanted)!.dispatchEvent(
+        new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    }, INPUT);
+    assert.equal(await frame.inputValue(INPUT), "one two three");
+    const before = await changes(page);
+    await frame.press(INPUT, "Shift+Enter");
+    const text = await changed(page, frame, before);
+    assert.ok(labels(text, 0).includes("one two three"), text);
+  }));
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S11
+test("CR 771 C5: where Mermaid does not wrap, the field widens with the text up to the width of the element",
+  { timeout: 6 * TIMEOUT_MS }, async (t) => inStudio(t, "readwrite", async (page, frame) => {
+    for (const [rank, selector, shape, what] of [[1, "text.title", "g.node", "a class name"],
+      [2, PARTICIPANT, `${ALICE} > rect`, "a participant"]] as const) {
+      await doubleClick(page, frame, await at(frame, rank, selector));
+      const short = await boxOf(frame, INPUT);
+      const element = await drawnText(frame, rank, shape);
+      await frame.fill(INPUT, "A name several times as long as its element is wide, which wraps at that width");
+      await settle(frame);
+      const long = await boxOf(frame, INPUT);
+      assert.ok(long.right - long.left > short.right - short.left + 10, `${what}: wider than the name`);
+      assert.ok(Math.abs((long.right - long.left) - (element.right - element.left)) <= 3,
+        `${what}: as wide as its element ${JSON.stringify([long, element])}`);
+      assert.ok(long.bottom - long.top > 2 * (short.bottom - short.top), `${what}: then it grows in height`);
+      await escape(frame);
+    }
+  }, { text: LOOKS, images: 3 }));
+
+const MEDIUM = lines("# Medium", "", fenced(lines("flowchart LR",
+  "  A[Alpha] --> B[Bravo] --> C[Charlie] --> D[Delta] --> E[Echo] --> F[Foxtrot]")), "");
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S11
+test("CR 771 C5: the open field stays on its label through a zoom, and keeps the typed text",
+  { timeout: 6 * TIMEOUT_MS }, async (t) => inStudio(t, "readwrite", async (page, frame) => {
+    // A wide frame: the zoom sizes the column, which bounds a diagram wider than it.
+    await page.setViewportSize({ width: 1600, height: 800 });
+    await still(frame, 1);
+    await opened(page, frame, await at(frame, 0, BOX_B), "box B");
+    await frame.fill(INPUT, "Typed");
+    const size = (): Promise<number> => frame.evaluate((wanted) =>
+      Number.parseFloat(getComputedStyle(document.querySelector(wanted)!).fontSize), INPUT);
+    const full = await size();
+    // A narrow frame keeps the zoom buttons out of sight.
+    for (let step = 0; step < 3; step += 1) await frame.dispatchEvent("[data-sphinx-preview-zoom-out]", "click");
+    await still(frame, 1);
+    await settle(frame);
+    const field = await boxOf(frame, INPUT);
+    const label = await drawnText(frame, 0, `${BOX_B} > text`);
+    assert.ok(await size() < full - 1, `its text follows the zoom from ${full}`);
+    assert.ok(Math.abs((field.left + field.right) - (label.left + label.right)) <= 6
+      && Math.abs((field.top + field.bottom) - (label.top + label.bottom)) <= 6,
+    `centred ${JSON.stringify(field)} on ${JSON.stringify(label)}`);
+    assert.equal(await frame.inputValue(INPUT), "Typed");
+  }, { text: MEDIUM, images: 1 }));
+
+const WIDE = lines("# Wide", "", fenced(lines("flowchart LR",
+  "  A[Alpha] --> B[Bravo] --> C[Charlie] --> D[Delta] --> E[Echo] --> F[Foxtrot] --> G[Golf] --> H[Hotel] --> I[India] --> J[Juliett] --> K[Kilo]")), "");
+
+// @tests_req SwRS-MDOKFSTUDIO-EDIT-142#S11
+test("CR 771 C4: the text of the field is 11 CSS pixels when the drawn label is smaller",
+  { timeout: 4 * TIMEOUT_MS }, async (t) => inStudio(t, "readwrite", async (page, frame) => {
+    await page.setViewportSize({ width: 360, height: 600 });
+    await still(frame, 1);
+    await doubleClick(page, frame, await at(frame, 0, `${BOX_A} > text`));
+    const label = await drawnText(frame, 0, `${BOX_A} > text`);
+    assert.ok(label.size < 10, `a small label: ${label.size}`);
+    assert.equal(await frame.evaluate((wanted) => getComputedStyle(document.querySelector(wanted)!).fontSize, INPUT), "11px");
+  }, { text: WIDE, images: 1 }));

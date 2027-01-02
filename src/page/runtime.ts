@@ -215,6 +215,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
     editing: () => state.editMode,
     busy: () => editingBusy() || !modeAllowsReadingWrites(state.studioMode),
     makeWay: () => commentThreads.makeWay(),
+    mayMakeWay: () => commentThreads.mayMakeWay(),
     dropPick: () => diagramPick?.drop(),
     revision: () => context.revision,
     // @implements_req SwRS-MDOKFSTUDIO-EDIT-143
@@ -260,6 +261,7 @@ export function startPreviewRuntime(context: PreviewRuntimeContext, transport: H
       });
     },
     send: (threadId, target) => postCommentMessage("previewCommentRetarget", { threadId, target }),
+    editAt: (target, x, y, modified) => diagramText.editAt(target, x, y, modified),
   }) : undefined;
   const commentThreads = installCommentThreads(document, window, commentsEnabled
     ? {

@@ -53,8 +53,10 @@ const BOX_B = 0.9;
 const BESIDE = 0.005;
 
 const FIELD = "[data-okf-diagram-text-field]";
-const INPUT = `${FIELD} input`;
+const INPUT = `${FIELD} textarea`;
 const COMMENT = "button[data-okf-comment-create=\"element\"]";
+const EDIT = "button[data-okf-diagram-edit]";
+const TOOLTIP = "[data-okf-diagram-tooltip]";
 
 const settle = async (page: Page): Promise<void> => {
   await drawn(page);
@@ -172,7 +174,14 @@ test("CR 765 C1 C7: a double-click opens the field on a box and on a labelled ar
     await click(page, DIRECTIVE, BOX_B);
     assert.equal(await count(page, COMMENT), 1, "the element is picked");
     assert.equal(await sent(page, "previewLink"), 0);
-    await page.press("body", "Escape");
+    assert.ok((await page.innerText(TOOLTIP)).includes("Double-click to edit"), "the tooltip says what a double-click does");
+    // Edit opens the field a double-click opens, and the file stays closed.
+    await page.click(EDIT);
+    await settle(page);
+    assert.equal(await page.inputValue(INPUT), "Kept");
+    assert.equal(await count(page, TOOLTIP), 0, "the tooltip is gone");
+    assert.equal(await sent(page, "previewLink"), 0, "Edit opens no file");
+    await escape(page);
     let links = 0;
     for (const [across, modifier] of [[BESIDE, undefined], [BOX_A, "Control"], [BOX_A, "Meta"]] as const) {
       await page.waitForTimeout(600);

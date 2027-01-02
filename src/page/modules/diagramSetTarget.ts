@@ -10,9 +10,8 @@ import { ANSWER_TIMEOUT_MS } from "./gripDrag";
 
 /** The value of the attribute that tells this button from the one of a code passage. */
 export const ELEMENT_RETARGET = `[${RETARGET}="element"]`;
-// Where the button sits beside the Comment button, whose left it is given.
+// Where the button sits beside the tooltip of the element, whose sides it is given.
 const GAP = 6;
-const COMMENT_WIDTH = 90;
 const ROOM_ON_THE_LEFT = 120;
 
 /** A thread the picked element can be given to, and the target that names it. */
@@ -21,8 +20,8 @@ export interface ElementOffer {
   /** The ID the host knows the thread by. */
   hostId: string;
   target: DiagramTarget;
-  /** Where the Comment button of the element sits now, which the control stands beside. */
-  place(): { left: number; top: number };
+  /** Where the tooltip of the element sits now, which the control stands beside. */
+  place(): { left: number; top: number; right: number };
 }
 
 export function createElementSetTarget(
@@ -84,7 +83,7 @@ export function createElementSetTarget(
     if (!place) return;
     const at = place();
     const room = at.left >= ROOM_ON_THE_LEFT;
-    control.style.setProperty("left", `${room ? at.left - GAP : at.left + COMMENT_WIDTH + GAP}px`);
+    control.style.setProperty("left", `${room ? at.left - GAP : at.right + GAP}px`);
     control.style.setProperty("top", `${at.top}px`);
     control.style.setProperty("transform", room ? "translateX(-100%)" : "none");
   };

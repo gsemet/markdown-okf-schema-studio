@@ -95,17 +95,19 @@ field to [edit its text](#edit-a-text-in-the-drawing).
 ## Edit a text in the drawing
 
 In the reading mode, double-click a box, or an arrow that has a label, of a diagram written in the
-document or kept in a `.mmd` file: a field opens over it with its text. Press **Enter** to save.
-**Escape**, or a click outside the field, leaves the diagram as it was. No button offers this edit, and
-there is no keyboard way to open the field. On a diagram written in the document it works with comments
-shown, hidden or turned off.
+document or kept in a `.mmd` file: its text becomes editable where it stands. Press **Enter** to save.
+**Escape**, or a click outside the field, leaves the diagram as it was. With comments shown, a single
+click on such a box or arrow also offers **Edit** next to **Comment**, with the hint "Double-click to
+edit"; **Edit** does what the double-click does. There is no keyboard way to open the field. On a
+diagram written in the document the double-click works with comments shown, hidden or turned off.
 
 ![A comment on the box "Check and pay" of an order diagram asks to split it: a scripted agent changes the file and Studio draws "Check stock" then "Pay"; then a double-click on the box "Notify buyer" opens a field over it, "Email the tracking link" is typed, Enter saves it and the diagram is redrawn](../demo-video/clips/edit-mermaid-text/edit-mermaid-text.gif)
 
 This works on flowchart, sequence, class, state and entity relationship diagrams.
 
-- The field holds the text as it is drawn, without its brackets, bars, colon or quotes. It has one line:
-  a `<br/>` is shown and typed as written.
+- The field holds the text as it is drawn, without its brackets, bars, colon or quotes. It looks like
+  the label, and a long text wraps and grows as you type. The wrapping is only on screen: no line break
+  can be typed, and a `<br/>` is shown and typed as written.
 - Only that text changes in the source. The id, the shape, the arrow style and the classes are kept, and
   quotes or `#…;` entities are added where Mermaid needs them to draw what you typed.
 - What you type is drawn as typed: `**bold**` or `$$x$$` shows with its signs, not as bold text or a

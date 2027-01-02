@@ -76,6 +76,7 @@ When a reader clicks a box, an arrow or a group of a Mermaid or PlantUML box-and
 - GIVEN an element without a thread under the pointer
 - WHEN the reader clicks it (no move beyond the 3 pixels of a drag, no Shift key)
 - THEN the outline stays and a **Comment** button shows beside the element
+- AND beside **Comment**, **Edit** and its hint show as SwRS-MDOKFSTUDIO-EDIT-142 S10 says
 - AND the source line of the block is revealed, as by any click on it
 - AND on a diagram of a file the file does not open (SwRS-MDOKFSTUDIO-DIAG-036)
 - AND a click elsewhere, **Escape**, a text selection, a new drawing of the diagram, a new render or the edit mode takes the outline and the button away

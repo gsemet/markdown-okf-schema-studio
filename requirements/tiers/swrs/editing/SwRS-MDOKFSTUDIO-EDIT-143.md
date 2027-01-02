@@ -68,6 +68,7 @@ When a reader of a preview that shows comments double-clicks a box or a labelled
 - WHEN the reader double-clicks a box, or an arrow that has a label
 - THEN the field of SwRS-MDOKFSTUDIO-EDIT-142 S1 opens over the label, with its keys, its place over the element and what it takes away (S1, S2 of that requirement)
 - AND the file does not open, and the pick or the popover that the first click opened is replaced by the field
+- AND **Edit** of a picked element opens that field too (SwRS-MDOKFSTUDIO-EDIT-142 S10), and the file does not open
 
 ### Scenario S2 (nominal): A save writes the label alone in the file and saves it
 
@@ -120,6 +121,8 @@ The page sends the lines of the block, the target and the text, never a path: th
 | a file named by included content, the old side of a comparison card, a `.puml` file or a file of another kind | no field |
 | a Ctrl, Cmd or Shift double-click, or one whose first click moved the pointer as a drag does | no field; a click opens the file |
 | edit mode, a Studio that cannot write, and every other case of SwRS-MDOKFSTUDIO-EDIT-142 S4 | no field |
+
+Where no field opens, the tooltip of a picked element has no **Edit** and no hint.
 
 ### Scenario S7 (boundary): After a save, until the page draws the new text
 
