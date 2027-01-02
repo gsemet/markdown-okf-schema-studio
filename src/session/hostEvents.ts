@@ -121,7 +121,10 @@ export class HostEvents {
         return;
       }
       if (this.manager.sourceAvailable(session) && session.document) {
-        this.manager.edits.deferWhileEditing(session, "render", () => this.manager.rendering.refreshOpenDocument(session));
+        // The first page reads the buffer; a change of the buffer queues its own render.
+        this.manager.rendering.renderUnlessFirstPageComes(session, () => {
+          this.manager.edits.deferWhileEditing(session, "render", () => this.manager.rendering.refreshOpenDocument(session));
+        });
       } else {
         this.manager.rendering.setMissingSource(session);
       }

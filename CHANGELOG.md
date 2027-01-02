@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: while a preview draws its first page, VS Code reporting its unchanged file as changed, or a colour theme change before that page is handed to the webview, no longer sends a second full page, which could leave the preview on a page that does not update; a theme change while that page is still loading still sends one (CR-768 fix-the-theme-zoom-reduced-motion-red)
 - feat: in VS Code, in reading mode, a double-click on a box or a labelled arrow of a Mermaid diagram kept in a `.mmd` file opens a field to edit its text too: Enter writes it in the file and saves it, the comment threads on the element follow in the document, and undo in the `.mmd` file takes the text back; a file with unsaved changes is not written, and with comments hidden or turned off a click opens the file as before (CR-765 edit-the-text-of-a-diagram-kept-in-a-mmd)
 - fix: a Mermaid `.mmd` file that starts with a byte order mark above a frontmatter gives its elements again, so they can be commented (CR-765 edit-the-text-of-a-diagram-kept-in-a-mmd)
 - chore: Vega charts are now rendered with Vega 6.4.6 and vega-interpreter 2.3.6 (CR-759 update-vega-to-6-4-6)

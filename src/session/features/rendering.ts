@@ -596,6 +596,35 @@ export class RenderingController extends PageDocumentController {
     fireAndForget(this.manager.host.logger, this.refreshPreviewDocument(preview, preview.document), "refreshPreviewDocument");
   }
 
+  // @implements_req SwRS-MDOKFSTUDIO-WORK-011
+  // @implements_req SwRS-MDOKFSTUDIO-PREVIEW-027
+  /**
+   * Runs `render`, asked by an event that does not change the document, unless the first page of the
+   * shown revision is on its way (its render queued, building, or being shown): a second full page
+   * assigned while the first loads can stay hidden in the webview of VS Code (CR-768). A show that
+   * ends without a page (it failed or was dropped) runs `render` after all.
+   */
+  public renderUnlessFirstPageComes(session: PreviewSession, render: () => void): void {
+    if (session.stage) {
+      render();
+      return;
+    }
+    const { phase, request } = session.queue.getState();
+    const showing = phase === "ready" && this.hasPendingShow(session);
+    if (!(showing || phase === "debouncing" || phase === "building")
+      || request?.document.id !== session.documentUri
+      || request.documentVersion !== session.document?.revision) {
+      render();
+      return;
+    }
+    if (!showing) return;
+    const { documentUri } = session;
+    fireAndForget(this.manager.host.logger, this.pendingShow(session).then(() => {
+      // After a document switch, the switch renders the new document itself.
+      if (!session.stage && session.documentUri === documentUri) render();
+    }), "renderUnlessFirstPageComes");
+  }
+
   /** Renders the shown document again when the page needs it (a dependency change always does). */
   public refreshOpenDocument(preview: PreviewSession, isDependencyChange = false): void {
     const shown = preview.status === "pending" ? preview.shownStatus : preview.status;

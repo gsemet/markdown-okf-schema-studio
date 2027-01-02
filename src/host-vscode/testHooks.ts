@@ -111,6 +111,8 @@ export function getActivePreviewForTests():
     renderedStages: number;
     /** How many watcher events for the active document were seen (a save is one). */
     activePathChanges: number;
+    /** How many colour theme changes the preview was told of. */
+    themeChanges: number;
     /** How many events the per-target watchers of linked files delivered. */
     linkedTargetEvents: number;
     /**
@@ -197,6 +199,7 @@ export function getActivePreviewForTests():
     threadChangeFallbacks: probe.threadChangeFallbacks,
     renderedStages: probe.renderedStages,
     activePathChanges: probe.activePathChanges,
+    themeChanges: probe.themeChanges,
     linkedTargetEvents: probe.linkedTargetEvents,
     linkedTargets: [...preview.frontmatter.linkedTargetWatchers ?? []].map(([target, watcher]) => ({
       target,

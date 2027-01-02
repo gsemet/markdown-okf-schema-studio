@@ -47,6 +47,8 @@ export interface PatchTiming {
 export interface SessionProbe {
   /** How many watcher events for the active document refreshReferencedPath saw. */
   activePathChanges: number;
+  /** How many colour theme changes the preview was told of. */
+  themeChanges: number;
   /** How many events the per-target watchers of linked files delivered. */
   linkedTargetEvents: number;
   /** How many times the view-state restore ran for this preview. */
@@ -201,6 +203,7 @@ export class PreviewSession {
   public readonly links: LinkState = createLinkState();
   public readonly probe: SessionProbe = {
     activePathChanges: 0,
+    themeChanges: 0,
     linkedTargetEvents: 0,
     restoreCalls: 0,
     htmlAssignments: 0,

@@ -1,6 +1,7 @@
 /**
  * Host tests of CR-742 on the first render of a preview: it skips the typing delay, its pending page
- * is written once, and it does not wait for the lock of the editor group.
+ * is written once, and it does not wait for the lock of the editor group. And of CR-768: an event
+ * that does not change the document renders no second first page.
  */
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
@@ -8,7 +9,8 @@ import { test, type TestContext } from "node:test";
 
 // The harness first: it installs the fake `vscode` module the production imports below need.
 import {
-  COMMAND_ID, fake, type FakeWebviewPanel, setRenderOverrideForTests, start, type Studio, Uri, workspaceRoot, writeFile,
+  COMMAND_ID, fake, FakeTextDocument, type FakeWebviewPanel, identityOfDocument, setRenderOverrideForTests, start, type Studio, Uri,
+  workspaceRoot, writeFile,
 } from "./lifeReqHarness";
 
 const SOURCE = "# Title\n\nText.\n";
@@ -143,4 +145,155 @@ test("a group lock that fails before the render ends is reported by the command,
   release();
   await studio.renderDone(panel);
   await assert.rejects(command, /lock failed/u);
+});
+
+/**
+ * Opens a preview, runs `during` while its first render builds, then lets every queued render run.
+ * Returns the renders asked and the runtime context of each full page assigned.
+ */
+async function firstRenderWith(t: TestContext, during: (studio: Studio, filePath: string) => void) {
+  const studio = start(t);
+  const { asked, release } = heldRender();
+  const filePath = writeFile(SOURCE);
+  await studio.show(filePath);
+  const { panel } = await openPanel(studio);
+  await studio.until(() => asked.length === 1, "the first render");
+  during(studio, filePath);
+  release();
+  await studio.renderDone(panel);
+  await studio.advance(1_000); // longer than the longest wait before a queued render
+  const pages = panel.htmlAssignments.filter((html) => identityOfDocument(html) !== undefined);
+  return { asked, pages };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S8
+test("a watcher event of the shown file during the first render assigns one page", async (t) => {
+  const { asked, pages } = await firstRenderWith(t, (studio, filePath) => {
+    const watcher = studio.dependencyWatcherOf(workspaceRoot);
+    watcher.created.fire(Uri.file(filePath));
+    watcher.changed.fire(Uri.file(filePath));
+    assert.equal([...studio.manager.sessions()][0]!.probe.activePathChanges, 2, "both events reached the preview");
+  });
+  assert.equal(asked.length, 1, "one render");
+  assert.equal(pages.length, 1, "one full page");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-027#S10
+test("a color theme change during the first render assigns one page, in the new theme", async (t) => {
+  const theme = (fake.vscode.window as unknown as { activeColorTheme: { kind: number } }).activeColorTheme;
+  const kind = theme.kind;
+  t.after(() => { theme.kind = kind; });
+  const { asked, pages } = await firstRenderWith(t, (studio) => {
+    theme.kind = 1;
+    fake.controls.events.changeColorTheme.fire(theme);
+    assert.equal([...studio.manager.sessions()][0]!.probe.themeChanges, 1, "the change reached the preview");
+  });
+  assert.equal(asked.length, 1, "one render");
+  assert.equal(pages.length, 1, "one full page");
+  assert.match(pages[0]!, /"themeKind":1[,}]/u);
+});
+
+/** Holds every show of a finished render; `release(error)` lets them run, the first one failing with it. */
+function heldShow(t: TestContext, studio: Studio): { held: () => number; release: (error?: Error) => void } {
+  const rendering = studio.manager.rendering as unknown as { showPreview(...args: unknown[]): Promise<void> };
+  const showPreview = rendering.showPreview.bind(rendering);
+  let failure: Error | undefined;
+  let open!: () => void;
+  const opened = new Promise<void>((resolve) => { open = resolve; });
+  let held = 0;
+  t.mock.method(rendering, "showPreview", async (...args: unknown[]) => {
+    const first = (held += 1) === 1;
+    await opened;
+    if (first && failure) throw failure;
+    return showPreview(...args);
+  });
+  return { held: () => held, release: (error) => { failure = error; open(); } };
+}
+
+/**
+ * Opens a preview, holds the show of its finished first render, fires a watcher event of the file and
+ * a theme change, runs `during`, then releases the show (which fails with `error` when given).
+ */
+async function firstShowWith(t: TestContext, error?: Error, during?: (studio: Studio) => Promise<void>) {
+  const studio = start(t);
+  const { asked, release } = heldRender();
+  release();
+  const show = heldShow(t, studio);
+  const filePath = writeFile(SOURCE);
+  await studio.show(filePath);
+  const { panel, command } = await openPanel(studio);
+  await studio.until(() => show.held() === 1, "the show of the first render");
+  const probe = [...studio.manager.sessions()][0]!.probe;
+  studio.dependencyWatcherOf(workspaceRoot).changed.fire(Uri.file(filePath));
+  fake.controls.events.changeColorTheme.fire((fake.vscode.window as unknown as { activeColorTheme: unknown }).activeColorTheme);
+  assert.deepEqual([probe.activePathChanges, probe.themeChanges, probe.htmlAssignments], [1, 1, 1],
+    "both events came before the first page");
+  await during?.(studio);
+  show.release(error);
+  await studio.renderDone(panel);
+  await studio.advance(1_000);
+  await command.catch(() => undefined);
+  const pages = panel.htmlAssignments.map(identityOfDocument).filter((identity) => identity !== undefined);
+  return { asked, pages };
+}
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S8
+// @tests_req SwRS-MDOKFSTUDIO-PREVIEW-027#S10
+test("events between the first render and its page assign one page", async (t) => {
+  const { asked, pages } = await firstShowWith(t);
+  assert.equal(asked.length, 1, "one render");
+  assert.equal(pages.length, 1, "one full page");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S8
+test("a first page that cannot be shown is rendered again for the events that came meanwhile", async (t) => {
+  const { asked, pages } = await firstShowWith(t, new Error("no page"));
+  assert.equal(asked.length, 2, "the events render again");
+  assert.equal(pages.length, 1, "one full page");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S8
+test("a document switch before the first page leaves the new document shown", async (t) => {
+  const other = "# Other\n";
+  let next!: FakeTextDocument;
+  let shown!: Studio;
+  const { asked, pages } = await firstShowWith(t, undefined, async (studio) => {
+    shown = studio;
+    next = await studio.show(writeFile(other));
+    fake.controls.events.changeActiveEditor.fire((fake.vscode.window as unknown as { activeTextEditor: unknown }).activeTextEditor);
+    await studio.advance(1_000); // the render of the new document starts after the typing delay
+  });
+  const session = [...shown.manager.sessions()][0]!;
+  assert.equal(session.document?.id, next.uri.toString(), "the preview stays on the new document");
+  assert.deepEqual(asked, [SOURCE, other], "one render of each");
+  assert.deepEqual(pages.map((page) => page.documentId), [next.uri.toString()], "one full page, of the new document");
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S8
+test("a watcher event during the first render still renders a buffer that holds new text", async (t) => {
+  const studio = start(t);
+  const { asked, release } = heldRender();
+  const filePath = writeFile(SOURCE);
+  const document = await studio.show(filePath);
+  const { panel } = await openPanel(studio);
+  await studio.until(() => asked.length === 1, "the first render");
+  // The watcher reports the file before the host reports the change of the buffer.
+  document.replaceText("# Reloaded\n");
+  studio.dependencyWatcherOf(workspaceRoot).changed.fire(Uri.file(filePath));
+  release();
+  await studio.renderDone(panel);
+  await studio.advance(1_000);
+  assert.deepEqual(asked, [SOURCE, "# Reloaded\n"]);
+});
+
+// @tests_req SwRS-MDOKFSTUDIO-WORK-011#S8
+test("a watcher event while the queue holds a render of another document still renders the shown one", async (t) => {
+  const { asked } = await firstRenderWith(t, (studio, filePath) => {
+    const session = [...studio.manager.sessions()][0]!;
+    // Of the same revision: only its id tells it apart from the shown document.
+    const other = { id: "file:///other.md", revision: session.document!.revision, getText: () => "# Other\n" };
+    void session.queue.request(other as unknown as Parameters<typeof session.queue.request>[0], { immediate: true });
+    studio.dependencyWatcherOf(workspaceRoot).changed.fire(Uri.file(filePath));
+  });
+  assert.deepEqual(asked, [SOURCE, SOURCE], "the shown document is rendered, not the other one");
 });
