@@ -7,6 +7,7 @@ timings. The watcher keeps its state in a folder of the test. Standard library a
 from __future__ import annotations
 
 import ast
+import contextlib
 import hashlib
 import json
 import os
@@ -525,9 +526,16 @@ def wait_for_state(state: Path, path: Path) -> None:
     entry, expected = state_of(state, path), path.read_bytes()
     deadline = time.monotonic() + 20
     while time.monotonic() < deadline:
-        # The size first: on Windows, reading the entry while the watcher replaces it would stop it.
-        if entry.stat().st_size == len(expected) and entry.read_bytes() == expected:
-            return
+        # On Windows, a stat or a read of the entry while the watcher replaces it can stop the watcher:
+        # take the size from the folder's listing, which opens no handle on the entry, and read only
+        # once it is the new one. The watcher may not have closed its handle yet, so a refused read is
+        # tried again. This holds only while the old and the new content differ in size.
+        with os.scandir(state) as listing:
+            size = next((item.stat().st_size for item in listing if item.name == entry.name), None)
+        if size == len(expected):
+            with contextlib.suppress(OSError):
+                if entry.read_bytes() == expected:
+                    return
         time.sleep(0.05)
     raise AssertionError(f"the state entry does not hold {expected!r}")
 
