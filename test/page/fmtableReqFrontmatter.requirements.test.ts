@@ -702,17 +702,79 @@ test("an enum value outside the schema starts on the disabled placeholder, and a
   assert.equal(unchanged.harness.frontmatterValueDisplay.getAttribute("hidden"), null, "the editor closed");
 });
 
+// The text box (a string of unknown type) and the YAML box (a list field holding a string).
 // @tests_req SwRS-MDOKFSTUDIO-FM-025#S7
-test("the YAML box of a field just added starts empty, not with the two quote characters", () => {
-  const harness = createRuntimeHarness({
-    mapFrontmatter: true,
-    savedState: { editMode: true, pendingFrontmatterEdit: { fieldName: "approver", requestId: "old" } },
-    frontmatterRowAttributes: {
-      class: "okf-known", "data-okf-field": "approver", "data-okf-type": "unknown",
-      "data-okf-value": '""', "data-okf-value-yaml": '""\n',
-    },
-  });
-  const textarea = harness.createdElements.find((element) => element.tagName === "TEXTAREA");
-  assert.ok(textarea);
-  assert.equal(textarea.value, "");
+test("the box of a field just added starts empty, not with the two quote characters", () => {
+  for (const fieldType of ["unknown", "list"]) {
+    const harness = createRuntimeHarness({
+      mapFrontmatter: true,
+      savedState: { editMode: true, pendingFrontmatterEdit: { fieldName: "approver", requestId: "old" } },
+      frontmatterRowAttributes: {
+        class: "okf-known", "data-okf-field": "approver", "data-okf-type": fieldType,
+        "data-okf-value": '""', "data-okf-value-yaml": '""\n',
+      },
+    });
+    const textarea = harness.createdElements.find((element) => element.tagName === "TEXTAREA");
+    assert.ok(textarea, fieldType);
+    assert.equal(textarea.value, "", fieldType);
+  }
 });
+
+// `written` is the value as the file writes it. The last case has a schema that does not declare
+// the field.
+const TYPED_TEXT_CASES = [
+  { written: "Release notes", typed: "Fix for bug #12", withSchema: false },
+  { written: "Short text", typed: "Step 1: install", withSchema: false },
+  { written: "Bob", typed: "[draft] Ann", withSchema: false },
+  { written: '"1.0"', typed: "2.0", withSchema: false },
+  { written: "Release notes", typed: "Fix for bug #12", withSchema: true },
+];
+
+for (const { written, typed, withSchema } of TYPED_TEXT_CASES) {
+  const where = withSchema ? "a field the schema does not declare" : "a document without a schema";
+  // @tests_req SwRS-MDOKFSTUDIO-FM-025#S8
+  test(`in ${where}, the text ${typed} typed over ${written} is saved as that text`, () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "fmtable-typed-text-"));
+    try {
+      if (withSchema) {
+        fs.mkdirSync(path.join(root, "_schema"));
+        fs.writeFileSync(path.join(root, "_schema", "note.schema.yaml"), "type: object\nproperties:\n  type: { const: note }\n");
+      }
+      const source = `---\n${withSchema ? "type: note\n" : ""}title: ${written}\n---\nBody\n`;
+      const file = path.join(root, "doc.md");
+      fs.writeFileSync(file, source);
+      const options = { schemaFiles: nodeSchemaFiles, filePath: file, stopDir: root, strictAdditionalProperties: false };
+      const before = analyzeFrontmatter({ ...options, sourceText: source });
+      const field = before.fields.find((candidate) => candidate.name === "title");
+      assert.ok(field);
+      assert.deepEqual([before.schemaFound, field.fieldType ?? "unknown"], [withSchema, "unknown"]);
+
+      const harness = createRuntimeHarness({
+        mapFrontmatter: true,
+        frontmatterRowAttributes: {
+          "data-okf-field": "title", "data-okf-schema-found": String(before.schemaFound), "data-okf-type": "unknown",
+          "data-okf-value": JSON.stringify(field.value), "data-okf-value-yaml": `${written}\n`,
+        },
+      });
+      openFrontmatterValueEditor(harness);
+      const textarea = harness.createdElements.find((element) => element.tagName === "TEXTAREA");
+      assert.ok(textarea);
+      const shown = textarea.value;
+      textarea.value = typed;
+      textarea.dispatch("keydown", { key: "Enter", preventDefault: () => undefined });
+      const savedByEnter = frontmatterSaves(harness).length;
+      textarea.dispatch("blur");
+      const saves = frontmatterSaves(harness);
+      assert.equal(saves.length, 1);
+
+      const plan = planFrontmatterSave(source, before, saves[0] as unknown as Parameters<typeof planFrontmatterSave>[2]);
+      assert.ok(!("error" in plan), JSON.stringify(plan));
+      const after = analyzeFrontmatter({ ...options, sourceText: plan.candidateSource });
+      assert.equal(after.fields.find((candidate) => candidate.name === "title")?.value, typed, plan.candidateSource);
+      assert.deepEqual([shown, savedByEnter, saves[0]?.fieldValueFormat], [field.value, 1, undefined],
+        "the text box shows the text without quotes, Enter saves it and it is not read as YAML");
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+}

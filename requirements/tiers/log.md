@@ -2,6 +2,13 @@
 
 ## 2027-01-02
 
+### A typed text value stays the text typed: SwRS-MDOKFSTUDIO-FM-025 S6, S7, S8
+
+Reason: CR-775. Without a declared type, a string was edited in the YAML box, so the typed text was read as YAML: it was cut at a "#", or became a mapping, a number or a refused value, with no message in the first three cases. No approved requirement changes.
+
+- SwRS-MDOKFSTUDIO-FM-025 (proposed): description and normative behaviour name a string in a field with no declared type, with or without a schema; S6 covers only values that are not text; S8 added; known issues for an empty value and for a schema object field that holds a string.
+- Verification: test/page/fmtableReqFrontmatter.requirements.test.ts.
+
 ### One page for a first render: SwRS-MDOKFSTUDIO-WORK-011 S8, PREVIEW-027 S10
 
 Reason: CR-768. A file watcher event of the shown file, or a colour theme change, before the first page was assigned queued a second render of the same text. It was assigned as a second full page while the first was loading, and the webview of VS Code can keep that page hidden. A theme change after the first page is assigned and before it is ready still assigns a second page. No approved requirement changes.
