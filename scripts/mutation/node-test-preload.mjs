@@ -108,6 +108,9 @@ function install() {
 
   const registerTest = (original, args) => {
     const { name, options, fn } = normalizeTestArguments(args);
+    // `node --test` ignores the failure of a `todo` test, but the adapter would report it as failed
+    // and stop the dry run: a `todo` test is not run.
+    if (options?.todo) return original(name, { ...options, skip: true }, fn);
     const id = buildTestId(relativeFile, [...stack, name], seen);
     if (allowed && !allowed.has(id)) return undefined;
     registered.push(id);

@@ -64,6 +64,12 @@ test("a mutant is applied at its 0-based location, over several lines", async ()
   assert.deepEqual(checker.positionOf(text, 19), { line: 2, column: 7 });
 });
 
+test("the checker loads the locked TypeScript and tells a type-breaking mutant from a valid one", async () => {
+  const checker = await load<{ selfTest(log: (line: string) => void): Promise<void> }>("scripts/mutation/ts7-checker.mjs");
+  // It throws when the API does not load or a replacement is misjudged.
+  await checker.selfTest(() => {});
+});
+
 test("only error diagnostics that are not in the baseline make a mutant a compile error", async () => {
   const checker = await load<Checker>("scripts/mutation/ts7-checker-pure.mjs");
   const known = { fileName: "x.ts", code: 2322, text: "known", category: 1 };

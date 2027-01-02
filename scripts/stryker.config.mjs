@@ -47,11 +47,15 @@ export default {
   tempDirName: ".stryker-tmp",
   // Instrumented files carry `// @ts-nocheck`, so tsc 7 compiles them; the type check of each
   // mutant is the checker's job, on the uninstrumented code.
+  // Only the project's TypeScript: by default Stryker also adds that comment to the JavaScript files
+  // of the sandbox, which changes vendor/drawio/viewer-static.min.js and fails its hash check.
+  disableTypeChecks: "{src,test}/**/*.{ts,tsx}",
   buildCommand: "npm run compile",
   coverageAnalysis: "perTest",
   // The initial dry run executes every `test/core` file, whatever the sample: Stryker's default limit
-  // of 5 minutes is too short on a loaded machine.
-  dryRunTimeoutMinutes: 15,
+  // of 5 minutes is too short on a loaded machine. With the whole of src/core instrumented it takes
+  // about 10 minutes.
+  dryRunTimeoutMinutes: 30,
   // Bail off: `killedBy` names every failing test, which the redundancy reading needs.
   disableBail: true,
   ignorePatterns: [

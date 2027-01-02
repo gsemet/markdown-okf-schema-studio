@@ -27,8 +27,13 @@ export function seededTexts(pieces: readonly string[], count: number, length: nu
  * the time on the wall: a busy machine or a slow disk does not lengthen it. Work done in another
  * thread or process (a worker, a child process, the file reads of the libuv pool) is not counted, so
  * no test of such work may use this measure.
+ *
+ * Under the Stryker adapter of `just mutation-core` (it alone sets `STUDIO_NT_OUT`) no limit applies:
+ * the instrumented code is several times slower, which would fail the dry run and count mutants as
+ * killed. A mutant that hangs is still stopped by Stryker's own timeout.
  */
 function measureWork(limit: number, what: string | undefined): () => void {
+  if (process.env.STUDIO_NT_OUT !== undefined) return () => {};
   const wall = performance.now();
   const before = process.threadCpuUsage();
   return () => {

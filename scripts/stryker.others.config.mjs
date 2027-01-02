@@ -13,6 +13,7 @@ import core, { phaseOutputs } from "./stryker.config.mjs";
 const outputs = phaseOutputs("others");
 const rangesFile = "out/reports/mutation/core/hole-ranges.json";
 const ranges = fs.existsSync(rangesFile) ? JSON.parse(fs.readFileSync(rangesFile, "utf8")) : [];
+const noCopy = "reads .github or images, which the sandbox copy leaves out (ignorePatterns)";
 
 export default {
   ...core,
@@ -29,10 +30,21 @@ export default {
     include: [
       "out/test/{build,host,host-memory,host-vscode,node-services,page,session,site}/**/*.test.js",
     ],
-    // Tests that need the git-tracked files of the real checkout: git does not track the copied sandbox.
+    // Test files run in parallel. With bail on, a mutant run gives one file to each process, so this
+    // only speeds the dry run, which one file at a time takes past dryRunTimeoutMinutes.
+    concurrency: 8,
+    // Tests that cannot run in the sandbox (a copy that git does not track, without some folders, with
+    // a link to the real node_modules), or that are too long for a mutant run.
     leftOut: {
       "out/test/build/lineEndingFixtures.test.js": "asks git for the tracked CRLF fixtures: the sandbox copy is not tracked",
       "out/test/build/readmeCommentThreads.test.js": "checks the README images, which the sandbox copy leaves out (ignorePatterns /images)",
+      "out/test/build/equalityJobs.test.js": noCopy,
+      "out/test/site/howWeShip.test.js": noCopy,
+      "out/test/site/howWeTest.test.js": noCopy,
+      "out/test/site/siteLayout.browser.test.js": noCopy,
+      "out/test/build/repositoryFiles.test.js": "runs git on the repository's files: the sandbox is not a git checkout",
+      "out/test/build/visualScope.test.js": "the sandbox links node_modules: its paths resolve outside the sandbox",
+      "out/test/page/editEqualityInChromium.test.js": "too long for a mutant run; it has its own CI job",
     },
     manifest: outputs.nodeTestManifest,
   },
