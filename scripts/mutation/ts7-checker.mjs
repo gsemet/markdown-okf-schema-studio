@@ -1,13 +1,15 @@
 /**
  * Stryker checker plugin `mdokf-ts7` (CR-450, mt-Q7, mt-Q8, mt-Q12): type-checks every mutant
- * against the whole program with the project's own TypeScript, through `typescript/unstable/sync`.
+ * against the whole program with the project's own TypeScript, through `typescript/sync`.
  *
- * Pinned to `typescript` 7.0.2 (the native compiler, `devDependencies.typescript`); `unstable`
- * means the API may change between TypeScript 7 releases. The only names used are: `API`
- * (`new API({ cwd, fs: { readFile } })`, `updateSnapshot({ openProjects })`,
- * `updateSnapshot({ fileChanges: { changed } })`, `close()`), `snapshot.getProjects()`,
- * `snapshot.dispose()`, `project.program.getSyntacticDiagnostics()` and `getSemanticDiagnostics()`,
- * and the diagnostic fields `fileName`, `pos`, `code`, `category`, `text`.
+ * Written for the `typescript` 7.1.2 API (the native compiler, `devDependencies.typescript`), which
+ * may change between TypeScript 7 releases: `test/build/mutationTools.test.ts` runs the self-test, so
+ * `just check` fails when an upgrade breaks it. The only names used are: `API`
+ * (`new API({ cwd, fs })`, `createSnapshot({ openProjects })`, `close()`), `serverFS.useOS` of
+ * `typescript/fs`, `snapshot.getProjects()`, `snapshot.dispose()`,
+ * `snapshot.update({ fileNotifications: { changed }, ensurePrograms: true })` (without
+ * `ensurePrograms`, a type-breaking mutant passes), `project.program.getSyntacticDiagnostics()` and
+ * `getSemanticDiagnostics()`, and the diagnostic fields `fileName`, `pos`, `code`, `category`, `text`.
  *
  * Why the stock `@stryker-mutator/typescript-checker` cannot run here: it loads the classic compiler
  * API from `typescript`, whose root export in version 7 is only `{ version, versionMajorMinor }`.
@@ -15,7 +17,9 @@
  * not a `typescript` 7 install. Its design is the reference of this checker: one mutant per check,
  * whole-program diagnostics, `snapshot.dispose()` after each check.
  *
- * `init` opens the project once and records the baseline diagnostics; `check(mutants)` checks the
+ * `init` opens the project once, keeps that snapshot of the original sources and records its
+ * diagnostics as the baseline; every check makes a new snapshot from the kept one, so nothing of a
+ * mutant reaches the next check. `check(mutants)` checks the
  * ORIGINAL sources, with the mutated text of one file given through the virtual file system
  * (never Stryker's instrumented copies), one mutant per check, no grouping. A mutant whose check
  * throws is an error of the run, never `Passed`. The sync API blocks while `tsgo` works, so no
@@ -53,21 +57,33 @@ export class Ts7Session {
       throw new Error(`mdokf-ts7: typescript ${version} is installed, this checker is pinned to TypeScript 7.x`);
     }
     this.version = version;
-    let module;
+    let API;
+    let serverFS;
     try {
-      module = await import("typescript/unstable/sync");
+      ({ API } = await import("typescript/sync"));
+      ({ serverFS } = await import("typescript/fs"));
     } catch (error) {
-      throw new Error(`mdokf-ts7: typescript/unstable/sync does not load: ${error.message}`);
+      throw new Error(`mdokf-ts7: typescript/sync does not load: ${error.message}`);
     }
-    this.api = new module.API({ cwd: this.root, fs: { readFile: (file) => this.overlay.get(overlayKey(file)) } });
+    // All the callbacks of the virtual file system: the disk answers every one of them, but for the
+    // text of the mutated file. `undefined` from `readFile` would mean "the file does not exist".
+    this.api = new API({
+      cwd: this.root,
+      fs: {
+        readFile: (file) => this.overlay.get(overlayKey(file)) ?? serverFS.useOS,
+        fileExists: serverFS.useOS,
+        directoryExists: serverFS.useOS,
+        getAccessibleEntries: serverFS.useOS,
+        realpath: serverFS.useOS,
+        stat: serverFS.useOS,
+        writeFile: serverFS.useOS,
+        removeFile: serverFS.useOS,
+      },
+    });
     this.tsconfig = slash(path.join(this.root, "tsconfig.json"));
-    const snapshot = this.api.updateSnapshot({ openProjects: [this.tsconfig] });
-    try {
-      if (snapshot.getProjects().length === 0) throw new Error(`mdokf-ts7: the project ${this.tsconfig} did not open`);
-      this.baseline = new Set(this.diagnostics(snapshot).map(diagnosticKey));
-    } finally {
-      snapshot.dispose();
-    }
+    this.snapshot = this.api.createSnapshot({ openProjects: [this.tsconfig] });
+    if (this.snapshot.getProjects().length === 0) throw new Error(`mdokf-ts7: the project ${this.tsconfig} did not open`);
+    this.baseline = new Set(this.diagnostics(this.snapshot).map(diagnosticKey));
   }
 
   /** Every error of the whole program: syntactic then semantic. */
@@ -93,14 +109,14 @@ export class Ts7Session {
     this.overlay.set(key, mutatedText);
     let snapshot;
     try {
-      snapshot = this.api.updateSnapshot({ fileChanges: { changed: [changed] } });
+      snapshot = this.snapshot.update({ fileNotifications: { changed: [changed] }, ensurePrograms: true });
       const added = newDiagnostics(this.baseline, this.diagnostics(snapshot));
       if (added.length === 0) return { status: "passed" };
       return { status: "compile-error", reason: describeDiagnostic(added[0], (name) => this.textOf(name)) };
     } finally {
-      snapshot?.dispose();
+      // An update that changes nothing returns the kept snapshot itself: that one stays.
+      if (snapshot !== this.snapshot) snapshot?.dispose();
       this.overlay.delete(key);
-      this.api.updateSnapshot({ fileChanges: { changed: [changed] } }).dispose();
     }
   }
 

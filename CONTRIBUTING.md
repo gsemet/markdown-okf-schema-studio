@@ -800,11 +800,13 @@ run.
 
 ### Mutation testing of src/core
 
-`just mutation-core [SAMPLE]` runs a mutation campaign (StrykerJS 10.1.1, a pinned devDependency) on `src/core` against the `test/core` unit tests. It is a manual campaign, not part of `just check`, `just preflight` or CI: the whole of `src/core` takes hours, so run it in the background and give it a sample, comma-separated globs of `src/core` files (or the environment variable `STUDIO_MUTATION_FILES`), for example `just mutation-core "src/core/find/**/*.ts"`.
+`just mutation-core [SAMPLE]` runs a mutation campaign (StrykerJS 10.1.1, a pinned devDependency) on `src/core` against the `test/core` unit tests. It is a manual campaign, not part of `just check`, `just preflight` or CI: the whole of `src/core` takes days, so run it in the background and give it a sample, comma-separated globs of `src/core` files (or the environment variable `STUDIO_MUTATION_FILES`), for example `just mutation-core "src/core/find/**/*.ts"`.
 
-The target compiles, runs the checker self-test (it stops there when the TypeScript 7 check cannot work), runs the core phase (`scripts/stryker.config.mjs`), then the others phase (`scripts/stryker.others.config.mjs`: only the holes of the core phase, against the tests of the other layers), then writes `out/reports/mutation/summary.md` and `summary.json` with `scripts/mutation-report.mjs`: score per sub-folder and per SwRS, tests that kill nothing, a greedy set of redundant tests, tests not judged, holes with a label, and test files left out. The Stryker plugins are in `scripts/mutation/`: a `node:test` runner (stable test IDs, per-test coverage), a TypeScript 7 checker through `typescript/unstable/sync` (the stock checker cannot run on TypeScript 7), and an ignorer for message strings. Stryker's sandbox is `.stryker-tmp/` (git-ignored).
+The target compiles, runs the checker self-test (it stops there when the TypeScript 7 check cannot work), runs the core phase (`scripts/stryker.config.mjs`), then the others phase (`scripts/stryker.others.config.mjs`: only the holes of the core phase, against the tests of the other layers), then writes `out/reports/mutation/summary.md` and `summary.json` with `scripts/mutation-report.mjs`: score per sub-folder and per SwRS, tests that kill nothing, a greedy set of redundant tests, tests not judged, holes with a label, and test files left out. The Stryker plugins are in `scripts/mutation/`: a `node:test` runner (stable test IDs, per-test coverage), a TypeScript 7 checker through `typescript/sync` (the stock checker cannot run on TypeScript 7; `just check` runs its self-test, so a TypeScript upgrade that breaks it fails there), and an ignorer for message strings. Stryker's sandbox is `.stryker-tmp/` (git-ignored).
 
-Run `just mutation-core` on an otherwise idle machine: its initial dry run executes every `test/core` file, whatever the sample, and its limit is 15 minutes (`dryRunTimeoutMinutes`).
+Run `just mutation-core` on an otherwise idle machine: its initial dry run executes every `test/core` file, whatever the sample, and its limit is 30 minutes (`dryRunTimeoutMinutes`).
+
+Under the mutation runner, some tests behave differently: a `todo` test is not run, and the processor-time limits of `test/shared/hostileInputs.ts` do not apply, because instrumented code is much slower.
 
 ### Rules of a pruning campaign
 

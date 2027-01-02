@@ -1105,7 +1105,7 @@ release-check:
     {{ npm }} run package
     just _gitleaks-vsix
 
-# Mutation campaign on src/core (CR-450, not part of check or preflight; hours on the whole of src/core): compile, TS 7 checker self-test (stops on failure), core phase, others phase (holes only), report in out/reports/mutation/summary.md. Optional sample: comma-separated globs of src/core files (or env STUDIO_MUTATION_FILES).
+# Mutation campaign on src/core (CR-450, not part of check or preflight; days on the whole of src/core): compile, TS 7 checker self-test (stops on failure), core phase, others phase (holes only), report in out/reports/mutation/summary.md. Optional sample: comma-separated globs of src/core files (or env STUDIO_MUTATION_FILES).
 mutation-core sample="":
     {{ npm }} run compile
     fnm exec -- node scripts/mutation/ts7-checker.mjs --self-test
